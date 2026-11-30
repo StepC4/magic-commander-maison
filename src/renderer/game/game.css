@@ -59,6 +59,8 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .hl-attacking { box-shadow: 0 0 0 3px #e5534b; }
 .hl-blocking { box-shadow: 0 0 0 3px #ab7df8; }
 .hl-target { box-shadow: 0 0 0 3px #ffca28; cursor: crosshair; }
+.hl-targeted { box-shadow: 0 0 0 3px #ff7043, 0 0 14px #ff7043; }
+.stack-targets { font-size: 12px; color: #ffab91; margin-top: 2px; }
 
 .action-bar {
   display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: var(--panel);

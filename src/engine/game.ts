@@ -534,8 +534,12 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
         }
         // Meekstone : les créatures de force 3 ou plus ne se dégagent pas.
         if (isCreature(cardData(db, inst)) && power(db, state, inst) >= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Meekstone" && !abilitiesLost(db, state, state.cards[i]))) continue;
-        // Vedalken Shackles : on choisit de ne pas le dégager tant qu'il garde une créature.
-        if (inst.name === "Vedalken Shackles" && inst.tapped && state.battlefield.some((i) => state.cards[i]?.heldBy === inst.iid)) continue;
+        // Vedalken Shackles : son contrôleur choisit de le dégager ou non tant qu'il garde une créature.
+        if (inst.name === "Vedalken Shackles" && inst.tapped && state.battlefield.some((i) => state.cards[i]?.heldBy === inst.iid)) {
+          const held = state.battlefield.filter((i) => state.cards[i]?.heldBy === inst.iid).map((i) => state.cards[i].name);
+          askYesNo(state, active.id, `Dégager Vedalken Shackles ? Si oui, tu perds le contrôle de ${held.join(", ")}.`, "shacklesUntap", { iid: inst.iid });
+          continue;
+        }
         if (inst.exerted) {
           delete inst.exerted; // épuisé : ne se dégage pas cette fois
           continue;

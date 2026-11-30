@@ -29,6 +29,7 @@ import { abilityOf } from "../../engine/events.ts";
 import { isValidTarget, possibleTargets, type TargetSpec } from "../../engine/targets.ts";
 import { parseCost } from "../../engine/mana.ts";
 import type { NetSession } from "../net/session.ts";
+import { describeTarget } from "../../engine/ops.ts";
 import { STEP_LABELS, type Action, type Block, type CardInstance, type GameState, type ManaColor, type ManualZone, type Target } from "../../engine/types.ts";
 import { CardView } from "./CardView.tsx";
 
@@ -117,6 +118,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [selectedBlocker, setSelectedBlocker] = useState<string | null>(null);
   const [selection, setSelection] = useState<string[]>([]);
+  const [hoverStack, setHoverStack] = useState<string | null>(null);
   const [zoneView, setZoneView] = useState<{ player: number; zone: "graveyard" | "exile" | "library" } | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -462,7 +464,15 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     }
   };
 
-  const highlightFor = (inst: CardInstance): "playable" | "selected" | "attacking" | "blocking" | "target" | null => {
+  /** Un sort de la pile peut-il être choisi comme cible (contresort) ? */
+  const stackTargetable = (iid: string | undefined) =>
+    !!iid && mode.kind === "target" && isValidTarget(state, db, mode.specs[mode.chosen.length], { kind: "card", iid }, viewer, mode.iid || undefined);
+
+  /** Cibles de l'élément de la pile survolé : surlignées sur la table. */
+  const hoveredTargets = state.stack.find((x) => x.id === hoverStack)?.targets ?? [];
+
+  const highlightFor = (inst: CardInstance): "playable" | "selected" | "attacking" | "blocking" | "target" | "targeted" | null => {
+    if (hoveredTargets.some((t) => t.kind === "card" && t.iid === inst.iid)) return "targeted";
     if (selection.includes(inst.iid)) return "selected";
     if (mode.kind === "cost" && mode.chosen.includes(inst.iid)) return "selected";
     if (pending?.kind === "choosePermanents" && pending.options.includes(inst.iid)) return "target";
@@ -557,7 +567,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     const cmdDamage = Object.entries(p.commanderDamage).filter(([, d]) => d > 0);
     return (
       <div
-        className={`player-panel ${targetable ? "hl-target clickable" : ""} ${state.activePlayer === pid ? "active" : ""} ${p.lost ? "lost" : ""}`}
+        className={`player-panel ${targetable ? "hl-target clickable" : ""} ${hoveredTargets.some((t) => t.kind === "player" && t.player === pid) ? "hl-targeted" : ""} ${state.activePlayer === pid ? "active" : ""} ${p.lost ? "lost" : ""}`}
         onClick={() => targetable && chooseTarget({ kind: "player", player: pid })}
         onContextMenu={(e) => {
           e.preventDefault();
@@ -1158,11 +1168,21 @@ export function GameBoard({ initial, net, onQuit }: Props) {
               const card = (s.iid && state.cards[s.iid] ? cardData(db, state.cards[s.iid]) : null) ?? lookupCard(db, s.name) ?? null;
               const img = card ? (i === 0 ? card.image : (card.imageSmall ?? card.image)) : undefined;
               return (
-                <div key={s.id} className={`stack-item ${i === 0 ? "top" : ""}`} onMouseEnter={() => setPreview(card)}>
+                <div
+                  key={s.id}
+                  className={`stack-item ${i === 0 ? "top" : ""} ${stackTargetable(s.iid) ? "hl-target" : ""}`}
+                  onMouseEnter={() => {
+                    setPreview(card);
+                    setHoverStack(s.id);
+                  }}
+                  onMouseLeave={() => setHoverStack(null)}
+                  onClick={() => stackTargetable(s.iid) && chooseTarget({ kind: "card", iid: s.iid! })}
+                >
                   {img && <img src={img} alt={s.name} />}
                   <div>
                     {i === 0 && <div className="stack-next">Se résout en premier</div>}
                     {s.label} <span className="muted">({state.players[s.controller].name})</span>
+                    {s.targets.length > 0 && <div className="stack-targets">🎯 {s.targets.map((t) => describeTarget(state, t)).join(", ")}</div>}
                   </div>
                 </div>
               );
