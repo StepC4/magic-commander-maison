@@ -128,6 +128,10 @@ export interface CardInstance {
   chosenName?: string;
   /** Mana dépensé pour lancer ce sort, par couleur (Vibrance). */
   manaSpent?: Partial<Record<ManaColor, number>>;
+  /** Ne se dégagera pas lors de la prochaine étape de dégagement de son contrôleur (Frostwalk Bastion). */
+  frozen?: boolean;
+  /** Contrôlée tant que ce permanent reste engagé (Vedalken Shackles). */
+  heldBy?: string;
 }
 
 export interface Playable {
@@ -157,6 +161,8 @@ export interface Player {
   pacts?: number;
   /** Raison d'une défaite imposée par une carte (Summoner's Pact). */
   lostReason?: string;
+  /** Ne peut pas lancer de sorts non-créature jusqu'au prochain tour de ce joueur (Hope of Ghirapur). */
+  noncreatureLock?: number;
   id: number;
   name: string;
   life: number;
@@ -303,6 +309,8 @@ export interface GameState {
   phased: string[];
   /** Joueur qui a l'initiative. */
   initiative?: number;
+  /** Joueurs qui piochent une carte au début du prochain entretien (Mishra's Bauble, Urza's Bauble). */
+  upkeepDraws?: number[];
   /** Effets retardés « au début de la prochaine étape de fin ». */
   delayed?: { key: string; controller: number; data: Record<string, unknown> }[];
   /** Créatures non-jetons mortes ce tour-ci. */

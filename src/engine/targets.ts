@@ -62,7 +62,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
   if (inst.zone !== "battlefield") return false;
   if (inst.controller !== caster && (hasKeyword(db, state, inst, "Hexproof") || hasKeyword(db, state, inst, "Shroud"))) return false;
   if (inst.controller === caster && hasKeyword(db, state, inst, "Shroud")) return false;
-  if (sourceIid && state.cards[sourceIid] && protectedFrom(db, inst, cardData(db, state.cards[sourceIid]).colors)) return false;
+  if (sourceIid && state.cards[sourceIid] && protectedFrom(db, inst, cardData(db, state.cards[sourceIid]).colors, state)) return false;
   // Tam, Mindful First-Year : les autres créatures ont la défense talismanique contre chacune de leurs couleurs.
   if (inst.controller !== caster && sourceIid && state.cards[sourceIid] && isCreature(card) && inst.name !== "Tam, Mindful First-Year") {
     const tam = state.battlefield.some((i) => state.cards[i]?.name === "Tam, Mindful First-Year" && state.cards[i].controller === inst.controller && !state.cards[i].suppressed);

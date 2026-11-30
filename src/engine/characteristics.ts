@@ -79,6 +79,7 @@ export function hasCreatureType(db: CardDb, state: GameState | null, inst: CardI
   if (card.keywords.includes("Changeling")) return true;
   if (subtypes(card).includes(type)) return true;
   if (inst.grants.includes(`type:${type}`)) return true;
+  if (inst.name === "Metallic Mimic" && inst.chosenType === type) return true;
   // Effets du type "tous les permanents sont des Slivers" ou Morophon : non gérés ici.
   void state;
   return false;
@@ -167,7 +168,7 @@ export function power(db: CardDb, state: GameState | null, inst: CardInstance): 
 
 export function toughness(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
-  const base = num(card.faces ? card.faces[0].toughness : card.toughness);
+  const base = num(card.faces ? card.faces[0].toughness : card.toughness) - (inst.counters["-0/-1"] ?? 0);
   const m = staticMods(db, state, inst);
   return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[1] + m.toughness;
 }
@@ -194,8 +195,9 @@ export function hasFlash(db: CardDb, state: GameState | null, inst: CardInstance
 }
 
 /** Protection contre une couleur ("Protection from white and from black"). */
-export function protectedFrom(db: CardDb, inst: CardInstance, sourceColors: string[]): boolean {
-  const text = cardData(db, inst).oracleText;
+export function protectedFrom(db: CardDb, inst: CardInstance, sourceColors: string[], state: GameState | null = null): boolean {
+  const granted = state ? staticMods(db, state, inst).keywords.filter((k) => k.startsWith("Protection from")).join(". ") : "";
+  const text = `${cardData(db, inst).oracleText}\n${granted}`;
   const names: Record<string, string> = { W: "white", U: "blue", B: "black", R: "red", G: "green" };
   return sourceColors.some((c) => new RegExp(`[Pp]rotection from [^.\\n]*\\b${names[c]}\\b`).test(text));
 }
@@ -206,7 +208,7 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (hasKeyword(db, state, attacker, "Flying") && !hasKeyword(db, state, blocker, "Flying") && !hasKeyword(db, state, blocker, "Reach")) return false;
   if (hasKeyword(db, state, attacker, "Shadow") && !hasKeyword(db, state, blocker, "Shadow")) return false;
   if (/can't be blocked\.?$/m.test(cardData(db, attacker).oracleText) && !/can't be blocked except/i.test(cardData(db, attacker).oracleText)) return false;
-  if (protectedFrom(db, attacker, cardData(db, blocker).colors)) return false;
+  if (protectedFrom(db, attacker, cardData(db, blocker).colors, state)) return false;
   if (hasKeyword(db, state, attacker, "Blockable only by Slivers") && !hasCreatureType(db, state, blocker, "Sliver")) return false;
   if (/can't be blocked by creatures with power 2 or less/.test(cardData(db, attacker).oracleText) && !attacker.suppressed && power(db, state, blocker) <= 2) return false;
   return true;

@@ -494,6 +494,7 @@ function beginTurn(db: CardDb, state: GameState) {
     if (inst.goadedBy === p.id) delete inst.goadedBy;
     if (inst.lasting?.until === p.id) delete inst.lasting;
   }
+  for (const q of state.players) if (q.noncreatureLock === p.id) delete q.noncreatureLock;
   for (const q of state.players) q.spellsCast = 0;
   for (const inst of Object.values(state.cards)) inst.activations = {};
   log(state, `— Tour ${state.turn} : ${p.name} —`);
@@ -523,7 +524,15 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       }
       for (const inst of battlefieldOf(state, active.id)) {
         inst.sick = false;
-        if (/doesn't untap during your untap step/i.test(cardData(db, inst).oracleText)) continue;
+        if (/doesn't untap during your untap step/i.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst)) continue;
+        if (inst.frozen) {
+          delete inst.frozen; // Frostwalk Bastion
+          continue;
+        }
+        // Meekstone : les créatures de force 3 ou plus ne se dégagent pas.
+        if (isCreature(cardData(db, inst)) && power(db, state, inst) >= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Meekstone" && !abilitiesLost(db, state, state.cards[i]))) continue;
+        // Vedalken Shackles : on choisit de ne pas le dégager tant qu'il garde une créature.
+        if (inst.name === "Vedalken Shackles" && inst.tapped && state.battlefield.some((i) => state.cards[i]?.heldBy === inst.iid)) continue;
         if (inst.exerted) {
           delete inst.exerted; // épuisé : ne se dégage pas cette fois
           continue;
@@ -780,6 +789,15 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       out.push({ colors: WUBRG, amount: 1, only: `type:${inst.chosenType}` });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast an? (\w+) creature spell\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, only: `type:${/cast an? (\w+) creature spell/.exec(line)![1]}` });
+    } else if (/^Metalcraft — \{T\}: Add one mana of any color\./.test(line)) {
+      if (battlefieldOf(state, inst.controller).filter((i) => isArtifact(cardData(db, i))).length >= 3) out.push({ colors: WUBRG, amount: 1 });
+    } else if (/^\{T\}: Add one mana of any color among legendary creatures and planeswalkers you control\./.test(line)) {
+      const colors = new Set<string>();
+      for (const i of battlefieldOf(state, inst.controller)) {
+        const c = cardData(db, i);
+        if (isLegendary(c) && (isCreature(c) || isPlaneswalker(c))) c.colors.forEach((x) => colors.add(x));
+      }
+      out.push({ colors: WUBRG.filter((c) => colors.has(c)), amount: 1 });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a creature spell\.$/.test(line)) {
       out.push({ colors: WUBRG, amount: 1, only: "creature" });
     } else if (/^\{T\}, Pay 1 life: Add \{([WUBRG])\} or \{([WUBRG])\}\.$/.test(line)) {
@@ -818,11 +836,12 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
 }
 
 /** Phyrexian Revoker : les capacités activées des sources du nom choisi ne peuvent pas être activées. */
-export function revoked(db: CardDb, state: GameState, inst: CardInstance): boolean {
+export function revoked(db: CardDb, state: GameState, inst: CardInstance, mana = true): boolean {
   const name = cardData(db, inst).name;
   return state.battlefield.some((i) => {
     const r = state.cards[i];
-    return r?.name === "Phyrexian Revoker" && r.chosenName === name && !abilitiesLost(db, state, r);
+    if (!r || r.chosenName !== name || abilitiesLost(db, state, r)) return false;
+    return r.name === "Phyrexian Revoker" || (r.name === "Pithing Needle" && !mana);
   });
 }
 
@@ -949,10 +968,11 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
 export function canCastNow(db: CardDb, state: GameState, player: number, inst: CardInstance, mode?: string): boolean {
   if (state.pending || state.priority !== player) return false;
   const fromTop = castableFromTop(db, state, player, inst);
-  const fromExile = inst.zone === "exile" && playableBy(state, player, inst);
+  const fromExile = (inst.zone === "exile" || inst.zone === "graveyard") && playableBy(state, player, inst);
   if (!fromExile && (!(inst.zone === "hand" || (inst.zone === "command" && inst.isCommander) || fromTop) || inst.owner !== player)) return false;
   const card = cardData(db, inst);
   if (isLand(card)) return false;
+  if (state.players[player].noncreatureLock !== undefined && !isCreature(card)) return false;
   if (fromExile && inst.playable?.sorcery) return isSorcerySpeed(state, player);
   if (mode) {
     const alt = altModes(db, state, player, inst).find((a) => a.key === mode);
@@ -1115,7 +1135,7 @@ function castSpell(db: CardDb, state: GameState, player: number, iid: string, x:
 function putOnStack(db: CardDb, state: GameState, player: number, inst: CardInstance, x: number, targets: Target[], mode: string | undefined, note: string) {
   const p = state.players[player];
   const o = state.players[inst.owner];
-  const from = inst.zone === "command" ? o.command : inst.zone === "library" ? o.library : inst.zone === "exile" ? o.exile : o.hand;
+  const from = inst.zone === "command" ? o.command : inst.zone === "library" ? o.library : inst.zone === "exile" ? o.exile : inst.zone === "graveyard" ? o.graveyard : o.hand;
   delete inst.playable;
   const i = from.indexOf(inst.iid);
   if (i >= 0) from.splice(i, 1);
@@ -1363,8 +1383,8 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
     if (opts.length < c.sacrifice.n) return `Il faut sacrifier ${c.sacrifice.label}.`;
   }
   if (c.discard && state.players[player].hand.filter((i) => i !== inst.iid && (!c.discardFilter || c.discardFilter(db, state, state.cards[i]))).length < c.discard) return "Pas assez de cartes à défausser.";
-  if (c.tapCreatures && battlefieldOf(state, player).filter((i) => !i.tapped && isCreature(cardData(db, i)) && c.tapCreatures!.filter(db, state, i)).length < c.tapCreatures.n) return `Il faut engager ${c.tapCreatures.label}.`;
-  if (revoked(db, state, inst)) return `Les capacités de ${inst.name} ne peuvent pas être activées (Phyrexian Revoker).`;
+  if (c.tapCreatures && battlefieldOf(state, player).filter((i) => !i.tapped && i.iid !== (c.tap ? inst.iid : "") && c.tapCreatures!.filter(db, state, i)).length < c.tapCreatures.n) return `Il faut engager ${c.tapCreatures.label}.`;
+  if (revoked(db, state, inst, !!ab.isMana)) return `Les capacités de ${inst.name} ne peuvent pas être activées (Phyrexian Revoker ou Pithing Needle).`;
   if (c.exileFromGraveyard && state.players[player].graveyard.filter((i) => i !== inst.iid).length < c.exileFromGraveyard) return `Il faut ${c.exileFromGraveyard} cartes dans ton cimetière.`;
   if (ab.restriction) return ab.restriction(db, state, inst);
   return null;
@@ -1398,11 +1418,13 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     const ok =
       choices.length === c.tapCreatures.n &&
       new Set(choices).size === choices.length &&
-      choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && !state.cards[i].tapped && isCreature(cardData(db, state.cards[i])) && c.tapCreatures!.filter(db, state, state.cards[i]));
+      choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && !state.cards[i].tapped && !(c.tap && i === inst.iid) && c.tapCreatures!.filter(db, state, state.cards[i]));
     if (!ok) throw new RuleError(`Choisis ${c.tapCreatures.label} à engager.`);
   }
   const costMv = choices.map((i) => (state.cards[i] ? cardData(db, state.cards[i]).cmc : 0));
+  const poolBefore = { ...state.players[player].manaPool };
   if (c.mana) payMana(db, state, player, anyColorCost(db, state, inst, c.mana), parseCost(c.mana).x * (action.x ?? 0), inst.name);
+  const spentColors = (Object.keys(poolBefore) as ManaColor[]).filter((k) => poolBefore[k] > state.players[player].manaPool[k]);
   if (c.tap) {
     inst.tapped = true;
     state.events.push({ kind: "tapped", iid: inst.iid, player });
@@ -1437,7 +1459,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     label: `${inst.name} : ${ab.label}${targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""}`,
     ability: entry.key,
     source: inst.iid,
-    data: action.color || choices.length ? { ...(action.color ? { color: action.color } : {}), ...(choices.length ? { costChoices: choices, costMv } : {}) } : undefined,
+    data: { ...(action.color ? { color: action.color } : {}), ...(choices.length ? { costChoices: choices, costMv } : {}), spentColors },
   };
   // Badgermole Cub : une créature engagée pour du mana donne {G} de plus.
   if (ab.isMana && c.tap && isCreature(cardData(db, inst))) badgermole(db, state, player);
@@ -1453,6 +1475,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
   state.stack.push(item);
   log(state, `${playerName(state, player)} active ${item.label}${c.discardSelf ? " en se défaussant de la carte" : ""}.`);
   emitTargeted(state, item);
+  emit(state, { kind: "activated", iid: inst.iid, player, item: item.id });
 }
 
 // ───────────────────────── Combat ─────────────────────────
@@ -1466,6 +1489,11 @@ export function canAttack(db: CardDb, state: GameState, inst: CardInstance): boo
   if (hasKeyword(db, state, inst, "Defender")) return false;
   if (/^This creature can't attack\.?$/m.test(cardData(db, inst).oracleText)) return false;
   if (inst.sick && !hasKeyword(db, state, inst, "Haste")) return false;
+  // Ensnaring Bridge : les créatures de force supérieure au nombre de cartes en main de son contrôleur ne peuvent pas attaquer.
+  for (const iid of state.battlefield) {
+    const b = state.cards[iid];
+    if (b?.name === "Ensnaring Bridge" && !abilitiesLost(db, state, b) && power(db, state, inst) > state.players[b.controller].hand.length) return false;
+  }
   return true;
 }
 
@@ -1541,6 +1569,7 @@ function declareBlockers(db: CardDb, state: GameState, player: number, blocks: {
   combat.blocks.push(...blocks);
   combat.blockersDeclared.push(player);
   for (const b of blocks) log(state, `${state.cards[b.blocker].name} bloque ${state.cards[b.attacker].name}.`);
+  for (const b of blocks) state.events.push({ kind: "blocks", iid: b.blocker, player });
   if (!blocks.length) log(state, `${playerName(state, player)} ne bloque pas.`);
   const next = defendersToAsk(state);
   if (next.length) {
@@ -1577,7 +1606,7 @@ function combatDamage(db: CardDb, state: GameState, firstStrikeStep: boolean) {
       if (!strikesNow(db, state, blocker, firstStrikeStep, combat.struckFirst)) continue;
       struck.push(blocker.iid);
       const dmg = power(db, state, blocker);
-      if (protectedFrom(db, attacker, cardData(db, blocker).colors)) continue;
+      if (protectedFrom(db, attacker, cardData(db, blocker).colors, state)) continue;
       events.push(() => dealDamage(state, db, blocker, { kind: "card", iid: attacker.iid }, dmg, true));
     }
 
@@ -1596,7 +1625,7 @@ function combatDamage(db: CardDb, state: GameState, firstStrikeStep: boolean) {
       const last = i === blockers.length - 1;
       const amount = last && !trample ? dmg : Math.min(dmg, lethal);
       dmg -= amount;
-      if (!protectedFrom(db, blocker, cardData(db, attacker).colors)) events.push(() => dealDamage(state, db, attacker, { kind: "card", iid: blocker.iid }, amount, true));
+      if (!protectedFrom(db, blocker, cardData(db, attacker).colors, state)) events.push(() => dealDamage(state, db, attacker, { kind: "card", iid: blocker.iid }, amount, true));
     });
     if (dmg > 0 && trample) {
       const rest = dmg;
@@ -1630,6 +1659,18 @@ export function checkStateBased(db: CardDb, state: GameState) {
         removePlayerCards(state, p.id);
         afterPlayerLeft(db, state, p.id);
       }
+    }
+    // Vedalken Shackles : le contrôle prend fin quand il se dégage ou quitte le champ de bataille.
+    for (const iid of state.battlefield) {
+      const inst = state.cards[iid];
+      if (!inst?.heldBy) continue;
+      const holder = state.cards[inst.heldBy];
+      if (holder?.zone === "battlefield" && holder.tapped) continue;
+      delete inst.heldBy;
+      inst.controller = inst.owner;
+      inst.sick = true;
+      log(state, `${inst.name} revient sous le contrôle de ${state.players[inst.owner].name}.`);
+      changed = true;
     }
     for (const iid of [...state.battlefield]) {
       const inst = state.cards[iid];
@@ -1748,7 +1789,7 @@ export function playableLands(db: CardDb, state: GameState, player: number): str
 
 /** Cartes en exil que ce joueur peut jouer (aventure, Laelia, complot…). */
 export function playableExile(state: GameState, player: number): string[] {
-  return state.players.flatMap((q) => q.exile).filter((iid) => playableBy(state, player, state.cards[iid]));
+  return state.players.flatMap((q) => [...q.exile, ...q.graveyard]).filter((iid) => playableBy(state, player, state.cards[iid]));
 }
 
 export function manaSources(db: CardDb, state: GameState, player: number): { iid: string; colors: ManaColor[] }[] {

@@ -34,7 +34,7 @@ export interface AbilityCost {
   discardSelf?: boolean;
   /** Exiler des cartes de son cimetière (les plus anciennes). */
   exileFromGraveyard?: number;
-  /** Engager des créatures dégagées que l'on contrôle (Supportive Parents, convocation). */
+  /** Engager des permanents dégagés que l'on contrôle : créatures (Supportive Parents, convocation) ou artefacts (Urza, improvisation). */
   tapCreatures?: { n: number; label: string; filter(db: CardDb, state: GameState, inst: CardInstance): boolean };
   /** Les cartes défaussées doivent remplir cette condition (« défaussez une carte de créature »). */
   discardFilter?(db: CardDb, state: GameState, inst: CardInstance): boolean;
@@ -98,7 +98,11 @@ export type EventKind =
   /** Une carte est mise dans un cimetière (player = propriétaire). */
   | "toGraveyard"
   /** Un joueur fouille sa bibliothèque. */
-  | "search";
+  | "search"
+  /** Une créature bloque (iid = bloqueur). */
+  | "blocks"
+  /** Une capacité activée (non de mana) est mise sur la pile (item = élément de la pile). */
+  | "activated";
 
 export interface GameEvent {
   kind: EventKind;

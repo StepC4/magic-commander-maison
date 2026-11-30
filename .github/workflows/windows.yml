@@ -1,11 +1,9 @@
 # Fabrique l'installateur Windows et le publie dans une « release » GitHub.
-# Se lance à chaque mise à jour de la branche principale (ou à la main depuis l'onglet Actions).
+# Se lance seulement à la demande (onglet Actions, « Run workflow »), plus à chaque fusion.
 # La release porte le numéro de version de package.json : on l'augmente pour en publier une nouvelle.
 name: Installateur Windows
 
 on:
-  push:
-    branches: [main, installateur-windows]
   workflow_dispatch:
 
 permissions:
