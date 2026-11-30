@@ -1085,7 +1085,13 @@ export function GameBoard({ initial, net, onQuit }: Props) {
           {playerPanel(viewer)}
           <div className="my-right">
             {battlefield(viewer, true)}
-            <div className="hand">
+            <div
+              className="hand"
+              onWheel={(e) => {
+                // Molette de la souris : fait défiler la main horizontalement.
+                if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY;
+              }}
+            >
               {canSeeTop(db, state, viewer) && me.library[0] && (
                 <div className="top-of-library" title="Dessus de ta bibliothèque (Realmwalker)">
                   <CardView

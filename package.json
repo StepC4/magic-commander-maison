@@ -1,6 +1,6 @@
 {
   "name": "magic-commander-maison",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Logiciel maison pour jouer à Magic Commander entre amis",
   "type": "module",
@@ -35,9 +35,17 @@
     "directories": {
       "output": "release"
     },
-    "artifactName": "Magic-Commander-Maison-Setup-${version}.exe"
+    "artifactName": "Magic-Commander-Maison-Setup-${version}.exe",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "StepC4",
+        "repo": "magic-commander-maison"
+      }
+    ]
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "ws": "^8.23.1"
