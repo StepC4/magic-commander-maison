@@ -1,14 +1,15 @@
 {
   "name": "magic-commander-maison",
-  "version": "0.1.7",
+  "version": "0.2.0",
   "private": true,
   "description": "Logiciel maison pour jouer à Magic Commander entre amis",
   "type": "module",
   "main": "dist/main/main.cjs",
   "scripts": {
     "dev": "vite",
+    "dev:host": "node scripts/dev-host.ts",
     "build:renderer": "vite build",
-    "build:main": "esbuild src/main/main.ts src/main/preload.ts --bundle --platform=node --format=cjs --external:electron --outdir=dist/main --out-extension:.js=.cjs",
+    "build:main": "esbuild src/main/main.ts src/main/preload.ts --bundle --platform=node --format=cjs --external:electron --external:bufferutil --external:utf-8-validate --outdir=dist/main --out-extension:.js=.cjs",
     "build": "npm run build:renderer && npm run build:main",
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win --publish never",
@@ -38,12 +39,14 @@
   },
   "dependencies": {
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.1",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^4.3.4",
     "electron": "^33.2.1",
     "electron-builder": "^25.1.8",

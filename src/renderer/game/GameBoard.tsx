@@ -28,11 +28,14 @@ import { costOf, scriptFor } from "../../engine/cardScripts.ts";
 import { abilityOf } from "../../engine/events.ts";
 import { isValidTarget, possibleTargets, type TargetSpec } from "../../engine/targets.ts";
 import { parseCost } from "../../engine/mana.ts";
+import type { NetSession } from "../net/session.ts";
 import { STEP_LABELS, type Action, type Block, type CardInstance, type GameState, type ManaColor, type ManualZone, type Target } from "../../engine/types.ts";
 import { CardView } from "./CardView.tsx";
 
 interface Props {
   initial: GameState;
+  /** Partie en réseau : chaque ordinateur ne montre que son joueur. */
+  net?: NetSession;
   onQuit(): void;
 }
 
@@ -96,7 +99,7 @@ function shouldAutoPass(s: GameState): boolean {
   return true;
 }
 
-export function GameBoard({ initial, onQuit }: Props) {
+export function GameBoard({ initial, net, onQuit }: Props) {
   const [history, setHistory] = useState<GameState[]>([initial]);
   const state = history[history.length - 1];
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +110,9 @@ export function GameBoard({ initial, onQuit }: Props) {
   const [useCurtain, setUseCurtain] = useState(true);
   const [autoPass, setAutoPass] = useState(true);
   const [autoMana, setAutoMana] = useState(true);
-  const [viewer, setViewer] = useState<number>(whoMustAct(initial) ?? 0);
+  const [viewer, setViewer] = useState<number>(net ? net.seat : (whoMustAct(initial) ?? 0));
+  const [notice, setNotice] = useState<string | null>(null);
+  const guest = net?.role === "guest";
   const [attacks, setAttacks] = useState<Record<string, number>>({});
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [selectedBlocker, setSelectedBlocker] = useState<string | null>(null);
@@ -119,7 +124,7 @@ export function GameBoard({ initial, onQuit }: Props) {
 
   // Changement de joueur : on affiche le rideau pour cacher la main.
   useEffect(() => {
-    if (actor === null || actor === viewer) return;
+    if (net || actor === null || actor === viewer) return;
     if (useCurtain) setCurtainFor(actor);
     setViewer(actor);
     setMode({ kind: "idle" });
@@ -147,23 +152,80 @@ export function GameBoard({ initial, onQuit }: Props) {
     logRef.current?.scrollTo(0, logRef.current.scrollHeight);
   }, [state.log.length]);
 
-  const dispatch = (...actions: Action[]): boolean => {
+  // Dernier état connu, à jour même entre deux affichages (actions reçues du réseau).
+  const latest = useRef(state);
+  latest.current = state;
+  const autoPassRef = useRef(autoPass);
+  autoPassRef.current = autoPass;
+
+  /** Joue des actions sur l'état courant ; renvoie le message d'erreur éventuel. */
+  const play = (actions: Action[]): string | null => {
     try {
-      let s = state;
+      let s = latest.current;
       for (const a of actions) s = applyAction(db, s, a);
       // Arrêts automatiques : on passe à la place des joueurs qui n'ont rien à faire.
       let guard = 200;
-      while (autoPass && guard-- > 0 && shouldAutoPass(s)) s = applyAction(db, s, { type: "pass", player: s.priority });
+      while (autoPassRef.current && guard-- > 0 && shouldAutoPass(s)) s = applyAction(db, s, { type: "pass", player: s.priority });
+      latest.current = s;
       setHistory((h) => [...h.slice(-50), s]);
-      setError(null);
-      return true;
+      return null;
     } catch (e) {
-      setError(e instanceof RuleError ? e.message : String(e));
-      return false;
+      return e instanceof RuleError ? e.message : String(e);
     }
   };
 
+  const dispatch = (...actions: Action[]): boolean => {
+    if (net?.role === "guest") {
+      // Invité : l'hôte applique les règles et renvoie la partie à jour.
+      net.sendActions(actions);
+      setError(null);
+      return true;
+    }
+    const err = play(actions);
+    setError(err);
+    return err === null;
+  };
+
+  // Réseau, côté hôte : actions des invités, et envoi de chaque nouvel état.
+  useEffect(() => {
+    if (net?.role !== "host") return;
+    net.setActionHandler((_seat, actions) => play(actions));
+    const off = net.notice.on(setNotice);
+    return () => {
+      net.setActionHandler(null);
+      off();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (net?.role === "host") net.publish(state);
+  }, [state, net]);
+
+  // Réseau, côté invité : on affiche ce que l'hôte envoie.
+  useEffect(() => {
+    if (net?.role !== "guest") return;
+    if (net.lastState && net.lastState !== latest.current) setHistory([net.lastState]);
+    const offs = [
+      net.state.on((s) => {
+        latest.current = s;
+        setHistory([s]);
+        setMode({ kind: "idle" });
+        setMenu(null);
+      }),
+      net.error.on(setError),
+      net.notice.on(setNotice),
+      net.ended.on((reason) => setNotice(reason)),
+    ];
+    return () => offs.forEach((o) => o());
+  }, [net]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 8000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
   const undo = () => {
+    if (guest) return;
     if (history.length > 1) setHistory((h) => h.slice(0, -1));
     setMode({ kind: "idle" });
     setMenu(null);
@@ -1109,19 +1171,37 @@ export function GameBoard({ initial, onQuit }: Props) {
           ))}
         </div>
         <div className="side-actions">
-          <button onClick={undo} disabled={history.length <= 1} title="Revenir à l'action précédente">
-            ↶ Revenir en arrière (Ctrl+Z)
-          </button>
+          {!guest && (
+            <button
+              onClick={undo}
+              disabled={history.length <= 1}
+              title={net ? "Annule la dernière action, pour tous les joueurs" : "Revenir à l'action précédente"}
+            >
+              ↶ Revenir en arrière (Ctrl+Z)
+            </button>
+          )}
           <label className="check" title="Décoché : engage toi-même tes terrains (clic) avant de lancer le sort">
             <input type="checkbox" checked={autoMana} onChange={(e) => setAutoMana(e.target.checked)} /> Paiement automatique du mana
           </label>
-          <label className="check" title="Passe automatiquement quand un joueur n'a rien d'utile à faire">
-            <input type="checkbox" checked={autoPass} onChange={(e) => setAutoPass(e.target.checked)} /> Arrêts automatiques
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={useCurtain} onChange={(e) => setUseCurtain(e.target.checked)} /> Rideau entre joueurs
-          </label>
-          <button onClick={onQuit}>Quitter</button>
+          {!guest && (
+            <label className="check" title="Passe automatiquement quand un joueur n'a rien d'utile à faire">
+              <input type="checkbox" checked={autoPass} onChange={(e) => setAutoPass(e.target.checked)} /> Arrêts automatiques
+            </label>
+          )}
+          {!net && (
+            <label className="check">
+              <input type="checkbox" checked={useCurtain} onChange={(e) => setUseCurtain(e.target.checked)} /> Rideau entre joueurs
+            </label>
+          )}
+          {net && <div className="muted small-text">{guest ? "Partie en réseau (invité)" : "Partie en réseau : tu héberges"}</div>}
+          <button
+            onClick={() => {
+              if (net?.role === "host" && state.winner === null && !confirm("Quitter fermera la partie pour tous les joueurs. Continuer ?")) return;
+              onQuit();
+            }}
+          >
+            Quitter
+          </button>
         </div>
       </aside>
       {menuContent()}
@@ -1130,6 +1210,7 @@ export function GameBoard({ initial, onQuit }: Props) {
       {chooseCardsModal()}
       {graveTargetModal()}
       {shownCardModal()}
+      {notice && <div className="net-banner">{notice}</div>}
       {curtainFor !== null && (
         <div className="curtain">
           <div>

@@ -1,0 +1,268 @@
+// Salons du jeu en réseau : héberger une partie sur cet ordinateur, ou rejoindre celle d'un ami.
+import { useEffect, useRef, useState } from "react";
+import { db } from "../db.ts";
+import { createGame } from "../../engine/game.ts";
+import { FORMAT_LABELS, type Deck, type Format } from "../../shared/deckValidation.ts";
+import type { DeckInput, GameState } from "../../engine/types.ts";
+import { GuestSession, HostSession, type NetSession } from "../net/session.ts";
+import { DEFAULT_PORT, MAX_PLAYERS, type LobbyPlayer } from "../net/protocol.ts";
+import { canHost } from "../net/transport.ts";
+
+interface Props {
+  decks: Deck[];
+  onStart(state: GameState, session: NetSession): void;
+}
+
+const remember = (key: string, fallback: string) => {
+  try {
+    return localStorage.getItem(`mcm-net-${key}`) ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+const store = (key: string, value: string) => {
+  try {
+    localStorage.setItem(`mcm-net-${key}`, value);
+  } catch {
+    /* rien */
+  }
+};
+
+const deckInput = (d: Deck): DeckInput => ({ name: d.name, commanders: d.commanders, cards: d.cards });
+
+/** Nom de l'interface réseau, pour aider à choisir la bonne adresse. */
+function addressLabel(address: string, name: string) {
+  if (address.startsWith("26.")) return "Radmin VPN";
+  if (address.startsWith("100.")) return "Tailscale";
+  if (/zerotier|^zt/i.test(name)) return "ZeroTier";
+  if (/^(192\.168|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(address)) return `réseau local (${name})`;
+  return name;
+}
+
+function PlayerList({ players, onKick }: { players: LobbyPlayer[]; onKick?: (seat: number) => void }) {
+  return (
+    <ul className="net-players">
+      {players.map((p, i) => (
+        <li key={i}>
+          <b>{p.name}</b> {i === 0 && <span className="muted">(hôte)</span>} · {p.deckName}
+          {!p.connected && <span className="warn"> déconnecté</span>}
+          {onKick && i > 0 && (
+            <button className="small" onClick={() => onKick(i)}>
+              Retirer
+            </button>
+          )}
+        </li>
+      ))}
+      {Array.from({ length: MAX_PLAYERS - players.length }, (_, i) => (
+        <li key={`free${i}`} className="muted">
+          Place libre
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function NetHost({ decks, onStart }: Props) {
+  const [name, setName] = useState(() => remember("name", "Joueur 1"));
+  const [deckId, setDeckId] = useState(decks[0]?.id ?? "");
+  const [session, setSession] = useState<HostSession | null>(null);
+  const [players, setPlayers] = useState<LobbyPlayer[]>([]);
+  const [notices, setNotices] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [format, setFormat] = useState<Format>("duel");
+  const [formatTouched, setFormatTouched] = useState(false);
+  const started = useRef(false);
+  const deck = decks.find((d) => d.id === deckId);
+
+  // Fermer le salon si on quitte l'écran sans lancer la partie.
+  useEffect(() => () => void (!started.current && session?.close()), [session]);
+
+  useEffect(() => {
+    if (!formatTouched) setFormat(players.length > 2 ? "multi" : "duel");
+  }, [players.length, formatTouched]);
+
+  useEffect(() => {
+    if (session && deck) session.updateHost(name.trim() || "Hôte", deckInput(deck));
+  }, [name, deckId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const open = async () => {
+    if (!deck) return;
+    store("name", name);
+    const s = new HostSession(name.trim() || "Hôte", deckInput(deck));
+    s.lobby.on(setPlayers);
+    s.notice.on((n) => setNotices((all) => [...all.slice(-4), n]));
+    try {
+      await s.open(DEFAULT_PORT);
+      setSession(s);
+      setPlayers(s.players());
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const launch = () => {
+    if (!session) return;
+    started.current = true;
+    onStart(createGame(db, session.start(), format), session);
+  };
+
+  if (!canHost()) return <p className="warn">Pour héberger une partie, utilise l'application installée sur Windows.</p>;
+
+  return (
+    <div className="net-panel">
+      <div className="row">
+        <label>
+          Ton nom <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} />
+        </label>
+        <label>
+          Ton deck{" "}
+          <select value={deckId} onChange={(e) => setDeckId(e.target.value)}>
+            {decks.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {!session ? (
+        <button className="primary big" disabled={!deck} onClick={open}>
+          Ouvrir la partie
+        </button>
+      ) : (
+        <>
+          <div className="net-box">
+            <div>
+              <b>Partie ouverte.</b> Donne à ton ami une de ces adresses (port {session.info?.port}) :
+            </div>
+            <ul className="net-addresses">
+              {session.info?.addresses.map((a) => (
+                <li key={a.address}>
+                  <code>{a.address}</code> <span className="muted">{addressLabel(a.address, a.name)}</span>
+                </li>
+              ))}
+              {!session.info?.addresses.length && <li className="warn">Aucune adresse réseau trouvée : vérifie ta connexion.</li>}
+            </ul>
+            <div className="muted small-text">
+              Si ton ami n'est pas chez toi, utilisez tous les deux un réseau privé comme Radmin VPN ou Tailscale (adresse en 26.x ou 100.x), ou
+              ouvre le port {DEFAULT_PORT} sur ta box. Si Windows demande l'autorisation du pare-feu, accepte.
+            </div>
+          </div>
+          <h3>Joueurs</h3>
+          <PlayerList players={players} onKick={(i) => session.kick(i)} />
+          {notices.length > 0 && <div className="muted small-text">{notices[notices.length - 1]}</div>}
+          <div className="row">
+            <select
+              value={format}
+              onChange={(e) => {
+                setFormat(e.target.value as Format);
+                setFormatTouched(true);
+              }}
+            >
+              {Object.entries(FORMAT_LABELS).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+            <button className="primary big" disabled={players.length < 2} onClick={launch}>
+              {players.length < 2 ? "En attente d'un autre joueur…" : `Lancer la partie à ${players.length}`}
+            </button>
+          </div>
+        </>
+      )}
+      {error && <div className="warn">{error}</div>}
+    </div>
+  );
+}
+
+export function NetJoin({ decks, onStart }: Props) {
+  const [name, setName] = useState(() => remember("name", "Joueur 2"));
+  const [address, setAddress] = useState(() => remember("address", ""));
+  const [deckId, setDeckId] = useState(decks[0]?.id ?? "");
+  const [session, setSession] = useState<GuestSession | null>(null);
+  const [players, setPlayers] = useState<LobbyPlayer[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const started = useRef(false);
+  const deck = decks.find((d) => d.id === deckId);
+
+  useEffect(() => () => void (!started.current && session?.close()), [session]);
+
+  const connect = () => {
+    if (!deck || !address.trim()) return;
+    store("name", name);
+    store("address", address.trim());
+    const s = new GuestSession();
+    s.lobby.on(setPlayers);
+    s.state.on((state) => {
+      if (started.current) return;
+      started.current = true;
+      onStart(state, s);
+    });
+    s.ended.on((reason) => {
+      if (started.current) return;
+      setError(reason);
+      setSession(null);
+      setPlayers(null);
+    });
+    s.connect(address, name.trim() || "Invité", deckInput(deck));
+    setSession(s);
+    setError(null);
+  };
+
+  const cancel = () => {
+    session?.close();
+    setSession(null);
+    setPlayers(null);
+  };
+
+  return (
+    <div className="net-panel">
+      <div className="row">
+        <label>
+          Ton nom <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} disabled={!!session} />
+        </label>
+        <label>
+          Ton deck{" "}
+          <select value={deckId} onChange={(e) => setDeckId(e.target.value)} disabled={!!session}>
+            {decks.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="row">
+        <label>
+          Adresse de l'hôte{" "}
+          <input
+            value={address}
+            placeholder="ex. 26.12.34.56"
+            onChange={(e) => setAddress(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && !session && connect()}
+            disabled={!!session}
+          />
+        </label>
+        {!session ? (
+          <button className="primary" disabled={!deck || !address.trim()} onClick={connect}>
+            Se connecter
+          </button>
+        ) : (
+          <button onClick={cancel}>Annuler</button>
+        )}
+      </div>
+      {session && !players && <div className="muted">Connexion…</div>}
+      {players && (
+        <>
+          <div>
+            <b>Connecté.</b> En attente du lancement par l'hôte…
+          </div>
+          <PlayerList players={players} />
+        </>
+      )}
+      {error && <div className="warn">{error}</div>}
+    </div>
+  );
+}
