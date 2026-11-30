@@ -1,0 +1,112 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { db } from "./db.ts";
+import { loadDecks, saveDecks } from "./storage.ts";
+import { starterDecks } from "../shared/starterDecks.ts";
+import { newDeckId, type Deck } from "../shared/deckValidation.ts";
+import { DeckEditor } from "./DeckEditor.tsx";
+import { ImportDialog } from "./ImportDialog.tsx";
+import { lookupCard } from "../shared/cards.ts";
+
+export function App() {
+  const [decks, setDecks] = useState<Deck[] | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const loaded = useRef(false);
+
+  useEffect(() => {
+    loadDecks().then((saved) => {
+      const initial = saved && saved.length ? saved : starterDecks(db);
+      setDecks(initial);
+      setSelectedId(initial[0]?.id ?? null);
+      loaded.current = true;
+    });
+  }, []);
+
+  // Sauvegarde automatique à chaque modification.
+  useEffect(() => {
+    if (loaded.current && decks) saveDecks(decks);
+  }, [decks]);
+
+  const selected = useMemo(() => decks?.find((d) => d.id === selectedId) ?? null, [decks, selectedId]);
+
+  if (!decks) return <div className="loading">Chargement…</div>;
+
+  const updateDeck = (deck: Deck) =>
+    setDecks((all) => all!.map((d) => (d.id === deck.id ? { ...deck, updatedAt: new Date().toISOString() } : d)));
+
+  const addDeck = (deck: Deck) => {
+    setDecks((all) => [...all!, deck]);
+    setSelectedId(deck.id);
+  };
+
+  const newDeck = () =>
+    addDeck({ id: newDeckId(), name: "Nouveau deck", format: "duel", commanders: [], cards: [], updatedAt: new Date().toISOString() });
+
+  const deleteDeck = (id: string) => {
+    const rest = decks.filter((d) => d.id !== id);
+    setDecks(rest);
+    setSelectedId(rest[0]?.id ?? null);
+  };
+
+  const duplicateDeck = (deck: Deck) => addDeck({ ...deck, id: newDeckId(), name: `${deck.name} (copie)` });
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">Magic Commander Maison</div>
+        <nav>
+          <button className="tab active">Mes decks</button>
+          <button className="tab" disabled title="Bientôt : étape 2 du projet">
+            Jouer
+          </button>
+        </nav>
+      </header>
+      <div className="main">
+        <aside className="sidebar">
+          <div className="sidebar-actions">
+            <button className="primary" onClick={newDeck}>
+              + Nouveau deck
+            </button>
+            <button onClick={() => setImporting(true)}>Importer une liste</button>
+          </div>
+          <ul className="deck-list">
+            {decks.map((d) => {
+              const cmd = d.commanders[0] ? lookupCard(db, d.commanders[0]) : undefined;
+              return (
+                <li key={d.id} className={d.id === selectedId ? "active" : ""} onClick={() => setSelectedId(d.id)}>
+                  {cmd?.imageSmall ? <img src={cmd.imageSmall.replace("/small/", "/art_crop/")} alt="" /> : <div className="noart" />}
+                  <div>
+                    <div className="deck-name">{d.name}</div>
+                    <div className="deck-meta">{d.format === "duel" ? "Duel" : "Multijoueur"}</div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+        <section className="content">
+          {selected ? (
+            <DeckEditor
+              key={selected.id}
+              deck={selected}
+              onChange={updateDeck}
+              onDelete={() => deleteDeck(selected.id)}
+              onDuplicate={() => duplicateDeck(selected)}
+            />
+          ) : (
+            <div className="empty">Crée ou importe un deck pour commencer.</div>
+          )}
+        </section>
+      </div>
+      {importing && (
+        <ImportDialog
+          onClose={() => setImporting(false)}
+          onImport={(deck) => {
+            addDeck(deck);
+            setImporting(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}

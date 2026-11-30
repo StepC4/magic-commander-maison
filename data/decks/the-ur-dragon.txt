@@ -1,0 +1,88 @@
+1 Anger of the Gods
+1 Arena of Glory
+1 Arid Mesa
+1 Bedevil
+1 Blackcleave Cliffs
+1 Blood Crypt
+1 Blood Spatter Analysis
+1 Bonecrusher Giant
+1 Breaching Dragonstorm
+1 Castle Locthwain
+1 Chain Lightning
+1 Chandra, Torch of Defiance
+1 Chaos Dragon
+1 Command Tower
+1 Corroding Dragonstorm
+1 Cut Down
+1 Deadly Dispute
+1 Decadent Dragon
+1 Demonic Tutor
+1 Dismember
+1 Dragon's Rage Channeler
+1 Dragonhawk, Fate's Tempest
+1 Duress
+1 Fabled Passage
+1 Fanged Flames
+1 Fatal Push
+1 Fin Fang Foom
+1 Firdoch Core
+1 Flame Slash
+1 Fury
+1 Gadrak, the Crown-Scourge
+1 Geothermal Bog
+1 Ghostfire Slice
+1 Glorybringer
+1 Goldspan Dragon
+1 Great Furnace
+1 Haven of the Spirit Dragon
+1 Hellkite Courser
+1 Immersturm Predator
+1 Inquisition of Kozilek
+1 Laelia, the Blade Reforged
+1 Lightning Bolt
+1 Magmatic Hellkite
+1 Magus of the Moon
+1 Mines of Moria
+1 Molten Collapse
+1 Molten Exhale
+12 Mountain
+1 Nova Hellkite
+1 Obsidian Charmaw
+1 Opportunistic Dragon
+1 Overgrown Tomb
+1 Patron of the Arts
+1 Phyrexian Arena
+1 Phyrexian Dragon Engine
+1 Polluted Delta
+1 Restless Vents
+1 Sacred Foundry
+1 Sarkhan, Dragon Ascendant
+1 Scalding Tarn
+1 Scourge of Valkas
+1 Sheoldred's Edict
+1 Shivan Devastator
+1 Smaug the Magnificent
+1 Smaug, Wicked Worm
+1 Snuff Out
+1 Spiteful Banditry
+1 Steam Vents
+1 Stingerback Terror
+1 Stirring Bard
+1 Stomping Ground
+1 Stormbreath Dragon
+1 Strategic Betrayal
+1 Sulfurous Springs
+3 Swamp
+1 Taurean Mauler
+1 Temple of Malice
+1 Terminate
+1 Terror of the Peaks
+1 The Elder Dragon War
+1 Thoughtseize
+1 Thunderbreak Regent
+1 Thundermane Dragon
+1 Verdant Catacombs
+1 Wooded Foothills
+1 Xander's Lounge
+Sideboard
+1 The Ur-Dragon
