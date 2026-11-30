@@ -25,7 +25,7 @@ import {
 import { cardData, isCreature, isLand } from "../../engine/characteristics.ts";
 import { costOf, scriptFor } from "../../engine/cardScripts.ts";
 import { abilityOf } from "../../engine/events.ts";
-import { isValidTarget, type TargetSpec } from "../../engine/targets.ts";
+import { isValidTarget, possibleTargets, type TargetSpec } from "../../engine/targets.ts";
 import { parseCost } from "../../engine/mana.ts";
 import { STEP_LABELS, type Action, type Block, type CardInstance, type GameState, type ManaColor, type ManualZone, type Target } from "../../engine/types.ts";
 import { CardView } from "./CardView.tsx";
@@ -900,6 +900,28 @@ export function GameBoard({ initial, onQuit }: Props) {
     );
   };
 
+  /** Cible dans un cimetière : on montre les cartes possibles. */
+  const graveTargetModal = () => {
+    if (mode.kind !== "target" || curtainFor !== null) return null;
+    const spec = mode.specs[mode.chosen.length];
+    if (spec?.kind !== "graveyardCard") return null;
+    const options = possibleTargets(state, db, spec, viewer, mode.iid || undefined).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
+    return (
+      <div className="modal-backdrop">
+        <div className="modal wide">
+          <h2>{spec.label}</h2>
+          <div className="zone-grid">
+            {options.map((iid) => (
+              <CardView key={iid} state={state} inst={state.cards[iid]} highlight="target" onClick={() => chooseTarget({ kind: "card", iid })} onHover={() => setPreview(cardData(db, state.cards[iid]))} />
+            ))}
+          </div>
+          {!options.length && <p className="hint">Aucune carte possible.</p>}
+          {mode.purpose.what !== "trigger" && <button onClick={() => setMode({ kind: "idle" })}>Annuler</button>}
+        </div>
+      </div>
+    );
+  };
+
   /** Choix de cartes qui ne sont pas sur la table (main adverse, bibliothèque, cimetières). */
   const chooseCardsModal = () => {
     if (pending?.kind !== "choosePermanents" || curtainFor !== null) return null;
@@ -1103,6 +1125,7 @@ export function GameBoard({ initial, onQuit }: Props) {
       {zoneModal()}
       {searchModal()}
       {chooseCardsModal()}
+      {graveTargetModal()}
       {shownCardModal()}
       {curtainFor !== null && (
         <div className="curtain">

@@ -94,13 +94,18 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.cantAttack;
   delete inst.lasting;
   delete inst.castX;
+  delete inst.linked;
+  delete inst.earthbent;
+  delete inst.chosenColor;
+  if (to === "battlefield") inst.enteredTurn = state.turn;
   inst.regen = 0;
   if (fromZone === "battlefield" && to !== "battlefield") delete inst.castMode;
   if (fromZone === "battlefield") {
-    // Les équipements et auras attachés se détachent.
-    for (const other of state.battlefield) if (state.cards[other]?.attachedTo === iid) delete state.cards[other].attachedTo;
-    state.events.push({ kind: "leaves", iid, snapshot, player: snapshot.controller });
-    if (to === "graveyard" || (snapshot.isCommander && to === "command")) state.events.push({ kind: "dies", iid, snapshot, player: snapshot.controller });
+    // Les équipements et auras attachés se détachent (on garde leur liste pour Skullclamp…).
+    const attached = state.battlefield.filter((o) => state.cards[o]?.attachedTo === iid);
+    for (const other of attached) delete state.cards[other].attachedTo;
+    state.events.push({ kind: "leaves", iid, snapshot, player: snapshot.controller, iids: attached, from: to });
+    if (to === "graveyard" || (snapshot.isCommander && to === "command")) state.events.push({ kind: "dies", iid, snapshot, player: snapshot.controller, iids: attached });
   }
 
   if (inst.isToken && to !== "battlefield") {
@@ -168,9 +173,31 @@ export function tokenDef(name: string, typeLine: string, power: number | null, t
   };
 }
 
-export function addCounters(state: GameState, iid: string, kind: string, n: number) {
+let opsDb: CardDb | null = null;
+/** Base de cartes utilisée pour les effets de remplacement sur les marqueurs. */
+export function setOpsDb(db: CardDb) {
+  opsDb = db;
+}
+
+/** Hardened Scales, Ozolith : un marqueur +1/+1 de plus. */
+function extraCounters(state: GameState, inst: CardInstance): number {
+  if (!opsDb || inst.zone !== "battlefield") return 0;
+  const card = cardData(opsDb, inst);
+  const creature = isCreature(card);
+  let n = 0;
+  for (const sid of state.battlefield) {
+    const src = state.cards[sid];
+    if (!src || src.controller !== inst.controller || src.suppressed) continue;
+    if (src.name === "Hardened Scales" && creature) n++;
+    if (src.name === "Ozolith, the Shattered Spire" && (creature || card.typeLine.includes("Artifact"))) n++;
+  }
+  return n;
+}
+
+export function addCounters(state: GameState, iid: string, kind: string, n: number, raw = false) {
   const inst = state.cards[iid];
   if (!inst || n === 0) return;
+  if (kind === "+1/+1" && n > 0 && !raw) n += extraCounters(state, inst);
   inst.counters[kind] = Math.max(0, (inst.counters[kind] ?? 0) + n);
   // Les marqueurs +1/+1 et -1/-1 s'annulent.
   const plus = inst.counters["+1/+1"] ?? 0;
@@ -247,6 +274,7 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
       victim.commanderDamage[source.iid] = (victim.commanderDamage[source.iid] ?? 0) + amount;
     }
     if (combat && source) state.events.push({ kind: "combatDamagePlayer", iid: source.iid, player: target.player, amount });
+    if (combat && source && hasKeyword(db, state, source, "Toxic")) victim.poison += 1;
   } else {
     const inst = state.cards[target.iid];
     if (!inst || inst.zone !== "battlefield") return;
@@ -266,6 +294,7 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
       iid: source.iid,
       controller: source.controller,
       amount,
+      combat,
       snapshot: structuredClone(source),
       ...(target.kind === "player" ? { player: target.player } : { target: target.iid }),
     });

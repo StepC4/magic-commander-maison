@@ -27,7 +27,10 @@ export type TargetKind =
   | "artifactCreaturePlaneswalker"
   | "nonbasicLandOpponent"
   | "humanOrArtifactOpponent"
-  | "creatureOrPlaneswalkerOpponent";
+  | "creatureOrPlaneswalkerOpponent"
+  | "enchantment"
+  | "artifactOrCreatureYouControl"
+  | "artifactEnchantmentNonbasicOpponent";
 
 export interface TargetSpec {
   kind: TargetKind;
@@ -60,6 +63,8 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
   if (inst.controller !== caster && (hasKeyword(db, state, inst, "Hexproof") || hasKeyword(db, state, inst, "Shroud"))) return false;
   if (inst.controller === caster && hasKeyword(db, state, inst, "Shroud")) return false;
   if (sourceIid && state.cards[sourceIid] && protectedFrom(db, inst, cardData(db, state.cards[sourceIid]).colors)) return false;
+  // Thrun : ne peut pas être ciblé par les sorts et capacités non-verts des adversaires.
+  if (inst.name === "Thrun, Breaker of Silence" && !inst.suppressed && inst.controller !== caster && !(sourceIid && state.cards[sourceIid] && cardData(db, state.cards[sourceIid]).colors.includes("G"))) return false;
 
   switch (spec.kind) {
     case "any":
@@ -83,6 +88,12 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
       return inst.controller !== caster && (isArtifact(card) || (isCreature(card) && hasCreatureType(db, state, inst, "Human")));
     case "creatureOrPlaneswalkerOpponent":
       return inst.controller !== caster && (isCreature(card) || isPlaneswalker(card));
+    case "enchantment":
+      return isEnchantment(card);
+    case "artifactOrCreatureYouControl":
+      return inst.controller === caster && (isArtifact(card) || isCreature(card));
+    case "artifactEnchantmentNonbasicOpponent":
+      return inst.controller !== caster && (isArtifact(card) || isEnchantment(card) || (isLand(card) && !card.typeLine.includes("Basic")));
     case "creatureYouControl":
       return isCreature(card) && inst.controller === caster;
     case "nonblackCreature":

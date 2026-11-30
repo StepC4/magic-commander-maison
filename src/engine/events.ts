@@ -2,7 +2,7 @@
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
 import { keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
-import { abilitiesLost, cardData, grantsFor, isCreature, isLand, isPermanentCard } from "./characteristics.ts";
+import { abilitiesLost, cardData, grantsFor, isCreature, isLand, isPermanentCard, subtypes } from "./characteristics.ts";
 import { moveCard } from "./ops.ts";
 import { log, nextPlayer } from "./ops.ts";
 import { possibleTargets } from "./targets.ts";
@@ -58,6 +58,26 @@ export function processEvents(db: CardDb, state: GameState) {
         state.triggers.push(keywordTrigger(state, "undercity", who, "Initiative : s'aventurer dans l'Undercity", event));
       }
     }
+    // Ward : un adversaire cible ce permanent → contrecarré à moins qu'il paie.
+    if (event.kind === "targeted" && event.iid && state.cards[event.iid]?.zone === "battlefield" && event.controller !== undefined) {
+      const t = state.cards[event.iid];
+      const own = /^Ward \{(\d+)\}/m.exec(cardData(db, t).oracleText);
+      const ward = Math.max(abilitiesLost(db, state, t) || !own ? 0 : parseInt(own[1], 10), ...grantsFor(db, state, t).map((g) => g.st.ward ?? 0));
+      if (ward > 0 && event.controller !== t.controller) {
+        state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward {${ward}}`, event, t.iid), data: { event, ward } });
+      }
+    }
+    // Legolas's Quick Reflexes : la créature engagée inflige des blessures égales à sa force.
+    if (event.kind === "tapped" && event.iid && state.cards[event.iid]?.grants.includes("Legolas")) {
+      const t = state.cards[event.iid];
+      state.triggers.push(keywordTrigger(state, "legolas", t.controller, `${t.name} : blessures égales à sa force`, event, t.iid));
+    }
+    // Earthbend : le terrain revient s'il meurt ou est exilé.
+    if (event.kind === "leaves" && event.snapshot?.earthbent && event.iid && ["graveyard", "exile"].includes(state.cards[event.iid]?.zone ?? "")) {
+      moveCard(state, event.iid, "battlefield");
+      state.cards[event.iid].tapped = true;
+      log(state, `${state.cards[event.iid].name} revient sur le champ de bataille engagé.`);
+    }
     if (event.kind === "cast" && event.player !== undefined && state.players[event.player].emblems?.includes("chandra")) {
       state.triggers.push(keywordTrigger(state, "chandraEmblem", event.player, "Emblème de Chandra : 5 blessures", event));
     }
@@ -92,6 +112,14 @@ export function processEvents(db: CardDb, state: GameState) {
         return;
       }
       state.triggers.push(triggerItem(state, inst, ab, key, event));
+      // Traveling Chocobo : un terrain ou un Oiseau qui arrive déclenche une fois de plus.
+      if ((event.kind === "etb" || event.kind === "landfall") && event.iid && state.cards[event.iid]?.controller === inst.controller) {
+        const entering = cardData(db, state.cards[event.iid]);
+        if (isLand(entering) || subtypes(entering).includes("Bird")) {
+          const chocobos = state.battlefield.filter((i) => state.cards[i]?.name === "Traveling Chocobo" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length;
+          for (let k = 0; k < chocobos; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
+        }
+      }
     };
     const check = (inst: CardInstance) => {
       if (seen.has(inst.iid)) return;

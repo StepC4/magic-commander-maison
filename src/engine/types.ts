@@ -90,7 +90,7 @@ export interface CardInstance {
   /** Exilée au lieu de mourir ce tour-ci (Anger of the Gods). */
   exileIfDies?: boolean;
   /** Devenue une créature jusqu'à la fin du tour (terrain animé, Firdoch Core). */
-  animated?: { power: number; toughness: number; type: string; keywords: string[]; colors?: Card["colors"] };
+  animated?: { power: number; toughness: number; type: string; keywords: string[]; colors?: Card["colors"]; lasting?: boolean; artifact?: boolean };
   /** Contrôlée tant que ce permanent reste en jeu (Opportunistic Dragon). */
   stolenBy?: string;
   /** A perdu toutes ses capacités. */
@@ -106,6 +106,14 @@ export interface CardInstance {
   lasting?: { until: number; keywords: string[] };
   /** Valeur de X payée pour lancer ce permanent. */
   castX?: number;
+  /** Tour où le permanent est arrivé sur le champ de bataille. */
+  enteredTurn?: number;
+  /** Cartes liées à ce permanent (exilées par Keen-Eyed Curator, Agatha's Soul Cauldron…). */
+  linked?: string[];
+  /** Terrain « earthbend » : revient sur le champ de bataille s'il meurt ou est exilé. */
+  earthbent?: boolean;
+  /** Couleur choisie en arrivant (Utopia Sprawl). */
+  chosenColor?: ManaColor;
 }
 
 export interface Playable {

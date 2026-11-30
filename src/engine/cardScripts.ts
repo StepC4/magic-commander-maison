@@ -113,6 +113,8 @@ export interface GameEvent {
   from?: string;
   /** Du mana de Trésor a servi à lancer ce sort. */
   treasure?: boolean;
+  /** Blessures de combat (événement damage). */
+  combat?: boolean;
 }
 
 export interface TriggeredAbility {
@@ -142,6 +144,11 @@ export interface StaticAbility {
   flash?: boolean;
   /** Les cartes concernées peuvent être lancées depuis le dessus de la bibliothèque. */
   castFromTop?: boolean;
+  /** Les terrains concernés peuvent être joués depuis le dessus de la bibliothèque / le cimetière. */
+  landFromTop?: boolean;
+  landFromGraveyard?: boolean;
+  /** Ward {N} donné aux permanents concernés. */
+  ward?: number;
 }
 
 export interface CostReduction {
