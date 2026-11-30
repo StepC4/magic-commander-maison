@@ -2,6 +2,7 @@
 import { app, BrowserWindow, ipcMain, shell } from "electron";
 import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
 import { join } from "node:path";
+import { startRelay, localAddresses, type Relay } from "./netServer.ts";
 
 const decksFile = () => join(app.getPath("userData"), "decks.json");
 
@@ -42,6 +43,32 @@ ipcMain.handle("decks:save", async (_event, decks: unknown) => {
   const tmp = decksFile() + ".tmp";
   await writeFile(tmp, JSON.stringify(decks, null, 1));
   await rename(tmp, decksFile());
+  return true;
+});
+
+// Partie en réseau : cet ordinateur héberge, la fenêtre de jeu applique les règles.
+let relay: Relay | null = null;
+
+ipcMain.handle("net:host", async (event, port: number) => {
+  await relay?.stop();
+  relay = null;
+  const page = event.sender;
+  try {
+    relay = await startRelay(port, {
+      message: (id, data) => !page.isDestroyed() && page.send("net:event", { t: "message", id, data }),
+      closed: (id) => !page.isDestroyed() && page.send("net:event", { t: "closed", id }),
+    });
+    return { port, addresses: localAddresses() };
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    return { error: code === "EADDRINUSE" ? `Le port ${port} est déjà utilisé (une autre partie est peut-être ouverte).` : String(e) };
+  }
+});
+ipcMain.on("net:send", (_e, id: number | null, data: string) => relay?.send(id, data));
+ipcMain.on("net:drop", (_e, id: number) => relay?.drop(id));
+ipcMain.handle("net:stop", async () => {
+  await relay?.stop();
+  relay = null;
   return true;
 });
 

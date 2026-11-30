@@ -113,3 +113,16 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .shown-row { display: flex; gap: 20px; align-items: flex-start; margin: 10px 0 16px; }
 .big-card { width: 280px; border-radius: 12px; display: block; flex-shrink: 0; }
 .shown-rest { flex: 1; min-width: 0; }
+
+.setup-modes { display: flex; gap: 6px; }
+.net-panel { display: flex; flex-direction: column; gap: 12px; }
+.net-panel label { display: flex; align-items: center; gap: 6px; }
+.net-panel h3 { margin: 4px 0 0; }
+.net-box { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.net-addresses { margin: 0; padding-left: 18px; }
+.net-addresses code { font-size: 16px; font-weight: 700; user-select: all; }
+.net-players { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.net-players li { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; display: flex; gap: 6px; align-items: center; }
+.net-players li button { margin-left: auto; }
+.small-text { font-size: 12px; }
+.net-banner { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 30; background: var(--panel-2); border: 1px solid var(--accent); border-radius: 6px; padding: 4px 12px; font-size: 13px; }

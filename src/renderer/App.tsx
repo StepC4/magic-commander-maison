@@ -10,13 +10,14 @@ import { GameSetup } from "./game/GameSetup.tsx";
 import { GameBoard } from "./game/GameBoard.tsx";
 import { createGame } from "../engine/game.ts";
 import type { GameState } from "../engine/types.ts";
+import type { NetSession } from "./net/session.ts";
 
 export function App() {
   const [decks, setDecks] = useState<Deck[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [tab, setTab] = useState<"decks" | "play">("decks");
-  const [game, setGame] = useState<GameState | null>(null);
+  const [game, setGame] = useState<{ state: GameState; net?: NetSession } | null>(null);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -72,9 +73,21 @@ export function App() {
       {tab === "play" && (
         <div className="main">
           {game ? (
-            <GameBoard key={game.seed} initial={game} onQuit={() => setGame(null)} />
+            <GameBoard
+              key={game.state.seed}
+              initial={game.state}
+              net={game.net}
+              onQuit={() => {
+                game.net?.close();
+                setGame(null);
+              }}
+            />
           ) : (
-            <GameSetup decks={decks} onStart={(setups, format) => setGame(createGame(db, setups, format))} />
+            <GameSetup
+              decks={decks}
+              onStart={(setups, format) => setGame({ state: createGame(db, setups, format) })}
+              onNetStart={(state, net) => setGame({ state, net })}
+            />
           )}
         </div>
       )}

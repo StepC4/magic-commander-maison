@@ -1,0 +1,226 @@
+// Sessions réseau : l'hôte garde la partie et applique les règles ; les invités envoient
+// leurs actions et reçoivent l'état de la partie à chaque changement.
+import type { Action, DeckInput, GameState } from "../../engine/types.ts";
+import { APP_VERSION, DEFAULT_PORT, MAX_PLAYERS, type LobbyPlayer, type ToGuest, type ToHost } from "./protocol.ts";
+import { hostTransport, type HostInfo, type HostTransport } from "./transport.ts";
+
+class Emitter<T> {
+  private ls = new Set<(v: T) => void>();
+  on(cb: (v: T) => void) {
+    this.ls.add(cb);
+    return () => void this.ls.delete(cb);
+  }
+  emit(v: T) {
+    this.ls.forEach((l) => l(v));
+  }
+}
+
+interface Seat {
+  name: string;
+  deck: DeckInput;
+  clientId: number | null; // null : l'hôte lui-même, ou un invité déconnecté
+}
+
+/** Renvoie un message d'erreur, ou null si les actions ont été jouées. */
+export type ActionHandler = (seat: number, actions: Action[]) => string | null;
+
+export class HostSession {
+  readonly role = "host";
+  readonly seat = 0;
+  info: HostInfo | null = null;
+  seats: Seat[];
+  started = false;
+  readonly lobby = new Emitter<LobbyPlayer[]>();
+  readonly notice = new Emitter<string>();
+  private transport: HostTransport = hostTransport();
+  private game: GameState | null = null;
+  private handler: ActionHandler | null = null;
+  private unsubscribe: (() => void) | null = null;
+
+  constructor(name: string, deck: DeckInput) {
+    this.seats = [{ name, deck, clientId: null }];
+  }
+
+  async open(port = DEFAULT_PORT) {
+    this.unsubscribe = this.transport.onEvent((e) => (e.t === "message" ? this.receive(e.id, e.data) : this.disconnected(e.id)));
+    this.info = await this.transport.start(port);
+    return this.info;
+  }
+
+  players(): LobbyPlayer[] {
+    return this.seats.map((s, i) => ({ name: s.name, deckName: s.deck.name, connected: i === 0 || s.clientId !== null }));
+  }
+
+  /** L'hôte change son propre deck ou son nom dans le salon. */
+  updateHost(name: string, deck: DeckInput) {
+    this.seats[0] = { ...this.seats[0], name, deck };
+    this.sendLobby();
+  }
+
+  kick(seat: number) {
+    const s = this.seats[seat];
+    if (seat === 0 || !s || this.started) return;
+    if (s.clientId !== null) {
+      this.send(s.clientId, { t: "refused", message: "L'hôte t'a retiré de la partie." });
+      this.transport.drop(s.clientId);
+    }
+    this.seats.splice(seat, 1);
+    this.sendLobby();
+  }
+
+  /** Lance la partie : les places deviennent définitives. */
+  start() {
+    this.started = true;
+    return this.seats.map((s) => ({ name: s.name, deck: s.deck }));
+  }
+
+  setActionHandler(h: ActionHandler | null) {
+    this.handler = h;
+  }
+
+  /** Envoie le nouvel état de la partie à tous les invités connectés. */
+  publish(state: GameState) {
+    this.game = state;
+    const json = JSON.stringify(state);
+    this.seats.forEach((s, seat) => {
+      if (s.clientId !== null) this.transport.send(s.clientId, `{"t":"state","seat":${seat},"state":${json}}`);
+    });
+  }
+
+  close() {
+    this.unsubscribe?.();
+    this.transport.send(null, JSON.stringify({ t: "closed" } satisfies ToGuest));
+    this.transport.stop();
+  }
+
+  private send(id: number, msg: ToGuest) {
+    this.transport.send(id, JSON.stringify(msg));
+  }
+
+  private sendLobby() {
+    const players = this.players();
+    this.lobby.emit(players);
+    if (this.started) return;
+    this.seats.forEach((s, you) => s.clientId !== null && this.send(s.clientId, { t: "lobby", players, you }));
+  }
+
+  private seatOf(id: number) {
+    const i = this.seats.findIndex((s) => s.clientId === id);
+    return i < 0 ? null : i;
+  }
+
+  private refuse(id: number, message: string) {
+    this.send(id, { t: "refused", message });
+    setTimeout(() => this.transport.drop(id), 500);
+  }
+
+  private receive(id: number, data: string) {
+    let msg: ToHost;
+    try {
+      msg = JSON.parse(data);
+    } catch {
+      return;
+    }
+    if (msg.t === "join") {
+      const name = String(msg.name ?? "").trim().slice(0, 30) || "Invité";
+      if (msg.version !== APP_VERSION)
+        return this.refuse(id, `Versions différentes : l'hôte a la version ${APP_VERSION}, toi la ${msg.version}. Installez la même version.`);
+      if (this.started) {
+        // Retour d'un joueur après une coupure : il retrouve sa place grâce à son nom.
+        const seat = this.seats.findIndex((s, i) => i > 0 && s.clientId === null && s.name.toLowerCase() === name.toLowerCase());
+        if (seat < 0) return this.refuse(id, "La partie a déjà commencé. Pour revenir après une coupure, reprends exactement le même nom.");
+        this.seats[seat].clientId = id;
+        this.notice.emit(`${this.seats[seat].name} est revenu dans la partie.`);
+        if (this.game) this.publish(this.game);
+        return;
+      }
+      if (this.seats.length >= MAX_PLAYERS) return this.refuse(id, "La partie est complète (4 joueurs au maximum).");
+      if (this.seats.some((s) => s.name.toLowerCase() === name.toLowerCase())) return this.refuse(id, `Le nom « ${name} » est déjà pris : choisis-en un autre.`);
+      this.seats.push({ name, deck: msg.deck, clientId: id });
+      this.notice.emit(`${name} a rejoint la partie.`);
+      this.sendLobby();
+    } else if (msg.t === "actions") {
+      const seat = this.seatOf(id);
+      if (seat === null || !this.started || !Array.isArray(msg.actions)) return;
+      if (msg.actions.some((a) => a.player !== seat)) return this.send(id, { t: "error", message: "Action refusée : ce n'est pas ton joueur." });
+      const err = this.handler ? this.handler(seat, msg.actions) : "La partie n'est pas prête.";
+      if (err) this.send(id, { t: "error", message: err });
+    }
+  }
+
+  private disconnected(id: number) {
+    const seat = this.seatOf(id);
+    if (seat === null) return;
+    const name = this.seats[seat].name;
+    if (this.started) {
+      this.seats[seat].clientId = null;
+      this.notice.emit(`${name} s'est déconnecté. Il peut revenir avec « Rejoindre une partie » et le même nom.`);
+    } else {
+      this.seats.splice(seat, 1);
+      this.notice.emit(`${name} a quitté le salon.`);
+      this.sendLobby();
+    }
+  }
+}
+
+export class GuestSession {
+  readonly role = "guest";
+  seat = -1;
+  readonly lobby = new Emitter<LobbyPlayer[]>();
+  readonly state = new Emitter<GameState>();
+  readonly error = new Emitter<string>();
+  readonly notice = new Emitter<string>();
+  /** La connexion s'est arrêtée (avec la raison à afficher). */
+  readonly ended = new Emitter<string>();
+  lastState: GameState | null = null;
+  private ws: WebSocket | null = null;
+  private endReason: string | null = null;
+
+  connect(address: string, name: string, deck: DeckInput) {
+    const addr = address.trim().replace(/^wss?:\/\//, "").replace(/\/.*$/, "");
+    const url = `ws://${/:\d+$/.test(addr) && !addr.startsWith("[") ? addr : `${addr}:${DEFAULT_PORT}`}`;
+    let opened = false;
+    const ws = new WebSocket(url);
+    this.ws = ws;
+    ws.onopen = () => {
+      opened = true;
+      ws.send(JSON.stringify({ t: "join", name, deck, version: APP_VERSION } satisfies ToHost));
+    };
+    ws.onmessage = (m) => {
+      const msg = JSON.parse(m.data) as ToGuest;
+      if (msg.t === "lobby") {
+        this.seat = msg.you;
+        this.lobby.emit(msg.players);
+      } else if (msg.t === "state") {
+        this.seat = msg.seat;
+        this.lastState = msg.state;
+        this.state.emit(msg.state);
+      } else if (msg.t === "error") this.error.emit(msg.message);
+      else if (msg.t === "notice") this.notice.emit(msg.message);
+      else if (msg.t === "refused") this.endReason = msg.message;
+      else if (msg.t === "closed") this.endReason = "L'hôte a fermé la partie.";
+    };
+    ws.onclose = () => {
+      if (this.ws !== ws) return;
+      this.ended.emit(
+        this.endReason ??
+          (opened
+            ? "La connexion avec l'hôte a été coupée. Reconnecte-toi avec le même nom pour reprendre ta place."
+            : `Impossible de joindre ${url.slice(5)}. Vérifie l'adresse, que l'hôte a bien ouvert la partie et que son pare-feu autorise l'application.`),
+      );
+    };
+  }
+
+  sendActions(actions: Action[]) {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "actions", actions } satisfies ToHost));
+    else this.error.emit("Pas de connexion avec l'hôte.");
+  }
+
+  close() {
+    const ws = this.ws;
+    this.ws = null;
+    ws?.close();
+  }
+}
+
+export type NetSession = HostSession | GuestSession;
