@@ -964,11 +964,19 @@ export function GameBoard({ initial, onQuit }: Props) {
         {state.stack.length > 0 && (
           <div className="stack">
             <h4>Pile</h4>
-            {[...state.stack].reverse().map((s) => (
-              <div key={s.id} className="stack-item" onMouseEnter={() => setPreview(lookupCard(db, s.name) ?? null)}>
-                {s.label} <span className="muted">({state.players[s.controller].name})</span>
-              </div>
-            ))}
+            {[...state.stack].reverse().map((s, i) => {
+              const card = (s.iid && state.cards[s.iid] ? cardData(db, state.cards[s.iid]) : null) ?? lookupCard(db, s.name) ?? null;
+              const img = card ? (i === 0 ? card.image : (card.imageSmall ?? card.image)) : undefined;
+              return (
+                <div key={s.id} className={`stack-item ${i === 0 ? "top" : ""}`} onMouseEnter={() => setPreview(card)}>
+                  {img && <img src={img} alt={s.name} />}
+                  <div>
+                    {i === 0 && <div className="stack-next">Se résout en premier</div>}
+                    {s.label} <span className="muted">({state.players[s.controller].name})</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
         <div className="log" ref={logRef}>
