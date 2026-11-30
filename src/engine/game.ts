@@ -1757,10 +1757,11 @@ export function checkStateBased(db: CardDb, state: GameState) {
       if (!inst || !isLegendary(cardData(db, inst))) continue;
       // Sliver Gravemother : la règle des légendes ne s'applique pas aux Slivers.
       if (isSliverCard(cardData(db, inst)) && battlefieldOf(state, inst.controller).some((i) => i.name === "Sliver Gravemother")) continue;
-      const key = `${inst.controller}:${inst.name}`;
+      // Nom réel de la carte : une copie (Phyrexian Metamorph…) porte le nom de ce qu'elle copie.
+      const key = `${inst.controller}:${cardData(db, inst).name}`;
       if (seen.has(key)) {
         moveCard(state, iid, "graveyard");
-        log(state, `${inst.name} : règle des légendes, l'ancien exemplaire va au cimetière.`);
+        log(state, `${cardData(db, inst).name} : règle des légendes, l'ancien exemplaire va au cimetière.`);
         changed = true;
       } else seen.set(key, iid);
     }

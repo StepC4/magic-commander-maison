@@ -2,7 +2,7 @@
 // Elles modifient l'état passé en paramètre (le moteur travaille sur une copie).
 import type { CardDb } from "../shared/cards.ts";
 import type { Card } from "../shared/cards.ts";
-import { cardData, hasCreatureType, hasKeyword, isCreature, isPlaneswalker } from "./characteristics.ts";
+import { cardData, hasCreatureType, hasKeyword, isCreature, isPlaneswalker, protectedFrom } from "./characteristics.ts";
 import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
 
 export function log(state: GameState, text: string, manual = false) {
@@ -336,6 +336,8 @@ function damagePrevented(state: GameState, db: CardDb, source: CardInstance | nu
   if (target.kind !== "card") return false;
   const inst = state.cards[target.iid];
   if (!inst) return false;
+  // Protection contre une couleur : les blessures d'une source de cette couleur sont prévenues.
+  if (source && inst.zone === "battlefield" && protectedFrom(db, inst, cardData(db, source).colors, state)) return true;
   if (combat && (active(inst, "Fog Bank") || active(inst, "Guard Gomazoa"))) return true;
   if (!combat) {
     const barricade = state.battlefield.some((i) => {
