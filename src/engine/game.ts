@@ -5,12 +5,14 @@ import { STARTING_LIFE, type Format } from "../shared/deckValidation.ts";
 import "./compile.ts";
 import "./cards/index.ts";
 import { rememberDb } from "./cards/urdragon.ts";
+import { setOpsDb } from "./ops.ts";
 import { choiceHandler, costOf, defineChoice, scriptFor, type ActivatedAbility, type AltCost, type EffectCtx, type TriggeredAbility } from "./cardScripts.ts";
 import {
   abilitiesLost,
   battlefieldOf,
   canBlock,
   isMoonLand,
+  isForest,
   cardData,
   cardHasType,
   grantsFor,
@@ -32,7 +34,7 @@ import {
 import { finishSearch } from "./effects.ts";
 import { abilityByKey, abilityOf, emit, flushTriggers, processEvents, pushTrigger } from "./events.ts";
 import { emptyPool, manaAbilities, parseCost, payCost, poolTotal, type ManaAbility, type ParsedCost } from "./mana.ts";
-import { addCounters, createToken, dealDamage, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
+import { addCounters, createToken, dealDamage, gainLife, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
 import { isValidTarget, possibleTargets } from "./targets.ts";
 import type { Action, CardInstance, GameState, ManaColor, Pending, PlayerSetup, RestrictedMana, StackItem, Step, Target } from "./types.ts";
 
@@ -153,6 +155,7 @@ export function createGame(db: CardDb, setups: PlayerSetup[], format: Format, se
 export function applyAction(db: CardDb, prev: GameState, action: Action): GameState {
   const state: GameState = structuredClone(prev);
   rememberDb(db);
+  setOpsDb(db);
   if (state.winner !== null || state.step === "gameOver") throw new RuleError("La partie est terminée.");
   const p = state.players[action.player];
   if (!p || p.lost) throw new RuleError("Ce joueur n'est plus dans la partie.");
@@ -257,7 +260,7 @@ function manualAction(db: CardDb, state: GameState, action: Action): boolean {
     }
     case "manualCounter": {
       const inst = getCard(state, action.iid);
-      addCounters(state, inst.iid, action.counter, action.delta);
+      addCounters(state, inst.iid, action.counter, action.delta, true);
       log(state, `${p.name} ${action.delta > 0 ? "ajoute" : "retire"} un marqueur ${action.counter} sur ${inst.name}.`, true);
       return true;
     }
@@ -426,6 +429,11 @@ function keepHand(db: CardDb, state: GameState, player: number) {
   state.events = [];
   state.turn = 1;
   beginTurn(db, state);
+  // Gemstone Caverns : un joueur qui ne commence pas peut le mettre en jeu depuis sa main de départ.
+  for (const q of state.players) {
+    const gem = q.id !== state.activePlayer ? q.hand.find((i) => state.cards[i].name === "Gemstone Caverns") : undefined;
+    if (gem) askYesNo(state, q.id, "Gemstone Caverns : le mettre sur le champ de bataille avec un marqueur de chance (en exilant une carte de ta main) ?", "gemstone", { iid: gem });
+  }
 }
 
 // ───────────────────────── Tours et étapes ─────────────────────────
@@ -557,7 +565,7 @@ function finishCleanup(db: CardDb, state: GameState) {
     inst.grants = [];
     inst.regen = 0;
     delete inst.mustAttack;
-    delete inst.animated;
+    if (!inst.animated?.lasting) delete inst.animated;
     delete inst.exileIfDies;
     delete inst.cantAttack;
   }
@@ -650,14 +658,29 @@ export function askYesNo(state: GameState, player: number, prompt: string, key: 
   else state.pending = p;
 }
 
+/** Nombre de terrains que le joueur peut jouer ce tour-ci (Icetill Explorer en ajoute un). */
+export function landLimit(db: CardDb, state: GameState, player: number): number {
+  const extra = battlefieldOf(state, player).filter((i) => !abilitiesLost(db, state, i) && /You may play an additional land on each of your turns/.test(cardData(db, i).oracleText)).length;
+  return 1 + state.players[player].extraLands + extra;
+}
+
+/** Cartes d'où le joueur peut jouer un terrain : main, exil, dessus de la bibliothèque, cimetière. */
+function landSourceOk(db: CardDb, state: GameState, player: number, inst: CardInstance): boolean {
+  if (inst.zone === "hand") return inst.owner === player;
+  if (inst.zone === "exile") return playableBy(state, player, inst);
+  const grants = grantsFor(db, state, inst).filter((g) => g.grantor.controller === player);
+  if (inst.zone === "library") return inst.owner === player && state.players[player].library[0] === inst.iid && grants.some((g) => g.st.landFromTop);
+  if (inst.zone === "graveyard") return inst.owner === player && grants.some((g) => g.st.landFromGraveyard);
+  return false;
+}
+
 function playLand(db: CardDb, state: GameState, player: number, iid: string) {
   const inst = getCard(state, iid);
   const p = state.players[player];
-  const fromExile = inst.zone === "exile" && playableBy(state, player, inst);
-  if (!fromExile && (inst.zone !== "hand" || inst.owner !== player)) throw new RuleError("Cette carte n'est pas dans ta main.");
+  if (!landSourceOk(db, state, player, inst)) throw new RuleError("Tu ne peux pas jouer ce terrain d'ici.");
   if (!isLand(cardData(db, inst))) throw new RuleError("Ce n'est pas un terrain.");
   if (!isSorcerySpeed(state, player)) throw new RuleError("Un terrain se joue pendant ta phase principale, pile vide.");
-  if (p.landsPlayed >= 1 + p.extraLands) throw new RuleError("Tu as déjà joué un terrain ce tour-ci.");
+  if (p.landsPlayed >= landLimit(db, state, player)) throw new RuleError("Tu as déjà joué tous tes terrains ce tour-ci.");
   moveCard(state, iid, "battlefield");
   state.cards[iid].sick = false;
   state.cards[iid].controller = player;
@@ -705,6 +728,14 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       out.push({ colors: WUBRG, amount: 1, only: `type:${inst.chosenType}` });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast an? (\w+) creature spell\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, only: `type:${/cast an? (\w+) creature spell/.exec(line)![1]}` });
+    } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a legendary spell/.test(line)) {
+      out.push({ colors: WUBRG, amount: 1, only: "legendary" });
+    } else if (/^Ferocious — \{T\}: Add \{G\}\{G\}\{G\}\{G\}\./.test(line)) {
+      if (battlefieldOf(state, inst.controller).some((i) => isCreature(cardData(db, i)) && power(db, state, i) >= 4)) out.push({ colors: ["G"], amount: 4 });
+    } else if (/^\{T\}: Add \{C\}\. If Gemstone Caverns has a luck counter/.test(line) && (inst.counters.luck ?? 0) > 0) {
+      out.splice(0, out.length, { colors: WUBRG, amount: 1 });
+    } else if (/^I — This Saga gains "\{T\}: Add \{C\}\."/.test(line) && (inst.counters.lore ?? 0) >= 1) {
+      out.push({ colors: ["C"], amount: 1 });
     } else if (/^\{T\}, Sacrifice this (artifact|token): Add one mana of any color\./.test(line)) {
       // Trésor (deux mana d'une même couleur avec Goldspan Dragon).
       const goldspan = battlefieldOf(state, inst.controller).some((i) => i.name === "Goldspan Dragon" && !abilitiesLost(db, state, i));
@@ -712,6 +743,8 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     }
   }
   if (inst.zone === "battlefield" && grantsFor(db, state, inst).some((g) => g.st.manaAny)) out.push({ colors: WUBRG, amount: 1 });
+  // Yavimaya, Cradle of Growth : chaque terrain est une Forêt, donc produit {G}.
+  if (inst.zone === "battlefield" && isLand(card) && !out.some((a) => a.colors.includes("G") && !a.only && !a.sacrifice) && isForest(db, state, inst)) out.push({ colors: ["G"], amount: 1 });
   return out.filter((a) => a.colors.length > 0);
 }
 
@@ -720,6 +753,7 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
   if (!spell) return false;
   const card = cardData(db, spell);
   if (only === "sliver") return isSliverCard(card);
+  if (only === "legendary") return isLegendary(card);
   if (only.startsWith("type:")) return isCreature(card) && cardHasType(card, only.slice(5));
   return false;
 }
@@ -748,6 +782,12 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
   } else p.manaPool[color] += ability.amount;
   if (inst.name === "Path of Ancestry") p.ancestry = (p.ancestry ?? 0) + 1;
   state.events.push({ kind: "tapped", iid, player });
+  // Mana supplémentaire : Wild Growth, Utopia Sprawl ; The Great Henge fait gagner 2 PV.
+  for (const aura of state.battlefield.map((i) => state.cards[i]).filter((a) => a?.attachedTo === iid && !abilitiesLost(db, state, a))) {
+    if (aura.name === "Wild Growth") p.manaPool.G++;
+    if (aura.name === "Utopia Sprawl" && aura.chosenColor) p.manaPool[aura.chosenColor]++;
+  }
+  if (inst.name === "The Great Henge" && !abilitiesLost(db, state, inst)) gainLife(state, player, 2);
   if (ability.sacrifice) {
     if (cardData(db, inst).typeLine.includes("Treasure")) p.treasureMana = (p.treasureMana ?? 0) + ability.amount;
     log(state, `${p.name} sacrifie ${inst.name} pour du mana.`);
@@ -1178,7 +1218,30 @@ function resolveTop(db: CardDb, state: GameState) {
 export function abilityList(db: CardDb, state: GameState, inst: CardInstance): { ab: ActivatedAbility; key: string }[] {
   const own = abilitiesLost(db, state, inst) ? [] : scriptFor(db, cardData(db, inst)).activated.map((ab, i) => ({ ab, key: `${inst.name}#a${i}` }));
   const granted = grantsFor(db, state, inst).flatMap((g) => (g.st.activated ?? []).map((ab, j) => ({ ab, key: `${g.grantor.name}#gA${g.si}.${j}` })));
-  return [...own, ...granted];
+  return [...own, ...granted, ...cauldronAbilities(db, state, inst)];
+}
+
+/** Agatha's Soul Cauldron : vos créatures avec un marqueur +1/+1 ont les capacités des créatures exilées avec lui. */
+function cauldronAbilities(db: CardDb, state: GameState, inst: CardInstance): { ab: ActivatedAbility; key: string }[] {
+  if (inst.zone !== "battlefield" || !(inst.counters["+1/+1"] > 0) || !isCreature(cardData(db, inst))) return [];
+  const out: { ab: ActivatedAbility; key: string }[] = [];
+  for (const c of battlefieldOf(state, inst.controller)) {
+    if (c.name !== "Agatha's Soul Cauldron" || abilitiesLost(db, state, c)) continue;
+    for (const ex of c.linked ?? []) {
+      const card = state.cards[ex];
+      if (!card || card.zone !== "exile" || !isCreature(cardData(db, card))) continue;
+      scriptFor(db, cardData(db, card)).activated.forEach((ab, i) => {
+        if ((ab.zone ?? "battlefield") === "battlefield") out.push({ ab, key: `${card.name}#a${i}` });
+      });
+    }
+  }
+  return out;
+}
+
+/** Agatha's Soul Cauldron : le mana se dépense comme s'il était de n'importe quelle couleur pour les capacités des créatures. */
+function anyColorCost(db: CardDb, state: GameState, inst: CardInstance, cost: string): string {
+  if (!isCreature(cardData(db, inst)) || !battlefieldOf(state, inst.controller).some((c) => c.name === "Agatha's Soul Cauldron" && !abilitiesLost(db, state, c))) return cost;
+  return cost.replace(/\{[WUBRG]\}/g, "{1}");
 }
 
 export function activatedAbilities(db: CardDb, state: GameState, inst: CardInstance): ActivatedAbility[] {
@@ -1242,7 +1305,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     const ok = choices.length === c.discard && choices.every((i) => state.players[player].hand.includes(i));
     if (!ok) throw new RuleError(`Choisis ${c.discard} carte(s) à défausser.`);
   }
-  if (c.mana) payMana(db, state, player, c.mana, parseCost(c.mana).x * (action.x ?? 0), inst.name);
+  if (c.mana) payMana(db, state, player, anyColorCost(db, state, inst, c.mana), parseCost(c.mana).x * (action.x ?? 0), inst.name);
   if (c.tap) {
     inst.tapped = true;
     state.events.push({ kind: "tapped", iid: inst.iid, player });
@@ -1252,7 +1315,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     inst.counters.loyalty = (inst.counters.loyalty ?? 0) + c.loyalty;
     inst.activations[`loyalty${action.ability}`] = 1;
   }
-  if (c.removeCounters) addCounters(state, inst.iid, c.removeCounters.kind, -c.removeCounters.n);
+  if (c.removeCounters) addCounters(state, inst.iid, c.removeCounters.kind, -c.removeCounters.n, true);
   if (c.sacrifice) for (const i of choices) moveCard(state, i, "graveyard");
   if (c.discard) for (const i of choices) moveCard(state, i, "graveyard");
   if (c.exileFromGraveyard) {
@@ -1570,9 +1633,10 @@ export function whoMustAct(state: GameState): number | null {
 
 export function playableLands(db: CardDb, state: GameState, player: number): string[] {
   const p = state.players[player];
-  if (state.pending || state.priority !== player || !isSorcerySpeed(state, player) || p.landsPlayed >= 1 + p.extraLands) return [];
+  if (state.pending || state.priority !== player || !isSorcerySpeed(state, player) || p.landsPlayed >= landLimit(db, state, player)) return [];
   const exiled = state.players.flatMap((q) => q.exile).filter((iid) => playableBy(state, player, state.cards[iid]));
-  return [...p.hand, ...exiled].filter((iid) => isLand(cardData(db, state.cards[iid])));
+  const extra = [...p.library.slice(0, 1), ...p.graveyard].filter((iid) => landSourceOk(db, state, player, state.cards[iid]));
+  return [...p.hand, ...exiled, ...extra].filter((iid) => isLand(cardData(db, state.cards[iid])));
 }
 
 /** Cartes en exil que ce joueur peut jouer (aventure, Laelia, complot…). */

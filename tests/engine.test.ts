@@ -116,7 +116,7 @@ describe("tour de jeu", () => {
     const me = s.activePlayer;
     const lands = s.players[me].hand.filter((i) => s.cards[i].name === "Forest" || s.cards[i].name === "Mountain");
     s = act(cards, s, { type: "playLand", player: me, iid: lands[0] });
-    expect(() => act(cards, s, { type: "playLand", player: me, iid: lands[1] })).toThrow(/déjà joué un terrain/);
+    expect(() => act(cards, s, { type: "playLand", player: me, iid: lands[1] })).toThrow(/déjà joué (un terrain|tous tes terrains)/);
   });
   it("fait le tour complet et passe au joueur suivant", () => {
     let s = started();
@@ -237,7 +237,7 @@ describe("combat", () => {
     s = act(cards, s, { type: "declareBlockers", player: 1, blocks: [{ blocker: blk[0], attacker: att[0] }] });
     s = passUntil(s, "combatDamage");
     expect(s.cards[blk[0]].zone).toBe("graveyard");
-    expect(s.players[1].life).toBe(20 - 5); // 8 - 3 d'endurance du Géant
+    expect(s.players[1].life).toBe(20 - 13); // 8 doublés à l'attaque = 16, - 3 d'endurance du Géant
     expect(s.cards[att[0]].damage).toBe(4);
   });
 

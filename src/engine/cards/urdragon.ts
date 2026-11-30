@@ -53,12 +53,12 @@ const yourDragonEnters =
     return !!c && c.controller === me.controller && (!other || c.iid !== me.iid) && isDragon(db, state, c);
   };
 
-function choose(state: GameState, player: number, prompt: string, options: string[], min: number, max: number, key: string, data: Record<string, unknown> = {}) {
+export function choose(state: GameState, player: number, prompt: string, options: string[], min: number, max: number, key: string, data: Record<string, unknown> = {}) {
   if (!options.length) return;
   ask(state, { kind: "choosePermanents", player, prompt, options, min: Math.min(min, options.length), max: Math.min(max, options.length), key, data });
 }
 
-function delay(state: GameState, key: string, controller: number, data: Record<string, unknown>) {
+export function delay(state: GameState, key: string, controller: number, data: Record<string, unknown>) {
   (state.delayed ??= []).push({ key, controller, data });
 }
 

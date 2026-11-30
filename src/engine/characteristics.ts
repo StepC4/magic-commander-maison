@@ -11,9 +11,10 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
   // Permanent devenu créature jusqu'à la fin du tour.
   const a = inst.animated;
   const front = card.typeLine.split(" // ")[0].split(" — ")[0];
+  const base = `${a.artifact && !front.includes("Artifact") ? "Artifact " : ""}${front}${front.includes("Creature") ? "" : " Creature"}`;
   return {
     ...card,
-    typeLine: `${front} Creature — ${a.type}`,
+    typeLine: a.type ? `${base} — ${a.type}` : base,
     power: String(a.power),
     toughness: String(a.toughness),
     keywords: [...card.keywords, ...a.keywords],
@@ -100,6 +101,20 @@ export function grantsFor(db: CardDb, state: GameState, inst: CardInstance): { g
   return out;
 }
 
+/** Le terrain est-il une Forêt (Yavimaya, Cradle of Growth rend tous les terrains Forêts) ? */
+export function isForest(db: CardDb, state: GameState | null, inst: CardInstance): boolean {
+  const card = cardData(db, inst);
+  if (!card.typeLine.includes("Land")) return false;
+  if (card.typeLine.includes("Forest")) return true;
+  return !!state && state.battlefield.some((i) => state.cards[i]?.name === "Yavimaya, Cradle of Growth" && !isMoonLand(db, state, state.cards[i]));
+}
+
+/** Créature « modifiée » : marqueurs, ou équipement / aura que son contrôleur contrôle. */
+export function isModified(state: GameState, inst: CardInstance): boolean {
+  if (Object.values(inst.counters).some((n) => n > 0)) return true;
+  return state.battlefield.some((i) => state.cards[i]?.attachedTo === inst.iid && state.cards[i].controller === inst.controller);
+}
+
 /** La carte (pas forcément en jeu) est-elle un Sliver ? */
 export function isSliverCard(card: Card): boolean {
   return subtypes(card).includes("Sliver") || card.keywords.includes("Changeling");
@@ -148,7 +163,12 @@ export function toughness(db: CardDb, state: GameState | null, inst: CardInstanc
 export function keywords(db: CardDb, state: GameState | null, inst: CardInstance): string[] {
   const card = cardData(db, inst);
   const own = inst.suppressed ? (inst.animated?.keywords ?? []) : card.keywords;
-  return [...own, ...inst.grants, ...(inst.lasting?.keywords ?? []), ...staticMods(db, state, inst).keywords];
+  const all = [...own, ...inst.grants, ...(inst.lasting?.keywords ?? []), ...staticMods(db, state, inst).keywords];
+  // Shadowspear : les permanents adverses perdent la défense talismanique et l'indestructible.
+  if (inst.grants.includes("NoProtection")) return all.filter((k) => k !== "Hexproof" && k !== "Indestructible");
+  // Thrun : indestructible pendant le tour de son contrôleur.
+  if (inst.name === "Thrun, Breaker of Silence" && state?.activePlayer === inst.controller && !inst.suppressed) all.push("Indestructible");
+  return all;
 }
 
 export function hasKeyword(db: CardDb, state: GameState | null, inst: CardInstance, keyword: string): boolean {
@@ -176,6 +196,7 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (/can't be blocked\.?$/m.test(cardData(db, attacker).oracleText) && !/can't be blocked except/i.test(cardData(db, attacker).oracleText)) return false;
   if (protectedFrom(db, attacker, cardData(db, blocker).colors)) return false;
   if (hasKeyword(db, state, attacker, "Blockable only by Slivers") && !hasCreatureType(db, state, blocker, "Sliver")) return false;
+  if (/can't be blocked by creatures with power 2 or less/.test(cardData(db, attacker).oracleText) && !attacker.suppressed && power(db, state, blocker) <= 2) return false;
   return true;
 }
 
