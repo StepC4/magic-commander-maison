@@ -63,6 +63,8 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   }
   if (inst.zone === "stack") state.stack = state.stack.filter((s) => s.iid !== iid);
 
+  // Exilée au lieu de mourir (Anger of the Gods), ou exhumée : elle part en exil.
+  if (fromZone === "battlefield" && ((to === "graveyard" && inst.exileIfDies) || (inst.unearthed && to !== "exile"))) to = "exile";
   if (inst.isCommander && (to === "graveyard" || to === "exile")) to = "command";
 
   // Une carte qui change de zone redevient un nouvel objet.
@@ -80,7 +82,20 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.exiledBy;
   delete inst.sacrificeAtEnd;
   delete inst.mustAttack;
+  delete inst.playable;
+  delete inst.exerted;
+  delete inst.exileIfDies;
+  delete inst.animated;
+  delete inst.stolenBy;
+  delete inst.suppressed;
+  delete inst.unearthed;
+  delete inst.monstrous;
+  delete inst.goadedBy;
+  delete inst.cantAttack;
+  delete inst.lasting;
+  delete inst.castX;
   inst.regen = 0;
+  if (fromZone === "battlefield" && to !== "battlefield") delete inst.castMode;
   if (fromZone === "battlefield") {
     // Les équipements et auras attachés se détachent.
     for (const other of state.battlefield) if (state.cards[other]?.attachedTo === iid) delete state.cards[other].attachedTo;
@@ -100,7 +115,9 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   if (to === "library" && position === "bottom") dest.push(iid);
   else if (to === "library") dest.unshift(iid);
   else dest.push(iid);
-  if (to === "battlefield") state.events.push({ kind: "etb", iid, player: inst.controller });
+  if (to === "battlefield") state.events.push({ kind: "etb", iid, player: inst.controller, from: fromZone });
+  if (to === "exile") state.events.push({ kind: "exiled", iid, player: inst.owner, from: fromZone });
+  if (to === "graveyard") state.events.push({ kind: "toGraveyard", iid, player: inst.owner, from: fromZone });
 }
 
 /** Crée un jeton sur le champ de bataille. */

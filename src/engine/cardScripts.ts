@@ -32,6 +32,16 @@ export interface AbilityCost {
   exileSelf?: boolean;
   /** Défausser cette carte (cyclage). */
   discardSelf?: boolean;
+  /** Exiler des cartes de son cimetière (les plus anciennes). */
+  exileFromGraveyard?: number;
+}
+
+/** Coût supplémentaire choisi au lancement d'un sort (sacrifice, carte exilée de la main). */
+export interface AdditionalCost {
+  label: string;
+  zone: "battlefield" | "hand";
+  /** Sacrifier (champ de bataille) ou exiler (main). */
+  filter(db: CardDb, state: GameState, inst: CardInstance, spell: CardInstance): boolean;
 }
 
 export interface ActivatedAbility {
@@ -45,6 +55,8 @@ export interface ActivatedAbility {
   oncePerTurn?: boolean;
   /** Capacité de mana : se résout tout de suite, sans passer par la pile. */
   isMana?: boolean;
+  /** Action spéciale (complot) : se résout tout de suite, sans passer par la pile. */
+  immediate?: boolean;
   /** Coût qui dépend de la carte (encore {X}…) ; remplace `cost`. */
   costFor?(db: CardDb, state: GameState, inst: CardInstance): AbilityCost;
   /** Condition d'activation : renvoie la raison du refus, ou null. */
@@ -71,7 +83,16 @@ export type EventKind =
   /** Une source inflige des blessures (iid = source, target = permanent blessé, player = joueur blessé). */
   | "damage"
   /** Un permanent devient la cible d'un sort ou d'une capacité (iid = cible, item = élément de la pile). */
-  | "targeted";
+  | "targeted"
+  /** Un marqueur de savoir est ajouté sur une saga (amount = nombre de marqueurs). */
+  | "lore"
+  /** Les attaquants sont déclarés (iids = attaquants). */
+  | "attackersDeclared"
+  | "beginCombat"
+  /** Une carte est exilée (from = zone d'origine, player = propriétaire). */
+  | "exiled"
+  /** Une carte est mise dans un cimetière (player = propriétaire). */
+  | "toGraveyard";
 
 export interface GameEvent {
   kind: EventKind;
@@ -88,6 +109,10 @@ export interface GameEvent {
   controller?: number;
   /** Identifiant de l'élément de la pile (targeted). */
   item?: string;
+  iids?: string[];
+  from?: string;
+  /** Du mana de Trésor a servi à lancer ce sort. */
+  treasure?: boolean;
 }
 
 export interface TriggeredAbility {
@@ -124,6 +149,8 @@ export interface CostReduction {
   amount(db: CardDb, state: GameState, self: CardInstance, spell: CardInstance): number;
   /** S'applique aussi aux sorts des adversaires (Urza's Incubator). */
   global?: boolean;
+  /** Éminence : s'applique aussi depuis la zone de commandement. */
+  eminence?: boolean;
   /** Réduction de mana coloré (Morophon) : couleurs retirées du coût. */
   colored?(db: CardDb, state: GameState, self: CardInstance, spell: CardInstance): ManaColor[];
 }
@@ -134,11 +161,22 @@ export interface AltCost {
   label: string;
   cost: string;
   targets: TargetSpec[];
+  /** Effet propre à ce mode (aventure) ; sinon celui du sort. */
+  resolve?(ctx: EffectCtx): void;
+  /** Ce mode se lance à la vitesse d'un éphémère. */
+  instant?: boolean | ((db: CardDb, state: GameState, player: number) => boolean);
+  /** Aventure : la carte part en exil et la créature pourra être lancée de là. */
+  adventure?: boolean;
+  /** Le mode est-il possible (main seulement, « descendu »…) ? */
+  available?(db: CardDb, state: GameState, player: number, inst: CardInstance): boolean;
+  additional?: AdditionalCost;
 }
 
 export interface SpellScript {
   targets: TargetSpec[];
   alt?: AltCost[];
+  /** Coût supplémentaire obligatoire (Deadly Dispute). */
+  additional?: AdditionalCost;
   summary: string;
   resolve(ctx: EffectCtx): void;
 }
@@ -153,6 +191,8 @@ export interface EtbRules {
   counters?: (db: CardDb, state: GameState, inst: CardInstance, x: number) => number;
   /** « En arrivant, choisissez un type de créature. » */
   chooseType?: boolean;
+  /** Saga : nombre de chapitres. */
+  saga?: number;
 }
 
 export interface CardScript {
