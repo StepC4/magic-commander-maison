@@ -2,7 +2,7 @@
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
 import { keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
-import { cardData, grantsFor, isLand } from "./characteristics.ts";
+import { abilitiesLost, cardData, grantsFor, isCreature, isLand, isPermanentCard } from "./characteristics.ts";
 import { moveCard } from "./ops.ts";
 import { log, nextPlayer } from "./ops.ts";
 import { possibleTargets } from "./targets.ts";
@@ -26,6 +26,11 @@ function triggerItem(state: GameState, source: CardInstance, ability: TriggeredA
   };
 }
 
+/** Capacité sans permanent source (initiative, emblème…), désignée par "@nom". */
+export function keywordTrigger(state: GameState, name: string, controller: number, label: string, event: GameEvent, source?: string): StackItem {
+  return { id: `s${state.nextId++}`, name: label, controller, targets: [], x: 0, label, ability: `@${name}`, source, data: { event } };
+}
+
 /** Transforme les événements en attente en capacités déclenchées. */
 export function processEvents(db: CardDb, state: GameState) {
   while (state.events.length) {
@@ -35,6 +40,27 @@ export function processEvents(db: CardDb, state: GameState) {
       state.events.unshift({ kind: "landfall", iid: event.iid, player: state.cards[event.iid].controller });
     }
     const seen = new Set<string>();
+    // Règles générales liées à l'événement : « descendre », créatures mortes, initiative, emblèmes.
+    if (event.kind === "toGraveyard" && event.iid && state.cards[event.iid] && event.player !== undefined) {
+      if (isPermanentCard(cardData(db, state.cards[event.iid]))) state.players[event.player].descended = state.turn;
+    }
+    if (event.kind === "dies" && event.snapshot && !event.snapshot.isToken && isCreature(cardData(db, event.snapshot))) {
+      state.diedThisTurn = (state.diedThisTurn ?? 0) + 1;
+    }
+    if (event.kind === "upkeep" && event.player !== undefined && state.initiative === event.player) {
+      state.triggers.push(keywordTrigger(state, "undercity", event.player, "Initiative : s'aventurer dans l'Undercity", event));
+    }
+    if (event.kind === "combatDamagePlayer" && event.player !== undefined && state.initiative === event.player && event.iid) {
+      const who = state.cards[event.iid]?.controller;
+      if (who !== undefined && who !== event.player) {
+        state.initiative = who;
+        log(state, `${state.players[who].name} prend l'initiative.`);
+        state.triggers.push(keywordTrigger(state, "undercity", who, "Initiative : s'aventurer dans l'Undercity", event));
+      }
+    }
+    if (event.kind === "cast" && event.player !== undefined && state.players[event.player].emblems?.includes("chandra")) {
+      state.triggers.push(keywordTrigger(state, "chandraEmblem", event.player, "Emblème de Chandra : 5 blessures", event));
+    }
     // Exil « jusqu'à ce que ce permanent quitte le champ de bataille » : la carte revient.
     if (event.kind === "leaves" && event.iid) {
       for (const p of state.players) {
@@ -45,6 +71,16 @@ export function processEvents(db: CardDb, state: GameState) {
           moveCard(state, iid, "battlefield");
           log(state, `${c.name} revient sur le champ de bataille.`);
         }
+      }
+      // Contrôle « tant que ce permanent reste en jeu » : il revient à son propriétaire.
+      for (const iid of state.battlefield) {
+        const c = state.cards[iid];
+        if (c?.stolenBy !== event.iid) continue;
+        delete c.stolenBy;
+        delete c.suppressed;
+        c.controller = c.owner;
+        c.sick = true;
+        log(state, `${c.name} revient sous le contrôle de ${state.players[c.owner].name}.`);
       }
     }
     const fire = (inst: CardInstance, ab: TriggeredAbility, key: string) => {
@@ -60,6 +96,7 @@ export function processEvents(db: CardDb, state: GameState) {
     const check = (inst: CardInstance) => {
       if (seen.has(inst.iid)) return;
       seen.add(inst.iid);
+      if (abilitiesLost(db, state, inst)) return;
       const script = scriptFor(db, cardData(db, inst));
       script.triggered.forEach((ab, i) => fire(inst, ab, `${inst.name}#t${i}`));
       // Capacités données par d'autres permanents (slivers…).
@@ -121,14 +158,10 @@ export function flushTriggers(db: CardDb, state: GameState) {
         log(state, `${item.label} : aucune cible possible, la capacité est retirée.`);
         continue;
       }
-      if (options.length === 1 && ability.targets.length === 1) {
-        item.targets = options;
-      } else {
-        // On demande les cibles ; les déclenchements suivants attendent.
-        state.pending = { kind: "triggerTargets", player: item.controller, item };
-        state.triggers = sorted.slice(i + 1);
-        return;
-      }
+      // On demande toujours les cibles au joueur ; les déclenchements suivants attendent.
+      state.pending = { kind: "triggerTargets", player: item.controller, item };
+      state.triggers = sorted.slice(i + 1);
+      return;
     }
     pushTrigger(state, item);
   }

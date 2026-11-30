@@ -83,6 +83,43 @@ export interface CardInstance {
   sacrificeAtEnd?: boolean;
   /** Doit attaquer ce joueur ce tour-ci si elle le peut. */
   mustAttack?: number;
+  /** Carte en exil (ou ailleurs) qu'un joueur peut jouer : aventure, Laelia, Expensive Taste, complot… */
+  playable?: Playable;
+  /** Épuisée : ne se dégagera pas lors de la prochaine étape de dégagement. */
+  exerted?: boolean;
+  /** Exilée au lieu de mourir ce tour-ci (Anger of the Gods). */
+  exileIfDies?: boolean;
+  /** Devenue une créature jusqu'à la fin du tour (terrain animé, Firdoch Core). */
+  animated?: { power: number; toughness: number; type: string; keywords: string[]; colors?: Card["colors"] };
+  /** Contrôlée tant que ce permanent reste en jeu (Opportunistic Dragon). */
+  stolenBy?: string;
+  /** A perdu toutes ses capacités. */
+  suppressed?: boolean;
+  /** Exhumée : exilée si elle quitte le champ de bataille. */
+  unearthed?: boolean;
+  monstrous?: boolean;
+  /** Provoquée par ce joueur (jusqu'à son prochain tour). */
+  goadedBy?: number;
+  /** Ne peut pas attaquer ces joueurs ce combat-ci (Chaos Dragon). */
+  cantAttack?: number[];
+  /** Mots-clés gardés jusqu'au prochain tour d'un joueur (salle du trône). */
+  lasting?: { until: number; keywords: string[] };
+  /** Valeur de X payée pour lancer ce permanent. */
+  castX?: number;
+}
+
+export interface Playable {
+  player: number;
+  /** Dernier tour où la carte est jouable (sans limite si absent). */
+  until?: number;
+  /** Jouable seulement à partir de ce tour (complot). */
+  fromTurn?: number;
+  /** Lancée sans payer son coût de mana. */
+  free?: boolean;
+  /** Seulement à la vitesse d'un rituel. */
+  sorcery?: boolean;
+  /** Aventure : seulement la créature. */
+  creatureOnly?: boolean;
 }
 
 /** Mana qui ne peut servir qu'à certains sorts (Sliver Hive, Cavern of Souls). */
@@ -123,6 +160,16 @@ export interface Player {
   ancestry?: number;
   /** Teferi's Protection : protection contre tout jusqu'à son prochain tour. */
   protectedUntilNextTurn?: boolean;
+  /** Emblèmes (ex. "chandra"). */
+  emblems?: string[];
+  /** Salle actuelle dans l'Undercity (initiative). */
+  undercity?: number;
+  /** Dernier tour où ce joueur est « descendu » (carte de permanent mise dans son cimetière). */
+  descended?: number;
+  /** Mana de Trésor encore dans la réserve. */
+  treasureMana?: number;
+  /** Arena of Glory : la prochaine créature lancée ce tour gagne la célérité. */
+  hasteMana?: boolean;
 }
 
 export type Target = { kind: "player"; player: number } | { kind: "card"; iid: string };
@@ -184,9 +231,13 @@ export type Pending =
       max: number;
       to: "hand" | "battlefield" | "graveyard" | "library-top" | "exile";
       tapped?: boolean;
+      /** Marqueurs posés sur la carte mise en jeu (étourdissement…). */
+      counters?: Record<string, number>;
       shuffle: boolean;
       reveal?: boolean;
     }
+  /** Choisir les cibles d'un sort lancé sans payer son coût (cascade…). */
+  | { kind: "spellTargets"; player: number; iid: string }
   /** Choisir les cibles d'une capacité déclenchée avant de la mettre sur la pile. */
   | { kind: "triggerTargets"; player: number; item: StackItem }
   /** Choix oui/non (ex. payer 2 PV pour un shockland). */
@@ -224,6 +275,12 @@ export interface GameState {
   events: GameEvent[];
   /** Permanents « hors phase » (Teferi's Protection). */
   phased: string[];
+  /** Joueur qui a l'initiative. */
+  initiative?: number;
+  /** Effets retardés « au début de la prochaine étape de fin ». */
+  delayed?: { key: string; controller: number; data: Record<string, unknown> }[];
+  /** Créatures non-jetons mortes ce tour-ci. */
+  diedThisTurn?: number;
 }
 
 export interface LogEntry {
@@ -241,7 +298,7 @@ export type Action =
   | { type: "pass"; player: number }
   | { type: "playLand"; player: number; iid: string }
   | { type: "tapForMana"; player: number; iid: string; color: ManaColor }
-  | { type: "cast"; player: number; iid: string; x?: number; targets?: Target[]; mode?: string }
+  | { type: "cast"; player: number; iid: string; x?: number; targets?: Target[]; mode?: string; costChoices?: string[] }
   | { type: "activate"; player: number; iid: string; ability: number; x?: number; targets?: Target[]; costChoices?: string[]; color?: ManaColor }
   | { type: "choose"; player: number; iids?: string[]; yes?: boolean; mode?: number; targets?: Target[] }
   | { type: "declareAttackers"; player: number; attacks: Attack[] }

@@ -19,7 +19,7 @@ export function searchLibrary(
   state: GameState,
   player: number,
   filter: (card: Card) => boolean,
-  opts: { to: "hand" | "battlefield" | "graveyard" | "library-top"; tapped?: boolean; max?: number; prompt: string; reveal?: boolean },
+  opts: { to: "hand" | "battlefield" | "graveyard" | "library-top"; tapped?: boolean; max?: number; prompt: string; reveal?: boolean; counters?: Record<string, number> },
 ) {
   const p = state.players[player];
   const options = p.library.filter((iid) => filter(cardData(db, state.cards[iid])));
@@ -37,6 +37,7 @@ export function searchLibrary(
     max: opts.max ?? 1,
     to: opts.to,
     tapped: opts.tapped,
+    counters: opts.counters,
     shuffle: true,
     reveal: opts.reveal,
   });
@@ -52,6 +53,7 @@ export function finishSearch(state: GameState, pending: Extract<Pending, { kind:
     } else {
       moveCard(state, iid, pending.to);
       if (pending.to === "battlefield" && pending.tapped) state.cards[iid].tapped = true;
+      if (pending.to === "battlefield" && pending.counters) for (const [k, n] of Object.entries(pending.counters)) state.cards[iid].counters[k] = n;
     }
     const hidden = pending.to === "hand" && !pending.reveal;
     log(state, `${p.name} prend ${hidden ? "une carte" : name}${pending.to === "battlefield" ? " (sur le champ de bataille)" : ""}.`);

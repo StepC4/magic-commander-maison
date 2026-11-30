@@ -5,10 +5,34 @@ import { scriptFor, type StaticAbility } from "./cardScripts.ts";
 import type { CardInstance, GameState } from "./types.ts";
 
 export function cardData(db: CardDb, inst: CardInstance): Card {
-  if (inst.token) return inst.token;
-  const card = lookupCard(db, inst.name);
+  const card = inst.token ?? lookupCard(db, inst.name);
   if (!card) throw new Error(`Carte inconnue : ${inst.name}`);
-  return card;
+  if (!inst.animated) return card;
+  // Permanent devenu créature jusqu'à la fin du tour.
+  const a = inst.animated;
+  const front = card.typeLine.split(" // ")[0].split(" — ")[0];
+  return {
+    ...card,
+    typeLine: `${front} Creature — ${a.type}`,
+    power: String(a.power),
+    toughness: String(a.toughness),
+    keywords: [...card.keywords, ...a.keywords],
+    colors: a.colors ?? card.colors,
+    faces: undefined,
+  };
+}
+
+/** Magus of the Moon : les terrains non-base sont des Montagnes (et perdent leurs capacités). */
+export function isMoonLand(db: CardDb, state: GameState | null, inst: CardInstance): boolean {
+  if (!state || inst.zone !== "battlefield") return false;
+  const card = inst.token ?? lookupCard(db, inst.name);
+  if (!card || !card.typeLine.includes("Land") || card.typeLine.includes("Basic")) return false;
+  return state.battlefield.some((i) => state.cards[i]?.name === "Magus of the Moon" && !state.cards[i].suppressed);
+}
+
+/** Le permanent a-t-il perdu ses capacités (Opportunistic Dragon, Magus of the Moon) ? */
+export function abilitiesLost(db: CardDb, state: GameState | null, inst: CardInstance): boolean {
+  return !!inst.suppressed || isMoonLand(db, state, inst);
 }
 
 export function frontType(card: Card): string {
@@ -41,6 +65,7 @@ export function hasCreatureType(db: CardDb, state: GameState | null, inst: CardI
   const card = cardData(db, inst);
   if (card.keywords.includes("Changeling")) return true;
   if (subtypes(card).includes(type)) return true;
+  if (inst.grants.includes(`type:${type}`)) return true;
   // Effets du type "tous les permanents sont des Slivers" ou Morophon : non gérés ici.
   void state;
   return false;
@@ -63,7 +88,7 @@ export function grantsFor(db: CardDb, state: GameState, inst: CardInstance): { g
   const out: { grantor: CardInstance; si: number; st: StaticAbility }[] = [];
   for (const sid of state.battlefield) {
     const grantor = state.cards[sid];
-    if (!grantor) continue;
+    if (!grantor || abilitiesLost(db, state, grantor)) continue;
     scriptFor(db, cardData(db, grantor)).statics.forEach((st, si) => {
       try {
         if (st.appliesTo(db, state, grantor, inst)) out.push({ grantor, si, st });
@@ -91,7 +116,7 @@ export function staticMods(db: CardDb, state: GameState | null, inst: CardInstan
   if (!state || inst.zone !== "battlefield") return mods;
   for (const sid of state.battlefield) {
     const source = state.cards[sid];
-    if (!source) continue;
+    if (!source || abilitiesLost(db, state, source)) continue;
     const script = scriptFor(db, cardData(db, source));
     for (const st of script.statics) {
       if (!st.appliesTo(db, state, source, inst)) continue;
@@ -122,7 +147,8 @@ export function toughness(db: CardDb, state: GameState | null, inst: CardInstanc
 
 export function keywords(db: CardDb, state: GameState | null, inst: CardInstance): string[] {
   const card = cardData(db, inst);
-  return [...card.keywords, ...inst.grants, ...staticMods(db, state, inst).keywords];
+  const own = inst.suppressed ? (inst.animated?.keywords ?? []) : card.keywords;
+  return [...own, ...inst.grants, ...(inst.lasting?.keywords ?? []), ...staticMods(db, state, inst).keywords];
 }
 
 export function hasKeyword(db: CardDb, state: GameState | null, inst: CardInstance, keyword: string): boolean {
@@ -143,7 +169,7 @@ export function protectedFrom(db: CardDb, inst: CardInstance, sourceColors: stri
 }
 
 export function canBlock(db: CardDb, state: GameState | null, blocker: CardInstance, attacker: CardInstance): boolean {
-  if (blocker.tapped) return false;
+  if (blocker.tapped || blocker.stolenBy) return false;
   if (!isCreature(cardData(db, blocker))) return false;
   if (hasKeyword(db, state, attacker, "Flying") && !hasKeyword(db, state, blocker, "Flying") && !hasKeyword(db, state, blocker, "Reach")) return false;
   if (hasKeyword(db, state, attacker, "Shadow") && !hasKeyword(db, state, blocker, "Shadow")) return false;

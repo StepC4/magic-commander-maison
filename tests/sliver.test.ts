@@ -233,7 +233,9 @@ describe("copies et exil temporaire", () => {
     s.players[0].manaPool.W = 1;
     s.players[0].manaPool.C = 5;
     s = act(s, { type: "cast", player: 0, iid: cs });
-    s = resolveAll(s); // le sort, puis le déclenchement (cible unique, choisie automatiquement)
+    s = resolveAll(s); // le sort ; le déclenchement demande sa cible
+    expect(s.pending?.kind).toBe("triggerTargets");
+    s = act(s, { type: "choose", player: 0, targets: [{ kind: "card", iid: ooze }] });
     s = resolveAll(s);
     expect(s.cards[ooze].zone).toBe("exile");
     // Le Sliver part : l'Ooze revient.

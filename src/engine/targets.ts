@@ -23,7 +23,11 @@ export type TargetKind =
   | "creatureOpponent"
   | "nonlandPermanentOpponent"
   | "playerOrPlaneswalker"
-  | "sliver";
+  | "sliver"
+  | "artifactCreaturePlaneswalker"
+  | "nonbasicLandOpponent"
+  | "humanOrArtifactOpponent"
+  | "creatureOrPlaneswalkerOpponent";
 
 export interface TargetSpec {
   kind: TargetKind;
@@ -71,6 +75,14 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
       return isPlaneswalker(card);
     case "sliver":
       return isCreature(card) && hasCreatureType(db, state, inst, "Sliver");
+    case "artifactCreaturePlaneswalker":
+      return isArtifact(card) || isCreature(card) || isPlaneswalker(card);
+    case "nonbasicLandOpponent":
+      return isLand(card) && !card.typeLine.includes("Basic") && inst.controller !== caster;
+    case "humanOrArtifactOpponent":
+      return inst.controller !== caster && (isArtifact(card) || (isCreature(card) && hasCreatureType(db, state, inst, "Human")));
+    case "creatureOrPlaneswalkerOpponent":
+      return inst.controller !== caster && (isCreature(card) || isPlaneswalker(card));
     case "creatureYouControl":
       return isCreature(card) && inst.controller === caster;
     case "nonblackCreature":

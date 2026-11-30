@@ -96,6 +96,8 @@ export interface ManaAbility {
   life?: number;
   /** Mana réservé à certains sorts ("sliver", "type:<Type>"). */
   only?: string;
+  /** La source est sacrifiée (Trésor). */
+  sacrifice?: boolean;
 }
 
 const COLOR_WORD: Record<string, ManaColor[]> = {
