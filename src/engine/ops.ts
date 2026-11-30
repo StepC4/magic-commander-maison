@@ -97,6 +97,12 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.linked;
   delete inst.earthbent;
   delete inst.chosenColor;
+  delete inst.copied;
+  delete inst.copyPending;
+  delete inst.backFace;
+  delete inst.suppressedBy;
+  delete inst.chosenName;
+  if (fromZone === "battlefield") delete inst.manaSpent;
   if (to === "battlefield") inst.enteredTurn = state.turn;
   inst.regen = 0;
   if (fromZone === "battlefield" && to !== "battlefield") delete inst.castMode;
@@ -190,6 +196,7 @@ function extraCounters(state: GameState, inst: CardInstance): number {
     if (!src || src.controller !== inst.controller || src.suppressed) continue;
     if (src.name === "Hardened Scales" && creature) n++;
     if (src.name === "Ozolith, the Shattered Spire" && (creature || card.typeLine.includes("Artifact"))) n++;
+    if (src.name === "Michelangelo, Weirdness to 11" && creature) n++;
   }
   return n;
 }
@@ -211,6 +218,8 @@ export function addCounters(state: GameState, iid: string, kind: string, n: numb
 
 export function drawCards(state: GameState, player: number, n = 1) {
   const p = state.players[player];
+  // Quantum Riddler : avec une carte ou moins en main, on pioche une carte de plus.
+  if (n > 0 && p.hand.length <= 1) n += state.battlefield.filter((i) => state.cards[i]?.name === "Quantum Riddler" && state.cards[i].controller === player && !state.cards[i].suppressed).length;
   for (let i = 0; i < n; i++) {
     const top = p.library[0];
     if (!top) {

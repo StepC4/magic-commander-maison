@@ -4,3 +4,4 @@ import "./spells.ts";
 import "./sliver.ts";
 import "./urdragon.ts";
 import "./bristly.ts";
+import "./animar.ts";

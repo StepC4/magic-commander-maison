@@ -22,6 +22,7 @@ export function searchLibrary(
   opts: { to: "hand" | "battlefield" | "graveyard" | "library-top"; tapped?: boolean; max?: number; prompt: string; reveal?: boolean; counters?: Record<string, number> },
 ) {
   const p = state.players[player];
+  state.events.push({ kind: "search", player });
   const options = p.library.filter((iid) => filter(cardData(db, state.cards[iid])));
   if (!options.length) {
     log(state, `${playerName(state, player)} ne trouve aucune carte.`);

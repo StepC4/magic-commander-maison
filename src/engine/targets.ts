@@ -63,6 +63,14 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
   if (inst.controller !== caster && (hasKeyword(db, state, inst, "Hexproof") || hasKeyword(db, state, inst, "Shroud"))) return false;
   if (inst.controller === caster && hasKeyword(db, state, inst, "Shroud")) return false;
   if (sourceIid && state.cards[sourceIid] && protectedFrom(db, inst, cardData(db, state.cards[sourceIid]).colors)) return false;
+  // Tam, Mindful First-Year : les autres créatures ont la défense talismanique contre chacune de leurs couleurs.
+  if (inst.controller !== caster && sourceIid && state.cards[sourceIid] && isCreature(card) && inst.name !== "Tam, Mindful First-Year") {
+    const tam = state.battlefield.some((i) => state.cards[i]?.name === "Tam, Mindful First-Year" && state.cards[i].controller === inst.controller && !state.cards[i].suppressed);
+    const src = state.cards[sourceIid];
+    const srcColors: string[] = src.grants.includes("AllColors") ? ["W", "U", "B", "R", "G"] : cardData(db, src).colors;
+    const mine: string[] = inst.grants.includes("AllColors") ? ["W", "U", "B", "R", "G"] : card.colors;
+    if (tam && srcColors.some((c) => mine.includes(c))) return false;
+  }
   // Thrun : ne peut pas être ciblé par les sorts et capacités non-verts des adversaires.
   if (inst.name === "Thrun, Breaker of Silence" && !inst.suppressed && inst.controller !== caster && !(sourceIid && state.cards[sourceIid] && cardData(db, state.cards[sourceIid]).colors.includes("G"))) return false;
 

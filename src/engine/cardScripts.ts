@@ -34,6 +34,10 @@ export interface AbilityCost {
   discardSelf?: boolean;
   /** Exiler des cartes de son cimetière (les plus anciennes). */
   exileFromGraveyard?: number;
+  /** Engager des créatures dégagées que l'on contrôle (Supportive Parents, convocation). */
+  tapCreatures?: { n: number; label: string; filter(db: CardDb, state: GameState, inst: CardInstance): boolean };
+  /** Les cartes défaussées doivent remplir cette condition (« défaussez une carte de créature »). */
+  discardFilter?(db: CardDb, state: GameState, inst: CardInstance): boolean;
 }
 
 /** Coût supplémentaire choisi au lancement d'un sort (sacrifice, carte exilée de la main). */
@@ -92,7 +96,9 @@ export type EventKind =
   /** Une carte est exilée (from = zone d'origine, player = propriétaire). */
   | "exiled"
   /** Une carte est mise dans un cimetière (player = propriétaire). */
-  | "toGraveyard";
+  | "toGraveyard"
+  /** Un joueur fouille sa bibliothèque. */
+  | "search";
 
 export interface GameEvent {
   kind: EventKind;
@@ -149,6 +155,8 @@ export interface StaticAbility {
   landFromGraveyard?: boolean;
   /** Ward {N} donné aux permanents concernés. */
   ward?: number;
+  /** « Ward—Payez N points de vie » donné aux permanents concernés. */
+  wardLife?: number;
 }
 
 export interface CostReduction {

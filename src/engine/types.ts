@@ -112,8 +112,22 @@ export interface CardInstance {
   linked?: string[];
   /** Terrain « earthbend » : revient sur le champ de bataille s'il meurt ou est exilé. */
   earthbent?: boolean;
-  /** Couleur choisie en arrivant (Utopia Sprawl). */
+  /** Couleur choisie en arrivant (Utopia Sprawl, Painter's Servant). */
   chosenColor?: ManaColor;
+  /** Copie d'un autre permanent (Phyrexian Metamorph) : ses caractéristiques. */
+  copied?: Card;
+  /** En attente du choix de ce qu'elle copie (ne meurt pas encore comme 0/0). */
+  copyPending?: boolean;
+  /** Carte double jouée par sa face arrière (terrain). */
+  backFace?: boolean;
+  /** Dernier tour où la créature a attaqué. */
+  attackedTurn?: number;
+  /** A perdu ses capacités tant que ce permanent reste en jeu (The Wondrous Wasp, Tishana's Tidebinder). */
+  suppressedBy?: string;
+  /** Nom de carte choisi en arrivant (Phyrexian Revoker). */
+  chosenName?: string;
+  /** Mana dépensé pour lancer ce sort, par couleur (Vibrance). */
+  manaSpent?: Partial<Record<ManaColor, number>>;
 }
 
 export interface Playable {
@@ -139,6 +153,10 @@ export interface RestrictedMana {
 }
 
 export interface Player {
+  /** Summoner's Pact : coûts à payer à la prochaine entretien. */
+  pacts?: number;
+  /** Raison d'une défaite imposée par une carte (Summoner's Pact). */
+  lostReason?: string;
   id: number;
   name: string;
   life: number;

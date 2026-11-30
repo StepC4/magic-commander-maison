@@ -47,6 +47,12 @@ export function processEvents(db: CardDb, state: GameState) {
     if (event.kind === "dies" && event.snapshot && !event.snapshot.isToken && isCreature(cardData(db, event.snapshot))) {
       state.diedThisTurn = (state.diedThisTurn ?? 0) + 1;
     }
+    // Summoner's Pact : payer {2}{G}{G} à l'entretien, sinon perdre la partie.
+    if (event.kind === "upkeep" && event.player !== undefined && (state.players[event.player].pacts ?? 0) > 0) {
+      const n = state.players[event.player].pacts!;
+      state.players[event.player].pacts = 0;
+      for (let k = 0; k < n; k++) state.triggers.push(keywordTrigger(state, "pact", event.player, "Summoner's Pact : payer {2}{G}{G} ou perdre la partie", event));
+    }
     if (event.kind === "upkeep" && event.player !== undefined && state.initiative === event.player) {
       state.triggers.push(keywordTrigger(state, "undercity", event.player, "Initiative : s'aventurer dans l'Undercity", event));
     }
@@ -61,10 +67,18 @@ export function processEvents(db: CardDb, state: GameState) {
     // Ward : un adversaire cible ce permanent → contrecarré à moins qu'il paie.
     if (event.kind === "targeted" && event.iid && state.cards[event.iid]?.zone === "battlefield" && event.controller !== undefined) {
       const t = state.cards[event.iid];
-      const own = /^Ward \{(\d+)\}/m.exec(cardData(db, t).oracleText);
-      const ward = Math.max(abilitiesLost(db, state, t) || !own ? 0 : parseInt(own[1], 10), ...grantsFor(db, state, t).map((g) => g.st.ward ?? 0));
+      const text = cardData(db, t).oracleText;
+      const own = /(?:^|, )[Ww]ard \{(\d+)\}/m.exec(text);
+      const ownLife = /^Ward—Pay (\d+) life\./m.exec(text);
+      const lost = abilitiesLost(db, state, t);
+      const grants = grantsFor(db, state, t);
+      const ward = Math.max(lost || !own ? 0 : parseInt(own[1], 10), ...grants.map((g) => g.st.ward ?? 0));
+      const wardLife = Math.max(lost || !ownLife ? 0 : parseInt(ownLife[1], 10), ...grants.map((g) => g.st.wardLife ?? 0));
       if (ward > 0 && event.controller !== t.controller) {
         state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward {${ward}}`, event, t.iid), data: { event, ward } });
+      }
+      if (wardLife > 0 && event.controller !== t.controller) {
+        state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward (payer ${wardLife} PV)`, event, t.iid), data: { event, wardLife } });
       }
     }
     // Legolas's Quick Reflexes : la créature engagée inflige des blessures égales à sa force.
@@ -83,6 +97,14 @@ export function processEvents(db: CardDb, state: GameState) {
     }
     // Exil « jusqu'à ce que ce permanent quitte le champ de bataille » : la carte revient.
     if (event.kind === "leaves" && event.iid) {
+      // Capacités perdues « tant que ce permanent reste en jeu » (The Wondrous Wasp, Tishana's Tidebinder).
+      for (const iid of state.battlefield) {
+        const c = state.cards[iid];
+        if (c?.suppressedBy !== event.iid) continue;
+        delete c.suppressedBy;
+        delete c.suppressed;
+        log(state, `${c.name} retrouve ses capacités.`);
+      }
       for (const p of state.players) {
         for (const iid of [...p.exile]) {
           const c = state.cards[iid];
@@ -119,6 +141,11 @@ export function processEvents(db: CardDb, state: GameState) {
           const chocobos = state.battlefield.filter((i) => state.cards[i]?.name === "Traveling Chocobo" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length;
           for (let k = 0; k < chocobos; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
         }
+      }
+      // Starfield Vocalist : un permanent qui arrive déclenche une fois de plus.
+      if ((event.kind === "etb" || event.kind === "landfall") && event.iid) {
+        const vocalists = state.battlefield.filter((i) => state.cards[i]?.name === "Starfield Vocalist" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length;
+        for (let k = 0; k < vocalists; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
       }
     };
     const check = (inst: CardInstance) => {
