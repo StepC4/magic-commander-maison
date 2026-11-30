@@ -13,6 +13,7 @@ import {
   canBlock,
   isMoonLand,
   isForest,
+  setPainterColor,
   cardData,
   cardHasType,
   grantsFor,
@@ -152,10 +153,51 @@ export function createGame(db: CardDb, setups: PlayerSetup[], format: Format, se
 
 // ───────────────────────── Actions ─────────────────────────
 
+/** Painter's Servant : la couleur choisie s'ajoute à toutes les cartes. */
+export function updatePainter(state: GameState) {
+  const painter = state.battlefield.map((i) => state.cards[i]).find((c) => c?.name === "Painter's Servant" && c.chosenColor && !c.suppressed);
+  setPainterColor(painter?.chosenColor ?? null);
+}
+
+/** Carte double dont la face arrière est un terrain (Hydroelectric Laboratory). */
+export function landBack(db: CardDb, inst: CardInstance): boolean {
+  const card = inst.token ?? lookupCard(db, inst.name);
+  return !!card?.faces?.[1]?.typeLine.includes("Land") && !isLand(card);
+}
+
+/** Le sort ou la capacité ne peut pas être contrecarré(e) (Destiny Spinner, Hexing Squelcher, Spider-Punk, Root Sliver). */
+export function cantBeCountered(db: CardDb, state: GameState, item: StackItem): boolean {
+  const live = (name: string, ctrl?: number) => state.battlefield.some((i) => state.cards[i]?.name === name && (ctrl === undefined || state.cards[i].controller === ctrl) && !abilitiesLost(db, state, state.cards[i]));
+  if (live("Spider-Punk")) return true;
+  const spell = item.iid && !item.ability ? state.cards[item.iid] : undefined;
+  if (!spell) return false;
+  const card = cardData(db, spell);
+  if (/^This spell can't be countered\./m.test(card.oracleText)) return true;
+  if (live("Hexing Squelcher", item.controller)) return true;
+  if (live("Destiny Spinner", item.controller) && (isCreature(card) || card.typeLine.includes("Enchantment"))) return true;
+  if (isSliverCard(card) && live("Root Sliver")) return true;
+  return false;
+}
+
+/** Contrecarre un sort ou une capacité de la pile (s'il peut l'être). */
+export function counterItem(db: CardDb, state: GameState, item: StackItem): boolean {
+  if (!state.stack.includes(item)) return false;
+  if (cantBeCountered(db, state, item)) {
+    log(state, `${item.label} ne peut pas être contrecarré.`);
+    return false;
+  }
+  state.stack = state.stack.filter((s) => s !== item);
+  const spell = item.iid && !item.ability ? state.cards[item.iid] : undefined;
+  if (spell && spell.zone === "stack") moveCard(state, spell.iid, "graveyard");
+  log(state, `${item.label} est contrecarré.`);
+  return true;
+}
+
 export function applyAction(db: CardDb, prev: GameState, action: Action): GameState {
   const state: GameState = structuredClone(prev);
   rememberDb(db);
   setOpsDb(db);
+  updatePainter(state);
   if (state.winner !== null || state.step === "gameOver") throw new RuleError("La partie est terminée.");
   const p = state.players[action.player];
   if (!p || p.lost) throw new RuleError("Ce joueur n'est plus dans la partie.");
@@ -678,13 +720,23 @@ function playLand(db: CardDb, state: GameState, player: number, iid: string) {
   const inst = getCard(state, iid);
   const p = state.players[player];
   if (!landSourceOk(db, state, player, inst)) throw new RuleError("Tu ne peux pas jouer ce terrain d'ici.");
-  if (!isLand(cardData(db, inst))) throw new RuleError("Ce n'est pas un terrain.");
+  const back = landBack(db, inst);
+  if (!isLand(cardData(db, inst)) && !back) throw new RuleError("Ce n'est pas un terrain.");
   if (!isSorcerySpeed(state, player)) throw new RuleError("Un terrain se joue pendant ta phase principale, pile vide.");
   if (p.landsPlayed >= landLimit(db, state, player)) throw new RuleError("Tu as déjà joué tous tes terrains ce tour-ci.");
   moveCard(state, iid, "battlefield");
   state.cards[iid].sick = false;
   state.cards[iid].controller = player;
   p.landsPlayed++;
+  if (back) {
+    state.cards[iid].backFace = true;
+    const name = lookupCard(db, inst.name)?.faces?.[1]?.name ?? inst.name;
+    log(state, `${p.name} joue ${name} (face arrière de ${inst.name}).`);
+    if (/you may pay 3 life\. If you don't, it enters tapped/.test(cardData(db, state.cards[iid]).oracleText)) {
+      askYesNo(state, player, `Payer 3 PV pour que ${name} arrive dégagé ?`, "payLifeUntapped", { iid, life: 3 });
+    }
+    return;
+  }
   log(state, `${p.name} joue ${inst.name}.`);
   applyEtbRules(db, state, iid, 0);
 }
@@ -728,6 +780,11 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       out.push({ colors: WUBRG, amount: 1, only: `type:${inst.chosenType}` });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast an? (\w+) creature spell\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, only: `type:${/cast an? (\w+) creature spell/.exec(line)![1]}` });
+    } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a creature spell\.$/.test(line)) {
+      out.push({ colors: WUBRG, amount: 1, only: "creature" });
+    } else if (/^\{T\}, Pay 1 life: Add \{([WUBRG])\} or \{([WUBRG])\}\.$/.test(line)) {
+      const m = /\{([WUBRG])\} or \{([WUBRG])\}/.exec(line)!;
+      out.push({ colors: [m[1] as ManaColor, m[2] as ManaColor], amount: 1, life: 1 });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a legendary spell/.test(line)) {
       out.push({ colors: WUBRG, amount: 1, only: "legendary" });
     } else if (/^Ferocious — \{T\}: Add \{G\}\{G\}\{G\}\{G\}\./.test(line)) {
@@ -754,8 +811,25 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
   const card = cardData(db, spell);
   if (only === "sliver") return isSliverCard(card);
   if (only === "legendary") return isLegendary(card);
+  if (only === "creature") return isCreature(card);
+  if (only.startsWith("card:")) return spell.iid === only.slice(5);
   if (only.startsWith("type:")) return isCreature(card) && cardHasType(card, only.slice(5));
   return false;
+}
+
+/** Phyrexian Revoker : les capacités activées des sources du nom choisi ne peuvent pas être activées. */
+export function revoked(db: CardDb, state: GameState, inst: CardInstance): boolean {
+  const name = cardData(db, inst).name;
+  return state.battlefield.some((i) => {
+    const r = state.cards[i];
+    return r?.name === "Phyrexian Revoker" && r.chosenName === name && !abilitiesLost(db, state, r);
+  });
+}
+
+/** Badgermole Cub : engager une créature pour du mana ajoute {G}. */
+function badgermole(db: CardDb, state: GameState, player: number) {
+  const n = battlefieldOf(state, player).filter((i) => i.name === "Badgermole Cub" && !abilitiesLost(db, state, i)).length;
+  state.players[player].manaPool.G += n;
 }
 
 function tapForMana(db: CardDb, state: GameState, player: number, iid: string, color: ManaColor) {
@@ -764,6 +838,7 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
   if (inst.tapped) throw new RuleError(`${inst.name} est déjà engagé.`);
   const card = cardData(db, inst);
   if (isCreature(card) && inst.sick && !hasKeyword(db, state, inst, "Haste")) throw new RuleError(`${inst.name} vient d'arriver (mal d'invocation).`);
+  if (revoked(db, state, inst)) throw new RuleError(`Les capacités de ${inst.name} ne peuvent pas être activées (Phyrexian Revoker).`);
   // On préfère une capacité sans restriction ni coût en points de vie.
   const ability = manaOptions(db, state, inst)
     .filter((a) => a.colors.includes(color))
@@ -788,6 +863,7 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
     if (aura.name === "Utopia Sprawl" && aura.chosenColor) p.manaPool[aura.chosenColor]++;
   }
   if (inst.name === "The Great Henge" && !abilitiesLost(db, state, inst)) gainLife(state, player, 2);
+  if (isCreature(card)) badgermole(db, state, player);
   if (ability.sacrifice) {
     if (cardData(db, inst).typeLine.includes("Treasure")) p.treasureMana = (p.treasureMana ?? 0) + ability.amount;
     log(state, `${p.name} sacrifie ${inst.name} pour du mana.`);
@@ -983,10 +1059,20 @@ function castSpell(db: CardDb, state: GameState, player: number, iid: string, x:
   const tax = commanderTax(state, inst);
   const fromTop = inst.zone === "library";
   const treasureBefore = p.treasureMana ?? 0;
+  const poolBefore = { ...p.manaPool };
+  const restrictedBefore = p.restricted.map((r) => ({ ...r }));
   const lifePaid = payMana(db, state, player, spellManaCost(db, inst, mode), genericAdjustment(db, state, player, inst, x, mode), inst.name, {
     spell: inst,
     colored: coloredReduction(db, state, player, inst),
   });
+  // Mana dépensé par couleur (Vibrance).
+  const spent: Partial<Record<ManaColor, number>> = {};
+  for (const c of Object.keys(poolBefore) as ManaColor[]) {
+    const restricted = (rs: RestrictedMana[]) => rs.filter((r) => r.color === c).reduce((n, r) => n + r.n, 0);
+    const d = poolBefore[c] - p.manaPool[c] + restricted(restrictedBefore) - restricted(p.restricted);
+    if (d > 0) spent[c] = d;
+  }
+  inst.manaSpent = spent;
   // Du mana de Trésor a-t-il servi ? (le mana restant dans la réserve en contient au plus autant)
   p.treasureMana = Math.min(treasureBefore, poolTotal(p.manaPool));
   const usedTreasure = treasureBefore > (p.treasureMana ?? 0);
@@ -1020,6 +1106,7 @@ function castSpell(db: CardDb, state: GameState, player: number, iid: string, x:
   putOnStack(db, state, player, inst, x, targets, mode, `${tax ? ` (taxe de commandant : ${tax})` : ""}${lifePaid ? ` en payant ${lifePaid} PV` : ""}`);
   const item = state.stack[state.stack.length - 1];
   if (haste) item.data = { ...item.data, haste: true };
+  if (costChoices.length) item.data = { ...item.data, costChoices, costMv: costChoices.map((c) => (state.cards[c] ? cardData(db, state.cards[c]).cmc : 0)) };
   if (usedTreasure) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.treasure = true;
   offerReplicate(db, state, player, inst);
 }
@@ -1275,7 +1362,9 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
     const opts = battlefieldOf(state, player).filter((i) => c.sacrifice!.filter(db, state, i));
     if (opts.length < c.sacrifice.n) return `Il faut sacrifier ${c.sacrifice.label}.`;
   }
-  if (c.discard && state.players[player].hand.length < c.discard) return "Pas assez de cartes en main.";
+  if (c.discard && state.players[player].hand.filter((i) => i !== inst.iid && (!c.discardFilter || c.discardFilter(db, state, state.cards[i]))).length < c.discard) return "Pas assez de cartes à défausser.";
+  if (c.tapCreatures && battlefieldOf(state, player).filter((i) => !i.tapped && isCreature(cardData(db, i)) && c.tapCreatures!.filter(db, state, i)).length < c.tapCreatures.n) return `Il faut engager ${c.tapCreatures.label}.`;
+  if (revoked(db, state, inst)) return `Les capacités de ${inst.name} ne peuvent pas être activées (Phyrexian Revoker).`;
   if (c.exileFromGraveyard && state.players[player].graveyard.filter((i) => i !== inst.iid).length < c.exileFromGraveyard) return `Il faut ${c.exileFromGraveyard} cartes dans ton cimetière.`;
   if (ab.restriction) return ab.restriction(db, state, inst);
   return null;
@@ -1302,9 +1391,17 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     if (!ok) throw new RuleError(`Choisis ${c.sacrifice.label} à sacrifier.`);
   }
   if (c.discard) {
-    const ok = choices.length === c.discard && choices.every((i) => state.players[player].hand.includes(i));
+    const ok = choices.length === c.discard && choices.every((i) => state.players[player].hand.includes(i) && i !== inst.iid && (!c.discardFilter || c.discardFilter(db, state, state.cards[i])));
     if (!ok) throw new RuleError(`Choisis ${c.discard} carte(s) à défausser.`);
   }
+  if (c.tapCreatures) {
+    const ok =
+      choices.length === c.tapCreatures.n &&
+      new Set(choices).size === choices.length &&
+      choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && !state.cards[i].tapped && isCreature(cardData(db, state.cards[i])) && c.tapCreatures!.filter(db, state, state.cards[i]));
+    if (!ok) throw new RuleError(`Choisis ${c.tapCreatures.label} à engager.`);
+  }
+  const costMv = choices.map((i) => (state.cards[i] ? cardData(db, state.cards[i]).cmc : 0));
   if (c.mana) payMana(db, state, player, anyColorCost(db, state, inst, c.mana), parseCost(c.mana).x * (action.x ?? 0), inst.name);
   if (c.tap) {
     inst.tapped = true;
@@ -1316,6 +1413,12 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     inst.activations[`loyalty${action.ability}`] = 1;
   }
   if (c.removeCounters) addCounters(state, inst.iid, c.removeCounters.kind, -c.removeCounters.n, true);
+  if (c.tapCreatures) {
+    for (const i of choices) {
+      state.cards[i].tapped = true;
+      state.events.push({ kind: "tapped", iid: i, player });
+    }
+  }
   if (c.sacrifice) for (const i of choices) moveCard(state, i, "graveyard");
   if (c.discard) for (const i of choices) moveCard(state, i, "graveyard");
   if (c.exileFromGraveyard) {
@@ -1334,8 +1437,10 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     label: `${inst.name} : ${ab.label}${targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""}`,
     ability: entry.key,
     source: inst.iid,
-    data: action.color ? { color: action.color } : undefined,
+    data: action.color || choices.length ? { ...(action.color ? { color: action.color } : {}), ...(choices.length ? { costChoices: choices, costMv } : {}) } : undefined,
   };
+  // Badgermole Cub : une créature engagée pour du mana donne {G} de plus.
+  if (ab.isMana && c.tap && isCreature(cardData(db, inst))) badgermole(db, state, player);
   if (c.sacrificeSelf) moveCard(state, inst.iid, "graveyard");
   if (c.exileSelf) moveCard(state, inst.iid, "exile");
   if (c.discardSelf) moveCard(state, inst.iid, "graveyard");
@@ -1396,6 +1501,7 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
   combat.attackersDeclared = true;
   for (const a of attacks) {
     const inst = state.cards[a.attacker];
+    inst.attackedTurn = state.turn;
     if (!hasKeyword(db, state, inst, "Vigilance")) {
       inst.tapped = true;
       state.events.push({ kind: "tapped", iid: a.attacker, player });
@@ -1514,6 +1620,7 @@ export function checkStateBased(db: CardDb, state: GameState) {
       if (p.life <= 0) reasons.push("n'a plus de points de vie");
       if (p.poison >= 10) reasons.push("a 10 marqueurs poison");
       if (p.drewFromEmpty) reasons.push("a dû piocher dans une bibliothèque vide");
+      if (p.lostReason) reasons.push(p.lostReason);
       const cmd = Object.entries(p.commanderDamage).find(([, d]) => d >= 21);
       if (cmd) reasons.push(`a reçu 21 blessures de ${state.cards[cmd[0]]?.name ?? "commandant"}`);
       if (reasons.length && state.step !== "mulligan") {
@@ -1526,7 +1633,7 @@ export function checkStateBased(db: CardDb, state: GameState) {
     }
     for (const iid of [...state.battlefield]) {
       const inst = state.cards[iid];
-      if (!inst) continue;
+      if (!inst || inst.copyPending) continue;
       const card = cardData(db, inst);
       if (isCreature(card)) {
         const t = toughness(db, state, inst);
@@ -1636,7 +1743,7 @@ export function playableLands(db: CardDb, state: GameState, player: number): str
   if (state.pending || state.priority !== player || !isSorcerySpeed(state, player) || p.landsPlayed >= landLimit(db, state, player)) return [];
   const exiled = state.players.flatMap((q) => q.exile).filter((iid) => playableBy(state, player, state.cards[iid]));
   const extra = [...p.library.slice(0, 1), ...p.graveyard].filter((iid) => landSourceOk(db, state, player, state.cards[iid]));
-  return [...p.hand, ...exiled, ...extra].filter((iid) => isLand(cardData(db, state.cards[iid])));
+  return [...p.hand, ...exiled, ...extra].filter((iid) => isLand(cardData(db, state.cards[iid])) || landBack(db, state.cards[iid]));
 }
 
 /** Cartes en exil que ce joueur peut jouer (aventure, Laelia, complot…). */

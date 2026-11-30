@@ -19,7 +19,7 @@ import {
   subtypes,
 } from "../characteristics.ts";
 import { landFilter, searchLibrary } from "../effects.ts";
-import { askCreatureType, askYesNo, autoPay, castWithoutPaying, copySpell } from "../game.ts";
+import { askCreatureType, askYesNo, autoPay, castWithoutPaying, copySpell, counterItem } from "../game.ts";
 import { createToken, dealDamage, destroy, drawCards, gainLife, log, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState } from "../types.ts";
 
@@ -418,19 +418,17 @@ defineCard("Diffusion Sliver", {
 defineChoice("payOrCounter", (db, state, player, answer, data) => {
   const item = state.stack.find((s) => s.id === data.item);
   if (!item) return;
-  if (answer.yes && autoPay(db, state, player, data.cost as string)) {
+  const life = data.life as number | undefined;
+  if (answer.yes && life && state.players[player].life >= life && !state.players[player].protectedUntilNextTurn) {
+    state.players[player].life -= life;
+    log(state, `${playerName(state, player)} paie ${life} PV.`);
+    return;
+  }
+  if (answer.yes && !life && autoPay(db, state, player, data.cost as string)) {
     log(state, `${playerName(state, player)} paie ${data.cost as string}.`);
     return;
   }
-  // Root Sliver : les sorts de Sliver ne peuvent pas être contrecarrés.
-  const spell = item.iid ? state.cards[item.iid] : undefined;
-  if (spell && isSliverCard(cardData(db, spell)) && state.battlefield.some((i) => state.cards[i]?.name === "Root Sliver")) {
-    log(state, `${item.name} ne peut pas être contrecarré.`);
-    return;
-  }
-  state.stack = state.stack.filter((s) => s.id !== item.id);
-  if (spell) moveCard(state, spell.iid, "graveyard");
-  log(state, `${item.label} est contrecarré.`);
+  counterItem(db, state, item);
 });
 
 defineCard("Harmonic Sliver", {

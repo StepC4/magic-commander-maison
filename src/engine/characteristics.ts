@@ -4,9 +4,21 @@ import { lookupCard, type Card, type CardDb } from "../shared/cards.ts";
 import { scriptFor, type StaticAbility } from "./cardScripts.ts";
 import type { CardInstance, GameState } from "./types.ts";
 
+/** Painter's Servant : couleur ajoutée à toutes les cartes (mise à jour à chaque action). */
+let painterColor: string | null = null;
+export function setPainterColor(color: string | null) {
+  painterColor = color;
+}
+
 export function cardData(db: CardDb, inst: CardInstance): Card {
-  const card = inst.token ?? lookupCard(db, inst.name);
+  let card = inst.copied ?? inst.token ?? lookupCard(db, inst.name);
   if (!card) throw new Error(`Carte inconnue : ${inst.name}`);
+  // Carte double jouée par sa face arrière (terrain).
+  if (inst.backFace && card.faces?.[1]) {
+    const back = card.faces[1];
+    card = { ...card, typeLine: back.typeLine, oracleText: back.oracleText, manaCost: "", cmc: 0, colors: [], power: undefined, toughness: undefined, keywords: [], faces: undefined };
+  }
+  if (painterColor && !card.colors.includes(painterColor as never)) card = { ...card, colors: [...card.colors, painterColor as never] };
   if (!inst.animated) return card;
   // Permanent devenu créature jusqu'à la fin du tour.
   const a = inst.animated;

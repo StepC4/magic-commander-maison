@@ -4,6 +4,7 @@ import { lookupCard, type Card } from "../../shared/cards.ts";
 import {
   activatedAbilities,
   additionalCost,
+  landBack,
   altModes,
   applyAction,
   blockersFor,
@@ -223,9 +224,11 @@ export function GameBoard({ initial, onQuit }: Props) {
       const extra = additionalCost(db, src, mode.castMode);
       return !!extra && inst.iid !== src.iid && extra.filter(db, state, inst, src);
     }
-    if (mode.zone === "hand") return true;
     const ab = activatedAbilities(db, state, src)[mode.index];
-    return inst.controller === viewer && !!costOf(db, state, ab, src).sacrifice?.filter(db, state, inst);
+    const cost = costOf(db, state, ab, src);
+    if (mode.zone === "hand") return inst.iid !== src.iid && (!cost.discardFilter || cost.discardFilter(db, state, inst));
+    if (cost.tapCreatures) return inst.controller === viewer && !inst.tapped && cost.tapCreatures.filter(db, state, inst);
+    return inst.controller === viewer && !!cost.sacrifice?.filter(db, state, inst);
   };
   const confirmCost = () => {
     if (mode.kind !== "cost") return;
@@ -250,15 +253,15 @@ export function GameBoard({ initial, onQuit }: Props) {
       setError(why);
       return;
     }
-    const need = cost.sacrifice?.n ?? cost.discard ?? 0;
+    const need = cost.sacrifice?.n ?? cost.tapCreatures?.n ?? cost.discard ?? 0;
     if (need > 0 && !step.costChoices) {
       setMode({
         kind: "cost",
         iid: inst.iid,
         index,
         n: need,
-        zone: cost.sacrifice ? "battlefield" : "hand",
-        label: cost.sacrifice ? `Choisis ${cost.sacrifice.label} à sacrifier` : `Choisis ${need} carte(s) à défausser`,
+        zone: cost.sacrifice || cost.tapCreatures ? "battlefield" : "hand",
+        label: cost.sacrifice ? `Choisis ${cost.sacrifice.label} à sacrifier` : cost.tapCreatures ? `Choisis ${cost.tapCreatures.label} à engager` : `Choisis ${need} carte(s) à défausser`,
         chosen: [],
       });
       return;
@@ -279,7 +282,7 @@ export function GameBoard({ initial, onQuit }: Props) {
   /** Ce que le joueur peut faire avec une carte : la lancer (modes compris), son mana, ses capacités. */
   const usesOf = (inst: CardInstance) => {
     const out: { label: string; run(): void }[] = [];
-    if (lands.has(inst.iid)) out.push({ label: "Jouer ce terrain", run: () => dispatch({ type: "playLand", player: viewer, iid: inst.iid }) });
+    if (lands.has(inst.iid)) out.push({ label: landBack(db, inst) ? `Jouer ${cardData(db, inst).faces?.[1]?.name ?? "la face arrière"} (terrain)` : "Jouer ce terrain", run: () => dispatch({ type: "playLand", player: viewer, iid: inst.iid }) });
     if (inst.zone !== "battlefield") {
       if (canCastNow(db, state, viewer, inst)) out.push({ label: inst.playable?.free ? "Lancer sans payer son coût" : "Lancer", run: () => startCast(inst) });
       for (const alt of altModes(db, state, viewer, inst)) if (canCastNow(db, state, viewer, inst, alt.key)) out.push({ label: alt.label, run: () => startCast(inst, undefined, alt.key) });

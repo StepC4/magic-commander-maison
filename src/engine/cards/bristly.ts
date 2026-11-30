@@ -79,7 +79,7 @@ defineChoice("proliferate", (_db, state, player, answer) => {
 });
 
 /** Earthbend N : un terrain que vous contrôlez devient une créature 0/0 avec la célérité et N marqueurs. */
-function earthbend(db: CardDb, state: GameState, player: number, n: number) {
+export function earthbend(db: CardDb, state: GameState, player: number, n: number) {
   const lands = battlefieldOf(state, player).filter((i) => isLand(cardData(db, i))).map((i) => i.iid);
   choose(state, player, `Earthbend ${n} : quel terrain devient une créature ?`, lands, 1, 1, "earthbend", { n });
 }
@@ -124,6 +124,11 @@ defineKeywordAbility("ward", {
     const ev = item.data?.event as { item?: string } | undefined;
     const target = state.stack.find((s) => s.id === ev?.item);
     if (!target) return;
+    const life = item.data?.wardLife as number | undefined;
+    if (life) {
+      askYesNo(state, target.controller, `Ward : payer ${life} PV pour que « ${target.label} » ne soit pas contrecarré ?`, "payOrCounter", { item: target.id, life });
+      return;
+    }
     const n = item.data?.ward as number;
     askYesNo(state, target.controller, `Ward : payer {${n}} pour que « ${target.label} » ne soit pas contrecarré ?`, "payOrCounter", { item: target.id, cost: `{${n}}` });
   },
