@@ -1,6 +1,6 @@
 // Cibles des sorts et capacités.
 import type { CardDb } from "../shared/cards.ts";
-import { cardData, hasKeyword, isArtifact, isCreature, isEnchantment, isLand, isPlaneswalker, protectedFrom } from "./characteristics.ts";
+import { cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isEnchantment, isLand, isPlaneswalker, protectedFrom } from "./characteristics.ts";
 import type { GameState, Target } from "./types.ts";
 
 export type TargetKind =
@@ -19,7 +19,11 @@ export type TargetKind =
   | "nonland"
   | "spell"
   | "creatureSpell"
-  | "graveyardCard";
+  | "graveyardCard"
+  | "creatureOpponent"
+  | "nonlandPermanentOpponent"
+  | "playerOrPlaneswalker"
+  | "sliver";
 
 export interface TargetSpec {
   kind: TargetKind;
@@ -33,8 +37,9 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
   if (t.kind === "player") {
     const p = state.players[t.player];
     if (!p || p.lost) return false;
+    if (p.protectedUntilNextTurn) return false; // protection contre tout
     if (spec.kind === "opponent") return t.player !== caster;
-    return spec.kind === "any" || spec.kind === "player";
+    return spec.kind === "any" || spec.kind === "player" || spec.kind === "playerOrPlaneswalker";
   }
   const inst = state.cards[t.iid];
   if (!inst) return false;
@@ -58,6 +63,14 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
       return isCreature(card) || isPlaneswalker(card);
     case "creature":
       return isCreature(card);
+    case "creatureOpponent":
+      return isCreature(card) && inst.controller !== caster;
+    case "nonlandPermanentOpponent":
+      return !isLand(card) && inst.controller !== caster;
+    case "playerOrPlaneswalker":
+      return isPlaneswalker(card);
+    case "sliver":
+      return isCreature(card) && hasCreatureType(db, state, inst, "Sliver");
     case "creatureYouControl":
       return isCreature(card) && inst.controller === caster;
     case "nonblackCreature":

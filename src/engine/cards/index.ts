@@ -1,3 +1,4 @@
 // Tous les scripts de cartes écrits à la main. Chaque fichier appelle defineCard().
 import "./common.ts";
 import "./spells.ts";
+import "./sliver.ts";

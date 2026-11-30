@@ -76,6 +76,11 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   inst.sick = true;
   inst.controller = inst.owner;
   delete inst.attachedTo;
+  delete inst.chosenType;
+  delete inst.exiledBy;
+  delete inst.sacrificeAtEnd;
+  delete inst.mustAttack;
+  inst.regen = 0;
   if (fromZone === "battlefield") {
     // Les équipements et auras attachés se détachent.
     for (const other of state.battlefield) if (state.cards[other]?.attachedTo === iid) delete state.cards[other].attachedTo;
@@ -185,11 +190,28 @@ export function opponents(state: GameState, player: number): number[] {
 }
 
 export function gainLife(state: GameState, player: number, amount: number) {
+  if (state.players[player].protectedUntilNextTurn) return;
   state.players[player].life += amount;
 }
 
 export function loseLife(state: GameState, player: number, amount: number) {
+  if (state.players[player].protectedUntilNextTurn) return;
   state.players[player].life -= amount;
+}
+
+/** Utilise un bouclier de régénération : la créature est engagée, ses blessures retirées, elle quitte le combat. */
+export function regenerate(state: GameState, inst: CardInstance): boolean {
+  if (!inst.regen) return false;
+  inst.regen--;
+  inst.damage = 0;
+  inst.deathtouched = false;
+  inst.tapped = true;
+  if (state.combat) {
+    state.combat.attacks = state.combat.attacks.filter((a) => a.attacker !== inst.iid);
+    state.combat.blocks = state.combat.blocks.filter((b) => b.blocker !== inst.iid);
+  }
+  log(state, `${inst.name} est régénéré.`);
+  return true;
 }
 
 /** Inflige des blessures d'une source à une cible (joueur, créature ou planeswalker). */
@@ -201,6 +223,7 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
 
   if (target.kind === "player") {
     const victim = state.players[target.player];
+    if (victim.protectedUntilNextTurn) return; // protection contre tout : blessures prévenues
     if (infect) victim.poison += amount;
     else victim.life -= amount;
     if (combat && source?.isCommander) {
@@ -220,12 +243,23 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
     }
   }
   if (lifelink && source) gainLife(state, source.controller, amount);
+  if (source) {
+    state.events.push({
+      kind: "damage",
+      iid: source.iid,
+      controller: source.controller,
+      amount,
+      snapshot: structuredClone(source),
+      ...(target.kind === "player" ? { player: target.player } : { target: target.iid }),
+    });
+  }
 }
 
 export function destroy(state: GameState, db: CardDb, iid: string): boolean {
   const inst = state.cards[iid];
   if (!inst || inst.zone !== "battlefield") return false;
   if (hasKeyword(db, state, inst, "Indestructible")) return false;
+  if (regenerate(state, inst)) return false;
   moveCard(state, iid, "graveyard");
   return true;
 }

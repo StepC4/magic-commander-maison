@@ -7,7 +7,10 @@ import {
   blockersFor,
   canAttack,
   canCastNow,
+  canSeeTop,
   cannotActivate,
+  castableFromTop,
+  spellManaCost,
   commanderTax,
   manaSources,
   planAutoTap,
@@ -17,7 +20,7 @@ import {
   whoMustAct,
 } from "../../engine/game.ts";
 import { cardData, isCreature, isLand } from "../../engine/characteristics.ts";
-import { scriptFor } from "../../engine/cardScripts.ts";
+import { costOf, scriptFor } from "../../engine/cardScripts.ts";
 import { abilityOf } from "../../engine/events.ts";
 import { isValidTarget, type TargetSpec } from "../../engine/targets.ts";
 import { parseCost } from "../../engine/mana.ts";
@@ -29,7 +32,7 @@ interface Props {
   onQuit(): void;
 }
 
-type Purpose = { what: "cast" } | { what: "ability"; index: number; costChoices: string[] } | { what: "trigger" };
+type Purpose = { what: "cast"; castMode?: string } | { what: "ability"; index: number; costChoices: string[] } | { what: "trigger" };
 
 type Mode =
   | { kind: "idle" }
@@ -63,7 +66,7 @@ function hasInstantAbility(s: GameState, player: number): boolean {
   return s.battlefield.some((iid) => {
     const inst = s.cards[iid];
     if (inst.controller !== player || isLand(cardData(db, inst))) return false;
-    return activatedAbilities(db, inst).some((ab, i) => !ab.isMana && !ab.sorcery && cannotActivate(db, s, player, inst, i) === null);
+    return activatedAbilities(db, s, inst).some((ab, i) => !ab.isMana && !ab.sorcery && cannotActivate(db, s, player, inst, i) === null);
   });
 }
 
@@ -167,58 +170,60 @@ export function GameBoard({ initial, onQuit }: Props) {
   const pending = state.pending?.player === viewer ? state.pending : null;
 
   // ───── Lancer un sort ─────
-  const tryCast = (iid: string, targets: Target[] = [], x = 0) => {
-    const plan = planAutoTap(db, state, viewer, iid, x);
+  const tryCast = (iid: string, targets: Target[] = [], x = 0, castMode?: string) => {
+    const plan = planAutoTap(db, state, viewer, iid, x, castMode);
     const taps: Action[] = (plan ?? []).map((t) => ({ type: "tapForMana", player: viewer, iid: t.iid, color: t.color }));
-    if (dispatch(...taps, { type: "cast", player: viewer, iid, x, targets })) setMode({ kind: "idle" });
+    if (dispatch(...taps, { type: "cast", player: viewer, iid, x, targets, mode: castMode })) setMode({ kind: "idle" });
   };
 
-  const startCast = (inst: CardInstance, chosenX?: number) => {
+  const startCast = (inst: CardInstance, chosenX?: number, castMode?: string) => {
     const card = cardData(db, inst);
-    if (parseCost(card.manaCost).x > 0 && chosenX === undefined) {
-      setMode({ kind: "x", iid: inst.iid, value: 1, purpose: { what: "cast" } });
+    if (parseCost(spellManaCost(db, inst, castMode)).x > 0 && chosenX === undefined) {
+      setMode({ kind: "x", iid: inst.iid, value: 1, purpose: { what: "cast", castMode } });
       return;
     }
     const x = chosenX ?? 0;
     const spell = scriptFor(db, card).spell;
-    if (spell?.targets.length) {
-      setMode({ kind: "target", iid: inst.iid, x, specs: spell.targets, chosen: [], purpose: { what: "cast" } });
+    const specs = castMode ? (spell?.alt?.find((a) => a.key === castMode)?.targets ?? []) : (spell?.targets ?? []);
+    if (specs.length) {
+      setMode({ kind: "target", iid: inst.iid, x, specs, chosen: [], purpose: { what: "cast", castMode } });
       return;
     }
-    tryCast(inst.iid, [], x);
+    tryCast(inst.iid, [], x, castMode);
   };
 
   // ───── Activer une capacité ─────
   const tryActivate = (iid: string, index: number, targets: Target[], x: number, costChoices: string[]) => {
-    const ab = activatedAbilities(db, state.cards[iid])[index];
-    const manaCost = ab.cost.mana ?? "";
+    const ab = activatedAbilities(db, state, state.cards[iid])[index];
+    const manaCost = costOf(db, state, ab, state.cards[iid]).mana ?? "";
     const plan = manaCost ? planManaPayment(db, state, viewer, manaCost, parseCost(manaCost).x * x) : [];
     const taps: Action[] = (plan ?? []).map((t) => ({ type: "tapForMana", player: viewer, iid: t.iid, color: t.color }));
     if (dispatch(...taps, { type: "activate", player: viewer, iid, ability: index, targets, x, costChoices })) setMode({ kind: "idle" });
   };
 
   const startActivate = (inst: CardInstance, index: number, step: { costChoices?: string[]; x?: number } = {}) => {
-    const ab = activatedAbilities(db, inst)[index];
+    const ab = activatedAbilities(db, state, inst)[index];
+    const cost = costOf(db, state, ab, inst);
     const why = cannotActivate(db, state, viewer, inst, index);
     if (why) {
       setError(why);
       return;
     }
-    const need = ab.cost.sacrifice?.n ?? ab.cost.discard ?? 0;
+    const need = cost.sacrifice?.n ?? cost.discard ?? 0;
     if (need > 0 && !step.costChoices) {
       setMode({
         kind: "cost",
         iid: inst.iid,
         index,
         n: need,
-        zone: ab.cost.sacrifice ? "battlefield" : "hand",
-        label: ab.cost.sacrifice ? `Choisis ${ab.cost.sacrifice.label} à sacrifier` : `Choisis ${need} carte(s) à défausser`,
+        zone: cost.sacrifice ? "battlefield" : "hand",
+        label: cost.sacrifice ? `Choisis ${cost.sacrifice.label} à sacrifier` : `Choisis ${need} carte(s) à défausser`,
         chosen: [],
       });
       return;
     }
     const costChoices = step.costChoices ?? [];
-    if (ab.cost.mana && parseCost(ab.cost.mana).x > 0 && step.x === undefined) {
+    if (cost.mana && parseCost(cost.mana).x > 0 && step.x === undefined) {
       setMode({ kind: "x", iid: inst.iid, value: 1, purpose: { what: "ability", index, costChoices } });
       return;
     }
@@ -230,15 +235,19 @@ export function GameBoard({ initial, onQuit }: Props) {
     tryActivate(inst.iid, index, [], x, costChoices);
   };
 
-  /** Ce que le joueur peut faire avec un de ses permanents : mana et capacités. */
+  /** Ce que le joueur peut faire avec une carte : la lancer (modes compris), son mana, ses capacités. */
   const usesOf = (inst: CardInstance) => {
     const out: { label: string; run(): void }[] = [];
+    if (inst.zone !== "battlefield" && canCastNow(db, state, viewer, inst)) {
+      out.push({ label: "Lancer", run: () => startCast(inst) });
+      for (const alt of scriptFor(db, cardData(db, inst)).spell?.alt ?? []) out.push({ label: alt.label, run: () => startCast(inst, undefined, alt.key) });
+    }
     if (inst.zone === "battlefield" && sources.has(inst.iid)) {
       for (const c of sources.get(inst.iid)!) {
         out.push({ label: `Mana ${COLOR_LABEL[c]}`, run: () => dispatch({ type: "tapForMana", player: viewer, iid: inst.iid, color: c }) });
       }
     }
-    activatedAbilities(db, inst).forEach((ab, i) => {
+    activatedAbilities(db, state, inst).forEach((ab, i) => {
       if (cannotActivate(db, state, viewer, inst, i) === null) out.push({ label: ab.label, run: () => startActivate(inst, i) });
     });
     return out;
@@ -258,7 +267,7 @@ export function GameBoard({ initial, onQuit }: Props) {
       return;
     }
     const pu = mode.purpose;
-    if (pu.what === "cast") tryCast(mode.iid, chosen, mode.x);
+    if (pu.what === "cast") tryCast(mode.iid, chosen, mode.x, pu.castMode);
     else if (pu.what === "ability") tryActivate(mode.iid, pu.index, chosen, mode.x, pu.costChoices);
     else if (dispatch({ type: "choose", player: viewer, targets: chosen })) setMode({ kind: "idle" });
   };
@@ -292,7 +301,9 @@ export function GameBoard({ initial, onQuit }: Props) {
       dispatch({ type: "playLand", player: viewer, iid: inst.iid });
       return;
     }
-    if (canCastNow(db, state, viewer, inst)) startCast(inst);
+    const uses = actor === viewer && !state.pending ? usesOf(inst) : [];
+    if (uses.length === 1) uses[0].run();
+    else if (uses.length > 1) setMenu({ x: 0, y: 0, iid: `use:${inst.iid}` });
   };
 
   const clickBattlefield = (inst: CardInstance) => {
@@ -301,8 +312,8 @@ export function GameBoard({ initial, onQuit }: Props) {
       return;
     }
     if (mode.kind === "cost" && mode.zone === "battlefield") {
-      const ab = activatedAbilities(db, state.cards[mode.iid])[mode.index];
-      if (inst.controller !== viewer || !ab.cost.sacrifice?.filter(db, state, inst)) return;
+      const ab = activatedAbilities(db, state, state.cards[mode.iid])[mode.index];
+      if (inst.controller !== viewer || !costOf(db, state, ab, state.cards[mode.iid]).sacrifice?.filter(db, state, inst)) return;
       setMode({ ...mode, chosen: mode.chosen.includes(inst.iid) ? mode.chosen.filter((i) => i !== inst.iid) : [...mode.chosen, inst.iid].slice(-mode.n) });
       return;
     }
@@ -460,6 +471,10 @@ export function GameBoard({ initial, onQuit }: Props) {
             ⛔ {p.exile.length}
           </span>
           {p.poison > 0 && <span title="Poison">☠ {p.poison}</span>}
+          {state.phased.some((i) => state.cards[i]?.controller === pid) && (
+            <span title="Permanents hors phase jusqu'au prochain tour du joueur">👻 {state.phased.filter((i) => state.cards[i]?.controller === pid).length}</span>
+          )}
+          {p.protectedUntilNextTurn && <span title="Protection contre tout jusqu'à son prochain tour">🛡</span>}
         </div>
         {cmdDamage.length > 0 && (
           <div className="cmd-damage">
@@ -524,7 +539,7 @@ export function GameBoard({ initial, onQuit }: Props) {
             onClick={() =>
               mode.purpose.what === "ability"
                 ? startActivate(state.cards[mode.iid], mode.purpose.index, { costChoices: mode.purpose.costChoices, x: mode.value })
-                : startCast(state.cards[mode.iid], mode.value)
+                : startCast(state.cards[mode.iid], mode.value, mode.purpose.what === "cast" ? mode.purpose.castMode : undefined)
             }
           >
             Valider
@@ -810,9 +825,29 @@ export function GameBoard({ initial, onQuit }: Props) {
           </h2>
           {zoneView.zone === "library" && <p className="hint">Clic droit sur une carte pour la déplacer, puis pense à mélanger (clic droit sur ton nom).</p>}
           <div className="zone-grid">
-            {ids.map((iid) => (
-              <CardView key={iid} state={state} inst={state.cards[iid]} onHover={() => setPreview(cardData(db, state.cards[iid]))} onContextMenu={contextFor(state.cards[iid])} />
-            ))}
+            {ids.map((iid) => {
+              const inst = state.cards[iid];
+              const uses = zoneView.player === viewer && zoneView.zone === "graveyard" && actor === viewer && !state.pending ? usesOf(inst) : [];
+              return (
+                <CardView
+                  key={iid}
+                  state={state}
+                  inst={inst}
+                  highlight={uses.length ? "playable" : null}
+                  onClick={
+                    uses.length
+                      ? () => {
+                          setZoneView(null);
+                          if (uses.length === 1) uses[0].run();
+                          else setMenu({ x: 0, y: 0, iid: `use:${iid}` });
+                        }
+                      : undefined
+                  }
+                  onHover={() => setPreview(cardData(db, inst))}
+                  onContextMenu={contextFor(inst)}
+                />
+              );
+            })}
           </div>
           <button onClick={() => setZoneView(null)}>Fermer</button>
         </div>
@@ -843,6 +878,19 @@ export function GameBoard({ initial, onQuit }: Props) {
           <div className="my-right">
             {battlefield(viewer, true)}
             <div className="hand">
+              {canSeeTop(db, state, viewer) && me.library[0] && (
+                <div className="top-of-library" title="Dessus de ta bibliothèque (Realmwalker)">
+                  <CardView
+                    state={state}
+                    inst={state.cards[me.library[0]]}
+                    size="normal"
+                    badge="dessus"
+                    highlight={castableFromTop(db, state, viewer, state.cards[me.library[0]]) && canCastNow(db, state, viewer, state.cards[me.library[0]]) ? "playable" : null}
+                    onClick={() => clickHand(state.cards[me.library[0]])}
+                    onHover={() => setPreview(cardData(db, state.cards[me.library[0]]))}
+                  />
+                </div>
+              )}
               {me.hand.map((iid) => (
                 <CardView
                 state={state}

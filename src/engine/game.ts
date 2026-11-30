@@ -4,11 +4,15 @@ import { lookupCard, type CardDb } from "../shared/cards.ts";
 import { STARTING_LIFE, type Format } from "../shared/deckValidation.ts";
 import "./compile.ts";
 import "./cards/index.ts";
-import { choiceHandler, scriptFor, type ActivatedAbility, type EffectCtx } from "./cardScripts.ts";
+import { choiceHandler, costOf, defineChoice, scriptFor, type ActivatedAbility, type EffectCtx, type TriggeredAbility } from "./cardScripts.ts";
 import {
   battlefieldOf,
   canBlock,
   cardData,
+  cardHasType,
+  grantsFor,
+  isSliverCard,
+  subtypes,
   hasFlash,
   hasKeyword,
   isCreature,
@@ -22,11 +26,11 @@ import {
   toughness,
 } from "./characteristics.ts";
 import { finishSearch } from "./effects.ts";
-import { abilityOf, flushTriggers, processEvents, pushTrigger } from "./events.ts";
-import { emptyPool, manaAbilities, parseCost, payCost } from "./mana.ts";
-import { addCounters, dealDamage, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
-import { isValidTarget } from "./targets.ts";
-import type { Action, CardInstance, GameState, ManaColor, Pending, PlayerSetup, StackItem, Step, Target } from "./types.ts";
+import { abilityByKey, abilityOf, emit, flushTriggers, processEvents, pushTrigger } from "./events.ts";
+import { emptyPool, manaAbilities, parseCost, payCost, type ManaAbility, type ParsedCost } from "./mana.ts";
+import { addCounters, createToken, dealDamage, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
+import { isValidTarget, possibleTargets } from "./targets.ts";
+import type { Action, CardInstance, GameState, ManaColor, Pending, PlayerSetup, RestrictedMana, StackItem, Step, Target } from "./types.ts";
 
 export class RuleError extends Error {}
 
@@ -91,6 +95,7 @@ export function createGame(db: CardDb, setups: PlayerSetup[], format: Format, se
     triggers: [],
     queue: [],
     events: [],
+    phased: [],
   };
 
   setups.forEach((setup, id) => {
@@ -114,6 +119,7 @@ export function createGame(db: CardDb, setups: PlayerSetup[], format: Format, se
       landsPlayed: 0,
       extraLands: 0,
       spellsCast: 0,
+      restricted: [],
     });
     const add = (name: string, commander: boolean) => {
       const card = lookupCard(db, name);
@@ -405,6 +411,10 @@ function keepHand(db: CardDb, state: GameState, player: number) {
 
 function beginTurn(db: CardDb, state: GameState) {
   const p = state.players[state.activePlayer];
+  if (p.protectedUntilNextTurn) {
+    p.protectedUntilNextTurn = false;
+    log(state, `La protection de ${p.name} prend fin.`);
+  }
   p.landsPlayed = 0;
   p.extraLands = 0;
   for (const q of state.players) q.spellsCast = 0;
@@ -417,11 +427,21 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
   state.step = step;
   state.passes = 0;
   state.priority = state.activePlayer;
-  for (const p of state.players) p.manaPool = emptyPool();
+  for (const p of state.players) {
+    p.manaPool = emptyPool();
+    p.restricted = [];
+    p.ancestry = 0;
+  }
   const active = state.players[state.activePlayer];
 
   switch (step) {
     case "untap":
+      // Les permanents hors phase reviennent avant le dégagement.
+      for (const iid of [...state.phased]) {
+        if (state.cards[iid]?.controller !== active.id) continue;
+        state.phased.splice(state.phased.indexOf(iid), 1);
+        state.battlefield.push(iid);
+      }
       for (const inst of battlefieldOf(state, active.id)) {
         if (!/doesn't untap during your untap step/i.test(cardData(db, inst).oracleText)) inst.tapped = false;
         inst.sick = false;
@@ -460,6 +480,12 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       combatDamage(db, state, false);
       return;
     case "end":
+      for (const inst of state.battlefield.map((i) => state.cards[i])) {
+        if (inst?.sacrificeAtEnd) {
+          log(state, `${inst.name} est sacrifié à la fin du tour.`);
+          moveCard(state, inst.iid, "graveyard");
+        }
+      }
       state.events.push({ kind: "endStep", player: active.id });
       return;
     case "cleanup": {
@@ -480,6 +506,8 @@ function finishCleanup(db: CardDb, state: GameState) {
     inst.deathtouched = false;
     inst.boost = [0, 0];
     inst.grants = [];
+    inst.regen = 0;
+    delete inst.mustAttack;
   }
   state.combat = null;
   state.activePlayer = nextPlayer(state, state.activePlayer);
@@ -519,11 +547,33 @@ function applyEtbRules(db: CardDb, state: GameState, iid: string, x: number) {
     const n = rules.counters(db, state, inst, x);
     if (n > 0) addCounters(state, iid, "+1/+1", n);
   }
+  if (rules.chooseType) askCreatureType(db, state, inst.controller, `Choisis un type de créature pour ${inst.name}.`, "chooseType", { iid });
   if (rules.shock) {
     askYesNo(state, inst.controller, `Payer 2 PV pour que ${inst.name} arrive dégagé ?`, "shock", { iid });
     return;
   }
   if (rules.tapped && !(rules.untappedIf && rules.untappedIf(db, state, inst.controller))) inst.tapped = true;
+}
+
+/** Types de créature proposés : ceux des cartes du joueur, les plus fréquents d'abord. */
+export function creatureTypesFor(db: CardDb, state: GameState, player: number): string[] {
+  const count = new Map<string, number>();
+  for (const inst of Object.values(state.cards)) {
+    if (inst.owner !== player || inst.isToken) continue;
+    const card = cardData(db, inst);
+    if (!card.typeLine.includes("Creature") && !card.typeLine.includes("Kindred")) continue;
+    for (const t of subtypes(card)) count.set(t, (count.get(t) ?? 0) + (inst.isCommander ? 50 : 1));
+  }
+  const list = [...count.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
+  for (const t of ["Human", "Elf", "Dragon", "Sliver", "Zombie", "Goblin"]) if (!list.includes(t)) list.push(t);
+  return list.slice(0, 8);
+}
+
+export function askCreatureType(db: CardDb, state: GameState, player: number, prompt: string, key: string, data: Record<string, unknown>) {
+  const modes = creatureTypesFor(db, state, player);
+  const p: Pending = { kind: "chooseMode", player, prompt, modes, key, data: { ...data, modes } };
+  if (state.pending) state.queue.push(p);
+  else state.pending = p;
 }
 
 export function askYesNo(state: GameState, player: number, prompt: string, key: string, data: Record<string, unknown>) {
@@ -546,16 +596,79 @@ function playLand(db: CardDb, state: GameState, player: number, iid: string) {
   applyEtbRules(db, state, iid, 0);
 }
 
+const WUBRG: ManaColor[] = ["W", "U", "B", "R", "G"];
+
+/** Couleurs de l'identité des commandants d'un joueur. */
+export function commanderIdentity(db: CardDb, state: GameState, player: number): ManaColor[] {
+  const colors = new Set<ManaColor>();
+  for (const inst of Object.values(state.cards)) {
+    if (inst.isCommander && inst.owner === player) for (const c of cardData(db, inst).colorIdentity) colors.add(c as ManaColor);
+  }
+  return WUBRG.filter((c) => colors.has(c));
+}
+
+/** Toutes les façons dont ce permanent peut produire du mana en s'engageant. */
+export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): ManaAbility[] {
+  const card = cardData(db, inst);
+  const out: ManaAbility[] = [...manaAbilities(card)];
+  const text = card.faces ? card.faces[0].oracleText : card.oracleText;
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (/^\{T\}: Add one mana of any color in your commander's color identity\./.test(line)) {
+      out.push({ colors: commanderIdentity(db, state, inst.controller), amount: 1 });
+    } else if (/^\{T\}: Add one mana of any color that a land an opponent controls could produce\./.test(line)) {
+      const colors = new Set<ManaColor>();
+      for (const other of state.battlefield.map((i) => state.cards[i])) {
+        if (!other || other.controller === inst.controller || !isLand(cardData(db, other))) continue;
+        const t = cardData(db, other).oracleText;
+        if (/Add one mana of any color/.test(t)) WUBRG.forEach((c) => colors.add(c));
+        for (const a of manaAbilities(cardData(db, other))) a.colors.forEach((c) => c !== "C" && colors.add(c));
+      }
+      out.push({ colors: WUBRG.filter((c) => colors.has(c)), amount: 1 });
+    } else if (/^\{T\}, Pay 1 life: Add one mana of any color\./.test(line)) {
+      out.push({ colors: WUBRG, amount: 1, life: 1 });
+    } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a Sliver spell\./.test(line)) {
+      out.push({ colors: WUBRG, amount: 1, only: "sliver" });
+    } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a creature spell of the chosen type/.test(line) && inst.chosenType) {
+      out.push({ colors: WUBRG, amount: 1, only: `type:${inst.chosenType}` });
+    }
+  }
+  if (inst.zone === "battlefield" && grantsFor(db, state, inst).some((g) => g.st.manaAny)) out.push({ colors: WUBRG, amount: 1 });
+  return out.filter((a) => a.colors.length > 0);
+}
+
+/** Le mana réservé `only` peut-il servir à lancer ce sort ? */
+export function manaQualifies(db: CardDb, only: string, spell: CardInstance | undefined): boolean {
+  if (!spell) return false;
+  const card = cardData(db, spell);
+  if (only === "sliver") return isSliverCard(card);
+  if (only.startsWith("type:")) return isCreature(card) && cardHasType(card, only.slice(5));
+  return false;
+}
+
 function tapForMana(db: CardDb, state: GameState, player: number, iid: string, color: ManaColor) {
   const inst = getCard(state, iid);
   if (inst.zone !== "battlefield" || inst.controller !== player) throw new RuleError("Tu ne contrôles pas ce permanent.");
   if (inst.tapped) throw new RuleError(`${inst.name} est déjà engagé.`);
   const card = cardData(db, inst);
   if (isCreature(card) && inst.sick && !hasKeyword(db, state, inst, "Haste")) throw new RuleError(`${inst.name} vient d'arriver (mal d'invocation).`);
-  const ability = manaAbilities(card).find((a) => a.colors.includes(color));
+  // On préfère une capacité sans restriction ni coût en points de vie.
+  const ability = manaOptions(db, state, inst)
+    .filter((a) => a.colors.includes(color))
+    .sort((a, b) => (a.only ? 1 : 0) + (a.life ? 2 : 0) - ((b.only ? 1 : 0) + (b.life ? 2 : 0)))[0];
   if (!ability) throw new RuleError(`${inst.name} ne produit pas ce mana.`);
+  const p = state.players[player];
+  if (ability.life) {
+    if (p.protectedUntilNextTurn) throw new RuleError("Ton total de points de vie ne peut pas changer.");
+    p.life -= ability.life;
+  }
   inst.tapped = true;
-  state.players[player].manaPool[color] += ability.amount;
+  if (ability.only) {
+    const entry = p.restricted.find((r) => r.color === color && r.only === ability.only);
+    if (entry) entry.n += ability.amount;
+    else p.restricted.push({ color, n: ability.amount, only: ability.only });
+  } else p.manaPool[color] += ability.amount;
+  if (inst.name === "Path of Ancestry") p.ancestry = (p.ancestry ?? 0) + 1;
   state.events.push({ kind: "tapped", iid, player });
 }
 
@@ -568,39 +681,115 @@ export function commanderTax(state: GameState, inst: CardInstance): number {
 /** Réductions de coût (Etherium Sculptor, Animar…) pour ce sort. */
 export function costReduction(db: CardDb, state: GameState, player: number, spell: CardInstance): number {
   let n = 0;
-  for (const src of battlefieldOf(state, player)) {
-    for (const r of scriptFor(db, cardData(db, src)).costReductions) n += r.amount(db, state, src, spell);
+  for (const src of state.battlefield.map((i) => state.cards[i])) {
+    if (!src) continue;
+    for (const r of scriptFor(db, cardData(db, src)).costReductions) {
+      if (src.controller === player || r.global) n += r.amount(db, state, src, spell);
+    }
   }
+  const self = scriptFor(db, cardData(db, spell)).selfReduction;
+  if (self) n += self(db, state, player, spell);
   return n;
 }
 
+/** Mana coloré retiré du coût (Morophon). */
+export function coloredReduction(db: CardDb, state: GameState, player: number, spell: CardInstance): ManaColor[] {
+  const out: ManaColor[] = [];
+  for (const src of battlefieldOf(state, player)) {
+    for (const r of scriptFor(db, cardData(db, src)).costReductions) if (r.colored) out.push(...r.colored(db, state, src, spell));
+  }
+  return out;
+}
+
+/** Coût de lancement d'un sort, selon le mode choisi (surcharge…). */
+export function spellManaCost(db: CardDb, inst: CardInstance, mode?: string): string {
+  const card = cardData(db, inst);
+  const alt = mode ? scriptFor(db, card).spell?.alt?.find((a) => a.key === mode) : undefined;
+  return alt ? alt.cost : card.manaCost;
+}
+
 /** Ajustement du mana générique (taxe de commandant, X, réductions). Peut être négatif. */
-export function genericAdjustment(db: CardDb, state: GameState, player: number, inst: CardInstance, x: number): number {
-  const cost = parseCost(cardData(db, inst).manaCost);
+export function genericAdjustment(db: CardDb, state: GameState, player: number, inst: CardInstance, x: number, mode?: string): number {
+  const cost = parseCost(spellManaCost(db, inst, mode));
   return commanderTax(state, inst) + cost.x * x - costReduction(db, state, player, inst);
+}
+
+/** La carte est-elle sur le dessus de la bibliothèque, et peut-on la lancer de là (Realmwalker) ? */
+export function castableFromTop(db: CardDb, state: GameState, player: number, inst: CardInstance): boolean {
+  if (inst.zone !== "library" || inst.owner !== player || state.players[player].library[0] !== inst.iid) return false;
+  return grantsFor(db, state, inst).some((g) => g.st.castFromTop && g.grantor.controller === player);
+}
+
+/** Peut-on regarder le dessus de sa bibliothèque à tout moment (Realmwalker) ? */
+export function canSeeTop(db: CardDb, state: GameState, player: number): boolean {
+  return battlefieldOf(state, player).some((i) => /You may look at the top card of your library any time/.test(cardData(db, i).oracleText));
 }
 
 export function canCastNow(db: CardDb, state: GameState, player: number, inst: CardInstance): boolean {
   if (state.pending || state.priority !== player) return false;
-  if (!(inst.zone === "hand" || (inst.zone === "command" && inst.isCommander)) || inst.owner !== player) return false;
+  const fromTop = castableFromTop(db, state, player, inst);
+  if (!(inst.zone === "hand" || (inst.zone === "command" && inst.isCommander) || fromTop) || inst.owner !== player) return false;
   const card = cardData(db, inst);
   if (isLand(card)) return false;
   return isInstant(card) || hasFlash(db, state, inst) || isSorcerySpeed(state, player);
 }
 
-function payMana(state: GameState, player: number, manaCost: string, adjust: number, what: string) {
-  const p = state.players[player];
+/** Applique les réductions (générique négatif, mana coloré retiré) à un coût. */
+function reducedCost(manaCost: string, adjust: number, colored: ManaColor[] = []): { cost: ParsedCost; adjust: number } {
   const cost = parseCost(manaCost);
   // Une réduction s'applique d'abord au générique du coût.
   if (adjust < 0) {
     cost.generic = Math.max(0, cost.generic + adjust);
     adjust = 0;
   }
-  const payment = payCost(p.manaPool, cost, adjust, p.life);
+  for (const c of colored) if ((cost.colored[c] ?? 0) > 0) cost.colored[c]!--;
+  return { cost, adjust };
+}
+
+interface PayOpts {
+  /** Le sort payé (pour le mana réservé). */
+  spell?: CardInstance;
+  colored?: ManaColor[];
+}
+
+function payMana(db: CardDb, state: GameState, player: number, manaCost: string, adjustIn: number, what: string, opts: PayOpts = {}) {
+  const p = state.players[player];
+  const { cost, adjust } = reducedCost(manaCost, adjustIn, opts.colored);
+  // Le mana réservé utilisable pour ce sort s'ajoute à la réserve ; il est dépensé en premier.
+  const usable = p.restricted.filter((r) => manaQualifies(db, r.only, opts.spell));
+  const pool = { ...p.manaPool };
+  for (const r of usable) pool[r.color] += r.n;
+  const payment = payCost(pool, cost, adjust, p.life);
   if (!payment) throw new RuleError(`Pas assez de mana pour ${what}. Engage tes terrains d'abord.`);
-  p.manaPool = payment.pool;
+  if (payment.lifePaid && p.protectedUntilNextTurn) throw new RuleError("Ton total de points de vie ne peut pas changer.");
+  const rest: RestrictedMana[] = p.restricted.filter((r) => !usable.includes(r));
+  for (const c of Object.keys(pool) as ManaColor[]) {
+    const left = payment.pool[c];
+    const free = Math.min(left, p.manaPool[c]);
+    p.manaPool[c] = free;
+    let extra = left - free;
+    for (const r of usable.filter((r) => r.color === c)) {
+      const keep = Math.min(extra, r.n);
+      if (keep > 0) rest.push({ ...r, n: keep });
+      extra -= keep;
+    }
+  }
+  p.restricted = rest;
   p.life -= payment.lifePaid;
   return payment.lifePaid;
+}
+
+/** Engage automatiquement les sources nécessaires puis paie (pour « à moins que … paie {2} »). */
+export function autoPay(db: CardDb, state: GameState, player: number, manaCost: string): boolean {
+  const plan = planManaPayment(db, state, player, manaCost, 0);
+  if (!plan) return false;
+  try {
+    for (const t of plan) tapForMana(db, state, player, t.iid, t.color);
+    payMana(db, state, player, manaCost, 0, "ce coût");
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function castSpell(db: CardDb, state: GameState, player: number, iid: string, x: number, targets: Target[], mode?: string) {
@@ -609,37 +798,127 @@ function castSpell(db: CardDb, state: GameState, player: number, iid: string, x:
   if (!canCastNow(db, state, player, inst)) throw new RuleError(`Tu ne peux pas lancer ${inst.name} maintenant.`);
   const card = cardData(db, inst);
   const spell = scriptFor(db, card).spell;
-
-  if (spell) {
-    if (targets.length !== spell.targets.length) throw new RuleError(spell.targets.map((t) => t.label).join(" ; "));
-    spell.targets.forEach((spec, i) => {
-      if (!isValidTarget(state, db, spec, targets[i], player, iid)) throw new RuleError(`Cible invalide : ${spec.label}`);
-    });
-  }
+  const alt = mode ? spell?.alt?.find((a) => a.key === mode) : undefined;
+  if (mode && !alt) throw new RuleError("Mode de lancement inconnu.");
+  const specs = alt ? alt.targets : (spell?.targets ?? []);
+  if (targets.length !== specs.length) throw new RuleError(specs.map((t) => t.label).join(" ; "));
+  specs.forEach((spec, i) => {
+    if (!isValidTarget(state, db, spec, targets[i], player, iid)) throw new RuleError(`Cible invalide : ${spec.label}`);
+  });
 
   const tax = commanderTax(state, inst);
-  const lifePaid = payMana(state, player, card.manaCost, genericAdjustment(db, state, player, inst, x), inst.name);
+  const lifePaid = payMana(db, state, player, spellManaCost(db, inst, mode), genericAdjustment(db, state, player, inst, x, mode), inst.name, {
+    spell: inst,
+    colored: coloredReduction(db, state, player, inst),
+  });
 
-  const fromCommand = inst.zone === "command";
-  if (fromCommand) p.commanderCasts[iid] = (p.commanderCasts[iid] ?? 0) + 1;
-  const list = fromCommand ? p.command : p.hand;
-  list.splice(list.indexOf(iid), 1);
+  if (inst.zone === "command") p.commanderCasts[iid] = (p.commanderCasts[iid] ?? 0) + 1;
+  // Path of Ancestry : mana dépensé pour une créature qui partage un type avec le commandant → regard 1.
+  if (p.ancestry && isCreature(card)) {
+    const cmdTypes = Object.values(state.cards).filter((c) => c.isCommander && c.owner === player).flatMap((c) => subtypes(cardData(db, c)));
+    if (cmdTypes.some((t) => cardHasType(card, t))) {
+      p.ancestry--;
+      const top = p.library[0];
+      if (top) askYesNo(state, player, `Path of Ancestry, regard 1 : mettre ${state.cards[top].name} au-dessous de ta bibliothèque ?`, "scry1", { iid: top });
+    }
+  }
+  putOnStack(db, state, player, inst, x, targets, mode, `${tax ? ` (taxe de commandant : ${tax})` : ""}${lifePaid ? ` en payant ${lifePaid} PV` : ""}`);
+  offerReplicate(db, state, player, inst);
+}
+
+/** Met un sort sur la pile (depuis la main, la zone de commandement, la bibliothèque ou l'exil). */
+function putOnStack(db: CardDb, state: GameState, player: number, inst: CardInstance, x: number, targets: Target[], mode: string | undefined, note: string) {
+  const p = state.players[player];
+  const from = inst.zone === "command" ? p.command : inst.zone === "library" ? p.library : inst.zone === "exile" ? p.exile : p.hand;
+  const i = from.indexOf(inst.iid);
+  if (i >= 0) from.splice(i, 1);
   inst.zone = "stack";
   inst.castMode = mode;
   p.spellsCast++;
-
   const item: StackItem = {
     id: `s${state.nextId++}`,
-    iid,
+    iid: inst.iid,
     name: inst.name,
     controller: player,
     targets,
     x,
-    label: inst.name + (x ? ` (X=${x})` : "") + (targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""),
+    label: inst.name + (mode ? ` (${scriptFor(db, cardData(db, inst)).spell?.alt?.find((a) => a.key === mode)?.label ?? mode})` : "") + (x ? ` (X=${x})` : "") + (targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""),
   };
   state.stack.push(item);
-  log(state, `${p.name} lance ${item.label}${tax ? ` (taxe de commandant : ${tax})` : ""}${lifePaid ? ` en payant ${lifePaid} PV` : ""}.`);
-  state.events.push({ kind: "cast", iid, player });
+  log(state, `${p.name} lance ${item.label}${note}.`);
+  emit(state, { kind: "cast", iid: inst.iid, player });
+  emitTargeted(state, item);
+}
+
+/** Signale les permanents ciblés (Diffusion Sliver…). */
+export function emitTargeted(state: GameState, item: StackItem) {
+  for (const t of item.targets) if (t.kind === "card") emit(state, { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id });
+}
+
+/** Choisit des cibles automatiquement pour un sort lancé sans choix possible (cascade) : d'abord chez les adversaires. */
+function autoTargets(db: CardDb, state: GameState, player: number, inst: CardInstance): Target[] | null {
+  const specs = scriptFor(db, cardData(db, inst)).spell?.targets ?? [];
+  const out: Target[] = [];
+  for (const spec of specs) {
+    const options = possibleTargets(state, db, spec, player, inst.iid).filter((t) => !out.some((o) => JSON.stringify(o) === JSON.stringify(t)));
+    const theirs = options.filter((t) => (t.kind === "player" ? t.player !== player : state.cards[t.iid].controller !== player));
+    const pick = theirs[0] ?? options[0];
+    if (!pick) return null;
+    out.push(pick);
+  }
+  return out;
+}
+
+/** Lance un sort sans payer son coût de mana (cascade, Descendants' Path). Renvoie false s'il n'a pas de cible. */
+export function castWithoutPaying(db: CardDb, state: GameState, player: number, iid: string): boolean {
+  const inst = state.cards[iid];
+  const card = cardData(db, inst);
+  if (isLand(card)) return false;
+  const targets = autoTargets(db, state, player, inst);
+  if (!targets) {
+    log(state, `${inst.name} n'a aucune cible possible : il n'est pas lancé.`);
+    return false;
+  }
+  putOnStack(db, state, player, inst, 0, targets, undefined, " sans payer son coût");
+  if (targets.length) log(state, `Cibles choisies automatiquement : ${targets.map((t) => describeTarget(state, t)).join(", ")}.`);
+  return true;
+}
+
+/** Copie d'un sort sur la pile (réplique, Reflections of Littjara). Une copie de permanent devient un jeton. */
+export function copySpell(state: GameState, original: StackItem, controller: number) {
+  const copy: StackItem = {
+    ...structuredClone(original),
+    id: `s${state.nextId++}`,
+    iid: undefined,
+    controller,
+    copy: true,
+    label: `Copie de ${original.name}`,
+  };
+  state.stack.push(copy);
+  log(state, `${playerName(state, controller)} copie ${original.name}.`);
+}
+
+/** Réplique (Hatchery Sliver) : propose de payer le coût de mana autant de fois qu'on veut. */
+function offerReplicate(db: CardDb, state: GameState, player: number, inst: CardInstance) {
+  const card = cardData(db, inst);
+  const own = /^Replicate (\{[^ ]+)/m.exec(card.oracleText)?.[1];
+  const granted = isSliverCard(card) && battlefieldOf(state, player).some((i) => i.name === "Hatchery Sliver");
+  const cost = own ?? (granted ? card.manaCost : null);
+  if (!cost) return;
+  let max = 0;
+  while (max < 5 && planManaPayment(db, state, player, cost.repeat(max + 1), 0)) max++;
+  if (max === 0) return;
+  const item = state.stack[state.stack.length - 1];
+  const ask: Pending = {
+    kind: "chooseMode",
+    player,
+    prompt: `Réplique de ${inst.name} : combien de copies (${cost} chacune) ?`,
+    modes: Array.from({ length: max + 1 }, (_, n) => (n === 0 ? "Aucune" : `${n} copie${n > 1 ? "s" : ""}`)),
+    key: "replicate",
+    data: { cost, item: item.id },
+  };
+  if (state.pending) state.queue.push(ask);
+  else state.pending = ask;
 }
 
 /** Retire une carte de la pile et la met dans une zone. */
@@ -667,12 +946,7 @@ function resolveTop(db: CardDb, state: GameState) {
 
   // Capacité (activée ou déclenchée)
   if (item.ability) {
-    const [name, key] = item.ability.split("#");
-    const src = item.source ? state.cards[item.source] : undefined;
-    const card = src ? cardData(db, src) : lookupCard(db, name);
-    if (!card) return;
-    const script = scriptFor(db, card);
-    const ability = key.startsWith("t") ? script.triggered[parseInt(key.slice(1), 10)] : script.activated[parseInt(key.slice(1), 10)];
+    const ability = abilityByKey(db, state, item.ability, item.source);
     if (!ability) return;
     if (ability.targets?.length && item.targets.length) {
       const ok = item.targets.some((t, i) => isValidTarget(state, db, ability.targets![i], t, item.controller, item.source));
@@ -683,7 +957,21 @@ function resolveTop(db: CardDb, state: GameState) {
     }
     log(state, `${item.label} se résout.`);
     const ctx = ctxFor(db, state, item);
-    (ability.resolve as (c: EffectCtx & { event?: unknown }) => void)({ ...ctx, event: item.data?.event });
+    (ability.resolve as TriggeredAbility["resolve"])({ ...ctx, event: (item.data?.event ?? { kind: "cast" }) as never });
+    return;
+  }
+
+  // Copie d'un sort : un permanent devient un jeton.
+  if (item.copy) {
+    const card = lookupCard(db, item.name);
+    if (!card) return;
+    const script = scriptFor(db, card);
+    log(state, `${item.label} se résout.`);
+    if (isPermanentCard(card)) {
+      const [tok] = createToken(state, item.controller, card, 1);
+      applyEtbRules(db, state, tok, item.x);
+    }
+    if (script.spell) script.spell.resolve({ ...ctxFor(db, state, item), source: undefined });
     return;
   }
 
@@ -692,8 +980,9 @@ function resolveTop(db: CardDb, state: GameState) {
   const card = cardData(db, inst);
   const script = scriptFor(db, card);
   log(state, `${item.name} se résout.`);
-  if (script.spell?.targets.length) {
-    const stillValid = item.targets.filter((t, i) => isValidTarget(state, db, script.spell!.targets[i], t, item.controller, inst.iid));
+  const specs = inst.castMode ? (script.spell?.alt?.find((a) => a.key === inst.castMode)?.targets ?? []) : (script.spell?.targets ?? []);
+  if (specs.length) {
+    const stillValid = item.targets.filter((t, i) => isValidTarget(state, db, specs[i], t, item.controller, inst.iid));
     if (stillValid.length === 0) {
       log(state, `${item.name} est contrecarré : sa cible n'est plus valide.`);
       leaveStack(state, inst, "graveyard");
@@ -717,20 +1006,27 @@ function resolveTop(db: CardDb, state: GameState) {
 
 // ───────────────────────── Capacités activées ─────────────────────────
 
-export function activatedAbilities(db: CardDb, inst: CardInstance): ActivatedAbility[] {
-  return scriptFor(db, cardData(db, inst)).activated;
+/** Capacités activées d'une carte : les siennes, puis celles que lui donnent d'autres permanents. */
+export function abilityList(db: CardDb, state: GameState, inst: CardInstance): { ab: ActivatedAbility; key: string }[] {
+  const own = scriptFor(db, cardData(db, inst)).activated.map((ab, i) => ({ ab, key: `${inst.name}#a${i}` }));
+  const granted = grantsFor(db, state, inst).flatMap((g) => (g.st.activated ?? []).map((ab, j) => ({ ab, key: `${g.grantor.name}#gA${g.si}.${j}` })));
+  return [...own, ...granted];
+}
+
+export function activatedAbilities(db: CardDb, state: GameState, inst: CardInstance): ActivatedAbility[] {
+  return abilityList(db, state, inst).map((x) => x.ab);
 }
 
 /** Raison pour laquelle la capacité ne peut pas être activée maintenant (ou null). */
 export function cannotActivate(db: CardDb, state: GameState, player: number, inst: CardInstance, index: number): string | null {
-  const ab = activatedAbilities(db, inst)[index];
+  const ab = activatedAbilities(db, state, inst)[index];
   if (!ab) return "Capacité inconnue.";
   if (state.pending) return "Un choix est en cours.";
   if (state.priority !== player && !ab.isMana) return "Ce n'est pas à toi d'agir.";
   const zone = ab.zone ?? "battlefield";
   if (inst.zone !== zone) return "La carte n'est pas dans la bonne zone.";
   if (zone === "battlefield" ? inst.controller !== player : inst.owner !== player) return "Ce n'est pas ta carte.";
-  const c = ab.cost;
+  const c = costOf(db, state, ab, inst);
   if (c.tap) {
     if (inst.tapped) return `${inst.name} est déjà engagé.`;
     if (isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")) return `${inst.name} a le mal d'invocation.`;
@@ -742,22 +1038,24 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
   }
   if (ab.sorcery && !isSorcerySpeed(state, player)) return "Seulement pendant ta phase principale, pile vide.";
   if (ab.oncePerTurn && inst.activations[`a${index}`]) return "Une seule fois par tour.";
-  if (c.life && state.players[player].life < c.life) return "Pas assez de points de vie.";
+  if (c.life && (state.players[player].life < c.life || state.players[player].protectedUntilNextTurn)) return "Pas assez de points de vie.";
   if (c.removeCounters && (inst.counters[c.removeCounters.kind] ?? 0) < c.removeCounters.n) return "Pas assez de marqueurs.";
   if (c.sacrifice) {
     const opts = battlefieldOf(state, player).filter((i) => c.sacrifice!.filter(db, state, i));
     if (opts.length < c.sacrifice.n) return `Il faut sacrifier ${c.sacrifice.label}.`;
   }
   if (c.discard && state.players[player].hand.length < c.discard) return "Pas assez de cartes en main.";
+  if (ab.restriction) return ab.restriction(db, state, inst);
   return null;
 }
 
 function activateAbility(db: CardDb, state: GameState, action: Extract<Action, { type: "activate" }>) {
   const inst = getCard(state, action.iid);
   const player = action.player;
-  const ab = activatedAbilities(db, inst)[action.ability];
+  const entry = abilityList(db, state, inst)[action.ability];
   const why = cannotActivate(db, state, player, inst, action.ability);
-  if (why) throw new RuleError(why);
+  if (why || !entry) throw new RuleError(why ?? "Capacité inconnue.");
+  const ab = entry.ab;
   const targets = action.targets ?? [];
   if (ab.targets?.length) {
     if (targets.length !== ab.targets.length) throw new RuleError(ab.targets.map((t) => t.label).join(" ; "));
@@ -765,7 +1063,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
       if (!isValidTarget(state, db, spec, targets[i], player, inst.iid)) throw new RuleError(`Cible invalide : ${spec.label}`);
     });
   }
-  const c = ab.cost;
+  const c = costOf(db, state, ab, inst);
   const choices = action.costChoices ?? [];
   if (c.sacrifice) {
     const ok = choices.length === c.sacrifice.n && choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && c.sacrifice!.filter(db, state, state.cards[i]));
@@ -775,7 +1073,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     const ok = choices.length === c.discard && choices.every((i) => state.players[player].hand.includes(i));
     if (!ok) throw new RuleError(`Choisis ${c.discard} carte(s) à défausser.`);
   }
-  if (c.mana) payMana(state, player, c.mana, parseCost(c.mana).x * (action.x ?? 0), inst.name);
+  if (c.mana) payMana(db, state, player, c.mana, parseCost(c.mana).x * (action.x ?? 0), inst.name);
   if (c.tap) {
     inst.tapped = true;
     state.events.push({ kind: "tapped", iid: inst.iid, player });
@@ -797,19 +1095,21 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     targets,
     x: action.x ?? 0,
     label: `${inst.name} : ${ab.label}${targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""}`,
-    ability: `${inst.name}#a${action.ability}`,
+    ability: entry.key,
     source: inst.iid,
     data: action.color ? { color: action.color } : undefined,
   };
   if (c.sacrificeSelf) moveCard(state, inst.iid, "graveyard");
   if (c.exileSelf) moveCard(state, inst.iid, "exile");
+  if (c.discardSelf) moveCard(state, inst.iid, "graveyard");
 
   if (ab.isMana) {
     ab.resolve(ctxFor(db, state, item));
     return;
   }
   state.stack.push(item);
-  log(state, `${playerName(state, player)} active ${item.label}.`);
+  log(state, `${playerName(state, player)} active ${item.label}${c.discardSelf ? " en se défaussant de la carte" : ""}.`);
+  emitTargeted(state, item);
 }
 
 // ───────────────────────── Combat ─────────────────────────
@@ -832,6 +1132,12 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
     if (!canAttack(db, state, inst)) throw new RuleError(`${inst.name} ne peut pas attaquer.`);
     const def = state.players[a.defender];
     if (!def || def.lost || a.defender === player) throw new RuleError("Joueur attaqué invalide.");
+  }
+  for (const inst of battlefieldOf(state, player)) {
+    if (inst.mustAttack === undefined || state.players[inst.mustAttack]?.lost || !canAttack(db, state, inst)) continue;
+    if (!attacks.some((a) => a.attacker === inst.iid && a.defender === inst.mustAttack)) {
+      throw new RuleError(`${inst.name} doit attaquer ${playerName(state, inst.mustAttack)} ce tour-ci.`);
+    }
   }
   const combat = state.combat!;
   combat.attacks = attacks;
@@ -970,6 +1276,10 @@ export function checkStateBased(db: CardDb, state: GameState) {
         const t = toughness(db, state, inst);
         const indestructible = hasKeyword(db, state, inst, "Indestructible");
         if (t <= 0 || (!indestructible && (inst.damage >= t || (inst.deathtouched && inst.damage > 0)))) {
+          if (t > 0 && regenerate(state, inst)) {
+            changed = true;
+            continue;
+          }
           moveCard(state, iid, "graveyard");
           log(state, `${inst.name} meurt.`);
           changed = true;
@@ -995,6 +1305,8 @@ export function checkStateBased(db: CardDb, state: GameState) {
     for (const iid of [...state.battlefield].reverse()) {
       const inst = state.cards[iid];
       if (!inst || !isLegendary(cardData(db, inst))) continue;
+      // Sliver Gravemother : la règle des légendes ne s'applique pas aux Slivers.
+      if (isSliverCard(cardData(db, inst)) && battlefieldOf(state, inst.controller).some((i) => i.name === "Sliver Gravemother")) continue;
       const key = `${inst.controller}:${inst.name}`;
       if (seen.has(key)) {
         moveCard(state, iid, "graveyard");
@@ -1063,7 +1375,7 @@ export function playableLands(db: CardDb, state: GameState, player: number): str
 export function manaSources(db: CardDb, state: GameState, player: number): { iid: string; colors: ManaColor[] }[] {
   return battlefieldOf(state, player)
     .filter((inst) => !inst.tapped && !(isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")))
-    .map((inst) => ({ iid: inst.iid, colors: [...new Set(manaAbilities(cardData(db, inst)).flatMap((a) => a.colors))] }))
+    .map((inst) => ({ iid: inst.iid, colors: [...new Set(manaOptions(db, state, inst).flatMap((a) => a.colors))] }))
     .filter((s) => s.colors.length > 0);
 }
 
@@ -1078,24 +1390,35 @@ export function blockersFor(db: CardDb, state: GameState, player: number, attack
  * Choisit automatiquement les sources de mana à engager pour payer un coût.
  * Renvoie la liste des engagements, ou null si c'est impossible.
  */
-export function planManaPayment(db: CardDb, state: GameState, player: number, manaCost: string, adjust: number): { iid: string; color: ManaColor }[] | null {
-  const cost = parseCost(manaCost);
-  if (adjust < 0) {
-    cost.generic = Math.max(0, cost.generic + adjust);
-    adjust = 0;
-  }
+export function planManaPayment(
+  db: CardDb,
+  state: GameState,
+  player: number,
+  manaCost: string,
+  adjustIn: number,
+  opts: PayOpts = {},
+): { iid: string; color: ManaColor }[] | null {
+  const { cost, adjust } = reducedCost(manaCost, adjustIn, opts.colored);
   const p = state.players[player];
-  const sources = manaSources(db, state, player);
+  // Sources utilisables : mana réservé seulement s'il sert à ce sort ; celles qui coûtent des PV en dernier.
+  const sources = battlefieldOf(state, player)
+    .filter((inst) => !inst.tapped && !(isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")))
+    .map((inst) => {
+      const abilities = manaOptions(db, state, inst).filter((a) => (!a.only || manaQualifies(db, a.only, opts.spell)) && !(a.life && p.protectedUntilNextTurn));
+      return { iid: inst.iid, abilities, colors: [...new Set(abilities.flatMap((a) => a.colors))], life: abilities.every((a) => a.life) };
+    })
+    .filter((s) => s.colors.length > 0);
   const plan: { iid: string; color: ManaColor }[] = [];
   const pool = { ...p.manaPool };
+  for (const r of p.restricted) if (manaQualifies(db, r.only, opts.spell)) pool[r.color] += r.n;
   const used = new Set<string>();
+  const rank = (s: (typeof sources)[number]) => s.colors.length + (s.life ? 10 : 0);
   const take = (color: ManaColor): boolean => {
-    const s = sources.filter((s) => !used.has(s.iid) && s.colors.includes(color)).sort((a, b) => a.colors.length - b.colors.length)[0];
+    const s = sources.filter((s) => !used.has(s.iid) && s.colors.includes(color)).sort((a, b) => rank(a) - rank(b))[0];
     if (!s) return false;
     used.add(s.iid);
     plan.push({ iid: s.iid, color });
-    const amount = manaAbilities(cardData(db, state.cards[s.iid])).find((a) => a.colors.includes(color))?.amount ?? 1;
-    pool[color] += amount;
+    pool[color] += s.abilities.find((a) => a.colors.includes(color))?.amount ?? 1;
     return true;
   };
   const need: Partial<Record<ManaColor, number>> = { ...cost.colored };
@@ -1115,16 +1438,49 @@ export function planManaPayment(db: CardDb, state: GameState, player: number, ma
   while (!enough() && guard++ < 40) {
     const s = sources
       .filter((s) => !used.has(s.iid))
-      .sort((a, b) => (b.colors.includes("C") ? 1 : 0) - (a.colors.includes("C") ? 1 : 0) || a.colors.length - b.colors.length)[0];
+      .sort((a, b) => (b.colors.includes("C") ? 1 : 0) - (a.colors.includes("C") ? 1 : 0) || rank(a) - rank(b))[0];
     if (!s) return null;
     take(s.colors[0]);
   }
   return enough() ? plan : null;
 }
 
-export function planAutoTap(db: CardDb, state: GameState, player: number, iid: string, x = 0): { iid: string; color: ManaColor }[] | null {
+export function planAutoTap(db: CardDb, state: GameState, player: number, iid: string, x = 0, mode?: string): { iid: string; color: ManaColor }[] | null {
   const inst = state.cards[iid];
-  return planManaPayment(db, state, player, cardData(db, inst).manaCost, genericAdjustment(db, state, player, inst, x));
+  return planManaPayment(db, state, player, spellManaCost(db, inst, mode), genericAdjustment(db, state, player, inst, x, mode), {
+    spell: inst,
+    colored: coloredReduction(db, state, player, inst),
+  });
 }
 
 export { isCreature, isLand };
+
+// ───────────────────────── Choix communs ─────────────────────────
+
+defineChoice("chooseType", (_db, state, _player, answer, data) => {
+  const inst = state.cards[data.iid as string];
+  const type = (data.modes as string[])[answer.mode ?? 0];
+  if (!inst || !type) return;
+  inst.chosenType = type;
+  log(state, `${inst.name} : type choisi « ${type} ».`);
+});
+
+defineChoice("scry1", (_db, state, player, answer, data) => {
+  if (answer.yes) {
+    moveCard(state, data.iid as string, "library", "bottom");
+    log(state, `${playerName(state, player)} met une carte au-dessous de sa bibliothèque.`);
+  } else log(state, `${playerName(state, player)} laisse la carte sur le dessus.`);
+});
+
+defineChoice("replicate", (db, state, player, answer, data) => {
+  const n = answer.mode ?? 0;
+  const original = state.stack.find((s) => s.id === data.item);
+  if (!n || !original) return;
+  let made = 0;
+  for (let i = 0; i < n; i++) {
+    if (!autoPay(db, state, player, data.cost as string)) break;
+    copySpell(state, original, player);
+    made++;
+  }
+  if (made < n) log(state, `Pas assez de mana : seulement ${made} copie(s).`);
+});

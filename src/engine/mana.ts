@@ -92,6 +92,10 @@ export function manaValueLabel(cost: ParsedCost): number {
 export interface ManaAbility {
   colors: ManaColor[];
   amount: number;
+  /** Points de vie à payer (Mana Confluence). */
+  life?: number;
+  /** Mana réservé à certains sorts ("sliver", "type:<Type>"). */
+  only?: string;
 }
 
 const COLOR_WORD: Record<string, ManaColor[]> = {

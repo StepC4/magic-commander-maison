@@ -73,6 +73,24 @@ export interface CardInstance {
   activations: Record<string, number>;
   /** Le sort a été lancé pour son coût d'évocation, etc. */
   castMode?: string;
+  /** Type de créature choisi en arrivant (Cavern of Souls, Herald's Horn…). */
+  chosenType?: string;
+  /** Boucliers de régénération jusqu'à la fin du tour. */
+  regen?: number;
+  /** Exilée « jusqu'à ce que » ce permanent quitte le champ de bataille. */
+  exiledBy?: string;
+  /** Sacrifiée au début de la prochaine étape de fin (encore…). */
+  sacrificeAtEnd?: boolean;
+  /** Doit attaquer ce joueur ce tour-ci si elle le peut. */
+  mustAttack?: number;
+}
+
+/** Mana qui ne peut servir qu'à certains sorts (Sliver Hive, Cavern of Souls). */
+export interface RestrictedMana {
+  color: ManaColor;
+  n: number;
+  /** "sliver" ou "type:<Type>" (sort de créature de ce type). */
+  only: string;
 }
 
 export interface Player {
@@ -99,6 +117,12 @@ export interface Player {
   extraLands: number;
   /** Sorts lancés ce tour. */
   spellsCast: number;
+  /** Mana réservé à certains sorts. */
+  restricted: RestrictedMana[];
+  /** Mana de Path of Ancestry en réserve (regard 1 si dépensé pour une créature du type du commandant). */
+  ancestry?: number;
+  /** Teferi's Protection : protection contre tout jusqu'à son prochain tour. */
+  protectedUntilNextTurn?: boolean;
 }
 
 export type Target = { kind: "player"; player: number } | { kind: "card"; iid: string };
@@ -120,6 +144,8 @@ export interface StackItem {
   source?: string;
   /** Données libres liées à l'événement déclencheur. */
   data?: Record<string, unknown>;
+  /** Copie d'un sort (réplique, Reflections of Littjara) : pas de carte réelle. */
+  copy?: boolean;
 }
 
 export interface Attack {
@@ -196,6 +222,8 @@ export interface GameState {
   queue: Pending[];
   /** Événements pas encore traités (changements de zone, attaques…). */
   events: GameEvent[];
+  /** Permanents « hors phase » (Teferi's Protection). */
+  phased: string[];
 }
 
 export interface LogEntry {
