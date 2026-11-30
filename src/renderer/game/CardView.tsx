@@ -7,7 +7,7 @@ interface Props {
   state: GameState;
   faceDown?: boolean;
   size?: "small" | "normal";
-  highlight?: "playable" | "selected" | "attacking" | "blocking" | "target" | null;
+  highlight?: "playable" | "selected" | "attacking" | "blocking" | "target" | "targeted" | null;
   onClick?(): void;
   onContextMenu?(e: React.MouseEvent): void;
   onHover?(): void;

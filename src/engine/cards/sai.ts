@@ -642,7 +642,7 @@ defineCard("Citanul Flute", {
 });
 
 defineCard("Vedalken Shackles", {
-  complete: true, // reste engagé tant qu'il garde une créature : géré par le moteur
+  complete: true, // au dégagement, le moteur demande s'il faut le dégager (et rendre la créature)
   activated: [
     {
       label: "{2}, {T} : prendre le contrôle d'une créature (force ≤ nombre de tes Îles)",
@@ -664,6 +664,13 @@ defineCard("Vedalken Shackles", {
       },
     },
   ],
+});
+
+defineChoice("shacklesUntap", (_db, state, player, answer, data) => {
+  const inst = state.cards[data.iid as string];
+  if (!answer.yes || inst?.zone !== "battlefield") return;
+  inst.tapped = false;
+  log(state, `${playerName(state, player)} dégage Vedalken Shackles.`);
 });
 
 const wellspringSearch: TriggeredAbility["resolve"] = ({ db, state, controller }) =>

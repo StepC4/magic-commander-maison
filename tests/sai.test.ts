@@ -186,6 +186,30 @@ describe("verrous", () => {
     expect(s.cards[giant].controller).toBe(1);
   });
 
+  it("Vedalken Shackles : au dégagement, on choisit de le garder engagé ou non", () => {
+    let s = ready();
+    const shackles = take(s, 0, "Vedalken Shackles", "battlefield");
+    for (let i = 0; i < 4; i++) take(s, 0, "Island", "battlefield");
+    const giant = take(s, 1, "Bonecrusher Giant // Stomp", "battlefield");
+    s.players[0].manaPool.U = 2;
+    s = resolveAll(act(s, { type: "activate", player: 0, iid: shackles, ability: 0, targets: [{ kind: "card", iid: giant }] }));
+    // On avance jusqu'au prochain tour d'Alice : la question est posée au dégagement.
+    let guard = 200;
+    while (!(s.pending?.kind === "yesNo" && s.pending.key === "shacklesUntap") && guard-- > 0) {
+      if (s.pending?.kind === "declareAttackers") s = act(s, { type: "declareAttackers", player: s.pending.player, attacks: [] });
+      else if (s.pending?.kind === "declareBlockers") s = act(s, { type: "declareBlockers", player: s.pending.player, blocks: [] });
+      else if (s.pending?.kind === "discard") s = act(s, { type: "discard", player: s.pending.player, iids: s.players[s.pending.player].hand.slice(0, s.pending.count) });
+      else s = act(s, { type: "pass", player: s.priority });
+    }
+    expect(s.pending?.kind).toBe("yesNo");
+    const keep = act(s, { type: "choose", player: 0, yes: false });
+    expect(keep.cards[shackles].tapped).toBe(true);
+    expect(keep.cards[giant].controller).toBe(0);
+    const release = act(s, { type: "choose", player: 0, yes: true });
+    expect(release.cards[shackles].tapped).toBe(false);
+    expect(release.cards[giant].controller).toBe(1);
+  });
+
   it("Pithing Needle bloque les capacités non-mana de la carte nommée", () => {
     let s = ready();
     const needle = take(s, 0, "Pithing Needle", "hand");
