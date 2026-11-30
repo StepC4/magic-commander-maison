@@ -4,7 +4,7 @@
 .setup-player { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 
-.board { flex: 1; display: flex; min-height: 0; position: relative; }
+.board { flex: 1; display: flex; min-height: 0; min-width: 0; position: relative; }
 .board-main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
 .opponents { display: flex; flex-direction: column; gap: 2px; flex: 1; min-height: 0; overflow-y: auto; }
 .opp-area, .my-area { display: flex; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
@@ -33,7 +33,9 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .battlefield { flex: 1; display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; }
 .bf-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; min-height: 20px; }
 .bf-row.lands { opacity: 0.95; }
-.hand { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0; min-height: 150px; }
+.hand { display: flex; gap: 4px; overflow-x: auto; overflow-y: hidden; padding: 4px 0 8px; min-height: 150px; flex-shrink: 0; }
+.hand::-webkit-scrollbar, .battlefield::-webkit-scrollbar, .opponents::-webkit-scrollbar { height: 10px; width: 10px; }
+.hand::-webkit-scrollbar-thumb, .battlefield::-webkit-scrollbar-thumb, .opponents::-webkit-scrollbar-thumb { background: #4a4f5c; border-radius: 5px; }
 
 .gcard { position: relative; flex-shrink: 0; border-radius: 5px; transition: transform 0.12s; }
 .gcard.small { width: 72px; }
@@ -67,7 +69,7 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
   border: 1px solid var(--bad); padding: 8px 14px; border-radius: 8px; cursor: pointer; max-width: 80%;
 }
 
-.board-side { width: 280px; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+.board-side { width: 280px; flex-shrink: 0; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
 .turn-info { padding: 8px; font-weight: 600; border-bottom: 1px solid var(--border); }
 .steps { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; }
 .steps span { font-size: 10px; padding: 1px 5px; border-radius: 6px; background: var(--panel-2); color: var(--muted); font-weight: normal; }
