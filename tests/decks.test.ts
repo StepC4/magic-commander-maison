@@ -23,9 +23,10 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 5 decks", () => {
+  it("contient les 6 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Animar, Soul of Elements",
+      "Arcades, the Strategist",
       "Bristly Bill, Spine Sower",
       "Sai, Master Thopterist",
       "The First Sliver",

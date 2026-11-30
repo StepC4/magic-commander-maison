@@ -97,6 +97,49 @@
    "duel": true
   }
  },
+ "akroma's will": {
+  "id": "fd949f82-fc10-4e37-8aa9-6c7569fe3c55",
+  "name": "Akroma's Will",
+  "manaCost": "{3}{W}",
+  "cmc": 4,
+  "typeLine": "Instant",
+  "oracleText": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Creatures you control gain flying, vigilance, and double strike until end of turn.\n• Creatures you control gain lifelink, indestructible, and protection from each color until end of turn.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/0/608cdbdb-6f7e-438a-bab0-0e7782435f0f.jpg?1783913897",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/0/608cdbdb-6f7e-438a-bab0-0e7782435f0f.jpg?1783913897",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "alchemist's refuge": {
+  "id": "357ed28b-899f-404b-94ff-6fb2ef81d87b",
+  "name": "Alchemist's Refuge",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{G}{U}, {T}: You may cast spells this turn as though they had flash.",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/6/36a11c11-1ea9-48e2-b1bc-49cba1390620.jpg?1783903737",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/6/36a11c11-1ea9-48e2-b1bc-49cba1390620.jpg?1783903737",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "allosaurus shepherd": {
   "id": "98295bdc-db58-4e1f-ad4c-63092aea207e",
   "name": "Allosaurus Shepherd",
@@ -235,6 +278,37 @@
    "duel": true
   }
  },
+ "arcades, the strategist": {
+  "id": "e7fc5ad6-f2f0-4b06-a61b-05022db9d93b",
+  "name": "Arcades, the Strategist",
+  "manaCost": "{1}{G}{W}{U}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Elder Dragon",
+  "oracleText": "Flying, vigilance\nWhenever a creature you control with defender enters, draw a card.\nEach creature you control with defender assigns combat damage equal to its toughness rather than its power and can attack as though it didn't have defender.",
+  "colors": [
+   "G",
+   "U",
+   "W"
+  ],
+  "colorIdentity": [
+   "G",
+   "U",
+   "W"
+  ],
+  "power": "3",
+  "toughness": "5",
+  "keywords": [
+   "Flying",
+   "Vigilance"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/e/1e90c638-d4b2-4243-bbc4-1cc10516c40f.jpg?1783934524",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/e/1e90c638-d4b2-4243-bbc4-1cc10516c40f.jpg?1783934524",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "arcane signet": {
   "id": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
   "name": "Arcane Signet",
@@ -335,6 +409,28 @@
    "duel": true
   }
  },
+ "assault formation": {
+  "id": "4d6d3e6d-f958-4c17-b117-960fb8033601",
+  "name": "Assault Formation",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Enchantment",
+  "oracleText": "Each creature you control assigns combat damage equal to its toughness rather than its power.\n{G}: Target creature with defender can attack this turn as though it didn't have defender.\n{2}{G}: Creatures you control get +0/+1 until end of turn.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/0/40452217-9d8c-48e7-b5b4-2740b97bea2a.jpg?1783907051",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/0/40452217-9d8c-48e7-b5b4-2740b97bea2a.jpg?1783907051",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "augur of autumn": {
   "id": "9e774188-caa1-4b62-b9cc-547f8e444b7f",
   "name": "Augur of Autumn",
@@ -388,6 +484,32 @@
    "duel": true
   }
  },
+ "axebane guardian": {
+  "id": "060e0378-e335-4b3d-82aa-ae36639339f6",
+  "name": "Axebane Guardian",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Creature — Human Druid",
+  "oracleText": "Defender\n{T}: Add X mana in any combination of colors, where X is the number of creatures you control with defender.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "0",
+  "toughness": "3",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/0/f0282af2-9b3f-4335-92ea-9db9267e8cd2.jpg?1783907052",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/0/f0282af2-9b3f-4335-92ea-9db9267e8cd2.jpg?1783907052",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "ba sing se": {
   "id": "de1ae205-ca5b-4d26-8194-ca85f1406e53",
   "name": "Ba Sing Se",
@@ -428,8 +550,8 @@
   "keywords": [
    "Earthbend"
   ],
-  "image": "https://cards.scryfall.io/normal/front/3/4/340c5799-4964-44dd-8c48-8f3f3aba5211.jpg?1786399172",
-  "imageSmall": "https://cards.scryfall.io/small/front/3/4/340c5799-4964-44dd-8c48-8f3f3aba5211.jpg?1786399172",
+  "image": "https://cards.scryfall.io/normal/front/3/4/340c5799-4964-44dd-8c48-8f3f3aba5211.jpg?1796037924",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/4/340c5799-4964-44dd-8c48-8f3f3aba5211.jpg?1796037924",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -926,6 +1048,43 @@
   "image": "https://cards.scryfall.io/normal/front/3/9/3910f5b2-17da-41e4-bf40-1c40b513fa12.jpg?1783942781",
   "imageSmall": "https://cards.scryfall.io/small/front/3/9/3910f5b2-17da-41e4-bf40-1c40b513fa12.jpg?1783942781",
   "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "branchloft pathway // boulderloft pathway": {
+  "id": "7c304547-a4b1-46c9-baed-16d2bfbe16eb",
+  "name": "Branchloft Pathway // Boulderloft Pathway",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land // Land",
+  "oracleText": "{T}: Add {G}.\n//\n{T}: Add {W}.",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/5/0511e232-2a72-40f5-a400-4f7ebc442d17.jpg?1783929314",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/5/0511e232-2a72-40f5-a400-4f7ebc442d17.jpg?1783929314",
+  "faces": [
+   {
+    "name": "Branchloft Pathway",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {G}.",
+    "image": "https://cards.scryfall.io/normal/front/0/5/0511e232-2a72-40f5-a400-4f7ebc442d17.jpg?1783929314"
+   },
+   {
+    "name": "Boulderloft Pathway",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {W}.",
+    "image": "https://cards.scryfall.io/normal/back/0/5/0511e232-2a72-40f5-a400-4f7ebc442d17.jpg?1783929314"
+   }
+  ],
+  "layout": "modal_dfc",
   "legal": {
    "commander": true,
    "duel": true
@@ -1485,6 +1644,28 @@
    "duel": true
   }
  },
+ "crashing drawbridge": {
+  "id": "328d5ef0-b25e-4f2a-80fe-35c6ae419e8a",
+  "name": "Crashing Drawbridge",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact Creature — Wall",
+  "oracleText": "Defender\n{T}: Creatures you control gain haste until end of turn.",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "0",
+  "toughness": "4",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/1/018257cf-8981-4691-92ab-6a33f77c9680.jpg?1783907014",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/1/018257cf-8981-4691-92ab-6a33f77c9680.jpg?1783907014",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "crop rotation": {
   "id": "28b46183-c62f-47b1-9fee-3ba148202cab",
   "name": "Crop Rotation",
@@ -1533,6 +1714,32 @@
    "duel": true
   }
  },
+ "crystal barricade": {
+  "id": "291c7abf-9d64-4ba0-ae21-e3459edc9a95",
+  "name": "Crystal Barricade",
+  "manaCost": "{1}{W}",
+  "cmc": 2,
+  "typeLine": "Artifact Creature — Wall",
+  "oracleText": "Defender (This creature can't attack.)\nYou have hexproof. (You can't be the target of spells or abilities your opponents control.)\nPrevent all noncombat damage that would be dealt to other creatures you control.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "0",
+  "toughness": "4",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/0/905d3e02-ea06-45e7-9adb-c8e7583323a2.jpg?1783909129",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/0/905d3e02-ea06-45e7-9adb-c8e7583323a2.jpg?1783909129",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "crystal vein": {
   "id": "616d6013-24f4-4999-9bf3-5b0764e52fa6",
   "name": "Crystal Vein",
@@ -1571,6 +1778,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/a/0/a0c7f341-c61e-491d-850a-221c6a57ac64.jpg?1783915415",
   "imageSmall": "https://cards.scryfall.io/small/front/a/0/a0c7f341-c61e-491d-850a-221c6a57ac64.jpg?1783915415",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "cultivate": {
+  "id": "8b755881-a72d-4e21-a369-d2924eb4585a",
+  "name": "Cultivate",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Sorcery",
+  "oracleText": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/7/a78f5d3f-74d6-4ec1-89c4-e24639d3f4ba.jpg?1793281380",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/7/a78f5d3f-74d6-4ec1-89c4-e24639d3f4ba.jpg?1793281380",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -1973,6 +2202,44 @@
    "duel": true
   }
  },
+ "dusk // dawn": {
+  "id": "7bc3f92f-68a2-4934-afc4-89f6d0e8cf98",
+  "name": "Dusk // Dawn",
+  "manaCost": "{2}{W}{W} // {3}{W}{W}",
+  "cmc": 9,
+  "typeLine": "Sorcery // Sorcery",
+  "oracleText": "Destroy all creatures with power 3 or greater.\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nReturn all creature cards with power 2 or less from your graveyard to your hand.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [
+   "Aftermath"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/f/5f2facfb-dfde-4e5b-8f6d-4fabb4c85519.jpg?1783913033",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/f/5f2facfb-dfde-4e5b-8f6d-4fabb4c85519.jpg?1783913033",
+  "faces": [
+   {
+    "name": "Dusk",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy all creatures with power 3 or greater."
+   },
+   {
+    "name": "Dawn",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Aftermath (Cast this spell only from your graveyard. Then exile it.)\nReturn all creature cards with power 2 or less from your graveyard to your hand."
+   }
+  ],
+  "layout": "split",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "duskshell crawler": {
   "id": "e54ad5a1-e79d-42db-a3e9-5caecae62c9f",
   "name": "Duskshell Crawler",
@@ -2016,6 +2283,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/5/9/590a58ab-5e98-4031-8aa6-ce396dc1429f.jpg?1783904943",
   "imageSmall": "https://cards.scryfall.io/small/front/5/9/590a58ab-5e98-4031-8aa6-ce396dc1429f.jpg?1783904943",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "eerie interlude": {
+  "id": "0634091a-a74c-4cea-b6d1-7324a725554a",
+  "name": "Eerie Interlude",
+  "manaCost": "{2}{W}",
+  "cmc": 3,
+  "typeLine": "Instant",
+  "oracleText": "Exile any number of target creatures you control. Return those cards to the battlefield under their owner's control at the beginning of the next end step.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/b/4ba9f15f-00d2-4797-9228-91b320e85705.jpg?1783928332",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/b/4ba9f15f-00d2-4797-9228-91b320e85705.jpg?1783928332",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -2448,6 +2737,54 @@
    "duel": true
   }
  },
+ "fecund greenshell": {
+  "id": "a090be5a-b0f2-4c17-8f7d-e742f9de8f6b",
+  "name": "Fecund Greenshell",
+  "manaCost": "{3}{G}{G}",
+  "cmc": 5,
+  "typeLine": "Creature — Elemental Turtle",
+  "oracleText": "Reach\nAs long as you control ten or more lands, creatures you control get +2/+2.\nWhenever this creature or another creature you control with toughness greater than its power enters, look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. Otherwise, put it into your hand.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "4",
+  "toughness": "6",
+  "keywords": [
+   "Reach"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/8/0/80b3e815-0e2e-4325-b1d5-5531b7b92da6.jpg?1783910810",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/0/80b3e815-0e2e-4325-b1d5-5531b7b92da6.jpg?1783910810",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "fell the mighty": {
+  "id": "1fbb2a7c-8093-4729-b8fe-cf032d99470f",
+  "name": "Fell the Mighty",
+  "manaCost": "{4}{W}",
+  "cmc": 5,
+  "typeLine": "Sorcery",
+  "oracleText": "Destroy all creatures with power greater than target creature's power.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/a/5a3e8132-6576-456c-8777-9e8cb52595fc.jpg?1783913031",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/a/5a3e8132-6576-456c-8777-9e8cb52595fc.jpg?1783913031",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "fellwar stone": {
   "id": "95560508-7ac9-4be9-8a3f-3c7d5b52807b",
   "name": "Fellwar Stone",
@@ -2464,6 +2801,28 @@
   "legal": {
    "commander": true,
    "duel": true
+  }
+ },
+ "fierce guardianship": {
+  "id": "d09c9cba-fdd2-479b-ad5d-d05181c3e3f9",
+  "name": "Fierce Guardianship",
+  "manaCost": "{2}{U}",
+  "cmc": 3,
+  "typeLine": "Instant",
+  "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nCounter target noncreature spell.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/7/f7f3dd95-bd14-4e0f-a388-444f9cf1b0dc.jpg?1783915698",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/7/f7f3dd95-bd14-4e0f-a388-444f9cf1b0dc.jpg?1783915698",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": false
   }
  },
  "fiery islet": {
@@ -2567,6 +2926,33 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/8/f/8f85e12c-196b-4459-b81f-0c9c854e9f57.jpg?1783911240",
   "imageSmall": "https://cards.scryfall.io/small/front/8/f/8f85e12c-196b-4459-b81f-0c9c854e9f57.jpg?1783911240",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "fog bank": {
+  "id": "3a2bb47d-228d-499e-a34b-9e10d99e9b2c",
+  "name": "Fog Bank",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Creature — Wall",
+  "oracleText": "Defender (This creature can't attack.)\nFlying\nPrevent all combat damage that would be dealt to and dealt by this creature.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "0",
+  "toughness": "2",
+  "keywords": [
+   "Flying",
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/8/18748b1d-4161-482c-a726-8762b4c1819c.jpg?1783908934",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/8/18748b1d-4161-482c-a726-8762b4c1819c.jpg?1783908934",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -2831,6 +3217,32 @@
    "duel": true
   }
  },
+ "gatecreeper vine": {
+  "id": "0f539127-535f-4e0d-abaa-e884521098d2",
+  "name": "Gatecreeper Vine",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Plant",
+  "oracleText": "Defender\nWhen this creature enters, you may search your library for a basic land card or a Gate card, reveal it, put it into your hand, then shuffle.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "0",
+  "toughness": "2",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/1/e1ebaed7-b3d5-4eb8-93f7-3a65fd7b89b6.jpg?1783939483",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/1/e1ebaed7-b3d5-4eb8-93f7-3a65fd7b89b6.jpg?1783939483",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "gemhide sliver": {
   "id": "2c09ca09-8e62-4fe3-9b3d-61573dd2ffbc",
   "name": "Gemhide Sliver",
@@ -2888,6 +3300,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/6/d/6da04570-5d3c-4e9f-a9c1-20589a4bcc24.jpg?1783909575",
   "imageSmall": "https://cards.scryfall.io/small/front/6/d/6da04570-5d3c-4e9f-a9c1-20589a4bcc24.jpg?1783909575",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "ghalta the immovable": {
+  "id": "0d496c6e-8f7b-420f-9197-dacd2feb528f",
+  "name": "Ghalta the Immovable",
+  "manaCost": "{8}{W}",
+  "cmc": 9,
+  "typeLine": "Legendary Creature — Elder Dinosaur",
+  "oracleText": "This spell costs {X} less to cast, where X is the greatest toughness among creatures you control.\nCreatures you control can attack as though they didn't have defender.\nEach creature you control with toughness greater than its power assigns combat damage equal to its toughness rather than its power.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "0",
+  "toughness": "7",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/9/a9f3aa55-908f-42db-8135-4201433df850.jpg?1789014423",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/9/a9f3aa55-908f-42db-8135-4201433df850.jpg?1789014423",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -2977,6 +3413,27 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/3/b/3b583cc8-95e6-4772-afe3-d405b65836e0.jpg?1783927494",
   "imageSmall": "https://cards.scryfall.io/small/front/3/b/3b583cc8-95e6-4772-afe3-d405b65836e0.jpg?1783927494",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "glacial fortress": {
+  "id": "027dd013-baa7-4111-b3c9-f4d1414e9c45",
+  "name": "Glacial Fortress",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you control a Plains or an Island.\n{T}: Add {W} or {U}.",
+  "colors": [],
+  "colorIdentity": [
+   "U",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/3/d306154a-7adb-4b35-b0cf-9c8d2fc1f72f.jpg?1793021313",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/3/d306154a-7adb-4b35-b0cf-9c8d2fc1f72f.jpg?1793021313",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -3145,6 +3602,33 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/d/e/de4b75ad-7539-4184-a940-6014a0327b3a.jpg?1783935502",
   "imageSmall": "https://cards.scryfall.io/small/front/d/e/de4b75ad-7539-4184-a940-6014a0327b3a.jpg?1783935502",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "guard gomazoa": {
+  "id": "7c565975-aebc-4599-ac32-5594c718e2cb",
+  "name": "Guard Gomazoa",
+  "manaCost": "{2}{U}",
+  "cmc": 3,
+  "typeLine": "Creature — Jellyfish",
+  "oracleText": "Defender, flying\nPrevent all combat damage that would be dealt to this creature.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "1",
+  "toughness": "3",
+  "keywords": [
+   "Flying",
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/0/505969a2-0869-461e-a69a-3b380579e00a.jpg?1783936841",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/0/505969a2-0869-461e-a69a-3b380579e00a.jpg?1783936841",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -3493,6 +3977,51 @@
    "duel": true
   }
  },
+ "high alert": {
+  "id": "5f657279-cc0f-4431-b517-47bd1c7109b6",
+  "name": "High Alert",
+  "manaCost": "{1}{W}{U}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Each creature you control assigns combat damage equal to its toughness rather than its power.\nCreatures you control can attack as though they didn't have defender.\n{2}{W}{U}: Untap target creature.",
+  "colors": [
+   "U",
+   "W"
+  ],
+  "colorIdentity": [
+   "U",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/e/ce124f6e-ef0c-4d01-a876-e34d3e445108.jpg?1783933647",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/e/ce124f6e-ef0c-4d01-a876-e34d3e445108.jpg?1783933647",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "hinterland harbor": {
+  "id": "fb5a3403-7f0b-406c-8c4f-d693be010ca6",
+  "name": "Hinterland Harbor",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you control a Forest or an Island.\n{T}: Add {G} or {U}.",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/e/be99af65-ca51-48f4-a004-baf21e267cc8.jpg?1793281457",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/e/be99af65-ca51-48f4-a004-baf21e267cc8.jpg?1793281457",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "homing sliver": {
   "id": "34b4d137-780b-446c-8cdd-fd1673180971",
   "name": "Homing Sliver",
@@ -3816,6 +4345,33 @@
    "duel": true
   }
  },
+ "jeskai barricade": {
+  "id": "7a2fa0a6-1324-4714-8896-6bb97640578a",
+  "name": "Jeskai Barricade",
+  "manaCost": "{1}{W}",
+  "cmc": 2,
+  "typeLine": "Creature — Wall",
+  "oracleText": "Flash (You may cast this spell any time you could cast an instant.)\nDefender\nWhen this creature enters, you may return another target creature you control to its owner's hand.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "0",
+  "toughness": "4",
+  "keywords": [
+   "Flash",
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/a/3aa2d511-6eec-42dd-9ebe-1260c8527856.jpg?1783938711",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/a/3aa2d511-6eec-42dd-9ebe-1260c8527856.jpg?1783938711",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "jeweled amulet": {
   "id": "e2ad4b4d-d5fe-4a64-9b40-296c8fc8bcce",
   "name": "Jeweled Amulet",
@@ -3976,6 +4532,28 @@
    "duel": true
   }
  },
+ "kodama's reach": {
+  "id": "1593ea18-2f2f-4ab4-83fb-6ccc0bec8a90",
+  "name": "Kodama's Reach",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Sorcery — Arcane",
+  "oracleText": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/0/90c423cc-1264-4067-9c50-e7c88c68ef2d.jpg?1783904544",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/0/90c423cc-1264-4067-9c50-e7c88c68ef2d.jpg?1783904544",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "krark-clan ironworks": {
   "id": "68e1f7e0-a9b3-437f-8086-0c0cb85f2880",
   "name": "Krark-Clan Ironworks",
@@ -4034,6 +4612,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/b/6/b670bb0f-680f-4036-bdb6-ac73e866a398.jpg?1783926433",
   "imageSmall": "https://cards.scryfall.io/small/front/b/6/b670bb0f-680f-4036-bdb6-ac73e866a398.jpg?1783926433",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "last march of the ents": {
+  "id": "3999cd64-ff5c-4e2c-8aa6-d14f9f8a2b4c",
+  "name": "Last March of the Ents",
+  "manaCost": "{6}{G}{G}",
+  "cmc": 8,
+  "typeLine": "Sorcery",
+  "oracleText": "This spell can't be countered.\nDraw cards equal to the greatest toughness among creatures you control, then put any number of creature cards from your hand onto the battlefield.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/f/7f1b99e0-ffb7-4f98-8ee5-4357bb79dd2e.jpg?1783916273",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/f/7f1b99e0-ffb7-4f98-8ee5-4357bb79dd2e.jpg?1783916273",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -4654,6 +5254,32 @@
    "duel": true
   }
  },
+ "mnemonic wall": {
+  "id": "f2933616-211b-4d3f-8064-2be61c26079a",
+  "name": "Mnemonic Wall",
+  "manaCost": "{4}{U}",
+  "cmc": 5,
+  "typeLine": "Creature — Wall",
+  "oracleText": "Defender\nWhen this creature enters, you may return target instant or sorcery card from your graveyard to your hand.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "0",
+  "toughness": "4",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/a/3/a3e6784b-78e8-4f0b-8d27-d49c7cea9252.jpg?1783935545",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/3/a3e6784b-78e8-4f0b-8d27-d49c7cea9252.jpg?1783935545",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "molten collapse": {
   "id": "f0d1636e-6f80-44fe-869a-1749ab249815",
   "name": "Molten Collapse",
@@ -5137,6 +5763,54 @@
    "duel": true
   }
  },
+ "otawara, soaring city": {
+  "id": "e9b6a394-691c-425a-9307-76d8edc7375e",
+  "name": "Otawara, Soaring City",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Legendary Land",
+  "oracleText": "{T}: Add {U}.\nChannel — {3}{U}, Discard this card: Return target artifact, creature, enchantment, or planeswalker to its owner's hand. This ability costs {1} less to activate for each legendary creature you control.",
+  "colors": [],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [
+   "Channel"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/8/486d7edc-d983-41f0-8b78-c99aecd72996.jpg?1783923816",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/8/486d7edc-d983-41f0-8b78-c99aecd72996.jpg?1783923816",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "overgrown battlement": {
+  "id": "585f62dc-4461-42f1-a3a4-b19a1e550d2d",
+  "name": "Overgrown Battlement",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Wall",
+  "oracleText": "Defender\n{T}: Add {G} for each creature you control with defender.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "0",
+  "toughness": "4",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/8/680f6308-4469-4565-873e-40fb5aaef27d.jpg?1783907042",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/8/680f6308-4469-4565-873e-40fb5aaef27d.jpg?1783907042",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "overgrown tomb": {
   "id": "975ec9a3-6f20-4177-8211-82526e092538",
   "name": "Overgrown Tomb",
@@ -5310,6 +5984,32 @@
    "duel": true
   }
  },
+ "perimeter captain": {
+  "id": "05608055-d97a-4c8f-833d-47b3dd1ea255",
+  "name": "Perimeter Captain",
+  "manaCost": "{W}",
+  "cmc": 1,
+  "typeLine": "Creature — Human Soldier",
+  "oracleText": "Defender\nWhenever a creature you control with defender blocks, you may gain 2 life.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "0",
+  "toughness": "4",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/e/4e532309-5cf9-4d12-b673-f9baad30b800.jpg?1783942065",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/e/4e532309-5cf9-4d12-b673-f9baad30b800.jpg?1783942065",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "phyrexian arena": {
   "id": "ee579a32-a048-4335-b966-231ba731cdea",
   "name": "Phyrexian Arena",
@@ -5433,6 +6133,31 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/7/776899f8-e977-42b7-8b54-6f726a349e3c.jpg?1783921789",
   "imageSmall": "https://cards.scryfall.io/small/front/7/7/776899f8-e977-42b7-8b54-6f726a349e3c.jpg?1783921789",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "plagon, lord of the beach": {
+  "id": "1c95b7cf-be4d-4961-9073-3e39487492c8",
+  "name": "Plagon, Lord of the Beach",
+  "manaCost": "{2}{U}",
+  "cmc": 3,
+  "typeLine": "Legendary Creature — Starfish Wizard",
+  "oracleText": "When Plagon enters, draw a card for each creature you control with toughness greater than its power.\n{W/U}: Target creature you control assigns combat damage equal to its toughness rather than its power this turn.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U",
+   "W"
+  ],
+  "power": "0",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/f/7f8a6bfe-6033-4f6b-ab45-6b553f8b51a1.jpg?1783908858",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/f/7f8a6bfe-6033-4f6b-ab45-6b553f8b51a1.jpg?1783908858",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -5641,6 +6366,28 @@
    "duel": true
   }
  },
+ "raise the past": {
+  "id": "a69a24d0-ca58-4a44-8af1-a3bd1608d2f9",
+  "name": "Raise the Past",
+  "manaCost": "{2}{W}{W}",
+  "cmc": 4,
+  "typeLine": "Sorcery",
+  "oracleText": "Return all creature cards with mana value 2 or less from your graveyard to the battlefield.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/c/6c6be129-56da-4fe7-a6bd-6a1d402c09e1.jpg?1783909124",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/c/6c6be129-56da-4fe7-a6bd-6a1d402c09e1.jpg?1783909124",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "ram through": {
   "id": "4b1befff-48fa-47a3-832e-bdaf43495c02",
   "name": "Ram Through",
@@ -5657,6 +6404,52 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/4/4/44063a90-e4cf-4bcd-a128-792de15371a7.jpg?1783915623",
   "imageSmall": "https://cards.scryfall.io/small/front/4/4/44063a90-e4cf-4bcd-a128-792de15371a7.jpg?1783915623",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "rampant growth": {
+  "id": "8539f295-5d58-4436-a73a-b9277c4c7795",
+  "name": "Rampant Growth",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Sorcery",
+  "oracleText": "Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/9/099c081d-06ae-4ca5-ab3b-f70d01509258.jpg?1793281421",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/9/099c081d-06ae-4ca5-ab3b-f70d01509258.jpg?1793281421",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "rampart architect": {
+  "id": "b0edba6f-8f54-4dc4-b952-20b57a797d60",
+  "name": "Rampart Architect",
+  "manaCost": "{3}{G}",
+  "cmc": 4,
+  "typeLine": "Creature — Elephant Advisor",
+  "oracleText": "Whenever this creature enters or attacks, create a 1/3 white Wall creature token with defender.\nWhenever a creature you control with defender dies, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "3",
+  "toughness": "4",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/0/20f533fc-51d0-49bd-afcc-81b8b3ff9749.jpg?1783907165",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/0/20f533fc-51d0-49bd-afcc-81b8b3ff9749.jpg?1783907165",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -5711,6 +6504,32 @@
    "duel": true
   }
  },
+ "resolute watchdog": {
+  "id": "ca2aee09-398d-4eaa-acbb-98663216185b",
+  "name": "Resolute Watchdog",
+  "manaCost": "{W}",
+  "cmc": 1,
+  "typeLine": "Creature — Dog",
+  "oracleText": "Defender\n{1}, Sacrifice this creature: Target creature you control gains indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy it.)",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "1",
+  "toughness": "3",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/6/56d86909-b7f3-4a46-9904-e173853b79f1.jpg?1783933717",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/6/56d86909-b7f3-4a46-9904-e173853b79f1.jpg?1783933717",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "restless vents": {
   "id": "696e7ddb-bdc7-40ee-bc5c-59e98f4a7401",
   "name": "Restless Vents",
@@ -5744,6 +6563,52 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/5/d/5da578b8-19e6-4068-9336-e7cd33c585f1.jpg?1783934323",
   "imageSmall": "https://cards.scryfall.io/small/front/5/d/5da578b8-19e6-4068-9336-e7cd33c585f1.jpg?1783934323",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "return to the ranks": {
+  "id": "0d4ee553-f206-4e70-a7b2-a3670440aee7",
+  "name": "Return to the Ranks",
+  "manaCost": "{X}{W}{W}",
+  "cmc": 2,
+  "typeLine": "Sorcery",
+  "oracleText": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nReturn X target creature cards with mana value 2 or less from your graveyard to the battlefield.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [
+   "Convoke"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/f/9fccce64-abac-4b90-bbe5-dbba8434b3b4.jpg?1783939198",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/f/9fccce64-abac-4b90-bbe5-dbba8434b3b4.jpg?1783939198",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "reunion of the house": {
+  "id": "ad5ff61f-79d6-4dd9-b4fe-17f7a0055c44",
+  "name": "Reunion of the House",
+  "manaCost": "{5}{W}{W}",
+  "cmc": 7,
+  "typeLine": "Sorcery",
+  "oracleText": "Return any number of target creature cards with total power 10 or less from your graveyard to the battlefield. Exile Reunion of the House.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/1/71e4a360-89dd-4f25-9b85-75d0b131e208.jpg?1783907183",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/1/71e4a360-89dd-4f25-9b85-75d0b131e208.jpg?1783907183",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -6157,6 +7022,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/b/3/b3dd3c7d-4685-4579-b483-14ddaaaddf5b.jpg?1783908863",
   "imageSmall": "https://cards.scryfall.io/small/front/b/3/b3dd3c7d-4685-4579-b483-14ddaaaddf5b.jpg?1783908863",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "seaside citadel": {
+  "id": "2ae77795-6a80-498b-bf69-6fd612f601e4",
+  "name": "Seaside Citadel",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped.\n{T}: Add {G}, {W}, or {U}.",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "U",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/a/3a2bb545-87c2-4c09-b56d-8f2a2bf9f9e5.jpg?1793281488",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/a/3a2bb545-87c2-4c09-b56d-8f2a2bf9f9e5.jpg?1793281488",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -6741,6 +7628,30 @@
    "duel": false
   }
  },
+ "spara's headquarters": {
+  "id": "3123ec89-8e95-4761-ba17-747ec667509f",
+  "name": "Spara's Headquarters",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Forest Plains Island",
+  "oracleText": "({T}: Add {G}, {W}, or {U}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "U",
+   "W"
+  ],
+  "keywords": [
+   "Cycling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/3/7363f1fb-9af3-4212-921f-d59533faf0e5.jpg?1783923052",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/3/7363f1fb-9af3-4212-921f-d59533faf0e5.jpg?1783923052",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "spellskite": {
   "id": "e0aa6ce0-ca31-433b-ac6c-32b8675cdb71",
   "name": "Spellskite",
@@ -6876,6 +7787,32 @@
    "duel": true
   }
  },
+ "stalwart shield-bearers": {
+  "id": "55aafc25-76c5-4621-941b-754bd8f13e64",
+  "name": "Stalwart Shield-Bearers",
+  "manaCost": "{1}{W}",
+  "cmc": 2,
+  "typeLine": "Creature — Human Soldier",
+  "oracleText": "Defender\nOther creatures you control with defender get +0/+2.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "0",
+  "toughness": "3",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/8/6/868256bb-d4e2-42eb-a43a-360148aec06f.jpg?1783942002",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/6/868256bb-d4e2-42eb-a43a-360148aec06f.jpg?1783942002",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "starfield vocalist": {
   "id": "4add809e-9caa-45ae-bb0d-4760a360b8e2",
   "name": "Starfield Vocalist",
@@ -6955,6 +7892,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/6/7601fbf2-916f-44b2-837a-201fd8304613.jpg?1783906018",
   "imageSmall": "https://cards.scryfall.io/small/front/7/6/7601fbf2-916f-44b2-837a-201fd8304613.jpg?1783906018",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "steel wall": {
+  "id": "5ccb57e1-ca94-4b5a-8e5f-b8b5e692cfb9",
+  "name": "Steel Wall",
+  "manaCost": "{1}",
+  "cmc": 1,
+  "typeLine": "Artifact Creature — Wall",
+  "oracleText": "Defender (This creature can't attack.)",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "0",
+  "toughness": "4",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/3/43dc4ff6-c26c-4dba-ac7f-6dee7c9e5345.jpg?1783941285",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/3/43dc4ff6-c26c-4dba-ac7f-6dee7c9e5345.jpg?1783941285",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -7155,6 +8114,53 @@
    "duel": true
   }
  },
+ "sunpetal grove": {
+  "id": "402ec768-76fb-474e-ae74-babc90d833c4",
+  "name": "Sunpetal Grove",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you control a Forest or a Plains.\n{T}: Add {G} or {W}.",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/0/10133c76-755c-413d-a515-f1c31c053eae.jpg?1795410975",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/0/10133c76-755c-413d-a515-f1c31c053eae.jpg?1795410975",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "sunscape familiar": {
+  "id": "615603bb-3899-4419-9444-e4b64c94a438",
+  "name": "Sunscape Familiar",
+  "manaCost": "{1}{W}",
+  "cmc": 2,
+  "typeLine": "Creature — Wall",
+  "oracleText": "Defender (This creature can't attack.)\nGreen spells and blue spells you cast cost {1} less to cast.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "0",
+  "toughness": "3",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/6/9621f341-bf85-4b77-bf19-2fb013b4c955.jpg?1783945627",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/6/9621f341-bf85-4b77-bf19-2fb013b4c955.jpg?1783945627",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "sunshower druid": {
   "id": "7a70faf5-cc04-402b-92e3-67746788f510",
   "name": "Sunshower Druid",
@@ -7307,6 +8313,33 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/4/6/4645eebf-c9fc-4ee7-b646-61dc1205b4b0.jpg?1793111861",
   "imageSmall": "https://cards.scryfall.io/small/front/4/6/4645eebf-c9fc-4ee7-b646-61dc1205b4b0.jpg?1793111861",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "sylvan caryatid": {
+  "id": "13d4c46b-c2d6-44cc-a252-4a991d471854",
+  "name": "Sylvan Caryatid",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Plant",
+  "oracleText": "Defender, hexproof\n{T}: Add one mana of any color.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "0",
+  "toughness": "3",
+  "keywords": [
+   "Hexproof",
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/2/6/2662837c-3837-4da9-80b4-79edb0b6c289.jpg?1783907037",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/6/2662837c-3837-4da9-80b4-79edb0b6c289.jpg?1783907037",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -7574,6 +8607,30 @@
    "duel": true
   }
  },
+ "tetsuko umezawa, fugitive": {
+  "id": "ceeeacbc-01b0-4421-aaca-2ce6cdbe45d7",
+  "name": "Tetsuko Umezawa, Fugitive",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Legendary Creature — Human Rogue",
+  "oracleText": "Creatures you control with power or toughness 1 or less can't be blocked.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "1",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/9/3983d71e-3c23-4b36-b331-08e0707d8245.jpg?1789127702",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/9/3983d71e-3c23-4b36-b331-08e0707d8245.jpg?1789127702",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "tezzeret the seeker": {
   "id": "4aeafdf3-7828-4114-8c74-3bd46357caec",
   "name": "Tezzeret the Seeker",
@@ -7699,6 +8756,33 @@
    "duel": true
   }
  },
+ "the pride of hull clade": {
+  "id": "bbd7b756-bbee-451e-9446-06019791cb36",
+  "name": "The Pride of Hull Clade",
+  "manaCost": "{10}{G}",
+  "cmc": 11,
+  "typeLine": "Legendary Creature — Crocodile Elk Turtle",
+  "oracleText": "This spell costs {X} less to cast, where X is the total toughness of creatures you control.\nDefender\n{2}{U}{U}: Until end of turn, target creature you control gets +1/+0, gains \"Whenever this creature deals combat damage to a player, draw cards equal to its toughness,\" and can attack as though it didn't have defender.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "power": "2",
+  "toughness": "15",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/d/edb40ab9-e552-4eb5-9c35-09094136dd4f.jpg?1783912862",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/d/edb40ab9-e552-4eb5-9c35-09094136dd4f.jpg?1783912862",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "the ur-dragon": {
   "id": "87b22b09-4f6d-4bc5-9cfc-663e4c7c6981",
   "name": "The Ur-Dragon",
@@ -7728,6 +8812,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/1/0/10d42b35-844f-4a64-9981-c6118d45e826.jpg?1783915607",
   "imageSmall": "https://cards.scryfall.io/small/front/1/0/10d42b35-844f-4a64-9981-c6118d45e826.jpg?1783915607",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "the walls of ba sing se": {
+  "id": "af7d7da5-aff5-48e1-901a-f81257a85f71",
+  "name": "The Walls of Ba Sing Se",
+  "manaCost": "{8}",
+  "cmc": 8,
+  "typeLine": "Legendary Artifact Creature — Wall",
+  "oracleText": "Defender\nOther permanents you control have indestructible.",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "0",
+  "toughness": "30",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/2/4/24a14ac5-0b7e-4441-9963-782a7cda3f4a.jpg?1783904915",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/4/24a14ac5-0b7e-4441-9963-782a7cda3f4a.jpg?1783904915",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -7777,6 +8883,24 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/e/7e1cdc03-6faa-4138-9a52-caafbe34fb59.jpg?1783909426",
   "imageSmall": "https://cards.scryfall.io/small/front/7/e/7e1cdc03-6faa-4138-9a52-caafbe34fb59.jpg?1783909426",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "thought vessel": {
+  "id": "9965d9c5-2ebf-4a6c-930e-55c5890979be",
+  "name": "Thought Vessel",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact",
+  "oracleText": "You have no maximum hand size.\n{T}: Add {C}.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/f/df44b703-e025-480d-9c7b-55873407bdf4.jpg?1793111967",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/f/df44b703-e025-480d-9c7b-55873407bdf4.jpg?1793111967",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -8054,6 +9178,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/8/4/84546bb2-6c82-4e3e-8f64-cb7aa865ee60.jpg?1783903209",
   "imageSmall": "https://cards.scryfall.io/small/front/8/4/84546bb2-6c82-4e3e-8f64-cb7aa865ee60.jpg?1783903209",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "tower defense": {
+  "id": "58853200-efbe-41cc-87f1-720841308f4d",
+  "name": "Tower Defense",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Instant",
+  "oracleText": "Creatures you control get +0/+5 and gain reach until end of turn.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/d/adacc68a-0bc5-49ee-b5f8-d61024952ce9.jpg?1783907035",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/d/adacc68a-0bc5-49ee-b5f8-d61024952ce9.jpg?1783907035",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -8444,6 +9590,32 @@
    "duel": true
   }
  },
+ "vine trellis": {
+  "id": "57de8fe7-3d1b-41cd-8354-38aff3d2d052",
+  "name": "Vine Trellis",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Plant Wall",
+  "oracleText": "Defender (This creature can't attack.)\n{T}: Add {G}.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "0",
+  "toughness": "4",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/6/4683fa31-da33-4313-82b5-0ed91f33e8d3.jpg?1783938761",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/6/4683fa31-da33-4313-82b5-0ed91f33e8d3.jpg?1783938761",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "virulent sliver": {
   "id": "767c896d-4ff6-4cd4-b3a4-80179e84e1cd",
   "name": "Virulent Sliver",
@@ -8509,6 +9681,211 @@
    "duel": true
   }
  },
+ "walking bulwark": {
+  "id": "8ad0d89b-beef-40f7-8ce8-65589e3970be",
+  "name": "Walking Bulwark",
+  "manaCost": "{1}",
+  "cmc": 1,
+  "typeLine": "Artifact Creature — Golem",
+  "oracleText": "Defender\n{2}: Until end of turn, target creature with defender gains haste, can attack as though it didn't have defender, and assigns combat damage equal to its toughness rather than its power. Activate only as a sorcery.",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "0",
+  "toughness": "3",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/3/33e94caa-30cb-4f38-b240-7893dd2dc94d.jpg?1783907005",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/3/33e94caa-30cb-4f38-b240-7893dd2dc94d.jpg?1783907005",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "wall of blossoms": {
+  "id": "ef4d5fb3-70a3-433d-a9d3-18b2beb8d79f",
+  "name": "Wall of Blossoms",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Plant Wall",
+  "oracleText": "Defender\nWhen this creature enters, draw a card.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "0",
+  "toughness": "4",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/f/df901113-e273-4fe0-a264-8e9e26e70905.jpg?1783907035",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/f/df901113-e273-4fe0-a264-8e9e26e70905.jpg?1783907035",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "wall of denial": {
+  "id": "9cc092f9-e8f0-40ea-847d-813b70f889db",
+  "name": "Wall of Denial",
+  "manaCost": "{1}{W}{U}",
+  "cmc": 3,
+  "typeLine": "Creature — Wall",
+  "oracleText": "Defender, flying\nShroud (This creature can't be the target of spells or abilities.)",
+  "colors": [
+   "U",
+   "W"
+  ],
+  "colorIdentity": [
+   "U",
+   "W"
+  ],
+  "power": "0",
+  "toughness": "8",
+  "keywords": [
+   "Flying",
+   "Shroud",
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/4/049ce45b-ab07-4bce-bb4a-83f5720b6ee7.jpg?1783915411",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/4/049ce45b-ab07-4bce-bb4a-83f5720b6ee7.jpg?1783915411",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "wall of frost": {
+  "id": "741e4f32-0587-40fa-a73d-5bcf66b52348",
+  "name": "Wall of Frost",
+  "manaCost": "{1}{U}{U}",
+  "cmc": 3,
+  "typeLine": "Creature — Wall",
+  "oracleText": "Defender\nWhenever this creature blocks a creature, that creature doesn't untap during its controller's next untap step.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "0",
+  "toughness": "7",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/5/b5ab28ee-f70d-441b-bb4e-8e781f26e2bc.jpg?1783936662",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/5/b5ab28ee-f70d-441b-bb4e-8e781f26e2bc.jpg?1783936662",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "wall of junk": {
+  "id": "22b0de2d-47a8-4269-ba21-4bc2b4b10b40",
+  "name": "Wall of Junk",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact Creature — Wall",
+  "oracleText": "Defender (This creature can't attack.)\nWhen this creature blocks, return it to its owner's hand at end of combat. (Return it only if it's on the battlefield.)",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "0",
+  "toughness": "7",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/7/17f19832-0c66-4f06-8110-ce4b2a3d8346.jpg?1783918408",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/7/17f19832-0c66-4f06-8110-ce4b2a3d8346.jpg?1783918408",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "wall of omens": {
+  "id": "5f601f48-d24b-4883-9fde-b3f620e7c9ea",
+  "name": "Wall of Omens",
+  "manaCost": "{1}{W}",
+  "cmc": 2,
+  "typeLine": "Creature — Wall",
+  "oracleText": "Defender\nWhen this creature enters, draw a card.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "0",
+  "toughness": "4",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/d/3d134bb2-17ec-4e65-976e-f06fa983f3fb.jpg?1783907116",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/d/3d134bb2-17ec-4e65-976e-f06fa983f3fb.jpg?1783907116",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "wall of roots": {
+  "id": "3a21a6ae-b2f2-4f0c-acfd-5f3e8d63fd2f",
+  "name": "Wall of Roots",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Plant Wall",
+  "oracleText": "Defender\nPut a -0/-1 counter on this creature: Add {G}. Activate only once each turn.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "0",
+  "toughness": "5",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/4/e4e7d3b7-9b0c-463d-975c-ef81d7fd8dad.jpg?1783907034",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/4/e4e7d3b7-9b0c-463d-975c-ef81d7fd8dad.jpg?1783907034",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "wall of runes": {
+  "id": "35dfe1c7-48ab-436f-9a6e-44835ea01cf9",
+  "name": "Wall of Runes",
+  "manaCost": "{U}",
+  "cmc": 1,
+  "typeLine": "Creature — Wall",
+  "oracleText": "Defender (This creature can't attack.)\nWhen this creature enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "0",
+  "toughness": "4",
+  "keywords": [
+   "Defender",
+   "Scry"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/a/6ac0f66a-213f-463e-8ebb-35ff5940ea06.jpg?1783930713",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/a/6ac0f66a-213f-463e-8ebb-35ff5940ea06.jpg?1783930713",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "wan shi tong, librarian": {
   "id": "2bace3ea-7d28-4a1c-857a-d3c3a1c11b59",
   "name": "Wan Shi Tong, Librarian",
@@ -8552,6 +9929,31 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/0/a/0ab6bfbd-d2e1-4c4c-9f91-6f69c5b8e3bb.jpg?1783933063",
   "imageSmall": "https://cards.scryfall.io/small/front/0/a/0ab6bfbd-d2e1-4c4c-9f91-6f69c5b8e3bb.jpg?1783933063",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "weathered sentinels": {
+  "id": "0903b941-82f1-4d3e-9717-29ab7d0c8cef",
+  "name": "Weathered Sentinels",
+  "manaCost": "{3}",
+  "cmc": 3,
+  "typeLine": "Artifact Creature — Wall",
+  "oracleText": "Defender, reach, vigilance, trample\nThis creature can attack players who attacked you during their last turn as though it didn't have defender.\nWhenever this creature attacks, it gets +3/+3 and gains indestructible until end of turn.",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "2",
+  "toughness": "5",
+  "keywords": [
+   "Reach",
+   "Vigilance",
+   "Trample",
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/2/4/24a3df0f-071e-4639-b425-9f65ec6d4fc0.jpg?1783907002",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/4/24a3df0f-071e-4639-b425-9f65ec6d4fc0.jpg?1783907002",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -8639,6 +10041,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/b/d/bd1d13f7-fd38-4f0b-a8e0-1eac78668117.jpg?1783911233",
   "imageSmall": "https://cards.scryfall.io/small/front/b/d/bd1d13f7-fd38-4f0b-a8e0-1eac78668117.jpg?1783911233",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "wingmantle chaplain": {
+  "id": "99e24041-910e-4ae2-a55b-b938d752eeff",
+  "name": "Wingmantle Chaplain",
+  "manaCost": "{3}{W}",
+  "cmc": 4,
+  "typeLine": "Creature — Human Cleric",
+  "oracleText": "Defender\nWhen this creature enters, create a 1/1 white Bird creature token with flying for each creature with defender you control.\nWhenever another creature you control with defender enters, create a 1/1 white Bird creature token with flying.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "0",
+  "toughness": "3",
+  "keywords": [
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/a/9ab1ed2c-f248-4d2a-a0c3-6c7763f71a93.jpg?1783907111",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/a/9ab1ed2c-f248-4d2a-a0c3-6c7763f71a93.jpg?1783907111",
   "layout": "normal",
   "legal": {
    "commander": true,

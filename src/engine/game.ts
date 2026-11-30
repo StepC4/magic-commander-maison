@@ -31,6 +31,8 @@ import {
   power,
   protectedFrom,
   toughness,
+  combatAmount,
+  ignoresDefender,
 } from "./characteristics.ts";
 import { finishSearch } from "./effects.ts";
 import { abilityByKey, abilityOf, emit, flushTriggers, processEvents, pushTrigger } from "./events.ts";
@@ -488,6 +490,7 @@ function beginTurn(db: CardDb, state: GameState) {
   }
   p.landsPlayed = 0;
   p.extraLands = 0;
+  p.attackedLastTurn = [];
   state.diedThisTurn = 0;
   // Fin des effets « jusqu'à votre prochain tour » (provocation, défense talismanique de l'Undercity).
   for (const inst of Object.values(state.cards)) {
@@ -585,6 +588,15 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
     case "combatDamage":
       combatDamage(db, state, false);
       return;
+    case "endCombat":
+      // Wall of Junk : retourne dans la main de son propriétaire à la fin du combat.
+      for (const iid of [...state.battlefield]) {
+        const inst = state.cards[iid];
+        if (!inst?.grants.includes("ReturnAtEndOfCombat")) continue;
+        moveCard(state, iid, "hand");
+        log(state, `${inst.name} retourne dans la main de ${playerName(state, inst.owner)}.`);
+      }
+      return;
     case "end":
       for (const inst of state.battlefield.map((i) => state.cards[i])) {
         if (inst?.sacrificeAtEnd) {
@@ -597,7 +609,8 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       state.events.push({ kind: "endStep", player: active.id });
       return;
     case "cleanup": {
-      const excess = active.hand.length - 7;
+      const noMax = battlefieldOf(state, active.id).some((i) => /^You have no maximum hand size\.$/m.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i));
+      const excess = noMax ? 0 : active.hand.length - 7;
       if (excess > 0) {
         state.pending = { kind: "discard", player: active.id, count: excess };
         return;
@@ -781,6 +794,10 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
         for (const a of manaAbilities(cardData(db, other))) a.colors.forEach((c) => c !== "C" && colors.add(c));
       }
       out.push({ colors: WUBRG.filter((c) => colors.has(c)), amount: 1 });
+    } else if (/^\{T\}: Add X mana in any combination of colors, where X is the number of creatures you control with defender\./.test(line)) {
+      // Axebane Guardian (simplifié : X mana d'une même couleur au choix).
+      const x = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasKeyword(db, state, i, "Defender")).length;
+      if (x > 0) out.push({ colors: WUBRG, amount: x });
     } else if (/^\{T\}, Pay 1 life: Add one mana of any color\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, life: 1 });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a Sliver spell\./.test(line)) {
@@ -930,7 +947,7 @@ export function spellManaCost(db: CardDb, inst: CardInstance, mode?: string): st
   if (inst.zone === "exile" && inst.playable?.free && !mode) return ""; // complot : sans payer son coût
   const card = cardData(db, inst);
   const alt = mode ? scriptFor(db, card).spell?.alt?.find((a) => a.key === mode) : undefined;
-  return alt ? alt.cost : card.manaCost;
+  return alt ? alt.cost : card.manaCost.split(" // ")[0]; // carte scindée : la première moitié
 }
 
 /** Ajustement du mana générique (taxe de commandant, X, réductions). Peut être négatif. */
@@ -962,13 +979,18 @@ export function playableBy(state: GameState, player: number, inst: CardInstance)
 /** Modes de lancement possibles pour cette carte (sans compter le mode normal). */
 export function altModes(db: CardDb, state: GameState, player: number, inst: CardInstance): AltCost[] {
   if (inst.zone === "exile" || inst.zone === "library") return []; // depuis l'exil : la créature seulement
-  return (scriptFor(db, cardData(db, inst)).spell?.alt ?? []).filter((a) => !a.available || a.available(db, state, player, inst));
+  // Suite (aftermath) : la seconde moitié se lance seulement depuis le cimetière de son propriétaire.
+  const fromYard = inst.zone === "graveyard";
+  return (scriptFor(db, cardData(db, inst)).spell?.alt ?? []).filter(
+    (a) => !!a.fromGraveyard === fromYard && (!fromYard || inst.owner === player) && (!a.available || a.available(db, state, player, inst)),
+  );
 }
 
 export function canCastNow(db: CardDb, state: GameState, player: number, inst: CardInstance, mode?: string): boolean {
   if (state.pending || state.priority !== player) return false;
   const fromTop = castableFromTop(db, state, player, inst);
-  const fromExile = (inst.zone === "exile" || inst.zone === "graveyard") && playableBy(state, player, inst);
+  const aftermath = inst.zone === "graveyard" && !!mode && inst.owner === player && altModes(db, state, player, inst).some((a) => a.key === mode);
+  const fromExile = ((inst.zone === "exile" || inst.zone === "graveyard") && playableBy(state, player, inst)) || aftermath;
   if (!fromExile && (!(inst.zone === "hand" || (inst.zone === "command" && inst.isCommander) || fromTop) || inst.owner !== player)) return false;
   const card = cardData(db, inst);
   if (isLand(card)) return false;
@@ -980,7 +1002,8 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
     const instant = typeof alt.instant === "function" ? alt.instant(db, state, player) : alt.instant;
     if (instant) return true;
   }
-  return isInstant(card) || hasFlash(db, state, inst) || isSorcerySpeed(state, player);
+  if (aftermath) return isSorcerySpeed(state, player);
+  return isInstant(card) || hasFlash(db, state, inst) || state.players[player].flashTurn === state.turn || isSorcerySpeed(state, player);
 }
 
 /** Applique les réductions (générique négatif, mana coloré retiré) à un coût. */
@@ -1294,7 +1317,7 @@ function resolveTop(db: CardDb, state: GameState) {
     alt.resolve(ctxFor(db, state, item));
     const after = state.cards[inst.iid];
     if (after && after.zone === "stack") {
-      leaveStack(state, after, alt.adventure ? "exile" : "graveyard");
+      leaveStack(state, after, alt.adventure || alt.fromGraveyard ? "exile" : "graveyard");
       if (alt.adventure) {
         after.playable = { player: item.controller, creatureOnly: true };
         log(state, `${inst.name} part à l'aventure : la créature pourra être lancée depuis l'exil.`);
@@ -1486,7 +1509,7 @@ export function canAttack(db: CardDb, state: GameState, inst: CardInstance): boo
   if (/can't attack unless you control four or more artifacts/.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst)) {
     if (battlefieldOf(state, inst.controller).filter((i) => isArtifact(cardData(db, i))).length < 4) return false;
   }
-  if (hasKeyword(db, state, inst, "Defender")) return false;
+  if (hasKeyword(db, state, inst, "Defender") && !ignoresDefender(db, state, inst) && !sentinelsMayAttack(db, state, inst).length) return false;
   if (/^This creature can't attack\.?$/m.test(cardData(db, inst).oracleText)) return false;
   if (inst.sick && !hasKeyword(db, state, inst, "Haste")) return false;
   // Ensnaring Bridge : les créatures de force supérieure au nombre de cartes en main de son contrôleur ne peuvent pas attaquer.
@@ -1495,6 +1518,12 @@ export function canAttack(db: CardDb, state: GameState, inst: CardInstance): boo
     if (b?.name === "Ensnaring Bridge" && !abilitiesLost(db, state, b) && power(db, state, inst) > state.players[b.controller].hand.length) return false;
   }
   return true;
+}
+
+/** Weathered Sentinels : joueurs qu'il peut attaquer malgré le défenseur (ceux qui ont attaqué son contrôleur à leur dernier tour). */
+function sentinelsMayAttack(db: CardDb, state: GameState, inst: CardInstance): number[] {
+  if (inst.name !== "Weathered Sentinels" || inst.suppressed) return [];
+  return state.players.filter((q) => !q.lost && q.id !== inst.controller && q.attackedLastTurn?.includes(inst.controller)).map((q) => q.id);
 }
 
 function declareAttackers(db: CardDb, state: GameState, player: number, attacks: { attacker: string; defender: number }[]) {
@@ -1507,6 +1536,9 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
     const def = state.players[a.defender];
     if (!def || def.lost || a.defender === player) throw new RuleError("Joueur attaqué invalide.");
     if (inst.cantAttack?.includes(a.defender)) throw new RuleError(`${inst.name} ne peut pas attaquer ${def.name} ce combat-ci.`);
+    if (hasKeyword(db, state, inst, "Defender") && !ignoresDefender(db, state, inst) && !sentinelsMayAttack(db, state, inst).includes(a.defender)) {
+      throw new RuleError(`${inst.name} ne peut attaquer que les joueurs qui t'ont attaqué pendant leur dernier tour.`);
+    }
     if (inst.goadedBy === a.defender && livingPlayers(state).some((q) => q.id !== player && q.id !== inst.goadedBy && !inst.cantAttack?.includes(q.id))) {
       throw new RuleError(`${inst.name} est provoqué : il doit attaquer un autre joueur que ${def.name}.`);
     }
@@ -1527,6 +1559,7 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
   const combat = state.combat!;
   combat.attacks = attacks;
   combat.attackersDeclared = true;
+  state.players[player].attackedLastTurn = [...new Set(attacks.map((a) => a.defender))];
   for (const a of attacks) {
     const inst = state.cards[a.attacker];
     inst.attackedTurn = state.turn;
@@ -1605,14 +1638,14 @@ function combatDamage(db: CardDb, state: GameState, firstStrikeStep: boolean) {
     for (const blocker of blockers) {
       if (!strikesNow(db, state, blocker, firstStrikeStep, combat.struckFirst)) continue;
       struck.push(blocker.iid);
-      const dmg = power(db, state, blocker);
+      const dmg = combatAmount(db, state, blocker);
       if (protectedFrom(db, attacker, cardData(db, blocker).colors, state)) continue;
       events.push(() => dealDamage(state, db, blocker, { kind: "card", iid: attacker.iid }, dmg, true));
     }
 
     if (!strikesNow(db, state, attacker, firstStrikeStep, combat.struckFirst)) continue;
     struck.push(attacker.iid);
-    let dmg = power(db, state, attacker);
+    let dmg = combatAmount(db, state, attacker);
     if (dmg <= 0) continue;
     if (!wasBlocked) {
       events.push(() => dealDamage(state, db, attacker, { kind: "player", player: attack.defender }, dmg, true));

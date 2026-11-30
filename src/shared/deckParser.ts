@@ -4,6 +4,7 @@
 //   "1 [CMD] Animar, Soul of Elements"  (.mwDeck de mtgtop8)
 //   "SB: 1 [CMD] Animar"                (réserve .mwDeck = commandant)
 //   une ligne "Sideboard" ou "Commander" : les cartes qui suivent sont le commandant
+//   "1x Sol Ring (cmm) 400 [Ramp]"     (Archidekt : la catégorie [Commander…] désigne le commandant)
 //   "// commentaire" ignoré
 
 export interface DeckEntry {
@@ -44,6 +45,13 @@ export function parseDeckList(text: string): ParsedDeck {
     }
 
     let target = section;
+    // Catégorie Archidekt en fin de ligne : "[Ramp]", "[Commander{top}]", "[Maybeboard{noDeck}]".
+    const cat = /\s+\[([^\]]*)\]\s*$/.exec(line);
+    if (cat && !/^\d+\s*x?\s+\[/.test(line)) {
+      line = line.slice(0, cat.index);
+      if (/maybeboard|\{noDeck\}/i.test(cat[1])) continue;
+      if (/^commander/i.test(cat[1])) target = "commander";
+    }
     if (/^SB:\s*/i.test(line)) {
       line = line.replace(/^SB:\s*/i, "");
       target = "commander";
@@ -64,8 +72,9 @@ export function parseDeckList(text: string): ParsedDeck {
 export function normalizeName(name: string): string {
   return name
     .replace(/[‘’]/g, "'")
-    .replace(/\s+\([A-Z0-9]{2,6}\)\s*[\w-]*\s*$/, "")
-    .replace(/\s+\*F\*$/, "")
+    .replace(/\s+\*[A-Z]+\*$/, "")
+    .replace(/\s+\([A-Za-z0-9]{2,6}\)\s*[\w-]*\s*$/, "")
+    .replace(/\s+\*[A-Z]+\*$/, "")
     .trim();
 }
 
