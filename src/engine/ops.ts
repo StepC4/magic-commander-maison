@@ -2,7 +2,7 @@
 // Elles modifient l'état passé en paramètre (le moteur travaille sur une copie).
 import type { CardDb } from "../shared/cards.ts";
 import type { Card } from "../shared/cards.ts";
-import { cardData, hasKeyword, isCreature, isPlaneswalker } from "./characteristics.ts";
+import { cardData, hasCreatureType, hasKeyword, isCreature, isPlaneswalker } from "./characteristics.ts";
 import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
 
 export function log(state: GameState, text: string, manual = false) {
@@ -102,6 +102,8 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.backFace;
   delete inst.suppressedBy;
   delete inst.chosenName;
+  delete inst.frozen;
+  delete inst.heldBy;
   if (fromZone === "battlefield") delete inst.manaSpent;
   if (to === "battlefield") inst.enteredTurn = state.turn;
   inst.regen = 0;
@@ -126,7 +128,10 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   if (to === "library" && position === "bottom") dest.push(iid);
   else if (to === "library") dest.unshift(iid);
   else dest.push(iid);
-  if (to === "battlefield") state.events.push({ kind: "etb", iid, player: inst.controller, from: fromZone });
+  if (to === "battlefield") {
+    mimicBonus(state, inst);
+    state.events.push({ kind: "etb", iid, player: inst.controller, from: fromZone });
+  }
   if (to === "exile") state.events.push({ kind: "exiled", iid, player: inst.owner, from: fromZone });
   if (to === "graveyard") state.events.push({ kind: "toGraveyard", iid, player: inst.owner, from: fromZone });
 }
@@ -155,6 +160,7 @@ export function createToken(state: GameState, controller: number, def: Card, n =
       activations: {},
     };
     state.battlefield.push(iid);
+    mimicBonus(state, state.cards[iid]);
     state.events.push({ kind: "etb", iid, player: controller });
     ids.push(iid);
   }
@@ -183,6 +189,18 @@ let opsDb: CardDb | null = null;
 /** Base de cartes utilisée pour les effets de remplacement sur les marqueurs. */
 export function setOpsDb(db: CardDb) {
   opsDb = db;
+}
+
+/** Metallic Mimic : les autres créatures du type choisi arrivent avec un marqueur +1/+1 de plus. */
+function mimicBonus(state: GameState, inst: CardInstance) {
+  if (!opsDb) return;
+  const card = cardData(opsDb, inst);
+  if (!isCreature(card)) return;
+  for (const sid of state.battlefield) {
+    const m = state.cards[sid];
+    if (!m || m.iid === inst.iid || m.name !== "Metallic Mimic" || m.suppressed || m.controller !== inst.controller || !m.chosenType) continue;
+    if (hasCreatureType(opsDb, state, inst, m.chosenType)) addCounters(state, inst.iid, "+1/+1", 1);
+  }
 }
 
 /** Hardened Scales, Ozolith : un marqueur +1/+1 de plus. */

@@ -47,6 +47,19 @@ export function processEvents(db: CardDb, state: GameState) {
     if (event.kind === "dies" && event.snapshot && !event.snapshot.isToken && isCreature(cardData(db, event.snapshot))) {
       state.diedThisTurn = (state.diedThisTurn ?? 0) + 1;
     }
+    // Mishra's Bauble, Urza's Bauble : piocher au début du prochain entretien.
+    if (event.kind === "upkeep" && state.upkeepDraws?.length) {
+      for (const who of state.upkeepDraws) state.triggers.push(keywordTrigger(state, "upkeepDraw", who, "Piocher une carte (bibelot)", event));
+      state.upkeepDraws = [];
+    }
+    // Jeton d'Ugin : quand il quitte le champ de bataille, la carte exilée va dans la main.
+    if (event.kind === "leaves" && event.snapshot?.isToken && event.snapshot.linked?.length && /put the exiled card into your hand/.test(event.snapshot.token?.oracleText ?? "")) {
+      for (const iid of event.snapshot.linked) {
+        if (state.cards[iid]?.zone !== "exile") continue;
+        moveCard(state, iid, "hand");
+        log(state, `${state.players[state.cards[iid].owner].name} met la carte exilée par Ugin dans sa main.`);
+      }
+    }
     // Summoner's Pact : payer {2}{G}{G} à l'entretien, sinon perdre la partie.
     if (event.kind === "upkeep" && event.player !== undefined && (state.players[event.player].pacts ?? 0) > 0) {
       const n = state.players[event.player].pacts!;

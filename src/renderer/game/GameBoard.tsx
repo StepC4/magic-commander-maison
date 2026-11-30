@@ -227,7 +227,7 @@ export function GameBoard({ initial, onQuit }: Props) {
     const ab = activatedAbilities(db, state, src)[mode.index];
     const cost = costOf(db, state, ab, src);
     if (mode.zone === "hand") return inst.iid !== src.iid && (!cost.discardFilter || cost.discardFilter(db, state, inst));
-    if (cost.tapCreatures) return inst.controller === viewer && !inst.tapped && cost.tapCreatures.filter(db, state, inst);
+    if (cost.tapCreatures) return inst.controller === viewer && !inst.tapped && !(cost.tap && inst.iid === src.iid) && cost.tapCreatures.filter(db, state, inst);
     return inst.controller === viewer && !!cost.sacrifice?.filter(db, state, inst);
   };
   const confirmCost = () => {

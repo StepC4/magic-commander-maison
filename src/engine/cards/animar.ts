@@ -827,7 +827,7 @@ defineCard("Supportive Parents", {
   activated: [
     {
       label: "Engager deux créatures dégagées : un mana de n'importe quelle couleur",
-      cost: { tapCreatures: { n: 2, label: "deux créatures dégagées", filter: () => true } },
+      cost: { tapCreatures: { n: 2, label: "deux créatures dégagées", filter: (db, _s, i) => isCreature(cardData(db, i)) } },
       isMana: true,
       resolve: ({ state, controller }) =>
         ask(state, { kind: "chooseMode", player: controller, prompt: "Supportive Parents : quelle couleur de mana ?", modes: COLOR_NAMES, key: "addColor", data: {} }),
@@ -1018,7 +1018,7 @@ const spell = (name: string, s: SpellScript, extra: Parameters<typeof defineCard
 const convoke: ActivatedAbility = {
   label: "Convocation : engager une créature pour payer {1} ou un mana de sa couleur",
   zone: "hand",
-  cost: { tapCreatures: { n: 1, label: "une créature dégagée", filter: () => true } },
+  cost: { tapCreatures: { n: 1, label: "une créature dégagée", filter: (db, _s, i) => isCreature(cardData(db, i)) } },
   isMana: true,
   resolve: ({ db, state, controller, item, source }) => {
     const iid = ((item.data?.costChoices as string[] | undefined) ?? [])[0];
