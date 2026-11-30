@@ -196,7 +196,7 @@ export function hasFlash(db: CardDb, state: GameState | null, inst: CardInstance
 
 /** Protection contre une couleur ("Protection from white and from black"). */
 export function protectedFrom(db: CardDb, inst: CardInstance, sourceColors: string[], state: GameState | null = null): boolean {
-  const granted = state ? staticMods(db, state, inst).keywords.filter((k) => k.startsWith("Protection from")).join(". ") : "";
+  const granted = [...(state ? staticMods(db, state, inst).keywords : []), ...inst.grants].filter((k) => k.startsWith("Protection from")).join(". ");
   const text = `${cardData(db, inst).oracleText}\n${granted}`;
   const names: Record<string, string> = { W: "white", U: "blue", B: "black", R: "red", G: "green" };
   return sourceColors.some((c) => new RegExp(`[Pp]rotection from [^.\\n]*\\b${names[c]}\\b`).test(text));
@@ -209,6 +209,8 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (hasKeyword(db, state, attacker, "Shadow") && !hasKeyword(db, state, blocker, "Shadow")) return false;
   if (/can't be blocked\.?$/m.test(cardData(db, attacker).oracleText) && !/can't be blocked except/i.test(cardData(db, attacker).oracleText)) return false;
   if (protectedFrom(db, attacker, cardData(db, blocker).colors, state)) return false;
+  // Tetsuko Umezawa : les créatures de force ou d'endurance 1 ou moins ne peuvent pas être bloquées.
+  if (state && controlsNamed(state, attacker.controller, "Tetsuko Umezawa, Fugitive") && (power(db, state, attacker) <= 1 || toughness(db, state, attacker) <= 1)) return false;
   if (hasKeyword(db, state, attacker, "Blockable only by Slivers") && !hasCreatureType(db, state, blocker, "Sliver")) return false;
   if (/can't be blocked by creatures with power 2 or less/.test(cardData(db, attacker).oracleText) && !attacker.suppressed && power(db, state, blocker) <= 2) return false;
   return true;
@@ -216,4 +218,41 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
 
 export function battlefieldOf(state: GameState, player: number): CardInstance[] {
   return state.battlefield.map((id) => state.cards[id]).filter((c) => c && c.controller === player);
+}
+
+// ───────────────────────── Murs (deck Arcades) ─────────────────────────
+
+/** Le joueur contrôle-t-il ce permanent (avec ses capacités) ? */
+export function controlsNamed(state: GameState, player: number, name: string): boolean {
+  return state.battlefield.some((i) => {
+    const c = state.cards[i];
+    return c?.name === name && c.controller === player && !c.suppressed;
+  });
+}
+
+/** La créature a-t-elle le mot-clé défenseur (texte imprimé ou effet temporaire) ? */
+export function hasDefender(db: CardDb, inst: CardInstance): boolean {
+  return cardData(db, inst).keywords.includes("Defender") || inst.grants.includes("Defender");
+}
+
+/** La créature inflige-t-elle ses blessures de combat égales à son endurance plutôt qu'à sa force ? */
+export function assignsToughness(db: CardDb, state: GameState, inst: CardInstance): boolean {
+  if (inst.grants.includes("AssignsToughness")) return true;
+  const p = inst.controller;
+  if (controlsNamed(state, p, "Assault Formation") || controlsNamed(state, p, "High Alert")) return true;
+  if (controlsNamed(state, p, "Arcades, the Strategist") && hasDefender(db, inst)) return true;
+  if (controlsNamed(state, p, "Ghalta the Immovable") && toughness(db, state, inst) > power(db, state, inst)) return true;
+  return false;
+}
+
+/** Blessures de combat infligées par la créature. */
+export function combatAmount(db: CardDb, state: GameState, inst: CardInstance): number {
+  return assignsToughness(db, state, inst) ? toughness(db, state, inst) : power(db, state, inst);
+}
+
+/** La créature peut-elle attaquer comme si elle n'avait pas le défenseur ? */
+export function ignoresDefender(db: CardDb, state: GameState, inst: CardInstance): boolean {
+  if (inst.grants.includes("CanAttackDefender")) return true;
+  const p = inst.controller;
+  return controlsNamed(state, p, "High Alert") || controlsNamed(state, p, "Ghalta the Immovable") || controlsNamed(state, p, "Arcades, the Strategist");
 }

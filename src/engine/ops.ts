@@ -288,6 +288,7 @@ export function regenerate(state: GameState, inst: CardInstance): boolean {
 /** Inflige des blessures d'une source à une cible (joueur, créature ou planeswalker). */
 export function dealDamage(state: GameState, db: CardDb, source: CardInstance | null, target: Target, amount: number, combat = false) {
   if (amount <= 0) return;
+  if (damagePrevented(state, db, source, target, combat)) return;
   const lifelink = source ? hasKeyword(db, state, source, "Lifelink") : false;
   const deathtouch = source ? hasKeyword(db, state, source, "Deathtouch") : false;
   const infect = source ? hasKeyword(db, state, source, "Infect") : false;
@@ -326,6 +327,24 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
       ...(target.kind === "player" ? { player: target.player } : { target: target.iid }),
     });
   }
+}
+
+/** Blessures prévenues par les murs (Fog Bank, Guard Gomazoa, Crystal Barricade). */
+function damagePrevented(state: GameState, db: CardDb, source: CardInstance | null, target: Target, combat: boolean): boolean {
+  const active = (inst: CardInstance | null | undefined, name: string) => !!inst && inst.name === name && !inst.suppressed && inst.zone === "battlefield";
+  if (combat && active(source, "Fog Bank")) return true;
+  if (target.kind !== "card") return false;
+  const inst = state.cards[target.iid];
+  if (!inst) return false;
+  if (combat && (active(inst, "Fog Bank") || active(inst, "Guard Gomazoa"))) return true;
+  if (!combat) {
+    const barricade = state.battlefield.some((i) => {
+      const b = state.cards[i];
+      return active(b, "Crystal Barricade") && b.controller === inst.controller && b.iid !== inst.iid;
+    });
+    if (barricade && isCreature(cardData(db, inst))) return true;
+  }
+  return false;
 }
 
 export function destroy(state: GameState, db: CardDb, iid: string): boolean {

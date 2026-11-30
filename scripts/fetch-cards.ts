@@ -82,7 +82,7 @@ async function main() {
     const res = await fetch("https://api.scryfall.com/cards/collection", {
       method: "POST",
       headers: HEADERS,
-      body: JSON.stringify({ identifiers: chunk.map((name) => ({ name })) }),
+      body: JSON.stringify({ identifiers: chunk.map((name) => ({ name: name.split(" // ")[0] })) }),
     });
     if (!res.ok) throw new Error(`Scryfall a répondu ${res.status}`);
     const json = (await res.json()) as { data: Sf[]; not_found: { name: string }[] };

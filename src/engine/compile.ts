@@ -13,6 +13,7 @@ const KEYWORD_LIST = [
   "first strike",
   "double strike",
   "deathtouch",
+  "defender",
   "haste",
   "hexproof",
   "indestructible",

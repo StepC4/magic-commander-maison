@@ -189,6 +189,8 @@ export interface AltCost {
   /** Le mode est-il possible (main seulement, « descendu »…) ? */
   available?(db: CardDb, state: GameState, player: number, inst: CardInstance): boolean;
   additional?: AdditionalCost;
+  /** Suite (aftermath) : ce mode se lance seulement depuis le cimetière, puis la carte est exilée. */
+  fromGraveyard?: boolean;
 }
 
 export interface SpellScript {

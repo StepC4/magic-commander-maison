@@ -45,6 +45,8 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     const p = state.players[t.player];
     if (!p || p.lost) return false;
     if (p.protectedUntilNextTurn) return false; // protection contre tout
+    // Crystal Barricade : son contrôleur a la défense talismanique.
+    if (t.player !== caster && state.battlefield.some((i) => state.cards[i]?.name === "Crystal Barricade" && state.cards[i].controller === t.player && !state.cards[i].suppressed)) return false;
     if (spec.kind === "opponent") return t.player !== caster;
     return spec.kind === "any" || spec.kind === "player" || spec.kind === "playerOrPlaneswalker";
   }

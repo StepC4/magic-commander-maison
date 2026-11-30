@@ -200,6 +200,10 @@ export interface Player {
   descended?: number;
   /** Mana de Trésor encore dans la réserve. */
   treasureMana?: number;
+  /** Alchemist's Refuge : tour pendant lequel ce joueur peut lancer ses sorts comme s'ils avaient le flash. */
+  flashTurn?: number;
+  /** Joueurs attaqués pendant son dernier tour (Weathered Sentinels). */
+  attackedLastTurn?: number[];
   /** Arena of Glory : la prochaine créature lancée ce tour gagne la célérité. */
   hasteMana?: boolean;
 }

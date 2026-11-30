@@ -1015,7 +1015,7 @@ defineCard("Yoshimaru, Scrappy Stray", {
 const spell = (name: string, s: SpellScript, extra: Parameters<typeof defineCard>[1] = {}) => defineCard(name, { complete: true, spell: s, ...extra });
 
 /** Convocation : depuis la main, engager une créature ajoute un mana réservé à ce sort. */
-const convoke: ActivatedAbility = {
+export const convoke: ActivatedAbility = {
   label: "Convocation : engager une créature pour payer {1} ou un mana de sa couleur",
   zone: "hand",
   cost: { tapCreatures: { n: 1, label: "une créature dégagée", filter: (db, _s, i) => isCreature(cardData(db, i)) } },
@@ -1025,7 +1025,9 @@ const convoke: ActivatedAbility = {
     const creature = iid ? state.cards[iid] : undefined;
     if (!creature || !source) return;
     const colors = cardData(db, creature).colors as ManaColor[];
-    const color: ManaColor = colors.includes("G") ? "G" : (colors[0] ?? "C");
+    // On prend de préférence une couleur dont le sort a besoin.
+    const need = cardData(db, source).manaCost;
+    const color: ManaColor = colors.find((c) => need.includes(`{${c}}`)) ?? colors[0] ?? "C";
     const p = state.players[controller];
     const only = `card:${source.iid}`;
     const entry = p.restricted.find((r) => r.color === color && r.only === only);
