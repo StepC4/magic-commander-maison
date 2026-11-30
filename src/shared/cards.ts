@@ -1,0 +1,121 @@
+// Données d'une carte, réduites à ce dont le logiciel a besoin.
+// Générées par scripts/fetch-cards.mjs à partir de Scryfall.
+
+export type Color = "W" | "U" | "B" | "R" | "G";
+
+export interface CardFace {
+  name: string;
+  manaCost: string;
+  typeLine: string;
+  oracleText: string;
+  power?: string;
+  toughness?: string;
+  loyalty?: string;
+  image?: string;
+}
+
+export interface Card {
+  /** Identifiant Oracle Scryfall (le même pour toutes les éditions). */
+  id: string;
+  name: string;
+  manaCost: string;
+  cmc: number;
+  typeLine: string;
+  oracleText: string;
+  colors: Color[];
+  colorIdentity: Color[];
+  power?: string;
+  toughness?: string;
+  loyalty?: string;
+  keywords: string[];
+  /** Image "normal" (488x680) et petite image. */
+  image?: string;
+  imageSmall?: string;
+  faces?: CardFace[];
+  layout: string;
+  legal: { commander: boolean; duel: boolean };
+}
+
+export type CardDb = Record<string, Card>;
+
+export const COLORS: Color[] = ["W", "U", "B", "R", "G"];
+
+export const COLOR_NAMES: Record<Color, string> = {
+  W: "Blanc",
+  U: "Bleu",
+  B: "Noir",
+  R: "Rouge",
+  G: "Vert",
+};
+
+export const BASIC_LANDS = new Set([
+  "Plains",
+  "Island",
+  "Swamp",
+  "Mountain",
+  "Forest",
+  "Wastes",
+  "Snow-Covered Plains",
+  "Snow-Covered Island",
+  "Snow-Covered Swamp",
+  "Snow-Covered Mountain",
+  "Snow-Covered Forest",
+  "Snow-Covered Wastes",
+]);
+
+/** Clé de recherche insensible à la casse et aux accents. */
+export function nameKey(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+export function lookupCard(db: CardDb, name: string): Card | undefined {
+  const key = nameKey(name);
+  if (db[key]) return db[key];
+  // Cartes doubles : "Delver of Secrets" doit trouver "Delver of Secrets // Insectile Aberration"
+  for (const card of Object.values(db)) {
+    if (nameKey(card.name.split(" // ")[0]) === key) return card;
+  }
+  return undefined;
+}
+
+export type CardType =
+  | "Creature"
+  | "Planeswalker"
+  | "Instant"
+  | "Sorcery"
+  | "Artifact"
+  | "Enchantment"
+  | "Battle"
+  | "Land";
+
+/** Type principal pour le classement dans la liste du deck. */
+export function mainType(card: Card): CardType {
+  const t = card.typeLine.split(" // ")[0];
+  const order: CardType[] = [
+    "Land",
+    "Creature",
+    "Planeswalker",
+    "Battle",
+    "Instant",
+    "Sorcery",
+    "Artifact",
+    "Enchantment",
+  ];
+  for (const type of order) if (t.includes(type)) return type;
+  return "Artifact";
+}
+
+export const TYPE_LABELS: Record<CardType, string> = {
+  Creature: "Créatures",
+  Planeswalker: "Planeswalkers",
+  Instant: "Éphémères",
+  Sorcery: "Rituels",
+  Artifact: "Artefacts",
+  Enchantment: "Enchantements",
+  Battle: "Batailles",
+  Land: "Terrains",
+};

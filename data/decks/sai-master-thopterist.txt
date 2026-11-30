@@ -1,0 +1,78 @@
+1 Mishra's Factory
+1 Inventors' Fair
+1 Polluted Delta
+1 Tome of Legends
+1 Skullclamp
+1 The Antiquities War
+1 Ornithopter
+1 Expedition Map
+1 Springleaf Drum
+1 Mystic Forge
+1 Thoughtcast
+1 Meekstone
+1 Spellskite
+1 Myr Retriever
+1 Master of Etherium
+1 Lightning Greaves
+1 Ensnaring Bridge
+1 Mox Opal
+1 Trinket Mage
+1 Pithing Needle
+1 Lotus Petal
+1 Jeweled Amulet
+1 Shimmer Dragon
+1 Ugin, the Ineffable
+1 Mishra's Bauble
+1 Force Spike
+1 Etherium Sculptor
+1 Whir of Invention
+1 Urza, Lord High Artificer
+1 Minamo, School at Water's Edge
+1 Mox Amber
+1 Memnite
+1 Chromatic Star
+1 Hangarback Walker
+1 Citanul Flute
+1 Tezzeret the Seeker
+1 Phyrexian Revoker
+1 Opposition
+1 Steel Overseer
+1 Vedalken Shackles
+1 Mycosynth Wellspring
+1 Grindstone
+1 Rings of Brighthearth
+1 Arcum Dagsson
+1 Chromatic Sphere
+1 Aetherflux Reservoir
+1 Witching Well
+1 Lodestone Golem
+1 Phyrexian Walker
+1 Emry, Lurker of the Loch
+1 Sword of Fire and Ice
+1 Mirrodin Besieged
+1 Shield Sphere
+1 Metallic Mimic
+1 Elixir of Immortality
+1 Urza's Bauble
+1 Krark-Clan Ironworks
+1 Paradox Engine
+1 Retrofitter Foundry
+1 Painter's Servant
+1 Hope of Ghirapur
+1 Walking Ballista
+1 Basalt Monolith
+1 Scrap Trawler
+1 Defense Grid
+1 Ashnod's Altar
+1 Blinkmoth Nexus
+1 Academy Ruins
+1 Seat of the Synod
+1 Ancient Tomb
+1 Tomb of the Spirit Dragon
+1 Crystal Vein
+1 Inkmoth Nexus
+1 Frostwalk Bastion
+1 Tolaria West
+24 Snow-Covered Island
+Sideboard
+1 Sai, Master Thopterist
