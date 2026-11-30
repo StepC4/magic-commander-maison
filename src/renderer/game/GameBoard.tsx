@@ -812,6 +812,42 @@ export function GameBoard({ initial, onQuit }: Props) {
     );
   };
 
+  /** Choix oui/non sur une carte qu'on ne voit pas sur la table (cascade, regard…) : on la montre en grand. */
+  const shownCardModal = () => {
+    if (pending?.kind !== "yesNo" || curtainFor !== null) return null;
+    const iid = pending.data.iid as string | undefined;
+    const inst = iid ? state.cards[iid] : undefined;
+    if (!inst || inst.zone === "battlefield") return null;
+    const card = cardData(db, inst);
+    const rest = ((pending.data.rest as string[] | undefined) ?? []).filter((i) => state.cards[i]);
+    return (
+      <div className="modal-backdrop">
+        <div className="modal shown-card">
+          <h2>{pending.prompt}</h2>
+          <div className="shown-row">
+            {card.image ? <img className="big-card" src={card.image} alt={card.name} /> : <div className="card-back big-card">{card.name}</div>}
+            {rest.length > 0 && (
+              <div className="shown-rest">
+                <p className="hint">Autres cartes exilées (elles iront sous la bibliothèque) :</p>
+                <div className="zone-grid">
+                  {rest.map((r) => (
+                    <CardView key={r} state={state} inst={state.cards[r]} onHover={() => setPreview(cardData(db, state.cards[r]))} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="row">
+            <button className="primary" onClick={() => dispatch({ type: "choose", player: viewer, yes: true })}>
+              Oui
+            </button>
+            <button onClick={() => dispatch({ type: "choose", player: viewer, yes: false })}>Non</button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const zoneModal = () => {
     if (!zoneView) return null;
     const p = state.players[zoneView.player];
@@ -958,6 +994,7 @@ export function GameBoard({ initial, onQuit }: Props) {
       {menuContent()}
       {zoneModal()}
       {searchModal()}
+      {shownCardModal()}
       {curtainFor !== null && (
         <div className="curtain">
           <div>

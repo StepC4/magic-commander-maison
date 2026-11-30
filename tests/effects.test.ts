@@ -77,6 +77,20 @@ describe("capacités activées", () => {
     expect(s.cards[mountain].tapped).toBe(false);
   });
 
+  it("un shockland trouvé par une fetchland demande de payer 2 PV", () => {
+    let s = ready();
+    const fetch = take(s, "Wooded Foothills", "battlefield");
+    s = act(s, { type: "activate", player: 0, iid: fetch, ability: 0 });
+    s = resolveAll(s);
+    if (s.pending?.kind !== "search") throw new Error("recherche attendue");
+    const shock = s.pending.options.find((i) => s.cards[i].name === "Stomping Ground")!;
+    s = act(s, { type: "choose", player: 0, iids: [shock] });
+    expect(s.pending?.kind).toBe("yesNo");
+    s = act(s, { type: "choose", player: 0, yes: true });
+    expect(s.cards[shock].tapped).toBe(false);
+    expect(s.players[0].life).toBe(17); // 1 PV pour la fetch, 2 pour le shockland
+  });
+
   it("un équipement s'attache et donne ses bonus", () => {
     let s = ready();
     const spear = take(s, "Shadowspear", "battlefield");

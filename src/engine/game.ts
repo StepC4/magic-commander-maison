@@ -349,6 +349,8 @@ function handlePending(db: CardDb, state: GameState, action: Action) {
         }
         state.pending = null;
         finishSearch(state, pending, chosen);
+        // Les terrains mis sur le champ de bataille suivent leurs règles d'arrivée (shockland, engagé…).
+        if (pending.to === "battlefield") for (const iid of chosen) if (state.cards[iid]?.zone === "battlefield") applyEtbRules(db, state, iid, 0, !!pending.tapped);
         return;
       }
       break;
@@ -540,7 +542,7 @@ export function isSorcerySpeed(state: GameState, player: number): boolean {
 }
 
 /** Règles d'arrivée sur le champ de bataille (engagé, shockland, marqueurs). */
-function applyEtbRules(db: CardDb, state: GameState, iid: string, x: number) {
+function applyEtbRules(db: CardDb, state: GameState, iid: string, x: number, forcedTapped = false) {
   const inst = state.cards[iid];
   const rules = scriptFor(db, cardData(db, inst)).etb;
   if (rules.counters) {
@@ -548,6 +550,7 @@ function applyEtbRules(db: CardDb, state: GameState, iid: string, x: number) {
     if (n > 0) addCounters(state, iid, "+1/+1", n);
   }
   if (rules.chooseType) askCreatureType(db, state, inst.controller, `Choisis un type de créature pour ${inst.name}.`, "chooseType", { iid });
+  if (forcedTapped) return; // déjà engagé par l'effet qui l'a mis en jeu : rien à choisir
   if (rules.shock) {
     askYesNo(state, inst.controller, `Payer 2 PV pour que ${inst.name} arrive dégagé ?`, "shock", { iid });
     return;

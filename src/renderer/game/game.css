@@ -106,3 +106,7 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .attach-stack .attached:hover { z-index: 3; }
 .gcard.token img { outline: 1px dashed var(--accent); }
 .top-of-library { margin-right: 10px; padding-right: 10px; border-right: 1px dashed var(--border); }
+.modal.shown-card { max-width: 900px; }
+.shown-row { display: flex; gap: 20px; align-items: flex-start; margin: 10px 0 16px; }
+.big-card { width: 280px; border-radius: 12px; display: block; flex-shrink: 0; }
+.shown-rest { flex: 1; min-width: 0; }
