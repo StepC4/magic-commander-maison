@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
 import { activatedAbilities, applyAction, createGame, playableLands } from "../src/engine/game.ts";
+import { dealDamage } from "../src/engine/ops.ts";
 import { cardData, isArtifact, power } from "../src/engine/characteristics.ts";
 import type { Action, GameState } from "../src/engine/types.ts";
 
@@ -27,6 +28,7 @@ const NAMES = [
   "Vibrance",
   "Phyrexian Revoker",
   "Tam, Mindful First-Year",
+  "Yoshimaru, Scrappy Stray",
 ];
 const animar = {
   name: "Animar",
@@ -36,7 +38,7 @@ const animar = {
 const foe = {
   name: "Foe",
   commanders: ["Bristly Bill, Spine Sower"],
-  cards: [{ name: "Forest", count: 40 }, { name: "Lightning Bolt", count: 1 }, { name: "Sakura-Tribe Elder", count: 1 }, { name: "Walking Ballista", count: 1 }],
+  cards: [{ name: "Forest", count: 40 }, { name: "Lightning Bolt", count: 1 }, { name: "Sakura-Tribe Elder", count: 1 }, { name: "Walking Ballista", count: 1 }, { name: "Essence Sliver", count: 1 }],
 };
 
 function ready(): GameState {
@@ -75,6 +77,17 @@ function resolveAll(s: GameState): GameState {
 const abilityIndex = (s: GameState, iid: string, re: RegExp) => activatedAbilities(cards, s, s.cards[iid]).findIndex((a) => re.test(a.label));
 
 describe("Animar", () => {
+  it("protection contre le blanc : les blessures d'une source blanche sont prévenues", () => {
+    const s = ready();
+    const animarId = take(s, 0, "Animar, Soul of Elements", "battlefield");
+    const white = take(s, 1, "Essence Sliver", "battlefield");
+    const bolt = take(s, 1, "Lightning Bolt", "graveyard");
+    dealDamage(s, cards, s.cards[white], { kind: "card", iid: animarId }, 3);
+    expect(s.cards[animarId].damage).toBe(0);
+    dealDamage(s, cards, s.cards[bolt], { kind: "card", iid: animarId }, 1);
+    expect(s.cards[animarId].damage).toBe(1);
+  });
+
   it("chaque créature lancée ajoute un marqueur, qui réduit le coût des créatures", () => {
     let s = ready();
     const animarId = take(s, 0, "Animar, Soul of Elements", "battlefield");
@@ -176,6 +189,17 @@ describe("copies et cartes doubles", () => {
     expect(s.cards[meta].zone).toBe("battlefield");
     // La capacité « quand arrive » de la copie se déclenche.
     expect(s.pending?.kind).toBe("triggerTargets");
+  });
+
+  it("Phyrexian Metamorph copiant une légende : la règle des légendes s'applique", () => {
+    let s = ready();
+    const yoshi = take(s, 0, "Yoshimaru, Scrappy Stray", "battlefield");
+    const meta = take(s, 0, "Phyrexian Metamorph", "hand");
+    s.players[0].manaPool = { W: 0, U: 1, B: 0, R: 0, G: 0, C: 3 };
+    s = resolveAll(act(s, { type: "cast", player: 0, iid: meta }));
+    s = act(s, { type: "choose", player: 0, iids: [yoshi] });
+    const yoshis = s.battlefield.filter((i) => cardData(cards, s.cards[i]).name === "Yoshimaru, Scrappy Stray");
+    expect(yoshis).toHaveLength(1);
   });
 
   it("Hydroelectric Laboratory se joue comme terrain (face arrière)", () => {
