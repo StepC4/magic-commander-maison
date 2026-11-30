@@ -1,7 +1,9 @@
 // Événements de partie et capacités déclenchées.
 import type { CardDb } from "../shared/cards.ts";
-import { scriptFor, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
-import { cardData, isLand } from "./characteristics.ts";
+import { lookupCard, type Card } from "../shared/cards.ts";
+import { keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
+import { cardData, grantsFor, isLand } from "./characteristics.ts";
+import { moveCard } from "./ops.ts";
 import { log, nextPlayer } from "./ops.ts";
 import { possibleTargets } from "./targets.ts";
 import type { CardInstance, GameState, StackItem } from "./types.ts";
@@ -10,7 +12,7 @@ export function emit(state: GameState, event: GameEvent) {
   state.events.push(event);
 }
 
-function triggerItem(state: GameState, source: CardInstance, ability: TriggeredAbility, index: number, event: GameEvent): StackItem {
+function triggerItem(state: GameState, source: CardInstance, ability: TriggeredAbility, key: string, event: GameEvent): StackItem {
   return {
     id: `s${state.nextId++}`,
     name: source.name,
@@ -18,7 +20,7 @@ function triggerItem(state: GameState, source: CardInstance, ability: TriggeredA
     targets: [],
     x: 0,
     label: `${source.name} : ${ability.label}`,
-    ability: `${source.name}#t${index}`,
+    ability: key,
     source: source.iid,
     data: { event },
   };
@@ -33,22 +35,54 @@ export function processEvents(db: CardDb, state: GameState) {
       state.events.unshift({ kind: "landfall", iid: event.iid, player: state.cards[event.iid].controller });
     }
     const seen = new Set<string>();
+    // Exil « jusqu'à ce que ce permanent quitte le champ de bataille » : la carte revient.
+    if (event.kind === "leaves" && event.iid) {
+      for (const p of state.players) {
+        for (const iid of [...p.exile]) {
+          const c = state.cards[iid];
+          if (c?.exiledBy !== event.iid) continue;
+          delete c.exiledBy;
+          moveCard(state, iid, "battlefield");
+          log(state, `${c.name} revient sur le champ de bataille.`);
+        }
+      }
+    }
+    const fire = (inst: CardInstance, ab: TriggeredAbility, key: string) => {
+      if (ab.event !== event.kind) return;
+      if (inst.zone !== "battlefield" && !ab.fromGraveyard) return;
+      try {
+        if (!ab.condition(db, state, inst, event)) return;
+      } catch {
+        return;
+      }
+      state.triggers.push(triggerItem(state, inst, ab, key, event));
+    };
     const check = (inst: CardInstance) => {
       if (seen.has(inst.iid)) return;
       seen.add(inst.iid);
       const script = scriptFor(db, cardData(db, inst));
-      script.triggered.forEach((ab, i) => {
-        if (ab.event !== event.kind) return;
-        if (inst.zone !== "battlefield" && !ab.fromGraveyard) return;
-        try {
-          if (!ab.condition(db, state, inst, event)) return;
-        } catch {
-          return;
-        }
-        state.triggers.push(triggerItem(state, inst, ab, i, event));
-      });
+      script.triggered.forEach((ab, i) => fire(inst, ab, `${inst.name}#t${i}`));
+      // Capacités données par d'autres permanents (slivers…).
+      for (const g of grantsFor(db, state, inst)) g.st.triggered?.forEach((ab, j) => fire(inst, ab, `${g.grantor.name}#gT${g.si}.${j}`));
     };
     for (const iid of [...state.battlefield]) if (state.cards[iid]) check(state.cards[iid]);
+    // Cascade d'un sort qui a ce mot-clé lui-même.
+    if (event.kind === "cast" && event.iid && state.cards[event.iid]) {
+      const spell = state.cards[event.iid];
+      if (cardData(db, spell).keywords.includes("Cascade")) {
+        state.triggers.push({
+          id: `s${state.nextId++}`,
+          name: spell.name,
+          controller: spell.controller,
+          targets: [],
+          x: 0,
+          label: `${spell.name} : cascade`,
+          ability: "@cascade",
+          source: spell.iid,
+          data: { event },
+        });
+      }
+    }
     // La carte qui vient de quitter le champ de bataille voit aussi l'événement (« quand cette créature meurt »).
     if ((event.kind === "dies" || event.kind === "leaves") && event.snapshot) {
       const now = state.cards[event.iid!];
@@ -58,7 +92,7 @@ export function processEvents(db: CardDb, state: GameState) {
       script.triggered.forEach((ab, i) => {
         if (ab.event !== event.kind || !ab.fromGraveyard) return;
         if (!ab.condition(db, state, snap, event)) return;
-        state.triggers.push(triggerItem(state, snap, ab, i, event));
+        state.triggers.push(triggerItem(state, snap, ab, `${snap.name}#t${i}`, event));
       });
     }
   }
@@ -103,15 +137,38 @@ export function flushTriggers(db: CardDb, state: GameState) {
 export function pushTrigger(state: GameState, item: StackItem) {
   state.stack.push(item);
   log(state, `Déclenchement : ${item.label}.`);
+  for (const t of item.targets) if (t.kind === "card") emit(state, { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id });
   state.priority = state.activePlayer;
   state.passes = 0;
 }
 
+/** Retrouve la carte qui porte une capacité, à partir de son nom (jeton compris). */
+function cardNamed(db: CardDb, state: GameState, name: string, source?: CardInstance): Card | undefined {
+  if (source && source.name === name) return cardData(db, source);
+  const card = lookupCard(db, name);
+  if (card) return card;
+  const tok = Object.values(state.cards).find((c) => c.name === name && c.token);
+  return tok?.token;
+}
+
+/** Capacité (activée ou déclenchée) désignée par la clé d'un élément de la pile. */
+export function abilityByKey(db: CardDb, state: GameState, key: string, sourceIid?: string): ActivatedAbility | TriggeredAbility | undefined {
+  if (key.startsWith("@")) return keywordAbility(key.slice(1));
+  const [name, k] = key.split("#");
+  if (!k) return undefined;
+  const card = cardNamed(db, state, name, sourceIid ? state.cards[sourceIid] : undefined);
+  if (!card) return undefined;
+  const script = scriptFor(db, card);
+  if (k.startsWith("t")) return script.triggered[parseInt(k.slice(1), 10)];
+  if (k.startsWith("a")) return script.activated[parseInt(k.slice(1), 10)];
+  const m = /^g([AT])(\d+)\.(\d+)$/.exec(k);
+  if (!m) return undefined;
+  const st = script.statics[parseInt(m[2], 10)];
+  return (m[1] === "A" ? st?.activated : st?.triggered)?.[parseInt(m[3], 10)];
+}
+
 export function abilityOf(db: CardDb, state: GameState, item: StackItem): TriggeredAbility | undefined {
   if (!item.ability) return undefined;
-  const [name, key] = item.ability.split("#");
-  if (!key?.startsWith("t")) return undefined;
-  const src = item.source ? state.cards[item.source] : undefined;
-  const card = src ? cardData(db, src) : cardData(db, { name, token: undefined } as CardInstance);
-  return scriptFor(db, card).triggered[parseInt(key.slice(1), 10)];
+  const ab = abilityByKey(db, state, item.ability, item.source);
+  return ab && "event" in ab ? ab : undefined;
 }

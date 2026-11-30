@@ -2,7 +2,7 @@
 // Deux sources : un « compilateur » qui reconnaît les textes de règles courants (fetchlands,
 // équipements, seigneurs…), et des scripts écrits à la main (dossier cards/).
 import type { Card, CardDb } from "../shared/cards.ts";
-import type { CardInstance, GameState, StackItem, Target } from "./types.ts";
+import type { CardInstance, GameState, ManaColor, StackItem, Target } from "./types.ts";
 import type { TargetSpec } from "./targets.ts";
 
 export interface EffectCtx {
@@ -30,6 +30,8 @@ export interface AbilityCost {
   discard?: number;
   /** Exiler la carte depuis le cimetière (capacités jouées depuis le cimetière). */
   exileSelf?: boolean;
+  /** Défausser cette carte (cyclage). */
+  discardSelf?: boolean;
 }
 
 export interface ActivatedAbility {
@@ -43,10 +45,33 @@ export interface ActivatedAbility {
   oncePerTurn?: boolean;
   /** Capacité de mana : se résout tout de suite, sans passer par la pile. */
   isMana?: boolean;
+  /** Coût qui dépend de la carte (encore {X}…) ; remplace `cost`. */
+  costFor?(db: CardDb, state: GameState, inst: CardInstance): AbilityCost;
+  /** Condition d'activation : renvoie la raison du refus, ou null. */
+  restriction?(db: CardDb, state: GameState, inst: CardInstance): string | null;
   resolve(ctx: EffectCtx): void;
 }
 
-export type EventKind = "etb" | "dies" | "leaves" | "attacks" | "cast" | "upkeep" | "endStep" | "landfall" | "tapped" | "combatDamagePlayer" | "draw";
+export function costOf(db: CardDb, state: GameState, ab: ActivatedAbility, inst: CardInstance): AbilityCost {
+  return ab.costFor ? ab.costFor(db, state, inst) : ab.cost;
+}
+
+export type EventKind =
+  | "etb"
+  | "dies"
+  | "leaves"
+  | "attacks"
+  | "cast"
+  | "upkeep"
+  | "endStep"
+  | "landfall"
+  | "tapped"
+  | "combatDamagePlayer"
+  | "draw"
+  /** Une source inflige des blessures (iid = source, target = permanent blessé, player = joueur blessé). */
+  | "damage"
+  /** Un permanent devient la cible d'un sort ou d'une capacité (iid = cible, item = élément de la pile). */
+  | "targeted";
 
 export interface GameEvent {
   kind: EventKind;
@@ -57,6 +82,12 @@ export interface GameEvent {
   snapshot?: CardInstance;
   amount?: number;
   defender?: number;
+  /** Permanent blessé (événement damage). */
+  target?: string;
+  /** Contrôleur de la source (damage) ou de l'élément qui cible (targeted). */
+  controller?: number;
+  /** Identifiant de l'élément de la pile (targeted). */
+  item?: string;
 }
 
 export interface TriggeredAbility {
@@ -76,15 +107,38 @@ export interface StaticAbility {
   power?: number | ((db: CardDb, state: GameState, self: CardInstance) => number);
   toughness?: number | ((db: CardDb, state: GameState, self: CardInstance) => number);
   keywords?: string[];
+  /** Capacités activées données aux permanents (ou cartes) concernés. */
+  activated?: ActivatedAbility[];
+  /** Capacités déclenchées données aux permanents concernés. */
+  triggered?: TriggeredAbility[];
+  /** Les permanents concernés ont « {T} : Ajoutez un mana de la couleur de votre choix ». */
+  manaAny?: boolean;
+  /** Les cartes concernées peuvent être lancées comme si elles avaient le flash. */
+  flash?: boolean;
+  /** Les cartes concernées peuvent être lancées depuis le dessus de la bibliothèque. */
+  castFromTop?: boolean;
 }
 
 export interface CostReduction {
   label: string;
   amount(db: CardDb, state: GameState, self: CardInstance, spell: CardInstance): number;
+  /** S'applique aussi aux sorts des adversaires (Urza's Incubator). */
+  global?: boolean;
+  /** Réduction de mana coloré (Morophon) : couleurs retirées du coût. */
+  colored?(db: CardDb, state: GameState, self: CardInstance, spell: CardInstance): ManaColor[];
+}
+
+/** Façon alternative de lancer un sort (surcharge, évocation…). */
+export interface AltCost {
+  key: string;
+  label: string;
+  cost: string;
+  targets: TargetSpec[];
 }
 
 export interface SpellScript {
   targets: TargetSpec[];
+  alt?: AltCost[];
   summary: string;
   resolve(ctx: EffectCtx): void;
 }
@@ -97,6 +151,8 @@ export interface EtbRules {
   untappedIf?: (db: CardDb, state: GameState, controller: number) => boolean;
   /** Marqueurs +1/+1 à l'arrivée. */
   counters?: (db: CardDb, state: GameState, inst: CardInstance, x: number) => number;
+  /** « En arrivant, choisissez un type de créature. » */
+  chooseType?: boolean;
 }
 
 export interface CardScript {
@@ -106,6 +162,8 @@ export interface CardScript {
   statics: StaticAbility[];
   costReductions: CostReduction[];
   etb: EtbRules;
+  /** Réduction de son propre coût (affinité…). */
+  selfReduction?: (db: CardDb, state: GameState, player: number, inst: CardInstance) => number;
   /** Le texte de la carte est-il entièrement géré ? (sinon l'interface le signale) */
   complete: boolean;
 }
@@ -140,6 +198,7 @@ export function scriptFor(db: CardDb, card: Card): CardScript {
     statics: [...(compiled.statics ?? []), ...(hand.statics ?? [])],
     costReductions: [...(compiled.costReductions ?? []), ...(hand.costReductions ?? [])],
     etb: { ...(compiled.etb ?? {}), ...(hand.etb ?? {}) },
+    selfReduction: hand.selfReduction ?? compiled.selfReduction,
     complete: hand.complete ?? compiled.complete ?? false,
   };
   // Un script écrit à la main remplace entièrement la partie correspondante s'il le demande.
@@ -165,6 +224,17 @@ export function defineChoice(key: string, handler: ChoiceHandler) {
 
 export function choiceHandler(key: string): ChoiceHandler | undefined {
   return CHOICES[key];
+}
+
+/** Capacités liées à un mot-clé (cascade…), désignées par "@nom" sur la pile. */
+const KEYWORD_ABILITIES: Record<string, TriggeredAbility> = {};
+
+export function defineKeywordAbility(name: string, ability: TriggeredAbility) {
+  KEYWORD_ABILITIES[name] = ability;
+}
+
+export function keywordAbility(name: string): TriggeredAbility | undefined {
+  return KEYWORD_ABILITIES[name];
 }
 
 export function hasHandScript(name: string): boolean {

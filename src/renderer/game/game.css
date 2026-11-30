@@ -105,3 +105,4 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .attach-stack.n3, .attach-stack.n4 { margin-bottom: 48px; margin-right: 24px; }
 .attach-stack .attached:hover { z-index: 3; }
 .gcard.token img { outline: 1px dashed var(--accent); }
+.top-of-library { margin-right: 10px; padding-right: 10px; border-right: 1px dashed var(--border); }

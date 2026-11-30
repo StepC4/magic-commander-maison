@@ -1,7 +1,7 @@
 // Caractéristiques d'un exemplaire en jeu : force, endurance, types, mots-clés.
 // Elles tiennent compte des effets continus des autres permanents (seigneurs, équipements…).
 import { lookupCard, type Card, type CardDb } from "../shared/cards.ts";
-import { scriptFor } from "./cardScripts.ts";
+import { scriptFor, type StaticAbility } from "./cardScripts.ts";
 import type { CardInstance, GameState } from "./types.ts";
 
 export function cardData(db: CardDb, inst: CardInstance): Card {
@@ -58,6 +58,33 @@ interface Mods {
   keywords: string[];
 }
 
+/** Effets continus des permanents en jeu qui concernent `inst` (où qu'elle soit). */
+export function grantsFor(db: CardDb, state: GameState, inst: CardInstance): { grantor: CardInstance; si: number; st: StaticAbility }[] {
+  const out: { grantor: CardInstance; si: number; st: StaticAbility }[] = [];
+  for (const sid of state.battlefield) {
+    const grantor = state.cards[sid];
+    if (!grantor) continue;
+    scriptFor(db, cardData(db, grantor)).statics.forEach((st, si) => {
+      try {
+        if (st.appliesTo(db, state, grantor, inst)) out.push({ grantor, si, st });
+      } catch {
+        /* effet mal défini : ignoré */
+      }
+    });
+  }
+  return out;
+}
+
+/** La carte (pas forcément en jeu) est-elle un Sliver ? */
+export function isSliverCard(card: Card): boolean {
+  return subtypes(card).includes("Sliver") || card.keywords.includes("Changeling");
+}
+
+/** La carte a-t-elle ce type de créature (Changelin compris) ? */
+export function cardHasType(card: Card, type: string): boolean {
+  return subtypes(card).includes(type) || card.keywords.includes("Changeling");
+}
+
 /** Bonus apportés à `inst` par les effets continus des permanents en jeu. */
 export function staticMods(db: CardDb, state: GameState | null, inst: CardInstance): Mods {
   const mods: Mods = { power: 0, toughness: 0, keywords: [] };
@@ -104,7 +131,8 @@ export function hasKeyword(db: CardDb, state: GameState | null, inst: CardInstan
 }
 
 export function hasFlash(db: CardDb, state: GameState | null, inst: CardInstance): boolean {
-  return hasKeyword(db, state, inst, "Flash");
+  if (hasKeyword(db, state, inst, "Flash")) return true;
+  return !!state && grantsFor(db, state, inst).some((g) => g.st.flash);
 }
 
 /** Protection contre une couleur ("Protection from white and from black"). */
@@ -121,6 +149,7 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (hasKeyword(db, state, attacker, "Shadow") && !hasKeyword(db, state, blocker, "Shadow")) return false;
   if (/can't be blocked\.?$/m.test(cardData(db, attacker).oracleText) && !/can't be blocked except/i.test(cardData(db, attacker).oracleText)) return false;
   if (protectedFrom(db, attacker, cardData(db, blocker).colors)) return false;
+  if (hasKeyword(db, state, attacker, "Blockable only by Slivers") && !hasCreatureType(db, state, blocker, "Sliver")) return false;
   return true;
 }
 
