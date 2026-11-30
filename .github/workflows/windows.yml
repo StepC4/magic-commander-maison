@@ -1,6 +1,7 @@
 # Fabrique l'installateur Windows et le publie dans une « release » GitHub.
 # Se lance seulement à la demande (onglet Actions, « Run workflow »), plus à chaque fusion.
 # La release porte le numéro de version de package.json : on l'augmente pour en publier une nouvelle.
+# latest.yml et .blockmap servent aux mises à jour automatiques de l'application (electron-updater).
 name: Installateur Windows
 
 on:
@@ -26,7 +27,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: installateur-windows
-          path: release/*.exe
+          path: |
+            release/*.exe
+            release/latest.yml
       - name: Publier la release
         shell: bash
         env:
@@ -34,9 +37,9 @@ jobs:
         run: |
           TAG="v$(node -p "require('./package.json').version")"
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" release/*.exe --clobber
+            gh release upload "$TAG" release/*.exe release/*.exe.blockmap release/latest.yml --clobber
           else
-            gh release create "$TAG" release/*.exe --target "$GITHUB_SHA" \
+            gh release create "$TAG" release/*.exe release/*.exe.blockmap release/latest.yml --target "$GITHUB_SHA" \
               --title "Magic Commander Maison $TAG" \
               --notes "Installateur Windows. Télécharge le fichier .exe ci-dessous et lance-le."
           fi

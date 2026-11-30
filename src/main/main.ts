@@ -1,5 +1,6 @@
 // Processus principal Electron : ouvre la fenêtre et enregistre les decks sur le disque.
-import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { autoUpdater } from "electron-updater";
 import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
 import { join } from "node:path";
 import { startRelay, localAddresses, type Relay } from "./netServer.ts";
@@ -72,5 +73,29 @@ ipcMain.handle("net:stop", async () => {
   return true;
 });
 
-app.whenReady().then(createWindow);
+// Mises à jour automatiques : au démarrage, l'application cherche une version plus récente
+// dans les releases GitHub, la télécharge en arrière-plan et propose de redémarrer.
+function checkForUpdates() {
+  if (!app.isPackaged) return;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on("update-downloaded", async (info) => {
+    const { response } = await dialog.showMessageBox({
+      type: "info",
+      title: "Mise à jour",
+      message: `La version ${info.version} de Magic Commander Maison est prête.`,
+      detail: "Redémarrer maintenant pour l'installer ? Sinon, elle s'installera à la fermeture de l'application.",
+      buttons: ["Redémarrer maintenant", "Plus tard"],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (response === 0) autoUpdater.quitAndInstall();
+  });
+  autoUpdater.on("error", (e) => console.error("Mise à jour impossible :", e));
+  autoUpdater.checkForUpdates().catch((e) => console.error("Mise à jour impossible :", e));
+}
+
+app.whenReady().then(() => {
+  createWindow();
+  checkForUpdates();
+});
 app.on("window-all-closed", () => app.quit());
