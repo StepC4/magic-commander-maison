@@ -1,10 +1,10 @@
 import { db } from "../db.ts";
-import { lookupCard } from "../../shared/cards.ts";
-import type { CardInstance } from "../../engine/types.ts";
-import { isCreature, isPlaneswalker, power, toughness } from "../../engine/characteristics.ts";
+import type { CardInstance, GameState } from "../../engine/types.ts";
+import { cardData, isCreature, isPlaneswalker, power, toughness } from "../../engine/characteristics.ts";
 
 interface Props {
   inst: CardInstance;
+  state: GameState;
   faceDown?: boolean;
   size?: "small" | "normal";
   highlight?: "playable" | "selected" | "attacking" | "blocking" | "target" | null;
@@ -12,10 +12,11 @@ interface Props {
   onContextMenu?(e: React.MouseEvent): void;
   onHover?(): void;
   badge?: string;
+  className?: string;
 }
 
-export function CardView({ inst, faceDown, size = "small", highlight, onClick, onContextMenu, onHover, badge }: Props) {
-  const card = lookupCard(db, inst.name);
+export function CardView({ inst, state, faceDown, size = "small", highlight, onClick, onContextMenu, onHover, badge, className }: Props) {
+  const card = inst.token ?? cardData(db, inst);
   const img = faceDown ? null : size === "small" ? (card?.imageSmall ?? card?.image) : card?.image;
   const onField = inst.zone === "battlefield";
   const creature = card && onField && isCreature(card);
@@ -24,7 +25,7 @@ export function CardView({ inst, faceDown, size = "small", highlight, onClick, o
 
   return (
     <div
-      className={`gcard ${size} ${inst.tapped ? "tapped" : ""} ${highlight ? `hl-${highlight}` : ""} ${onClick ? "clickable" : ""}`}
+      className={`gcard ${size} ${inst.tapped ? "tapped" : ""} ${highlight ? `hl-${highlight}` : ""} ${onClick ? "clickable" : ""} ${inst.token ? "token" : ""} ${className ?? ""}`}
       onClick={onClick}
       onContextMenu={(e) => {
         if (onContextMenu) {
@@ -38,7 +39,7 @@ export function CardView({ inst, faceDown, size = "small", highlight, onClick, o
       {img ? <img src={img} alt={inst.name} draggable={false} /> : <div className="card-back">{faceDown ? "" : inst.name}</div>}
       {creature && (
         <span className={`pt ${inst.damage ? "damaged" : ""}`}>
-          {power(db, inst)}/{toughness(db, inst) - inst.damage}
+          {power(db, state, inst)}/{toughness(db, state, inst) - inst.damage}
         </span>
       )}
       {pw && <span className="pt loyalty">{inst.counters.loyalty ?? 0}</span>}

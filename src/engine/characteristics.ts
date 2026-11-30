@@ -1,8 +1,11 @@
 // Caractéristiques d'un exemplaire en jeu : force, endurance, types, mots-clés.
+// Elles tiennent compte des effets continus des autres permanents (seigneurs, équipements…).
 import { lookupCard, type Card, type CardDb } from "../shared/cards.ts";
+import { scriptFor } from "./cardScripts.ts";
 import type { CardInstance, GameState } from "./types.ts";
 
 export function cardData(db: CardDb, inst: CardInstance): Card {
+  if (inst.token) return inst.token;
   const card = lookupCard(db, inst.name);
   if (!card) throw new Error(`Carte inconnue : ${inst.name}`);
   return card;
@@ -21,8 +24,27 @@ export const isLand = (c: Card) => isType(c, "Land");
 export const isPlaneswalker = (c: Card) => isType(c, "Planeswalker");
 export const isInstant = (c: Card) => isType(c, "Instant");
 export const isSorcery = (c: Card) => isType(c, "Sorcery");
+export const isArtifact = (c: Card) => isType(c, "Artifact");
+export const isEnchantment = (c: Card) => isType(c, "Enchantment");
 export const isPermanentCard = (c: Card) => !isInstant(c) && !isSorcery(c);
 export const isLegendary = (c: Card) => isType(c, "Legendary");
+
+/** Sous-types (après le tiret) de la face avant. */
+export function subtypes(card: Card): string[] {
+  const t = frontType(card);
+  const i = t.indexOf("—");
+  return i < 0 ? [] : t.slice(i + 1).trim().split(/\s+/);
+}
+
+/** La carte a-t-elle ce type de créature (avec Changelin = tous les types) ? */
+export function hasCreatureType(db: CardDb, state: GameState | null, inst: CardInstance, type: string): boolean {
+  const card = cardData(db, inst);
+  if (card.keywords.includes("Changeling")) return true;
+  if (subtypes(card).includes(type)) return true;
+  // Effets du type "tous les permanents sont des Slivers" ou Morophon : non gérés ici.
+  void state;
+  return false;
+}
 
 function num(s: string | undefined): number {
   if (!s) return 0;
@@ -30,34 +52,78 @@ function num(s: string | undefined): number {
   return Number.isNaN(n) ? 0 : n;
 }
 
-export function power(db: CardDb, inst: CardInstance): number {
-  const card = cardData(db, inst);
-  const base = num(card.faces ? card.faces[0].power : card.power);
-  return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[0];
+interface Mods {
+  power: number;
+  toughness: number;
+  keywords: string[];
 }
 
-export function toughness(db: CardDb, inst: CardInstance): number {
+/** Bonus apportés à `inst` par les effets continus des permanents en jeu. */
+export function staticMods(db: CardDb, state: GameState | null, inst: CardInstance): Mods {
+  const mods: Mods = { power: 0, toughness: 0, keywords: [] };
+  if (!state || inst.zone !== "battlefield") return mods;
+  for (const sid of state.battlefield) {
+    const source = state.cards[sid];
+    if (!source) continue;
+    const script = scriptFor(db, cardData(db, source));
+    for (const st of script.statics) {
+      if (!st.appliesTo(db, state, source, inst)) continue;
+      mods.power += typeof st.power === "function" ? st.power(db, state, source) : (st.power ?? 0);
+      mods.toughness += typeof st.toughness === "function" ? st.toughness(db, state, source) : (st.toughness ?? 0);
+      if (st.keywords) mods.keywords.push(...st.keywords);
+    }
+  }
+  return mods;
+}
+
+export function basePower(card: Card): number {
+  return num(card.faces ? card.faces[0].power : card.power);
+}
+
+export function power(db: CardDb, state: GameState | null, inst: CardInstance): number {
+  const card = cardData(db, inst);
+  const m = staticMods(db, state, inst);
+  return basePower(card) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[0] + m.power;
+}
+
+export function toughness(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
   const base = num(card.faces ? card.faces[0].toughness : card.toughness);
-  return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[1];
+  const m = staticMods(db, state, inst);
+  return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[1] + m.toughness;
 }
 
-export function hasKeyword(db: CardDb, inst: CardInstance, keyword: string): boolean {
+export function keywords(db: CardDb, state: GameState | null, inst: CardInstance): string[] {
   const card = cardData(db, inst);
-  return card.keywords.some((k) => k.toLowerCase() === keyword.toLowerCase());
+  return [...card.keywords, ...inst.grants, ...staticMods(db, state, inst).keywords];
 }
 
-export function hasFlash(db: CardDb, inst: CardInstance): boolean {
-  return hasKeyword(db, inst, "Flash");
+export function hasKeyword(db: CardDb, state: GameState | null, inst: CardInstance, keyword: string): boolean {
+  const k = keyword.toLowerCase();
+  return keywords(db, state, inst).some((x) => x.toLowerCase() === k);
 }
 
-export function canBlock(db: CardDb, blocker: CardInstance, attacker: CardInstance): boolean {
+export function hasFlash(db: CardDb, state: GameState | null, inst: CardInstance): boolean {
+  return hasKeyword(db, state, inst, "Flash");
+}
+
+/** Protection contre une couleur ("Protection from white and from black"). */
+export function protectedFrom(db: CardDb, inst: CardInstance, sourceColors: string[]): boolean {
+  const text = cardData(db, inst).oracleText;
+  const names: Record<string, string> = { W: "white", U: "blue", B: "black", R: "red", G: "green" };
+  return sourceColors.some((c) => new RegExp(`[Pp]rotection from [^.\\n]*\\b${names[c]}\\b`).test(text));
+}
+
+export function canBlock(db: CardDb, state: GameState | null, blocker: CardInstance, attacker: CardInstance): boolean {
   if (blocker.tapped) return false;
   if (!isCreature(cardData(db, blocker))) return false;
-  if (hasKeyword(db, attacker, "Flying") && !hasKeyword(db, blocker, "Flying") && !hasKeyword(db, blocker, "Reach")) return false;
+  if (hasKeyword(db, state, attacker, "Flying") && !hasKeyword(db, state, blocker, "Flying") && !hasKeyword(db, state, blocker, "Reach")) return false;
+  if (hasKeyword(db, state, attacker, "Shadow") && !hasKeyword(db, state, blocker, "Shadow")) return false;
+  if (/can't be blocked\.?$/m.test(cardData(db, attacker).oracleText) && !/can't be blocked except/i.test(cardData(db, attacker).oracleText)) return false;
+  if (protectedFrom(db, attacker, cardData(db, blocker).colors)) return false;
   return true;
 }
 
 export function battlefieldOf(state: GameState, player: number): CardInstance[] {
-  return state.battlefield.map((id) => state.cards[id]).filter((c) => c.controller === player);
+  return state.battlefield.map((id) => state.cards[id]).filter((c) => c && c.controller === player);
 }

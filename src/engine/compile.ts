@@ -1,0 +1,305 @@
+// « Compilateur » de textes de règles : reconnaît les formulations les plus courantes
+// et en déduit les capacités, sans avoir à écrire un script pour chaque carte.
+import type { Card, CardDb } from "../shared/cards.ts";
+import { setCompiler, type ActivatedAbility, type CardScript, type StaticAbility, type TriggeredAbility } from "./cardScripts.ts";
+import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isLand } from "./characteristics.ts";
+import { addCounters, dealDamage, drawCards, gainLife, log, playerName } from "./ops.ts";
+import { landFilter, parseNumber, searchLibrary } from "./effects.ts";
+import type { CardInstance, GameState } from "./types.ts";
+import { manaAbilities } from "./mana.ts";
+
+const KEYWORD_LIST = [
+  "flying",
+  "first strike",
+  "double strike",
+  "deathtouch",
+  "haste",
+  "hexproof",
+  "indestructible",
+  "lifelink",
+  "menace",
+  "reach",
+  "shroud",
+  "trample",
+  "vigilance",
+];
+
+function titleCase(k: string) {
+  return k.charAt(0).toUpperCase() + k.slice(1);
+}
+
+/** "flying, haste, and trample" → ["Flying", "Haste", "Trample"] (mots-clés connus seulement). */
+function parseKeywords(text: string): string[] {
+  const out: string[] = [];
+  for (const k of KEYWORD_LIST) if (new RegExp(`\\b${k}\\b`, "i").test(text)) out.push(titleCase(k));
+  return out;
+}
+
+/** Retire le texte de rappel entre parenthèses. */
+function clean(text: string): string {
+  return text.replace(/\s*\([^)]*\)/g, "").trim();
+}
+
+function lines(card: Card): string[] {
+  const text = card.faces ? card.faces[0].oracleText : card.oracleText;
+  return text
+    .split("\n")
+    .map(clean)
+    .filter(Boolean);
+}
+
+/** Filtre "Sliver creatures", "Other Elf creatures", "Creatures", "artifact creatures"… */
+function creatureScope(phrase: string): { other: boolean; subtype?: string; artifact?: boolean } | null {
+  const m = /^(other )?(?:(artifact) )?(?:([A-Z][a-z]+) )?creatures$/i.exec(phrase.trim());
+  if (!m) return null;
+  return { other: !!m[1], artifact: !!m[2], subtype: m[3] && m[3].toLowerCase() !== "artifact" ? m[3] : undefined };
+}
+
+function matchesScope(db: CardDb, state: GameState, scope: { other: boolean; subtype?: string; artifact?: boolean }, self: CardInstance, other: CardInstance, youControl: boolean): boolean {
+  if (other.zone !== "battlefield") return false;
+  if (scope.other && other.iid === self.iid) return false;
+  if (youControl && other.controller !== self.controller) return false;
+  const card = cardData(db, other);
+  if (!isCreature(card)) return false;
+  if (scope.artifact && !isArtifact(card)) return false;
+  if (scope.subtype && !hasCreatureType(db, state, other, scope.subtype)) return false;
+  return true;
+}
+
+export function compileCard(card: Card): Partial<CardScript> {
+  const activated: ActivatedAbility[] = [];
+  const triggered: TriggeredAbility[] = [];
+  const statics: StaticAbility[] = [];
+  const script: Partial<CardScript> = { activated, triggered, statics, costReductions: [], etb: {} };
+  const all = lines(card);
+  let handled = 0;
+  // Les capacités de mana simples sont gérées par mana.ts.
+  const manaLines = manaAbilities(card).length;
+
+  for (const line of all) {
+    let m: RegExpExecArray | null;
+
+    // ── Arrivée sur le champ de bataille ──
+    if (/^This (land|artifact|creature|enchantment) enters tapped\.$/.test(line)) {
+      script.etb!.tapped = true;
+      handled++;
+      continue;
+    }
+    if (/^As this land enters, you may pay 2 life\. If you don't, it enters tapped\.$/.test(line)) {
+      script.etb!.shock = true;
+      handled++;
+      continue;
+    }
+    if (/^This land enters tapped unless you control two or fewer other lands\.$/.test(line)) {
+      script.etb!.tapped = true;
+      script.etb!.untappedIf = (db, state, ctrl) => battlefieldOf(state, ctrl).filter((i) => isLand(cardData(db, i))).length <= 2;
+      handled++;
+      continue;
+    }
+    if ((m = /^This land enters tapped unless you control an? (\w+) or an? (\w+)\.$/.exec(line))) {
+      const [a, b] = [m[1], m[2]];
+      script.etb!.tapped = true;
+      script.etb!.untappedIf = (db, state, ctrl) => battlefieldOf(state, ctrl).some((i) => cardData(db, i).typeLine.includes(a) || cardData(db, i).typeLine.includes(b));
+      handled++;
+      continue;
+    }
+    if ((m = /^This (creature|artifact) enters with (X|a|one|two|three|four|five|\d+) \+1\/\+1 counters? on it\.$/.exec(line))) {
+      const word = m[2];
+      script.etb!.counters = (_db, _s, _i, x) => (word === "X" ? x : parseNumber(word));
+      handled++;
+      continue;
+    }
+
+    // ── Fetchlands ──
+    if ((m = /^\{T\}, (?:Pay 1 life, )?Sacrifice this land: Search your library for an? (.+?) card, put it onto the battlefield( tapped)?, then shuffle\./.exec(line))) {
+      const what = m[1];
+      const tapped = !!m[2];
+      const payLife = line.includes("Pay 1 life");
+      activated.push({
+        label: `Chercher ${what === "basic land" ? "un terrain de base" : `un ${what.replace(" or ", " ou ")}`}${payLife ? " (1 PV)" : ""}`,
+        cost: { tap: true, sacrificeSelf: true, life: payLife ? 1 : undefined },
+        resolve: ({ db, state, controller }) =>
+          searchLibrary(db, state, controller, landFilter(what), { to: "battlefield", tapped, prompt: `Choisis un terrain (${what === "basic land" ? "terrain de base" : what.replace(" or ", " ou ")}).` }),
+      });
+      handled++;
+      continue;
+    }
+
+    // ── Auras ──
+    if ((m = /^Enchant (creature|creature you control|permanent|artifact|land|nonland permanent)$/.exec(line)) && card.typeLine.includes("Aura")) {
+      const kind = ({ creature: "creature", "creature you control": "creatureYouControl", permanent: "permanent", artifact: "artifact", land: "land", "nonland permanent": "nonlandPermanent" } as const)[m[1] as "creature"];
+      script.spell = {
+        targets: [{ kind, label: `Cible : ${m[1] === "creature" ? "une créature" : m[1]} à enchanter` }],
+        summary: `Aura (enchanter ${m[1]})`,
+        resolve: ({ state, item, targets }) => {
+          const t = targets[0];
+          const aura = item.iid ? state.cards[item.iid] : undefined;
+          if (!aura || aura.zone !== "battlefield" || t?.kind !== "card") return;
+          aura.attachedTo = t.iid;
+          log(state, `${aura.name} enchante ${state.cards[t.iid].name}.`);
+        },
+      };
+      handled++;
+      continue;
+    }
+    if ((m = /^Enchanted creature (?:gets ([+-]\d+)\/([+-]\d+))?(?:(?: and)? has (.+?))?\.$/.exec(line)) && (m[1] || m[3])) {
+      const p = m[1] ? parseInt(m[1], 10) : 0;
+      const t = m[2] ? parseInt(m[2], 10) : 0;
+      const kws = m[3] ? parseKeywords(m[3]) : [];
+      statics.push({ label: "Bonus d'aura", appliesTo: (_db, _s, self, other) => self.attachedTo === other.iid, power: p, toughness: t, keywords: kws });
+      handled++;
+      continue;
+    }
+
+    // ── Équipements ──
+    if ((m = /^Equip \{(\d+)\}$/.exec(line))) {
+      const cost = `{${m[1]}}`;
+      activated.push({
+        label: `Équiper ${cost}`,
+        cost: { mana: cost },
+        sorcery: true,
+        targets: [{ kind: "creatureYouControl", label: "Cible : une créature que tu contrôles" }],
+        resolve: ({ state, source, targets }) => {
+          const t = targets[0];
+          if (!source || source.zone !== "battlefield" || t?.kind !== "card") return;
+          source.attachedTo = t.iid;
+          log(state, `${source.name} est attaché à ${state.cards[t.iid].name}.`);
+        },
+      });
+      handled++;
+      continue;
+    }
+    if ((m = /^Equipped creature (?:gets ([+-]\d+)\/([+-]\d+))?(?:(?: and)? has (.+?))?\.$/.exec(line)) && (m[1] || m[3])) {
+      const p = m[1] ? parseInt(m[1], 10) : 0;
+      const t = m[2] ? parseInt(m[2], 10) : 0;
+      const kws = m[3] ? parseKeywords(m[3]) : [];
+      statics.push({
+        label: "Bonus d'équipement",
+        appliesTo: (_db, _s, self, other) => self.attachedTo === other.iid,
+        power: p,
+        toughness: t,
+        keywords: kws,
+      });
+      handled++;
+      continue;
+    }
+
+    // ── Seigneurs ──
+    if ((m = /^(All|Other)? ?(.*?creatures)( you control)? get \+(\d+)\/\+(\d+)(?: and have (.+?))?\.$/.exec(line))) {
+      const scopeText = (m[1] === "Other" ? "Other " : "") + m[2];
+      const scope = creatureScope(scopeText);
+      if (scope) {
+        const youControl = !!m[3];
+        const p = parseInt(m[4], 10);
+        const t = parseInt(m[5], 10);
+        const kws = m[6] ? parseKeywords(m[6]) : [];
+        statics.push({
+          label: line,
+          appliesTo: (db, state, self, other) => matchesScope(db, state, scope, self, other, youControl),
+          power: p,
+          toughness: t,
+          keywords: kws,
+        });
+        handled++;
+        continue;
+      }
+    }
+    if ((m = /^(All )?(.*?creatures)( you control)? have (.+?)\.$/.exec(line))) {
+      const scope = creatureScope(m[2]);
+      const kws = parseKeywords(m[4]);
+      if (scope && kws.length) {
+        const youControl = !!m[3];
+        statics.push({
+          label: line,
+          appliesTo: (db, state, self, other) => matchesScope(db, state, scope, self, other, youControl),
+          keywords: kws,
+        });
+        handled++;
+        continue;
+      }
+    }
+
+    // ── Réductions de coût ──
+    if ((m = /^(Artifact|Creature|[A-Z][a-z]+) spells you cast cost \{(\d+)\} less to cast\.$/.exec(line))) {
+      const kind = m[1];
+      const n = parseInt(m[2], 10);
+      script.costReductions!.push({
+        label: line,
+        amount: (db, state, _self, spell) => {
+          const c = cardData(db, spell);
+          if (kind === "Artifact") return isArtifact(c) ? n : 0;
+          if (kind === "Creature") return isCreature(c) ? n : 0;
+          return c.typeLine.includes(kind) ? n : 0;
+        },
+      });
+      handled++;
+      continue;
+    }
+
+    // ── Capacités déclenchées simples à l'arrivée ──
+    if ((m = /^When this creature enters, draw (a card|two cards|three cards)\.$/.exec(line))) {
+      const n = m[1] === "a card" ? 1 : parseNumber(m[1].split(" ")[0]);
+      triggered.push({
+        label: `Piocher ${n} carte(s)`,
+        event: "etb",
+        condition: (_db, _s, self, e) => e.iid === self.iid,
+        resolve: ({ state, controller }) => {
+          drawCards(state, controller, n);
+          log(state, `${playerName(state, controller)} pioche ${n} carte(s).`);
+        },
+      });
+      handled++;
+      continue;
+    }
+    if ((m = /^When this creature enters, you gain (\d+) life\.$/.exec(line))) {
+      const n = parseInt(m[1], 10);
+      triggered.push({
+        label: `Gagner ${n} PV`,
+        event: "etb",
+        condition: (_db, _s, self, e) => e.iid === self.iid,
+        resolve: ({ state, controller }) => gainLife(state, controller, n),
+      });
+      handled++;
+      continue;
+    }
+    if ((m = /^When this creature enters, put a \+1\/\+1 counter on target creature\.$/.exec(line))) {
+      triggered.push({
+        label: "Marqueur +1/+1 sur une créature",
+        event: "etb",
+        condition: (_db, _s, self, e) => e.iid === self.iid,
+        targets: [{ kind: "creature", label: "Cible : une créature" }],
+        resolve: ({ state, targets }) => {
+          const t = targets[0];
+          if (t?.kind === "card") addCounters(state, t.iid, "+1/+1", 1);
+        },
+      });
+      handled++;
+      continue;
+    }
+    if ((m = /^Whenever this land becomes tapped, it deals 1 damage to you\.$/.exec(line))) {
+      triggered.push({
+        label: "1 blessure à son contrôleur",
+        event: "tapped",
+        condition: (_db, _s, self, e) => e.iid === self.iid,
+        resolve: ({ db, state, controller, source }) => dealDamage(state, db, source ?? null, { kind: "player", player: controller }, 1),
+      });
+      handled++;
+      continue;
+    }
+
+    // ── Mots-clés seuls ("Flying", "Flying, haste"…) ──
+    if (/^[A-Z][a-z]+( [a-z]+)?(, [a-z]+( [a-z]+)?)*$/.test(line) && parseKeywords(line).length === line.split(",").length) {
+      handled++;
+      continue;
+    }
+    if (/^(Changeling|Defender|Flash|Devoid|This spell can't be countered\.)$/.test(line)) {
+      handled++;
+      continue;
+    }
+  }
+  const total = all.length;
+  script.complete = handled + manaLines >= total;
+  return script;
+}
+
+setCompiler(compileCard);

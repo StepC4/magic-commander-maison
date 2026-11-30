@@ -2,19 +2,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { db } from "../db.ts";
 import { lookupCard, type Card } from "../../shared/cards.ts";
 import {
+  activatedAbilities,
   applyAction,
   blockersFor,
   canAttack,
   canCastNow,
+  cannotActivate,
   commanderTax,
   manaSources,
   planAutoTap,
+  planManaPayment,
   playableLands,
   RuleError,
   whoMustAct,
 } from "../../engine/game.ts";
 import { cardData, isCreature, isLand } from "../../engine/characteristics.ts";
-import { getScript, isValidTarget, type TargetSpec } from "../../engine/scripts.ts";
+import { scriptFor } from "../../engine/cardScripts.ts";
+import { abilityOf } from "../../engine/events.ts";
+import { isValidTarget, type TargetSpec } from "../../engine/targets.ts";
 import { parseCost } from "../../engine/mana.ts";
 import { STEP_LABELS, type Action, type Block, type CardInstance, type GameState, type ManaColor, type ManualZone, type Target } from "../../engine/types.ts";
 import { CardView } from "./CardView.tsx";
@@ -24,10 +29,13 @@ interface Props {
   onQuit(): void;
 }
 
+type Purpose = { what: "cast" } | { what: "ability"; index: number; costChoices: string[] } | { what: "trigger" };
+
 type Mode =
   | { kind: "idle" }
-  | { kind: "x"; iid: string; value: number }
-  | { kind: "target"; iid: string; x: number; specs: TargetSpec[]; chosen: Target[] };
+  | { kind: "x"; iid: string; value: number; purpose: Purpose }
+  | { kind: "cost"; iid: string; index: number; n: number; zone: "battlefield" | "hand"; label: string; chosen: string[] }
+  | { kind: "target"; iid: string; x: number; specs: TargetSpec[]; chosen: Target[]; purpose: Purpose };
 
 interface Menu {
   x: number;
@@ -47,6 +55,15 @@ function hasPlayableSpell(s: GameState, player: number, instantOnly: boolean): b
     const card = cardData(db, inst);
     if (instantOnly && !(card.typeLine.includes("Instant") || card.keywords.includes("Flash"))) return false;
     return planAutoTap(db, s, player, iid) !== null;
+  }) || hasInstantAbility(s, player);
+}
+
+/** Une capacité activable maintenant, hors mana et hors terrains (pour ne pas s'arrêter à chaque fetchland). */
+function hasInstantAbility(s: GameState, player: number): boolean {
+  return s.battlefield.some((iid) => {
+    const inst = s.cards[iid];
+    if (inst.controller !== player || isLand(cardData(db, inst))) return false;
+    return activatedAbilities(db, inst).some((ab, i) => !ab.isMana && !ab.sorcery && cannotActivate(db, s, player, inst, i) === null);
   });
 }
 
@@ -105,7 +122,18 @@ export function GameBoard({ initial, onQuit }: Props) {
     setBlocks([]);
     setSelectedBlocker(null);
     setSelection([]);
-  }, [state.pending?.kind, state.pending?.player]);
+  }, [state.pending]);
+
+  // Outil de développement : permet aux tests visuels de préparer une situation de jeu.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    (window as unknown as { __editGame?: (fn: (s: GameState) => void) => void }).__editGame = (fn) =>
+      setHistory((h) => {
+        const next = structuredClone(h[h.length - 1]);
+        fn(next);
+        return [...h, next];
+      });
+  }, []);
 
   useEffect(() => {
     logRef.current?.scrollTo(0, logRef.current.scrollHeight);
@@ -148,32 +176,114 @@ export function GameBoard({ initial, onQuit }: Props) {
   const startCast = (inst: CardInstance, chosenX?: number) => {
     const card = cardData(db, inst);
     if (parseCost(card.manaCost).x > 0 && chosenX === undefined) {
-      setMode({ kind: "x", iid: inst.iid, value: 1 });
+      setMode({ kind: "x", iid: inst.iid, value: 1, purpose: { what: "cast" } });
       return;
     }
     const x = chosenX ?? 0;
-    const script = getScript(card.name);
-    if (script?.targets.length) {
-      setMode({ kind: "target", iid: inst.iid, x, specs: script.targets, chosen: [] });
+    const spell = scriptFor(db, card).spell;
+    if (spell?.targets.length) {
+      setMode({ kind: "target", iid: inst.iid, x, specs: spell.targets, chosen: [], purpose: { what: "cast" } });
       return;
     }
     tryCast(inst.iid, [], x);
   };
 
+  // ───── Activer une capacité ─────
+  const tryActivate = (iid: string, index: number, targets: Target[], x: number, costChoices: string[]) => {
+    const ab = activatedAbilities(db, state.cards[iid])[index];
+    const manaCost = ab.cost.mana ?? "";
+    const plan = manaCost ? planManaPayment(db, state, viewer, manaCost, parseCost(manaCost).x * x) : [];
+    const taps: Action[] = (plan ?? []).map((t) => ({ type: "tapForMana", player: viewer, iid: t.iid, color: t.color }));
+    if (dispatch(...taps, { type: "activate", player: viewer, iid, ability: index, targets, x, costChoices })) setMode({ kind: "idle" });
+  };
+
+  const startActivate = (inst: CardInstance, index: number, step: { costChoices?: string[]; x?: number } = {}) => {
+    const ab = activatedAbilities(db, inst)[index];
+    const why = cannotActivate(db, state, viewer, inst, index);
+    if (why) {
+      setError(why);
+      return;
+    }
+    const need = ab.cost.sacrifice?.n ?? ab.cost.discard ?? 0;
+    if (need > 0 && !step.costChoices) {
+      setMode({
+        kind: "cost",
+        iid: inst.iid,
+        index,
+        n: need,
+        zone: ab.cost.sacrifice ? "battlefield" : "hand",
+        label: ab.cost.sacrifice ? `Choisis ${ab.cost.sacrifice.label} à sacrifier` : `Choisis ${need} carte(s) à défausser`,
+        chosen: [],
+      });
+      return;
+    }
+    const costChoices = step.costChoices ?? [];
+    if (ab.cost.mana && parseCost(ab.cost.mana).x > 0 && step.x === undefined) {
+      setMode({ kind: "x", iid: inst.iid, value: 1, purpose: { what: "ability", index, costChoices } });
+      return;
+    }
+    const x = step.x ?? 0;
+    if (ab.targets?.length) {
+      setMode({ kind: "target", iid: inst.iid, x, specs: ab.targets, chosen: [], purpose: { what: "ability", index, costChoices } });
+      return;
+    }
+    tryActivate(inst.iid, index, [], x, costChoices);
+  };
+
+  /** Ce que le joueur peut faire avec un de ses permanents : mana et capacités. */
+  const usesOf = (inst: CardInstance) => {
+    const out: { label: string; run(): void }[] = [];
+    if (inst.zone === "battlefield" && sources.has(inst.iid)) {
+      for (const c of sources.get(inst.iid)!) {
+        out.push({ label: `Mana ${COLOR_LABEL[c]}`, run: () => dispatch({ type: "tapForMana", player: viewer, iid: inst.iid, color: c }) });
+      }
+    }
+    activatedAbilities(db, inst).forEach((ab, i) => {
+      if (cannotActivate(db, state, viewer, inst, i) === null) out.push({ label: ab.label, run: () => startActivate(inst, i) });
+    });
+    return out;
+  };
+
   const chooseTarget = (t: Target) => {
     if (mode.kind !== "target") return;
     const spec = mode.specs[mode.chosen.length];
-    if (!isValidTarget(state, db, spec, t, viewer)) {
+    const source = mode.purpose.what === "trigger" ? (state.pending?.kind === "triggerTargets" ? state.pending.item.source : undefined) : mode.iid;
+    if (!isValidTarget(state, db, spec, t, viewer, source)) {
       setError(`Cible invalide : ${spec.label}`);
       return;
     }
     const chosen = [...mode.chosen, t];
-    if (chosen.length === mode.specs.length) tryCast(mode.iid, chosen, mode.x);
-    else setMode({ ...mode, chosen });
+    if (chosen.length < mode.specs.length) {
+      setMode({ ...mode, chosen });
+      return;
+    }
+    const pu = mode.purpose;
+    if (pu.what === "cast") tryCast(mode.iid, chosen, mode.x);
+    else if (pu.what === "ability") tryActivate(mode.iid, pu.index, chosen, mode.x, pu.costChoices);
+    else if (dispatch({ type: "choose", player: viewer, targets: chosen })) setMode({ kind: "idle" });
   };
+
+  // Capacité déclenchée qui demande des cibles : on passe en mode ciblage.
+  useEffect(() => {
+    const p = state.pending;
+    if (p?.kind !== "triggerTargets" || p.player !== viewer) return;
+    const ab = abilityOf(db, state, p.item);
+    if (ab?.targets) setMode({ kind: "target", iid: p.item.source ?? "", x: 0, specs: ab.targets, chosen: [], purpose: { what: "trigger" } });
+  }, [state, viewer]);
+
+  const toggleSelect = (iid: string, max: number) =>
+    setSelection((s) => (s.includes(iid) ? s.filter((i) => i !== iid) : s.length < max ? [...s, iid] : s));
 
   // ───── Clics sur les cartes ─────
   const clickHand = (inst: CardInstance) => {
+    if (mode.kind === "cost" && mode.zone === "hand") {
+      setMode({ ...mode, chosen: mode.chosen.includes(inst.iid) ? mode.chosen.filter((i) => i !== inst.iid) : [...mode.chosen, inst.iid].slice(-mode.n) });
+      return;
+    }
+    if (pending?.kind === "choosePermanents" && pending.options.includes(inst.iid)) {
+      toggleSelect(inst.iid, pending.max);
+      return;
+    }
     if (pending?.kind === "bottom" || pending?.kind === "discard") {
       setSelection((s) => (s.includes(inst.iid) ? s.filter((i) => i !== inst.iid) : s.length < pending.count ? [...s, inst.iid] : s));
       return;
@@ -188,6 +298,16 @@ export function GameBoard({ initial, onQuit }: Props) {
   const clickBattlefield = (inst: CardInstance) => {
     if (mode.kind === "target") {
       chooseTarget({ kind: "card", iid: inst.iid });
+      return;
+    }
+    if (mode.kind === "cost" && mode.zone === "battlefield") {
+      const ab = activatedAbilities(db, state.cards[mode.iid])[mode.index];
+      if (inst.controller !== viewer || !ab.cost.sacrifice?.filter(db, state, inst)) return;
+      setMode({ ...mode, chosen: mode.chosen.includes(inst.iid) ? mode.chosen.filter((i) => i !== inst.iid) : [...mode.chosen, inst.iid].slice(-mode.n) });
+      return;
+    }
+    if (pending?.kind === "choosePermanents" && pending.options.includes(inst.iid)) {
+      toggleSelect(inst.iid, pending.max);
       return;
     }
     if (pending?.kind === "declareAttackers" && inst.controller === viewer) {
@@ -218,15 +338,17 @@ export function GameBoard({ initial, onQuit }: Props) {
       }
       return;
     }
-    if (inst.controller === viewer && sources.has(inst.iid) && actor === viewer && !state.pending) {
-      const colors = sources.get(inst.iid)!;
-      if (colors.length === 1) dispatch({ type: "tapForMana", player: viewer, iid: inst.iid, color: colors[0] });
-      else setMenu({ x: 0, y: 0, iid: `mana:${inst.iid}` });
+    if (inst.controller === viewer && actor === viewer && !state.pending) {
+      const uses = usesOf(inst);
+      if (uses.length === 1) uses[0].run();
+      else if (uses.length > 1) setMenu({ x: 0, y: 0, iid: `use:${inst.iid}` });
     }
   };
 
   const highlightFor = (inst: CardInstance): "playable" | "selected" | "attacking" | "blocking" | "target" | null => {
     if (selection.includes(inst.iid)) return "selected";
+    if (mode.kind === "cost" && mode.chosen.includes(inst.iid)) return "selected";
+    if (pending?.kind === "choosePermanents" && pending.options.includes(inst.iid)) return "target";
     if (inst.iid in attacks) return "attacking";
     if (blocks.some((b) => b.blocker === inst.iid)) return "blocking";
     if (selectedBlocker === inst.iid) return "selected";
@@ -234,7 +356,7 @@ export function GameBoard({ initial, onQuit }: Props) {
     if (state.combat?.blocks.some((b) => b.blocker === inst.iid)) return "blocking";
     if (mode.kind === "target") {
       const spec = mode.specs[mode.chosen.length];
-      if (isValidTarget(state, db, spec, { kind: "card", iid: inst.iid }, viewer)) return "target";
+      if (isValidTarget(state, db, spec, { kind: "card", iid: inst.iid }, viewer, mode.iid || undefined)) return "target";
     }
     if (actor === viewer && !state.pending) {
       if (inst.zone === "hand" && (lands.has(inst.iid) || (canCastNow(db, state, viewer, inst) && planAutoTap(db, state, viewer, inst.iid) !== null))) return "playable";
@@ -247,51 +369,70 @@ export function GameBoard({ initial, onQuit }: Props) {
   const contextFor = (inst: CardInstance) => (e: React.MouseEvent) => setMenu({ x: e.clientX, y: e.clientY, iid: inst.iid });
 
   // ───── Rendu d'une zone de jeu ─────
-  const battlefield = (player: number) => {
+  // Les cartes actives (créatures, artefacts…) sont devant, au plus près du centre de la table ;
+  // les terrains derrière. Auras et équipements sont glissés sous le permanent qu'ils enchantent.
+  const battlefield = (player: number, mine: boolean) => {
     const perms = state.battlefield.map((i) => state.cards[i]).filter((c) => c.controller === player);
-    const landsRow = perms.filter((c) => isLand(cardData(db, c)));
-    const creatures = perms.filter((c) => !isLand(cardData(db, c)) && isCreature(cardData(db, c)));
-    const others = perms.filter((c) => !isLand(cardData(db, c)) && !isCreature(cardData(db, c)));
+    const attachedTo = (c: CardInstance) => (c.attachedTo && state.cards[c.attachedTo]?.zone === "battlefield" ? c.attachedTo : null);
+    const loose = perms.filter((c) => !attachedTo(c));
+    const landsRow = loose.filter((c) => isLand(cardData(db, c)));
+    const creatures = loose.filter((c) => !isLand(cardData(db, c)) && isCreature(cardData(db, c)));
+    const others = loose.filter((c) => !isLand(cardData(db, c)) && !isCreature(cardData(db, c)));
+    const attachmentsOf = (host: string) =>
+      state.battlefield.map((i) => state.cards[i]).filter((c) => c && attachedTo(c) === host);
+    const cardFor = (inst: CardInstance, className?: string) => {
+      const att = state.combat?.attacks.find((a) => a.attacker === inst.iid);
+      const blk = state.combat?.blocks.find((b) => b.blocker === inst.iid);
+      const badge =
+        inst.iid in attacks && state.players.length > 2
+          ? `→ ${state.players[attacks[inst.iid]].name}`
+          : att && state.players.length > 2
+            ? `→ ${state.players[att.defender].name}`
+            : blk
+              ? `bloque ${state.cards[blk.attacker]?.name}`
+              : blocks.find((b) => b.blocker === inst.iid)
+                ? `bloque ${state.cards[blocks.find((b) => b.blocker === inst.iid)!.attacker].name}`
+                : undefined;
+      return (
+        <CardView
+          key={inst.iid}
+          state={state}
+          inst={inst}
+          className={className}
+          highlight={highlightFor(inst)}
+          onClick={() => clickBattlefield(inst)}
+          onContextMenu={contextFor(inst)}
+          onHover={() => setPreview(cardData(db, inst))}
+          badge={badge}
+        />
+      );
+    };
     const renderRow = (list: CardInstance[], cls: string) => (
-      <div className={`bf-row ${cls}`}>
+      <div key={cls} className={`bf-row ${cls}`}>
         {list.map((inst) => {
-          const att = state.combat?.attacks.find((a) => a.attacker === inst.iid);
-          const blk = state.combat?.blocks.find((b) => b.blocker === inst.iid);
-          const badge =
-            inst.iid in attacks && state.players.length > 2
-              ? `→ ${state.players[attacks[inst.iid]].name}`
-              : att && state.players.length > 2
-                ? `→ ${state.players[att.defender].name}`
-                : blk
-                  ? `bloque ${state.cards[blk.attacker]?.name}`
-                  : blocks.find((b) => b.blocker === inst.iid)
-                    ? `bloque ${state.cards[blocks.find((b) => b.blocker === inst.iid)!.attacker].name}`
-                    : undefined;
+          const under = attachmentsOf(inst.iid);
+          if (!under.length) return cardFor(inst);
           return (
-            <CardView
-              key={inst.iid}
-              inst={inst}
-              highlight={highlightFor(inst)}
-              onClick={() => clickBattlefield(inst)}
-              onContextMenu={contextFor(inst)}
-              onHover={() => setPreview(lookupCard(db, inst.name) ?? null)}
-              badge={badge}
-            />
+            <div key={inst.iid} className={`attach-stack ${mine ? "mine" : "theirs"} n${Math.min(under.length, 4)}`}>
+              {under.map((a, i) => (
+                <div key={a.iid} className="attached" style={{ ["--i" as string]: under.length - i }}>
+                  {cardFor(a)}
+                </div>
+              ))}
+              <div className="host">{cardFor(inst)}</div>
+            </div>
           );
         })}
       </div>
     );
-    return (
-      <div className="battlefield">
-        {renderRow([...creatures, ...others], "nonlands")}
-        {renderRow(landsRow, "lands")}
-      </div>
-    );
+    const front = renderRow([...creatures, ...others], "nonlands");
+    const back = renderRow(landsRow, "lands");
+    return <div className={`battlefield ${mine ? "mine" : "theirs"}`}>{mine ? [front, back] : [back, front]}</div>;
   };
 
   const playerPanel = (pid: number) => {
     const p = state.players[pid];
-    const targetable = mode.kind === "target" && isValidTarget(state, db, mode.specs[mode.chosen.length], { kind: "player", player: pid }, viewer);
+    const targetable = mode.kind === "target" && isValidTarget(state, db, mode.specs[mode.chosen.length], { kind: "player", player: pid }, viewer, mode.iid || undefined);
     const cmdDamage = Object.entries(p.commanderDamage).filter(([, d]) => d > 0);
     return (
       <div
@@ -344,11 +485,12 @@ export function GameBoard({ initial, onQuit }: Props) {
             const tax = commanderTax(state, inst);
             return (
               <CardView
+                state={state}
                 key={iid}
                 inst={inst}
                 highlight={pid === viewer ? highlightFor(inst) : null}
                 onClick={pid === viewer ? () => canCastNow(db, state, viewer, inst) && startCast(inst) : undefined}
-                onHover={() => setPreview(lookupCard(db, inst.name) ?? null)}
+                onHover={() => setPreview(cardData(db, inst))}
                 onContextMenu={contextFor(inst)}
                 badge={tax ? `taxe +${tax}` : "commandant"}
               />
@@ -377,8 +519,15 @@ export function GameBoard({ initial, onQuit }: Props) {
         <div className="action-bar">
           <span>Valeur de X pour {state.cards[mode.iid].name} :</span>
           <input type="number" min={0} value={mode.value} style={{ width: 70 }} onChange={(e) => setMode({ ...mode, value: Math.max(0, parseInt(e.target.value, 10) || 0) })} />
-          <button className="primary" onClick={() => startCast(state.cards[mode.iid], mode.value)}>
-            Lancer
+          <button
+            className="primary"
+            onClick={() =>
+              mode.purpose.what === "ability"
+                ? startActivate(state.cards[mode.iid], mode.purpose.index, { costChoices: mode.purpose.costChoices, x: mode.value })
+                : startCast(state.cards[mode.iid], mode.value)
+            }
+          >
+            Valider
           </button>
           <button onClick={() => setMode({ kind: "idle" })}>Annuler</button>
         </div>
@@ -388,9 +537,75 @@ export function GameBoard({ initial, onQuit }: Props) {
       return (
         <div className="action-bar">
           <span>
-            {state.cards[mode.iid].name} : {mode.specs[mode.chosen.length].label}
+            {state.cards[mode.iid]?.name ?? "Capacité"} : {mode.specs[mode.chosen.length].label}
           </span>
+          {mode.purpose.what !== "trigger" && <button onClick={() => setMode({ kind: "idle" })}>Annuler</button>}
+        </div>
+      );
+    }
+    if (mode.kind === "cost") {
+      return (
+        <div className="action-bar">
+          <span>
+            {state.cards[mode.iid].name} : {mode.label} ({mode.chosen.length}/{mode.n})
+          </span>
+          <button className="primary" disabled={mode.chosen.length !== mode.n} onClick={() => startActivate(state.cards[mode.iid], mode.index, { costChoices: mode.chosen })}>
+            Valider
+          </button>
           <button onClick={() => setMode({ kind: "idle" })}>Annuler</button>
+        </div>
+      );
+    }
+    if (pending?.kind === "search") {
+      return (
+        <div className="action-bar">
+          <span>{pending.prompt}</span>
+        </div>
+      );
+    }
+    if (pending?.kind === "triggerTargets") {
+      return (
+        <div className="action-bar">
+          <span>{pending.item.label} : choisis la cible.</span>
+        </div>
+      );
+    }
+    if (pending?.kind === "yesNo") {
+      return (
+        <div className="action-bar">
+          <span>{pending.prompt}</span>
+          <button className="primary" onClick={() => dispatch({ type: "choose", player: viewer, yes: true })}>
+            Oui
+          </button>
+          <button onClick={() => dispatch({ type: "choose", player: viewer, yes: false })}>Non</button>
+        </div>
+      );
+    }
+    if (pending?.kind === "chooseMode") {
+      return (
+        <div className="action-bar">
+          <span>{pending.prompt}</span>
+          {pending.modes.map((m, i) => (
+            <button key={i} className={i === 0 ? "primary" : ""} onClick={() => dispatch({ type: "choose", player: viewer, mode: i })}>
+              {m}
+            </button>
+          ))}
+        </div>
+      );
+    }
+    if (pending?.kind === "choosePermanents") {
+      return (
+        <div className="action-bar">
+          <span>
+            {pending.prompt} ({selection.length}/{pending.max})
+          </span>
+          <button
+            className="primary"
+            disabled={selection.length < pending.min || selection.length > pending.max}
+            onClick={() => dispatch({ type: "choose", player: viewer, iids: selection })}
+          >
+            Valider
+          </button>
         </div>
       );
     }
@@ -473,6 +688,20 @@ export function GameBoard({ initial, onQuit }: Props) {
   const menuContent = () => {
     if (!menu) return null;
     const close = () => setMenu(null);
+    if (menu.iid?.startsWith("use:")) {
+      const inst = state.cards[menu.iid.slice(4)];
+      return (
+        <div className="menu centered">
+          <div className="menu-title">{inst.name} : que veux-tu faire ?</div>
+          {usesOf(inst).map((u, i) => (
+            <button key={i} onClick={() => (close(), u.run())}>
+              {u.label}
+            </button>
+          ))}
+          <button onClick={close}>Annuler</button>
+        </div>
+      );
+    }
     if (menu.iid?.startsWith("mana:")) {
       const iid = menu.iid.slice(5);
       return (
@@ -537,6 +766,37 @@ export function GameBoard({ initial, onQuit }: Props) {
     );
   };
 
+  const searchModal = () => {
+    if (pending?.kind !== "search" || pending.player !== viewer || curtainFor !== null) return null;
+    return (
+      <div className="modal-backdrop">
+        <div className="modal wide">
+          <h2>{pending.prompt}</h2>
+          <p className="hint">
+            Clique sur {pending.max > 1 ? `jusqu'à ${pending.max} cartes` : "une carte"} ({selection.length}/{pending.max}).
+          </p>
+          <div className="zone-grid">
+            {pending.options.map((iid) => (
+              <CardView
+                key={iid}
+                state={state}
+                inst={state.cards[iid]}
+                highlight={selection.includes(iid) ? "selected" : null}
+                onClick={() => toggleSelect(iid, pending.max)}
+                onHover={() => setPreview(cardData(db, state.cards[iid]))}
+              />
+            ))}
+          </div>
+          <div className="row">
+            <button className="primary" disabled={selection.length < pending.min} onClick={() => dispatch({ type: "choose", player: viewer, iids: selection })}>
+              {selection.length ? "Prendre" : "Ne rien prendre"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const zoneModal = () => {
     if (!zoneView) return null;
     const p = state.players[zoneView.player];
@@ -551,7 +811,7 @@ export function GameBoard({ initial, onQuit }: Props) {
           {zoneView.zone === "library" && <p className="hint">Clic droit sur une carte pour la déplacer, puis pense à mélanger (clic droit sur ton nom).</p>}
           <div className="zone-grid">
             {ids.map((iid) => (
-              <CardView key={iid} inst={state.cards[iid]} onHover={() => setPreview(lookupCard(db, state.cards[iid].name) ?? null)} onContextMenu={contextFor(state.cards[iid])} />
+              <CardView key={iid} state={state} inst={state.cards[iid]} onHover={() => setPreview(cardData(db, state.cards[iid]))} onContextMenu={contextFor(state.cards[iid])} />
             ))}
           </div>
           <button onClick={() => setZoneView(null)}>Fermer</button>
@@ -561,7 +821,7 @@ export function GameBoard({ initial, onQuit }: Props) {
   };
 
   return (
-    <div className="board" onClick={() => menu && !menu.iid?.startsWith("mana:") && setMenu(null)}>
+    <div className="board" onClick={() => menu && !menu.iid?.startsWith("mana:") && !menu.iid?.startsWith("use:") && setMenu(null)}>
       <div className="board-main">
         <div className="opponents">
           {opponents.map((o) => (
@@ -573,7 +833,7 @@ export function GameBoard({ initial, onQuit }: Props) {
                     <div key={iid} className="mini-back" />
                   ))}
                 </div>
-                {battlefield(o.id)}
+                {battlefield(o.id, false)}
               </div>
             </div>
           ))}
@@ -581,17 +841,18 @@ export function GameBoard({ initial, onQuit }: Props) {
         <div className="my-area">
           {playerPanel(viewer)}
           <div className="my-right">
-            {battlefield(viewer)}
+            {battlefield(viewer, true)}
             <div className="hand">
               {me.hand.map((iid) => (
                 <CardView
+                state={state}
                   key={iid}
                   inst={state.cards[iid]}
                   size="normal"
                   highlight={highlightFor(state.cards[iid])}
                   onClick={() => clickHand(state.cards[iid])}
                   onContextMenu={contextFor(state.cards[iid])}
-                  onHover={() => setPreview(lookupCard(db, state.cards[iid].name) ?? null)}
+                  onHover={() => setPreview(cardData(db, state.cards[iid]))}
                 />
               ))}
             </div>
@@ -648,6 +909,7 @@ export function GameBoard({ initial, onQuit }: Props) {
       </aside>
       {menuContent()}
       {zoneModal()}
+      {searchModal()}
       {curtainFor !== null && (
         <div className="curtain">
           <div>
