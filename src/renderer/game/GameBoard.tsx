@@ -102,6 +102,7 @@ export function GameBoard({ initial, onQuit }: Props) {
   const [curtainFor, setCurtainFor] = useState<number | null>(null);
   const [useCurtain, setUseCurtain] = useState(true);
   const [autoPass, setAutoPass] = useState(true);
+  const [autoMana, setAutoMana] = useState(true);
   const [viewer, setViewer] = useState<number>(whoMustAct(initial) ?? 0);
   const [attacks, setAttacks] = useState<Record<string, number>>({});
   const [blocks, setBlocks] = useState<Block[]>([]);
@@ -161,7 +162,20 @@ export function GameBoard({ initial, onQuit }: Props) {
   const undo = () => {
     if (history.length > 1) setHistory((h) => h.slice(0, -1));
     setMode({ kind: "idle" });
+    setMenu(null);
   };
+
+  // Ctrl+Z : revenir en arrière.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        undo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   const me = state.players[viewer];
   const opponents = state.players.filter((p) => p.id !== viewer);
@@ -171,7 +185,7 @@ export function GameBoard({ initial, onQuit }: Props) {
 
   // ───── Lancer un sort ─────
   const tryCast = (iid: string, targets: Target[] = [], x = 0, castMode?: string) => {
-    const plan = planAutoTap(db, state, viewer, iid, x, castMode);
+    const plan = autoMana ? planAutoTap(db, state, viewer, iid, x, castMode) : [];
     const taps: Action[] = (plan ?? []).map((t) => ({ type: "tapForMana", player: viewer, iid: t.iid, color: t.color }));
     if (dispatch(...taps, { type: "cast", player: viewer, iid, x, targets, mode: castMode })) setMode({ kind: "idle" });
   };
@@ -196,7 +210,7 @@ export function GameBoard({ initial, onQuit }: Props) {
   const tryActivate = (iid: string, index: number, targets: Target[], x: number, costChoices: string[]) => {
     const ab = activatedAbilities(db, state, state.cards[iid])[index];
     const manaCost = costOf(db, state, ab, state.cards[iid]).mana ?? "";
-    const plan = manaCost ? planManaPayment(db, state, viewer, manaCost, parseCost(manaCost).x * x) : [];
+    const plan = manaCost && autoMana ? planManaPayment(db, state, viewer, manaCost, parseCost(manaCost).x * x) : [];
     const taps: Action[] = (plan ?? []).map((t) => ({ type: "tapForMana", player: viewer, iid: t.iid, color: t.color }));
     if (dispatch(...taps, { type: "activate", player: viewer, iid, ability: index, targets, x, costChoices })) setMode({ kind: "idle" });
   };
@@ -812,6 +826,42 @@ export function GameBoard({ initial, onQuit }: Props) {
     );
   };
 
+  /** Choix oui/non sur une carte qu'on ne voit pas sur la table (cascade, regard…) : on la montre en grand. */
+  const shownCardModal = () => {
+    if (pending?.kind !== "yesNo" || curtainFor !== null) return null;
+    const iid = pending.data.iid as string | undefined;
+    const inst = iid ? state.cards[iid] : undefined;
+    if (!inst || inst.zone === "battlefield") return null;
+    const card = cardData(db, inst);
+    const rest = ((pending.data.rest as string[] | undefined) ?? []).filter((i) => state.cards[i]);
+    return (
+      <div className="modal-backdrop">
+        <div className="modal shown-card">
+          <h2>{pending.prompt}</h2>
+          <div className="shown-row">
+            {card.image ? <img className="big-card" src={card.image} alt={card.name} /> : <div className="card-back big-card">{card.name}</div>}
+            {rest.length > 0 && (
+              <div className="shown-rest">
+                <p className="hint">Autres cartes exilées (elles iront sous la bibliothèque) :</p>
+                <div className="zone-grid">
+                  {rest.map((r) => (
+                    <CardView key={r} state={state} inst={state.cards[r]} onHover={() => setPreview(cardData(db, state.cards[r]))} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="row">
+            <button className="primary" onClick={() => dispatch({ type: "choose", player: viewer, yes: true })}>
+              Oui
+            </button>
+            <button onClick={() => dispatch({ type: "choose", player: viewer, yes: false })}>Non</button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const zoneModal = () => {
     if (!zoneView) return null;
     const p = state.players[zoneView.player];
@@ -928,11 +978,19 @@ export function GameBoard({ initial, onQuit }: Props) {
         {state.stack.length > 0 && (
           <div className="stack">
             <h4>Pile</h4>
-            {[...state.stack].reverse().map((s) => (
-              <div key={s.id} className="stack-item" onMouseEnter={() => setPreview(lookupCard(db, s.name) ?? null)}>
-                {s.label} <span className="muted">({state.players[s.controller].name})</span>
-              </div>
-            ))}
+            {[...state.stack].reverse().map((s, i) => {
+              const card = (s.iid && state.cards[s.iid] ? cardData(db, state.cards[s.iid]) : null) ?? lookupCard(db, s.name) ?? null;
+              const img = card ? (i === 0 ? card.image : (card.imageSmall ?? card.image)) : undefined;
+              return (
+                <div key={s.id} className={`stack-item ${i === 0 ? "top" : ""}`} onMouseEnter={() => setPreview(card)}>
+                  {img && <img src={img} alt={s.name} />}
+                  <div>
+                    {i === 0 && <div className="stack-next">Se résout en premier</div>}
+                    {s.label} <span className="muted">({state.players[s.controller].name})</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
         <div className="log" ref={logRef}>
@@ -944,8 +1002,11 @@ export function GameBoard({ initial, onQuit }: Props) {
         </div>
         <div className="side-actions">
           <button onClick={undo} disabled={history.length <= 1} title="Revenir à l'action précédente">
-            ↶ Annuler
+            ↶ Revenir en arrière (Ctrl+Z)
           </button>
+          <label className="check" title="Décoché : engage toi-même tes terrains (clic) avant de lancer le sort">
+            <input type="checkbox" checked={autoMana} onChange={(e) => setAutoMana(e.target.checked)} /> Paiement automatique du mana
+          </label>
           <label className="check" title="Passe automatiquement quand un joueur n'a rien d'utile à faire">
             <input type="checkbox" checked={autoPass} onChange={(e) => setAutoPass(e.target.checked)} /> Arrêts automatiques
           </label>
@@ -958,6 +1019,7 @@ export function GameBoard({ initial, onQuit }: Props) {
       {menuContent()}
       {zoneModal()}
       {searchModal()}
+      {shownCardModal()}
       {curtainFor !== null && (
         <div className="curtain">
           <div>

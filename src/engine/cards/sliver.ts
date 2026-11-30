@@ -87,7 +87,8 @@ function cascade(db: CardDb, state: GameState, player: number, mv: number) {
       break;
     }
   }
-  log(state, `Cascade : ${playerName(state, player)} exile ${exiled.map((i) => state.cards[i].name).join(", ") || "rien"}.`);
+  const names = exiled.map((i) => state.cards[i].name);
+  log(state, `Cascade : ${playerName(state, player)} exile ${names.length > 6 ? `${names.length} cartes` : names.join(", ") || "rien"}.`);
   if (!hit) {
     bottomRandom(state, player, exiled);
     return;

@@ -74,9 +74,12 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .steps span.on { background: var(--accent); color: #1a1406; font-weight: 700; }
 .side-preview { padding: 8px; display: flex; justify-content: center; min-height: 120px; }
 .side-preview img { width: 240px; border-radius: 10px; }
-.stack { padding: 6px 8px; border-top: 1px solid var(--border); }
+.stack { padding: 6px 8px; border-top: 1px solid var(--border); max-height: 42vh; overflow-y: auto; flex-shrink: 0; }
 .stack h4 { margin: 0 0 4px; color: var(--accent); }
-.stack-item { font-size: 12px; padding: 3px 0; border-bottom: 1px dashed var(--border); }
+.stack-item { font-size: 12px; padding: 4px 0; border-bottom: 1px dashed var(--border); display: flex; gap: 8px; align-items: flex-start; }
+.stack-item img { width: 56px; border-radius: 4px; flex-shrink: 0; }
+.stack-item.top img { width: 120px; border-radius: 6px; }
+.stack-next { color: var(--accent); font-size: 11px; margin-bottom: 2px; }
 .muted { color: var(--muted); }
 .log { flex: 1; overflow-y: auto; font-size: 12px; padding: 6px 8px; border-top: 1px solid var(--border); min-height: 80px; }
 .log div { padding: 1px 0; }
@@ -106,3 +109,7 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .attach-stack .attached:hover { z-index: 3; }
 .gcard.token img { outline: 1px dashed var(--accent); }
 .top-of-library { margin-right: 10px; padding-right: 10px; border-right: 1px dashed var(--border); }
+.modal.shown-card { max-width: 900px; }
+.shown-row { display: flex; gap: 20px; align-items: flex-start; margin: 10px 0 16px; }
+.big-card { width: 280px; border-radius: 12px; display: block; flex-shrink: 0; }
+.shown-rest { flex: 1; min-width: 0; }
