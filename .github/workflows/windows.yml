@@ -1,0 +1,39 @@
+# Fabrique l'installateur Windows et le publie dans une « release » GitHub.
+# Se lance quand on pousse un tag vN.N.N (ou à la main depuis l'onglet Actions).
+name: Installateur Windows
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx electron-builder --win --publish never
+      - name: Garder l'installateur
+        uses: actions/upload-artifact@v4
+        with:
+          name: installateur-windows
+          path: release/*.exe
+      - name: Publier la release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/*.exe \
+            --title "Magic Commander Maison $GITHUB_REF_NAME" \
+            --notes "Installateur Windows. Télécharge le fichier .exe ci-dessous et lance-le."
