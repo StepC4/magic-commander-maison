@@ -13,6 +13,7 @@
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win",
     "fetch-cards": "node --env-file-if-exists=.env scripts/fetch-cards.ts",
+    "coverage": "node scripts/coverage.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

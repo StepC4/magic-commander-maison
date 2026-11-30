@@ -2,6 +2,8 @@
 // on peut le copier, l'enregistrer ou l'envoyer sur le réseau.
 
 import type { Format } from "../shared/deckValidation.ts";
+import type { Card } from "../shared/cards.ts";
+import type { GameEvent } from "./cardScripts.ts";
 
 export type ManaColor = "W" | "U" | "B" | "R" | "G" | "C";
 export type ManaPool = Record<ManaColor, number>;
@@ -61,6 +63,16 @@ export interface CardInstance {
   boost: [number, number];
   isCommander: boolean;
   isToken: boolean;
+  /** Pour un jeton : ses caractéristiques (il n'existe pas dans la base de cartes). */
+  token?: Card;
+  /** Équipement ou aura : le permanent auquel il est attaché. */
+  attachedTo?: string;
+  /** Mots-clés gagnés jusqu'à la fin du tour. */
+  grants: string[];
+  /** Nombre de fois qu'une capacité a été activée ce tour (par clé). */
+  activations: Record<string, number>;
+  /** Le sort a été lancé pour son coût d'évocation, etc. */
+  castMode?: string;
 }
 
 export interface Player {
@@ -83,6 +95,10 @@ export interface Player {
   kept: boolean;
   drewFromEmpty: boolean;
   landsPlayed: number;
+  /** Terrains supplémentaires autorisés ce tour. */
+  extraLands: number;
+  /** Sorts lancés ce tour. */
+  spellsCast: number;
 }
 
 export type Target = { kind: "player"; player: number } | { kind: "card"; iid: string };
@@ -98,8 +114,12 @@ export interface StackItem {
   x: number;
   /** Description pour le journal et l'écran. */
   label: string;
-  /** Capacité déclenchée ou activée : nom de l'effet scripté. */
+  /** Capacité déclenchée ou activée : clé de l'effet (ex. "Mulldrifter#t0"). */
   ability?: string;
+  /** Permanent source d'une capacité. */
+  source?: string;
+  /** Données libres liées à l'événement déclencheur. */
+  data?: Record<string, unknown>;
 }
 
 export interface Attack {
@@ -127,7 +147,28 @@ export type Pending =
   | { kind: "bottom"; player: number; count: number }
   | { kind: "declareAttackers"; player: number }
   | { kind: "declareBlockers"; player: number }
-  | { kind: "discard"; player: number; count: number };
+  | { kind: "discard"; player: number; count: number }
+  /** Chercher des cartes (bibliothèque ou autre liste) et les déplacer. */
+  | {
+      kind: "search";
+      player: number;
+      prompt: string;
+      options: string[];
+      min: number;
+      max: number;
+      to: "hand" | "battlefield" | "graveyard" | "library-top" | "exile";
+      tapped?: boolean;
+      shuffle: boolean;
+      reveal?: boolean;
+    }
+  /** Choisir les cibles d'une capacité déclenchée avant de la mettre sur la pile. */
+  | { kind: "triggerTargets"; player: number; item: StackItem }
+  /** Choix oui/non (ex. payer 2 PV pour un shockland). */
+  | { kind: "yesNo"; player: number; prompt: string; key: string; data: Record<string, unknown> }
+  /** Choisir un mode parmi plusieurs. */
+  | { kind: "chooseMode"; player: number; prompt: string; modes: string[]; key: string; data: Record<string, unknown> }
+  /** Choisir des permanents à sacrifier (ou autres cartes) pour payer un coût ou un effet. */
+  | { kind: "choosePermanents"; player: number; prompt: string; options: string[]; min: number; max: number; key: string; data: Record<string, unknown> };
 
 export interface GameState {
   format: Format;
@@ -149,6 +190,12 @@ export interface GameState {
   log: LogEntry[];
   winner: number | null;
   nextId: number;
+  /** Capacités déclenchées en attente d'être mises sur la pile. */
+  triggers: StackItem[];
+  /** Suite des choix en attente après un "pending" (file de continuations). */
+  queue: Pending[];
+  /** Événements pas encore traités (changements de zone, attaques…). */
+  events: GameEvent[];
 }
 
 export interface LogEntry {
@@ -166,7 +213,9 @@ export type Action =
   | { type: "pass"; player: number }
   | { type: "playLand"; player: number; iid: string }
   | { type: "tapForMana"; player: number; iid: string; color: ManaColor }
-  | { type: "cast"; player: number; iid: string; x?: number; targets?: Target[] }
+  | { type: "cast"; player: number; iid: string; x?: number; targets?: Target[]; mode?: string }
+  | { type: "activate"; player: number; iid: string; ability: number; x?: number; targets?: Target[]; costChoices?: string[]; color?: ManaColor }
+  | { type: "choose"; player: number; iids?: string[]; yes?: boolean; mode?: number; targets?: Target[] }
   | { type: "declareAttackers"; player: number; attacks: Attack[] }
   | { type: "declareBlockers"; player: number; blocks: Block[] }
   | { type: "discard"; player: number; iids: string[] }

@@ -61,7 +61,7 @@ function give(s: GameState, player: number, name: string): string {
 function putOnBattlefield(s: GameState, player: number, name: string, n = 1): string[] {
   const ids: string[] = [];
   for (let i = 0; i < n; i++) {
-    const inst = Object.values(s.cards).find((c) => c.owner === player && c.name === name && (c.zone === "library" || c.zone === "hand"))!;
+    const inst = Object.values(s.cards).find((c) => c.owner === player && (c.name === name || c.name.startsWith(`${name} //`)) && (c.zone === "library" || c.zone === "hand"))!;
     const p = s.players[player];
     const list = inst.zone === "library" ? p.library : p.hand;
     list.splice(list.indexOf(inst.iid), 1);
@@ -204,7 +204,7 @@ describe("commandant", () => {
 });
 
 describe("combat", () => {
-  function combatSetup(attackerNames: string[], blockerNames: string[]) {
+  function combatSetup(attackerNames: string[], blockerNames: string[], prep?: (s: GameState, att: string[]) => void) {
     let s = started(42);
     // On force Alice (0) comme joueuse active.
     if (s.activePlayer !== 0) {
@@ -214,6 +214,7 @@ describe("combat", () => {
     s = passUntil(s, "main1");
     const att = attackerNames.flatMap((n) => putOnBattlefield(s, 0, n));
     const blk = blockerNames.flatMap((n) => putOnBattlefield(s, 1, n));
+    prep?.(s, att);
     s = passUntil(s, "declareAttackers");
     return { s, att, blk };
   }
@@ -229,8 +230,8 @@ describe("combat", () => {
   });
 
   it("le piétinement fait passer l'excédent et les deux créatures se blessent", () => {
-    let { s, att, blk } = combatSetup(["Kalonian Hydra"], ["Bonecrusher Giant"]);
-    s.cards[att[0]].counters["+1/+1"] = 8; // Hydre 0/0 + 8 marqueurs = 8/8
+    // Hydre 0/0 + 8 marqueurs = 8/8 (posés avant que les actions basées sur l'état ne la tuent).
+    let { s, att, blk } = combatSetup(["Kalonian Hydra"], ["Bonecrusher Giant"], (s0, a) => (s0.cards[a[0]].counters["+1/+1"] = 8));
     s = act(cards, s, { type: "declareAttackers", player: 0, attacks: [{ attacker: att[0], defender: 1 }] });
     s = passUntil(s, "declareBlockers");
     s = act(cards, s, { type: "declareBlockers", player: 1, blocks: [{ blocker: blk[0], attacker: att[0] }] });

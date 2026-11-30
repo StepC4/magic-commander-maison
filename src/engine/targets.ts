@@ -1,0 +1,99 @@
+// Cibles des sorts et capacités.
+import type { CardDb } from "../shared/cards.ts";
+import { cardData, hasKeyword, isArtifact, isCreature, isEnchantment, isLand, isPlaneswalker, protectedFrom } from "./characteristics.ts";
+import type { GameState, Target } from "./types.ts";
+
+export type TargetKind =
+  | "any"
+  | "creature"
+  | "player"
+  | "opponent"
+  | "permanent"
+  | "nonlandPermanent"
+  | "creatureOrPlaneswalker"
+  | "nonblackCreature"
+  | "creatureYouControl"
+  | "artifact"
+  | "artifactOrEnchantment"
+  | "land"
+  | "nonland"
+  | "spell"
+  | "creatureSpell"
+  | "graveyardCard";
+
+export interface TargetSpec {
+  kind: TargetKind;
+  label: string;
+  /** Condition supplémentaire (ex. valeur de mana ≤ 2). */
+  where?: (state: GameState, db: CardDb, iid: string) => boolean;
+}
+
+/** Une cible est-elle valide ? `sourceIid` sert aux protections et à l'hexproof. */
+export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t: Target, caster: number, sourceIid?: string): boolean {
+  if (t.kind === "player") {
+    const p = state.players[t.player];
+    if (!p || p.lost) return false;
+    if (spec.kind === "opponent") return t.player !== caster;
+    return spec.kind === "any" || spec.kind === "player";
+  }
+  const inst = state.cards[t.iid];
+  if (!inst) return false;
+  if (spec.where && !spec.where(state, db, t.iid)) return false;
+  const card = cardData(db, inst);
+
+  if (spec.kind === "spell" || spec.kind === "creatureSpell") {
+    if (inst.zone !== "stack") return false;
+    return spec.kind === "spell" || isCreature(card);
+  }
+  if (spec.kind === "graveyardCard") return inst.zone === "graveyard";
+
+  if (inst.zone !== "battlefield") return false;
+  if (inst.controller !== caster && (hasKeyword(db, state, inst, "Hexproof") || hasKeyword(db, state, inst, "Shroud"))) return false;
+  if (inst.controller === caster && hasKeyword(db, state, inst, "Shroud")) return false;
+  if (sourceIid && state.cards[sourceIid] && protectedFrom(db, inst, cardData(db, state.cards[sourceIid]).colors)) return false;
+
+  switch (spec.kind) {
+    case "any":
+    case "creatureOrPlaneswalker":
+      return isCreature(card) || isPlaneswalker(card);
+    case "creature":
+      return isCreature(card);
+    case "creatureYouControl":
+      return isCreature(card) && inst.controller === caster;
+    case "nonblackCreature":
+      return isCreature(card) && !card.colors.includes("B");
+    case "permanent":
+      return true;
+    case "nonlandPermanent":
+    case "nonland":
+      return !isLand(card);
+    case "artifact":
+      return isArtifact(card);
+    case "artifactOrEnchantment":
+      return isArtifact(card) || isEnchantment(card);
+    case "land":
+      return isLand(card);
+    default:
+      return false;
+  }
+}
+
+/** Liste toutes les cibles possibles (pour l'interface et les choix automatiques). */
+export function possibleTargets(state: GameState, db: CardDb, spec: TargetSpec, caster: number, sourceIid?: string): Target[] {
+  const out: Target[] = [];
+  for (const p of state.players) {
+    const t: Target = { kind: "player", player: p.id };
+    if (isValidTarget(state, db, spec, t, caster, sourceIid)) out.push(t);
+  }
+  const pool =
+    spec.kind === "spell" || spec.kind === "creatureSpell"
+      ? state.stack.map((s) => s.iid).filter((x): x is string => !!x)
+      : spec.kind === "graveyardCard"
+        ? state.players.flatMap((p) => p.graveyard)
+        : state.battlefield;
+  for (const iid of pool) {
+    const t: Target = { kind: "card", iid };
+    if (isValidTarget(state, db, spec, t, caster, sourceIid)) out.push(t);
+  }
+  return out;
+}

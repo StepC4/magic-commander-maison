@@ -1,0 +1,176 @@
+// Description des capacités des cartes : sorts, capacités activées, déclenchées, effets continus.
+// Deux sources : un « compilateur » qui reconnaît les textes de règles courants (fetchlands,
+// équipements, seigneurs…), et des scripts écrits à la main (dossier cards/).
+import type { Card, CardDb } from "../shared/cards.ts";
+import type { CardInstance, GameState, StackItem, Target } from "./types.ts";
+import type { TargetSpec } from "./targets.ts";
+
+export interface EffectCtx {
+  state: GameState;
+  db: CardDb;
+  item: StackItem;
+  /** Permanent source (peut avoir quitté le champ de bataille). */
+  source?: CardInstance;
+  controller: number;
+  targets: Target[];
+  x: number;
+}
+
+export interface AbilityCost {
+  tap?: boolean;
+  mana?: string;
+  life?: number;
+  sacrificeSelf?: boolean;
+  /** Variation de loyauté (planeswalkers) : +1, -3… */
+  loyalty?: number;
+  removeCounters?: { kind: string; n: number };
+  /** Sacrifier d'autres permanents. */
+  sacrifice?: { n: number; label: string; filter(db: CardDb, state: GameState, inst: CardInstance): boolean };
+  /** Défausser des cartes. */
+  discard?: number;
+  /** Exiler la carte depuis le cimetière (capacités jouées depuis le cimetière). */
+  exileSelf?: boolean;
+}
+
+export interface ActivatedAbility {
+  label: string;
+  cost: AbilityCost;
+  targets?: TargetSpec[];
+  /** Seulement quand on pourrait lancer un rituel. */
+  sorcery?: boolean;
+  /** Zone d'où la capacité s'active (champ de bataille par défaut). */
+  zone?: "battlefield" | "graveyard" | "hand";
+  oncePerTurn?: boolean;
+  /** Capacité de mana : se résout tout de suite, sans passer par la pile. */
+  isMana?: boolean;
+  resolve(ctx: EffectCtx): void;
+}
+
+export type EventKind = "etb" | "dies" | "leaves" | "attacks" | "cast" | "upkeep" | "endStep" | "landfall" | "tapped" | "combatDamagePlayer" | "draw";
+
+export interface GameEvent {
+  kind: EventKind;
+  /** Carte concernée (créature qui meurt, sort lancé, terrain qui arrive…). */
+  iid?: string;
+  player?: number;
+  /** Instantané de la carte au moment de l'événement (utile si elle a disparu). */
+  snapshot?: CardInstance;
+  amount?: number;
+  defender?: number;
+}
+
+export interface TriggeredAbility {
+  label: string;
+  event: EventKind;
+  /** La capacité se déclenche-t-elle pour cet événement ? */
+  condition(db: CardDb, state: GameState, self: CardInstance, event: GameEvent): boolean;
+  targets?: TargetSpec[];
+  /** Se déclenche aussi quand la carte elle-même vient de quitter le champ de bataille. */
+  fromGraveyard?: boolean;
+  resolve(ctx: EffectCtx & { event: GameEvent }): void;
+}
+
+export interface StaticAbility {
+  label: string;
+  appliesTo(db: CardDb, state: GameState, self: CardInstance, other: CardInstance): boolean;
+  power?: number | ((db: CardDb, state: GameState, self: CardInstance) => number);
+  toughness?: number | ((db: CardDb, state: GameState, self: CardInstance) => number);
+  keywords?: string[];
+}
+
+export interface CostReduction {
+  label: string;
+  amount(db: CardDb, state: GameState, self: CardInstance, spell: CardInstance): number;
+}
+
+export interface SpellScript {
+  targets: TargetSpec[];
+  summary: string;
+  resolve(ctx: EffectCtx): void;
+}
+
+export interface EtbRules {
+  tapped?: boolean;
+  /** Shockland : payer 2 PV ou arriver engagé. */
+  shock?: boolean;
+  /** Arrive engagé sauf si cette condition est remplie. */
+  untappedIf?: (db: CardDb, state: GameState, controller: number) => boolean;
+  /** Marqueurs +1/+1 à l'arrivée. */
+  counters?: (db: CardDb, state: GameState, inst: CardInstance, x: number) => number;
+}
+
+export interface CardScript {
+  spell?: SpellScript;
+  activated: ActivatedAbility[];
+  triggered: TriggeredAbility[];
+  statics: StaticAbility[];
+  costReductions: CostReduction[];
+  etb: EtbRules;
+  /** Le texte de la carte est-il entièrement géré ? (sinon l'interface le signale) */
+  complete: boolean;
+}
+
+/** Scripts écrits à la main, ajoutés par les fichiers du dossier cards/. */
+const HAND: Record<string, Partial<CardScript>> = {};
+
+export function defineCard(name: string, script: Partial<CardScript>) {
+  HAND[name] = script;
+}
+
+type Compiler = (card: Card) => Partial<CardScript>;
+let compiler: Compiler = () => ({});
+
+export function setCompiler(c: Compiler) {
+  compiler = c;
+}
+
+const cache = new Map<string, CardScript>();
+
+export function scriptFor(db: CardDb, card: Card): CardScript {
+  void db;
+  const key = card.name;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const compiled = compiler(card);
+  const hand = HAND[card.name] ?? {};
+  const merged: CardScript = {
+    spell: hand.spell ?? compiled.spell,
+    activated: [...(compiled.activated ?? []), ...(hand.activated ?? [])],
+    triggered: [...(compiled.triggered ?? []), ...(hand.triggered ?? [])],
+    statics: [...(compiled.statics ?? []), ...(hand.statics ?? [])],
+    costReductions: [...(compiled.costReductions ?? []), ...(hand.costReductions ?? [])],
+    etb: { ...(compiled.etb ?? {}), ...(hand.etb ?? {}) },
+    complete: hand.complete ?? compiled.complete ?? false,
+  };
+  // Un script écrit à la main remplace entièrement la partie correspondante s'il le demande.
+  if (hand.activated && (hand as { replaceActivated?: boolean }).replaceActivated) merged.activated = hand.activated;
+  cache.set(key, merged);
+  return merged;
+}
+
+/** Réponses aux choix (oui/non, modes, permanents) demandés par les scripts. */
+export type ChoiceHandler = (
+  db: CardDb,
+  state: GameState,
+  player: number,
+  answer: { yes?: boolean; mode?: number; iids?: string[] },
+  data: Record<string, unknown>,
+) => void;
+
+const CHOICES: Record<string, ChoiceHandler> = {};
+
+export function defineChoice(key: string, handler: ChoiceHandler) {
+  CHOICES[key] = handler;
+}
+
+export function choiceHandler(key: string): ChoiceHandler | undefined {
+  return CHOICES[key];
+}
+
+export function hasHandScript(name: string): boolean {
+  return name in HAND;
+}
+
+export function clearScriptCache() {
+  cache.clear();
+}

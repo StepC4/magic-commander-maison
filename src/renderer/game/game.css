@@ -95,3 +95,13 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .modal.wide { width: 900px; max-height: 85vh; }
 .zone-grid { display: flex; flex-wrap: wrap; gap: 6px; overflow-y: auto; max-height: 60vh; }
 .curtain { position: absolute; inset: 0; z-index: 60; background: #0d0e12; display: flex; align-items: center; justify-content: center; text-align: center; }
+
+/* Auras et équipements : glissés sous le permanent, légèrement décalés vers le bas. */
+.attach-stack { position: relative; display: flex; flex-shrink: 0; }
+.attach-stack .host { position: relative; z-index: 2; }
+.attach-stack .attached { position: absolute; z-index: 1; top: calc(var(--i) * 16px); left: calc(var(--i) * 8px); }
+.attach-stack.n1 { margin-bottom: 16px; margin-right: 8px; }
+.attach-stack.n2 { margin-bottom: 32px; margin-right: 16px; }
+.attach-stack.n3, .attach-stack.n4 { margin-bottom: 48px; margin-right: 24px; }
+.attach-stack .attached:hover { z-index: 3; }
+.gcard.token img { outline: 1px dashed var(--accent); }

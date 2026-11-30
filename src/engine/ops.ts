@@ -1,6 +1,7 @@
 // Opérations de base sur l'état : déplacer des cartes, piocher, infliger des blessures…
 // Elles modifient l'état passé en paramètre (le moteur travaille sur une copie).
 import type { CardDb } from "../shared/cards.ts";
+import type { Card } from "../shared/cards.ts";
 import { cardData, hasKeyword, isCreature, isPlaneswalker } from "./characteristics.ts";
 import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
 
@@ -53,6 +54,8 @@ function zoneList(state: GameState, inst: CardInstance): string[] | null {
  */
 export function moveCard(state: GameState, iid: string, to: ZoneName, position: "top" | "bottom" = "top") {
   const inst = state.cards[iid];
+  const fromZone = inst.zone;
+  const snapshot: CardInstance = structuredClone(inst);
   const from = zoneList(state, inst);
   if (from) {
     const i = from.indexOf(iid);
@@ -68,8 +71,17 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   inst.deathtouched = false;
   inst.counters = {};
   inst.boost = [0, 0];
+  inst.grants = [];
+  inst.activations = {};
   inst.sick = true;
   inst.controller = inst.owner;
+  delete inst.attachedTo;
+  if (fromZone === "battlefield") {
+    // Les équipements et auras attachés se détachent.
+    for (const other of state.battlefield) if (state.cards[other]?.attachedTo === iid) delete state.cards[other].attachedTo;
+    state.events.push({ kind: "leaves", iid, snapshot, player: snapshot.controller });
+    if (to === "graveyard" || (snapshot.isCommander && to === "command")) state.events.push({ kind: "dies", iid, snapshot, player: snapshot.controller });
+  }
 
   if (inst.isToken && to !== "battlefield") {
     delete state.cards[iid];
@@ -83,6 +95,69 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   if (to === "library" && position === "bottom") dest.push(iid);
   else if (to === "library") dest.unshift(iid);
   else dest.push(iid);
+  if (to === "battlefield") state.events.push({ kind: "etb", iid, player: inst.controller });
+}
+
+/** Crée un jeton sur le champ de bataille. */
+export function createToken(state: GameState, controller: number, def: Card, n = 1): string[] {
+  const ids: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const iid = `t${state.nextId++}`;
+    state.cards[iid] = {
+      iid,
+      name: def.name,
+      owner: controller,
+      controller,
+      zone: "battlefield",
+      tapped: false,
+      sick: true,
+      damage: 0,
+      deathtouched: false,
+      counters: {},
+      boost: [0, 0],
+      isCommander: false,
+      isToken: true,
+      token: def,
+      grants: [],
+      activations: {},
+    };
+    state.battlefield.push(iid);
+    state.events.push({ kind: "etb", iid, player: controller });
+    ids.push(iid);
+  }
+  return ids;
+}
+
+export function tokenDef(name: string, typeLine: string, power: number | null, toughness: number | null, colors: Card["colors"] = [], keywords: string[] = [], oracleText = ""): Card {
+  return {
+    id: `token-${name}`,
+    name,
+    manaCost: "",
+    cmc: 0,
+    typeLine,
+    oracleText,
+    colors,
+    colorIdentity: colors,
+    power: power === null ? undefined : String(power),
+    toughness: toughness === null ? undefined : String(toughness),
+    keywords,
+    layout: "token",
+    legal: { commander: true, duel: true },
+  };
+}
+
+export function addCounters(state: GameState, iid: string, kind: string, n: number) {
+  const inst = state.cards[iid];
+  if (!inst || n === 0) return;
+  inst.counters[kind] = Math.max(0, (inst.counters[kind] ?? 0) + n);
+  // Les marqueurs +1/+1 et -1/-1 s'annulent.
+  const plus = inst.counters["+1/+1"] ?? 0;
+  const minus = inst.counters["-1/-1"] ?? 0;
+  if (plus && minus) {
+    const m = Math.min(plus, minus);
+    inst.counters["+1/+1"] = plus - m;
+    inst.counters["-1/-1"] = minus - m;
+  }
 }
 
 export function drawCards(state: GameState, player: number, n = 1) {
@@ -94,7 +169,19 @@ export function drawCards(state: GameState, player: number, n = 1) {
       return;
     }
     moveCard(state, top, "hand");
+    state.events.push({ kind: "draw", player, iid: top });
   }
+}
+
+export function sacrifice(state: GameState, iid: string) {
+  const inst = state.cards[iid];
+  if (!inst || inst.zone !== "battlefield") return;
+  log(state, `${playerName(state, inst.controller)} sacrifie ${inst.name}.`);
+  moveCard(state, iid, "graveyard");
+}
+
+export function opponents(state: GameState, player: number): number[] {
+  return state.players.filter((p) => !p.lost && p.id !== player).map((p) => p.id);
 }
 
 export function gainLife(state: GameState, player: number, amount: number) {
@@ -108,22 +195,24 @@ export function loseLife(state: GameState, player: number, amount: number) {
 /** Inflige des blessures d'une source à une cible (joueur, créature ou planeswalker). */
 export function dealDamage(state: GameState, db: CardDb, source: CardInstance | null, target: Target, amount: number, combat = false) {
   if (amount <= 0) return;
-  const lifelink = source ? source.zone === "battlefield" && hasKeyword(db, source, "Lifelink") : false;
-  const deathtouch = source ? hasKeyword(db, source, "Deathtouch") : false;
+  const lifelink = source ? hasKeyword(db, state, source, "Lifelink") : false;
+  const deathtouch = source ? hasKeyword(db, state, source, "Deathtouch") : false;
+  const infect = source ? hasKeyword(db, state, source, "Infect") : false;
 
   if (target.kind === "player") {
     const victim = state.players[target.player];
-    if (source && hasKeyword(db, source, "Infect")) victim.poison += amount;
+    if (infect) victim.poison += amount;
     else victim.life -= amount;
     if (combat && source?.isCommander) {
       victim.commanderDamage[source.iid] = (victim.commanderDamage[source.iid] ?? 0) + amount;
     }
+    if (combat && source) state.events.push({ kind: "combatDamagePlayer", iid: source.iid, player: target.player, amount });
   } else {
     const inst = state.cards[target.iid];
     if (!inst || inst.zone !== "battlefield") return;
     const card = cardData(db, inst);
     if (isCreature(card)) {
-      if (source && hasKeyword(db, source, "Infect")) inst.counters["-1/-1"] = (inst.counters["-1/-1"] ?? 0) + amount;
+      if (infect) addCounters(state, inst.iid, "-1/-1", amount);
       else inst.damage += amount;
       if (deathtouch) inst.deathtouched = true;
     } else if (isPlaneswalker(card)) {
@@ -136,7 +225,7 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
 export function destroy(state: GameState, db: CardDb, iid: string): boolean {
   const inst = state.cards[iid];
   if (!inst || inst.zone !== "battlefield") return false;
-  if (hasKeyword(db, inst, "Indestructible")) return false;
+  if (hasKeyword(db, state, inst, "Indestructible")) return false;
   moveCard(state, iid, "graveyard");
   return true;
 }
