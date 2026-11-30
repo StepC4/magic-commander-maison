@@ -1,0 +1,58 @@
+import { db } from "../db.ts";
+import { lookupCard } from "../../shared/cards.ts";
+import type { CardInstance } from "../../engine/types.ts";
+import { isCreature, isPlaneswalker, power, toughness } from "../../engine/characteristics.ts";
+
+interface Props {
+  inst: CardInstance;
+  faceDown?: boolean;
+  size?: "small" | "normal";
+  highlight?: "playable" | "selected" | "attacking" | "blocking" | "target" | null;
+  onClick?(): void;
+  onContextMenu?(e: React.MouseEvent): void;
+  onHover?(): void;
+  badge?: string;
+}
+
+export function CardView({ inst, faceDown, size = "small", highlight, onClick, onContextMenu, onHover, badge }: Props) {
+  const card = lookupCard(db, inst.name);
+  const img = faceDown ? null : size === "small" ? (card?.imageSmall ?? card?.image) : card?.image;
+  const onField = inst.zone === "battlefield";
+  const creature = card && onField && isCreature(card);
+  const pw = card && onField && isPlaneswalker(card);
+  const counters = Object.entries(inst.counters).filter(([k, v]) => v > 0 && k !== "loyalty");
+
+  return (
+    <div
+      className={`gcard ${size} ${inst.tapped ? "tapped" : ""} ${highlight ? `hl-${highlight}` : ""} ${onClick ? "clickable" : ""}`}
+      onClick={onClick}
+      onContextMenu={(e) => {
+        if (onContextMenu) {
+          e.preventDefault();
+          onContextMenu(e);
+        }
+      }}
+      onMouseEnter={onHover}
+      title={faceDown ? "" : inst.name}
+    >
+      {img ? <img src={img} alt={inst.name} draggable={false} /> : <div className="card-back">{faceDown ? "" : inst.name}</div>}
+      {creature && (
+        <span className={`pt ${inst.damage ? "damaged" : ""}`}>
+          {power(db, inst)}/{toughness(db, inst) - inst.damage}
+        </span>
+      )}
+      {pw && <span className="pt loyalty">{inst.counters.loyalty ?? 0}</span>}
+      {counters.length > 0 && (
+        <span className="counters">
+          {counters.map(([k, v]) => (
+            <span key={k}>
+              {v}× {k}
+            </span>
+          ))}
+        </span>
+      )}
+      {onField && inst.sick && creature && <span className="sick" title="Mal d'invocation">zZ</span>}
+      {badge && <span className="gbadge">{badge}</span>}
+    </div>
+  );
+}

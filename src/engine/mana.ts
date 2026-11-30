@@ -1,0 +1,119 @@
+import type { Card } from "../shared/cards.ts";
+import type { ManaColor, ManaPool } from "./types.ts";
+
+export const MANA_COLORS: ManaColor[] = ["W", "U", "B", "R", "G", "C"];
+
+export function emptyPool(): ManaPool {
+  return { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+}
+
+export function poolTotal(pool: ManaPool): number {
+  return MANA_COLORS.reduce((n, c) => n + pool[c], 0);
+}
+
+export interface ParsedCost {
+  generic: number;
+  colored: Partial<Record<ManaColor, number>>;
+  /** Hybrides : chaque entrée liste les façons de payer ("2" = deux génériques). */
+  hybrid: string[][];
+  /** Phyrexian : couleur, ou 2 points de vie. */
+  phyrexian: ManaColor[];
+  x: number;
+}
+
+export function parseCost(cost: string): ParsedCost {
+  const out: ParsedCost = { generic: 0, colored: {}, hybrid: [], phyrexian: [], x: 0 };
+  // Pour une carte double, seul le coût de la face avant compte.
+  const front = cost.split(" // ")[0];
+  for (const m of front.matchAll(/\{([^}]+)\}/g)) {
+    const s = m[1];
+    if (/^\d+$/.test(s)) out.generic += parseInt(s, 10);
+    else if (s === "X") out.x++;
+    else if (/^[WUBRGC]$/.test(s)) out.colored[s as ManaColor] = (out.colored[s as ManaColor] ?? 0) + 1;
+    else if (/^[WUBRG]\/P$/.test(s)) out.phyrexian.push(s[0] as ManaColor);
+    else if (s.includes("/")) out.hybrid.push(s.split("/").filter((p) => p !== "P"));
+  }
+  return out;
+}
+
+export interface PaymentResult {
+  pool: ManaPool;
+  lifePaid: number;
+}
+
+/**
+ * Paie un coût avec la réserve de mana. Renvoie la réserve restante,
+ * ou null si le mana ne suffit pas. Les coûts phyrexians sont payés en mana
+ * si possible, sinon avec 2 points de vie.
+ */
+export function payCost(pool: ManaPool, cost: ParsedCost, extraGeneric: number, life: number): PaymentResult | null {
+  const p = { ...pool };
+  let lifePaid = 0;
+
+  for (const [color, n] of Object.entries(cost.colored) as [ManaColor, number][]) {
+    if (p[color] < n) return null;
+    p[color] -= n;
+  }
+  for (const color of cost.phyrexian) {
+    if (p[color] > 0) p[color]--;
+    else if (life - lifePaid >= 2) lifePaid += 2;
+    else return null;
+  }
+  let generic = cost.generic + extraGeneric;
+  for (const options of cost.hybrid) {
+    const color = options.find((o) => /^[WUBRGC]$/.test(o) && p[o as ManaColor] > 0) as ManaColor | undefined;
+    if (color) p[color]--;
+    else if (options.includes("2")) generic += 2;
+    else return null;
+  }
+  // Le générique se paie d'abord avec l'incolore, puis avec la couleur la plus abondante.
+  while (generic > 0) {
+    if (p.C > 0) {
+      p.C--;
+    } else {
+      const best = (["W", "U", "B", "R", "G"] as ManaColor[]).sort((a, b) => p[b] - p[a])[0];
+      if (p[best] === 0) return null;
+      p[best]--;
+    }
+    generic--;
+  }
+  return { pool: p, lifePaid };
+}
+
+export function manaValueLabel(cost: ParsedCost): number {
+  return cost.generic + Object.values(cost.colored).reduce((a, b) => a + (b ?? 0), 0) + cost.hybrid.length + cost.phyrexian.length;
+}
+
+/**
+ * Capacités de mana simples "{T}: Add …" lues dans le texte de la carte.
+ * Renvoie la liste des couleurs que l'on peut produire avec une activation,
+ * et combien de mana chaque activation produit.
+ */
+export interface ManaAbility {
+  colors: ManaColor[];
+  amount: number;
+}
+
+const COLOR_WORD: Record<string, ManaColor[]> = {
+  "one mana of any color": ["W", "U", "B", "R", "G"],
+};
+
+export function manaAbilities(card: Card): ManaAbility[] {
+  const out: ManaAbility[] = [];
+  const text = card.faces ? card.faces[0].oracleText : card.oracleText;
+  for (const line of text.split("\n")) {
+    const m = /^\(?\{T\}: Add (.+?)\.\)?$/.exec(line.trim());
+    if (!m) continue;
+    const what = m[1];
+    if (COLOR_WORD[what]) {
+      out.push({ colors: COLOR_WORD[what], amount: 1 });
+      continue;
+    }
+    // "{R} or {G}", "{W}, {U}, or {B}", "{C}{C}"
+    const symbols = [...what.matchAll(/\{([WUBRGC])\}/g)].map((x) => x[1] as ManaColor);
+    if (!symbols.length) continue;
+    if (/\bor\b/.test(what)) out.push({ colors: [...new Set(symbols)], amount: 1 });
+    else out.push({ colors: [symbols[0]], amount: symbols.length });
+  }
+  return out;
+}

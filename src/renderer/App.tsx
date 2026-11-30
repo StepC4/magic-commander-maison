@@ -6,11 +6,17 @@ import { newDeckId, type Deck } from "../shared/deckValidation.ts";
 import { DeckEditor } from "./DeckEditor.tsx";
 import { ImportDialog } from "./ImportDialog.tsx";
 import { lookupCard } from "../shared/cards.ts";
+import { GameSetup } from "./game/GameSetup.tsx";
+import { GameBoard } from "./game/GameBoard.tsx";
+import { createGame } from "../engine/game.ts";
+import type { GameState } from "../engine/types.ts";
 
 export function App() {
   const [decks, setDecks] = useState<Deck[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [tab, setTab] = useState<"decks" | "play">("decks");
+  const [game, setGame] = useState<GameState | null>(null);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -55,13 +61,24 @@ export function App() {
       <header className="topbar">
         <div className="brand">Magic Commander Maison</div>
         <nav>
-          <button className="tab active">Mes decks</button>
-          <button className="tab" disabled title="Bientôt : étape 2 du projet">
+          <button className={`tab ${tab === "decks" ? "active" : ""}`} onClick={() => setTab("decks")}>
+            Mes decks
+          </button>
+          <button className={`tab ${tab === "play" ? "active" : ""}`} onClick={() => setTab("play")}>
             Jouer
           </button>
         </nav>
       </header>
-      <div className="main">
+      {tab === "play" && (
+        <div className="main">
+          {game ? (
+            <GameBoard key={game.seed} initial={game} onQuit={() => setGame(null)} />
+          ) : (
+            <GameSetup decks={decks} onStart={(setups, format) => setGame(createGame(db, setups, format))} />
+          )}
+        </div>
+      )}
+      <div className="main" style={tab === "play" ? { display: "none" } : undefined}>
         <aside className="sidebar">
           <div className="sidebar-actions">
             <button className="primary" onClick={newDeck}>
