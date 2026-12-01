@@ -552,7 +552,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     if (actor === viewer && !state.pending) {
       if (inst.zone === "hand" && (lands.has(inst.iid) || (canCastNow(db, state, viewer, inst) && planAutoTap(db, state, viewer, inst.iid) !== null))) return "playable";
       if (inst.zone === "command" && canCastNow(db, state, viewer, inst) && planAutoTap(db, state, viewer, inst.iid) !== null) return "playable";
-      if (inst.zone === "exile" && (lands.has(inst.iid) || canCastNow(db, state, viewer, inst))) return "playable";
+      if ((inst.zone === "exile" || inst.zone === "graveyard") && (lands.has(inst.iid) || canCastNow(db, state, viewer, inst))) return "playable";
       if (inst.zone === "hand" && altModes(db, state, viewer, inst).some((a) => canCastNow(db, state, viewer, inst, a.key))) return "playable";
       // Permanent avec une capacité activable maintenant (hors mana) : encadré en vert.
       if (inst.zone === "battlefield" && inst.controller === viewer && activatedAbilities(db, state, inst).some((ab, i) => !ab.isMana && cannotActivate(db, state, viewer, inst, i) === null)) return "playable";
@@ -1206,7 +1206,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
                   key={iid}
                   inst={state.cards[iid]}
                   size="normal"
-                  badge={state.cards[iid].foretoldTurn !== undefined ? "présage" : state.cards[iid].playable?.fromTurn !== undefined && state.turn < state.cards[iid].playable!.fromTurn! ? "complot" : "exil"}
+                  badge={state.cards[iid].foretoldTurn !== undefined ? "présage" : state.cards[iid].playable?.fromTurn !== undefined && state.turn < state.cards[iid].playable!.fromTurn! ? "complot" : state.cards[iid].zone === "graveyard" ? "cimetière" : "exil"}
                   highlight={highlightFor(state.cards[iid])}
                   onClick={() => clickHand(state.cards[iid])}
                   onHover={() => setPreview(cardData(db, state.cards[iid]))}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
-import { activatedAbilities, altModes, applyAction, costReduction, createGame, manaOptions, planAutoTap, planTapAll } from "../src/engine/game.ts";
+import { activatedAbilities, altModes, applyAction, canCastNow, costReduction, createGame, manaOptions, planAutoTap, planTapAll } from "../src/engine/game.ts";
 import { canBlock, keywords } from "../src/engine/characteristics.ts";
 import type { Action, Attack, Block, GameState } from "../src/engine/types.ts";
 
@@ -22,6 +22,8 @@ const NAMES = [
   "Chief Engineer",
   "Prismatic Lens",
   "Herald of Kozilek",
+  "Emry, Lurker of the Loch",
+  "Ichor Wellspring",
 ];
 const jhoira = {
   name: "Arcades",
@@ -207,5 +209,19 @@ describe("tout engager pour du mana", () => {
     const pool = s.players[0].manaPool;
     expect(pool.U + pool.R + pool.C).toBe(4);
     expect(pool.C).toBe(2);
+  });
+});
+
+describe("Emry, Lurker of the Loch", () => {
+  it("l'artefact reste jouable depuis le cimetière en phase principale 2", () => {
+    let s = ready();
+    const emry = take(s, 0, "Emry, Lurker of the Loch", "battlefield");
+    const well = take(s, 0, "Ichor Wellspring", "graveyard");
+    s = act(s, { type: "activate", player: 0, iid: emry, ability: 0, targets: [{ kind: "card", iid: well }] });
+    s = resolveAll(s);
+    expect(canCastNow(cards, s, 0, s.cards[well])).toBe(true);
+    s = fight(s, []);
+    expect(s.step).toBe("main2");
+    expect(canCastNow(cards, s, 0, s.cards[well])).toBe(true);
   });
 });
