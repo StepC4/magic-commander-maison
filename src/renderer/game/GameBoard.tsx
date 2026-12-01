@@ -245,6 +245,9 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     setMenu(null);
   };
 
+  /** Heure du dernier appui sur Espace pris en compte. */
+  const lastSpace = useRef(0);
+
   // Ctrl+Z : revenir en arrière.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -261,19 +264,39 @@ export function GameBoard({ initial, net, onQuit }: Props) {
         tapAll();
         return;
       }
-      // Espace : valide le bouton en surbrillance (fenêtre de choix d'abord, sinon la barre d'action).
-      if (e.key === " " && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      // Espace : valide le bouton en surbrillance.
+      // Ordre : rideau du changement de joueur, puis fenêtre ouverte, puis barre d'action.
+      if (e.key === " " && !e.ctrlKey && !e.altKey && !e.metaKey) {
         const el = document.activeElement as HTMLElement | null;
-        if (el && (el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el.tagName === "INPUT" && (el as HTMLInputElement).type !== "number"))) return;
-        const btn = [...document.querySelectorAll<HTMLButtonElement>(".modal button.primary"), ...document.querySelectorAll<HTMLButtonElement>(".action-bar button.primary")].find((b) => !b.disabled && b.offsetParent !== null);
+        if (el && (el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el.tagName === "INPUT" && !["number", "checkbox", "radio"].includes((el as HTMLInputElement).type)))) return;
+        e.preventDefault(); // jamais de clic natif sur le bouton ou la case qui a le focus
+        if (e.repeat) return;
+        // Un seul appui à la fois : un double appui rapide ne doit pas passer deux étapes.
+        const now = Date.now();
+        if (now - lastSpace.current < 400) return;
+        const visible = (b: HTMLElement) => b.offsetParent !== null || getComputedStyle(b).position === "fixed";
+        const enabled = (sel: string) => [...document.querySelectorAll<HTMLButtonElement>(sel)].find((b) => !b.disabled && visible(b));
+        let btn: HTMLButtonElement | undefined;
+        if (document.querySelector(".curtain")) btn = enabled(".curtain button.primary");
+        else if (document.querySelector(".modal-backdrop, .menu")) btn = enabled(".modal button.primary");
+        else btn = enabled(".action-bar button.primary");
         if (!btn) return;
-        e.preventDefault();
-        if (el && el.tagName === "BUTTON") el.blur(); // évite un double clic sur un bouton déjà sélectionné
+        lastSpace.current = now;
+        if (el && el !== document.body) el.blur();
         btn.click();
       }
     };
+    // La barre d'espace relâchée sur un bouton ne doit pas le cliquer une seconde fois.
+    const onKeyUp = (e: KeyboardEvent) => {
+      const el = document.activeElement as HTMLElement | null;
+      if (e.key === " " && el && (el.tagName === "BUTTON" || (el as HTMLInputElement).type === "checkbox")) e.preventDefault();
+    };
+    window.addEventListener("keyup", onKeyUp);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+    };
   });
 
   /** Engage tous les permanents producteurs de mana du joueur (raccourci M). */
