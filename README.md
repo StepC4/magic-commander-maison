@@ -3,14 +3,65 @@
 Logiciel fait maison pour jouer à Magic: The Gathering en Commander (2 à 4 joueurs) entre amis, à distance.
 Usage privé et non lucratif. Les données et images des cartes viennent de [Scryfall](https://scryfall.com).
 
+## Installer (Windows)
+
+Télécharge `Magic-Commander-Maison-Setup-<version>.exe` depuis la [dernière version publiée](https://github.com/StepC4/magic-commander-maison/releases/latest) et lance-le.
+
+- L'installateur n'est pas signé : si Windows le bloque (« Windows a protégé votre ordinateur » ou Contrôle intelligent des applications), il faut autoriser l'exécution ou désactiver ce contrôle.
+- Ensuite, l'application se met à jour toute seule : quand une nouvelle version est publiée, elle la télécharge et propose de redémarrer pour l'installer.
+
 ## État d'avancement
 
 1. **Deck building** ✅ : recherche de cartes avec filtres, decks sauvegardés, import de listes (Moxfield, Archidekt, mtgtop8 .mwDeck), vérification Commander (100 cartes, singleton, identité couleur, cartes bannies en Duel ou en multijoueur).
-2. **Moteur de règles et table de jeu** 🟡 (jalon 1 fait) : partie de 2 à 4 joueurs sur le même ordinateur, tours et phases, priorité et pile, mana (engagement automatique), combat avec les mots-clés courants, règles Commander (taxe, retour en zone de commandement, 21 blessures), mulligan, outils manuels pour les cartes pas encore programmées. Reste : programmer les effets des cartes des 5 decks.
-3. Jeu en réseau (partie hébergée par un joueur) : à venir.
-4. Installateur Windows : à venir.
+2. **Moteur de règles et table de jeu** ✅ : tours et phases, priorité et pile, mana (engagement automatique), combat avec les mots-clés courants, attaque des joueurs et des planeswalkers, règles Commander (taxe, retour en zone de commandement, 21 blessures de commandant), mulligan, actions basées sur l'état. Toutes les cartes des 11 decks fournis sont programmées.
+3. **Jeu en réseau** ✅ : un joueur héberge la partie sur son ordinateur, les autres le rejoignent.
+4. **Installateur Windows** ✅ : avec mises à jour automatiques.
 
-## Lancer le logiciel (développement)
+## Decks fournis
+
+Toutes les cartes de ces decks ont leur effet programmé (`npm run coverage` pour le vérifier) :
+
+| Deck | Commandant |
+| --- | --- |
+| animar-anthony | Animar, Soul of Elements |
+| Animar | Animar, Soul of Elements |
+| Arcades | Arcades, the Strategist |
+| Brago | Brago, King Eternal |
+| Bristly Bill | Bristly Bill, Spine Sower |
+| Daretti | Daretti, Scrap Savant |
+| Jhoira (Ageless Innovator) | Jhoira, Ageless Innovator |
+| Jhoira (Weatherlight Captain) | Jhoira, Weatherlight Captain |
+| Sai | Sai, Master Thopterist |
+| The First Sliver | The First Sliver |
+| The Ur-Dragon | The Ur-Dragon |
+
+## Comment jouer
+
+### Lancer une partie
+
+- **Jouer** → choisis le nombre de joueurs et les decks → **Lancer la partie** (tous sur le même ordinateur).
+- **Jouer → Héberger** : ta fenêtre devient la table de la partie (port 47800). Donne ton adresse IP aux autres joueurs.
+- **Jouer → Rejoindre** : tape l'adresse IP de l'hôte.
+- Pour jouer à distance, le plus simple est un réseau privé virtuel comme [Radmin VPN](https://www.radmin-vpn.com) ou [Tailscale](https://tailscale.com) ; sinon l'hôte doit ouvrir le port 47800 sur sa box.
+- Points de vie de départ : 20 en duel, 40 à 3 ou 4 joueurs.
+
+### Pendant la partie
+
+- Clique sur une carte pour voir la liste de ses effets. Les cartes jouables sont en surbrillance ; celles qui ont une capacité activable (hors mana) sont encadrées en vert.
+- Le mana est engagé automatiquement ; clique sur un terrain pour l'engager toi-même si tu préfères choisir.
+- Les cibles se choisissent toujours à la main, jamais automatiquement.
+- **Combat** : clique sur tes créatures pour attaquer. S'il y a plusieurs adversaires ou un planeswalker adverse, un menu par attaquant permet de choisir qui (ou quel planeswalker) il attaque. Pour bloquer, clique sur ta créature puis sur l'attaquant.
+- **Clic droit** sur une carte ou un joueur : outils manuels (déplacer une carte, marqueurs, points de vie, piocher, mélanger). Ils sont notés en orange dans le journal.
+
+### Raccourcis clavier
+
+| Touche | Effet |
+| --- | --- |
+| **Espace** | Valide le bouton principal (passer, attaquer, confirmer…), en commençant par l'écran de changement de joueur puis la fenêtre ouverte. |
+| **M** | Tout le mana : engage tous tes producteurs de mana. |
+| **Ctrl+Z** | Revenir en arrière. |
+
+## Développement
 
 Prérequis : [Node.js](https://nodejs.org) 22 ou plus récent.
 
@@ -18,26 +69,29 @@ Prérequis : [Node.js](https://nodejs.org) 22 ou plus récent.
 npm install
 npm start          # construit puis ouvre l'application
 npm test           # tests automatiques
+npm run typecheck  # vérification des types
+npm run coverage   # cartes programmées, deck par deck (--list pour le détail)
 ```
 
-## Comment jouer (pour l'instant)
+Pour tester le réseau sans Electron : `npm run dev:host` dans un terminal, puis `npm run dev`.
 
-- **Jouer** → choisis le nombre de joueurs et les decks → **Lancer la partie**.
-- Clique sur une carte en surbrillance verte pour la jouer : le mana est engagé automatiquement.
-- Clique sur un terrain pour l'engager à la main si tu préfères choisir.
-- Au combat : clique sur tes créatures pour attaquer ; pour bloquer, clique sur ta créature puis sur l'attaquant.
-- **Clic droit** sur une carte ou un joueur : outils manuels (déplacer une carte, marqueurs, points de vie, piocher, chercher dans la bibliothèque). Ils servent pour les cartes dont l'effet n'est pas encore programmé ; ils sont notés en orange dans le journal.
-- **Annuler** revient à l'action précédente.
+### Moteur de règles
 
-## Moteur de règles
-
-Le moteur (`src/engine/`) est indépendant de l'interface : l'état de la partie est un objet JSON, et `applyAction(db, état, action)` renvoie le nouvel état ou une erreur de règle. Le même moteur servira au jeu en réseau.
+Le moteur (`src/engine/`) est indépendant de l'interface : l'état de la partie est un objet JSON, et `applyAction(db, état, action)` renvoie le nouvel état ou une erreur de règle. En réseau, c'est la fenêtre de l'hôte qui applique les règles.
 
 - `game.ts` : tours, priorité, pile, combat, actions basées sur l'état.
+- `ops.ts` : opérations de base (déplacer une carte, blessures, marqueurs, jetons).
 - `mana.ts` : coûts et capacités de mana.
-- `scripts.ts` : effets programmés des cartes (ajouter une carte = ajouter une entrée).
+- `compile.ts` : capacités reconnues automatiquement à partir du texte des cartes.
+- `cards/` : effets programmés à la main, un fichier par deck.
 
-## Cartes gérées
+### Ajouter des cartes ou un deck
 
 Le catalogue contient les cartes des decks de `data/decks/` (et de `data/extra-cards.txt` si ce fichier existe).
 Pour ajouter des cartes : ajoute un deck dans `data/decks/` ou une liste dans `data/extra-cards.txt`, puis lance `npm run fetch-cards`.
+Une ligne `// NOM DU DECK : …` en tête d'un fichier de deck lui donne un nom personnalisé.
+
+### Publier une version
+
+1. Augmenter `version` dans `package.json`.
+2. Lancer le workflow **Installateur Windows** (onglet Actions → Run workflow) : il fabrique l'installateur et le publie dans la release `v<version>`.
