@@ -1,7 +1,7 @@
 // Événements de partie et capacités déclenchées.
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
-import { keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
+import { emblemAbility, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
 import { abilitiesLost, cardData, isArtifact, grantsFor, isCreature, isLand, isPermanentCard, subtypes } from "./characteristics.ts";
 import { moveCard } from "./ops.ts";
 import { log, nextPlayer } from "./ops.ts";
@@ -278,6 +278,7 @@ function cardNamed(db: CardDb, state: GameState, name: string, source?: CardInst
 
 /** Capacité (activée ou déclenchée) désignée par la clé d'un élément de la pile. */
 export function abilityByKey(db: CardDb, state: GameState, key: string, sourceIid?: string): ActivatedAbility | TriggeredAbility | undefined {
+  if (key.startsWith("@emblem:")) return emblemAbility(key.slice(8))?.ability;
   if (key.startsWith("@")) return keywordAbility(key.slice(1));
   const [name, k] = key.split("#");
   if (!k) return undefined;

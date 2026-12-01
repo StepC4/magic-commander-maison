@@ -50,12 +50,12 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
   };
 }
 
-/** Magus of the Moon : les terrains non-base sont des Montagnes (et perdent leurs capacités). */
+/** Magus of the Moon, Blood Moon : les terrains non-base sont des Montagnes (et perdent leurs capacités). */
 export function isMoonLand(db: CardDb, state: GameState | null, inst: CardInstance): boolean {
   if (!state || inst.zone !== "battlefield") return false;
   const card = inst.token ?? lookupCard(db, inst.name);
   if (!card || !card.typeLine.includes("Land") || card.typeLine.includes("Basic")) return false;
-  return state.battlefield.some((i) => state.cards[i]?.name === "Magus of the Moon" && !state.cards[i].suppressed);
+  return state.battlefield.some((i) => (state.cards[i]?.name === "Magus of the Moon" || state.cards[i]?.name === "Blood Moon") && !state.cards[i].suppressed);
 }
 
 /** Le permanent a-t-il perdu ses capacités (Opportunistic Dragon, Magus of the Moon) ? */
@@ -250,6 +250,8 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (rhonasHeld(db, state, blocker)) return false;
   if (/can't be blocked by creatures with flying\./.test(cardData(db, attacker).oracleText) && !attacker.suppressed && hasKeyword(db, state, blocker, "Flying")) return false;
   if (!isCreature(cardData(db, blocker))) return false;
+  // « Ce jeton ne peut pas bloquer » (Mite de Mirrex).
+  if (/^This (?:token|creature) can't block\.$/m.test(cardData(db, blocker).oracleText) && !blocker.suppressed) return false;
   if (hasKeyword(db, state, attacker, "Flying") && !hasKeyword(db, state, blocker, "Flying") && !hasKeyword(db, state, blocker, "Reach")) return false;
   if (hasKeyword(db, state, attacker, "Shadow") && !hasKeyword(db, state, blocker, "Shadow")) return false;
   if (/can't be blocked\.?$/m.test(cardData(db, attacker).oracleText) && !/can't be blocked except/i.test(cardData(db, attacker).oracleText)) return false;

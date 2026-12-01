@@ -33,6 +33,8 @@ export type TargetKind =
   | "artifactEnchantmentNonbasicOpponent"
   | "nonlandPermanentYouControl"
   | "permanentYouControl"
+  /** Un adversaire ou un planeswalker. */
+  | "opponentOrPlaneswalker"
   /** Carte de ton cimetière (préciser le type avec where). */
   | "yourGraveyardCard";
 
@@ -51,7 +53,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     if (p.protectedUntilNextTurn) return false; // protection contre tout
     // Crystal Barricade : son contrôleur a la défense talismanique.
     if (t.player !== caster && state.battlefield.some((i) => state.cards[i]?.name === "Crystal Barricade" && state.cards[i].controller === t.player && !state.cards[i].suppressed)) return false;
-    if (spec.kind === "opponent") return t.player !== caster;
+    if (spec.kind === "opponent" || spec.kind === "opponentOrPlaneswalker") return t.player !== caster;
     return spec.kind === "any" || spec.kind === "player" || spec.kind === "playerOrPlaneswalker";
   }
   const inst = state.cards[t.iid];
@@ -92,6 +94,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     case "nonlandPermanentOpponent":
       return !isLand(card) && inst.controller !== caster;
     case "playerOrPlaneswalker":
+    case "opponentOrPlaneswalker":
       return isPlaneswalker(card);
     case "sliver":
       return isCreature(card) && hasCreatureType(db, state, inst, "Sliver");
