@@ -44,6 +44,10 @@ export interface AbilityCost {
 export interface AdditionalCost {
   label: string;
   zone: "battlefield" | "hand";
+  /** Cartes de la main défaussées (au cimetière) au lieu d'être exilées. */
+  discard?: boolean;
+  /** Nombre de cartes à choisir (1 par défaut). */
+  count?: number;
   /** Sacrifier (champ de bataille) ou exiler (main). */
   filter(db: CardDb, state: GameState, inst: CardInstance, spell: CardInstance): boolean;
 }
@@ -302,6 +306,17 @@ export function defineKeywordAbility(name: string, ability: TriggeredAbility) {
 
 export function keywordAbility(name: string): TriggeredAbility | undefined {
   return KEYWORD_ABILITIES[name];
+}
+
+/** Capacités activées données par un emblème (Koth) aux permanents de son propriétaire, désignées par "@emblem:nom". */
+const EMBLEM_ABILITIES: Record<string, { appliesTo(db: CardDb, state: GameState, inst: CardInstance): boolean; ability: ActivatedAbility }> = {};
+
+export function defineEmblemAbility(name: string, def: { appliesTo(db: CardDb, state: GameState, inst: CardInstance): boolean; ability: ActivatedAbility }) {
+  EMBLEM_ABILITIES[name] = def;
+}
+
+export function emblemAbility(name: string) {
+  return EMBLEM_ABILITIES[name];
 }
 
 export function hasHandScript(name: string): boolean {

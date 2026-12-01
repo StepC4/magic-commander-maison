@@ -155,6 +155,8 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   else if (to === "library") dest.unshift(iid);
   else dest.push(iid);
   if (to === "battlefield") {
+    // Un planeswalker arrive avec sa loyauté de départ, quelle que soit la façon dont il arrive.
+    if (opsDb && isPlaneswalker(cardData(opsDb, inst))) inst.counters.loyalty = parseInt(cardData(opsDb, inst).loyalty ?? "0", 10) || 0;
     mimicBonus(state, inst);
     state.events.push({ kind: "etb", iid, player: inst.controller, from: fromZone });
   }
@@ -367,6 +369,8 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
       victim.commanderDamage[source.iid] = (victim.commanderDamage[source.iid] ?? 0) + amount;
     }
     if (combat && source) state.events.push({ kind: "combatDamagePlayer", iid: source.iid, player: target.player, amount });
+    // Joueurs blessés en combat par cette créature ce tour-ci (Steel Hellkite).
+    if (combat && source && state.cards[source.iid]) state.cards[source.iid].activations[`hit${target.player}`] = 1;
     if (combat && source && hasKeyword(db, state, source, "Toxic")) victim.poison += 1;
   } else {
     const inst = state.cards[target.iid];

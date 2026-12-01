@@ -327,7 +327,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     // Coût supplémentaire (sacrifier, exiler une carte de la main) : on le choisit d'abord.
     const extra = additionalCost(db, inst, castMode);
     if (extra && !costChoices) {
-      setMode({ kind: "cost", iid: inst.iid, index: -1, n: 1, zone: extra.zone, label: `Choisis ${extra.label}`, chosen: [], castMode, forCast: true });
+      setMode({ kind: "cost", iid: inst.iid, index: -1, n: extra.count ?? 1, zone: extra.zone, label: `Choisis ${extra.label}`, chosen: [], castMode, forCast: true });
       return;
     }
     if (parseCost(spellManaCost(db, inst, castMode)).x > 0 && chosenX === undefined) {

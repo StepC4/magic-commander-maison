@@ -6,7 +6,7 @@ import "./compile.ts";
 import "./cards/index.ts";
 import { rememberDb } from "./cards/urdragon.ts";
 import { setOpsDb, setResolver } from "./ops.ts";
-import { choiceHandler, costOf, defineChoice, scriptFor, type ActivatedAbility, type AltCost, type EffectCtx, type TriggeredAbility } from "./cardScripts.ts";
+import { choiceHandler, costOf, defineChoice, emblemAbility, scriptFor, type ActivatedAbility, type AltCost, type EffectCtx, type TriggeredAbility } from "./cardScripts.ts";
 import {
   abilitiesLost,
   battlefieldOf,
@@ -891,6 +891,10 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
   }
   // Coldsteel Heart : la couleur choisie.
   if (/^\{T\}: Add one mana of the chosen color\./m.test(text) && inst.chosenColor) out.push({ colors: [inst.chosenColor], amount: 1 });
+  // Jeton Powerstone : {C} qui ne paie pas les sorts non-artefact.
+  if (/^\{T\}: Add \{C\}\. This mana can't be spent to cast a nonartifact spell\./m.test(text)) out.splice(0, out.length, { colors: ["C"], amount: 1, only: "powerstone" });
+  // Mirrex : un mana de n'importe quelle couleur le tour où il est arrivé.
+  if (/^\{T\}: Add one mana of any color\. Activate only if this land entered this turn\./m.test(text) && inst.enteredTurn === state.turn) anyColor(1);
   // Everflowing Chalice : {C} par marqueur de charge.
   if (/^\{T\}: Add \{C\} for each charge counter on this artifact\./m.test(text) && (inst.counters.charge ?? 0) > 0) out.push({ colors: ["C"], amount: inst.counters.charge });
   // Spire of Industry.
@@ -961,6 +965,8 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
 
 /** Le mana réservé `only` peut-il servir à lancer ce sort ? */
 export function manaQualifies(db: CardDb, only: string, spell: CardInstance | undefined): boolean {
+  // Powerstone : paie les capacités et les sorts d'artefact.
+  if (only === "powerstone") return !spell || isArtifact(cardData(db, spell));
   if (!spell) return false;
   const card = cardData(db, spell);
   if (only === "sliver") return isSliverCard(card);
@@ -1019,6 +1025,11 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
     if (aura.name === "Utopia Sprawl" && aura.chosenColor) p.manaPool[aura.chosenColor]++;
   }
   if (inst.name === "The Great Henge" && !abilitiesLost(db, state, inst)) gainLife(state, player, 2);
+  // Gauntlet of Power : un terrain de base engagé pour le mana de la couleur choisie en donne un de plus.
+  if (card.typeLine.includes("Basic") && isLand(card)) {
+    const gauntlets = state.battlefield.filter((i) => state.cards[i]?.name === "Gauntlet of Power" && state.cards[i].chosenColor === color && !abilitiesLost(db, state, state.cards[i])).length;
+    if (gauntlets) p.manaPool[color] += gauntlets;
+  }
   if (isCreature(card)) badgermole(db, state, player);
   if (ability.sacrifice) {
     if (cardData(db, inst).typeLine.includes("Treasure")) p.treasureMana = (p.treasureMana ?? 0) + ability.amount;
@@ -1243,12 +1254,14 @@ function castSpell(db: CardDb, state: GameState, player: number, iid: string, x:
   const extra = additionalCost(db, inst, mode);
   if (extra) {
     const ok =
-      costChoices.length === 1 &&
-      costChoices[0] !== iid &&
-      (extra.zone === "battlefield"
-        ? state.cards[costChoices[0]]?.zone === "battlefield" && state.cards[costChoices[0]].controller === player
-        : p.hand.includes(costChoices[0])) &&
-      extra.filter(db, state, state.cards[costChoices[0]], inst);
+      costChoices.length === (extra.count ?? 1) &&
+      new Set(costChoices).size === costChoices.length &&
+      costChoices.every(
+        (c) =>
+          c !== iid &&
+          (extra.zone === "battlefield" ? state.cards[c]?.zone === "battlefield" && state.cards[c].controller === player : p.hand.includes(c)) &&
+          extra.filter(db, state, state.cards[c], inst),
+      );
     if (!ok) throw new RuleError(`Choisis ${extra.label}.`);
   }
   // Terror of the Peaks : les sorts adverses qui le ciblent coûtent 3 PV de plus.
@@ -1280,9 +1293,11 @@ function castSpell(db: CardDb, state: GameState, player: number, iid: string, x:
     log(state, `${p.name} paie ${lifeTax} PV (Terror of the Peaks).`);
   }
   if (extra) {
-    const c = state.cards[costChoices[0]];
-    log(state, `${p.name} ${extra.zone === "battlefield" ? "sacrifie" : "exile"} ${c.name} (coût supplémentaire).`);
-    moveCard(state, c.iid, extra.zone === "battlefield" ? "graveyard" : "exile");
+    for (const id of costChoices) {
+      const c = state.cards[id];
+      log(state, `${p.name} ${extra.zone === "battlefield" ? "sacrifie" : extra.discard ? "défausse" : "exile"} ${c.name} (coût supplémentaire).`);
+      moveCard(state, c.iid, extra.zone === "battlefield" || extra.discard ? "graveyard" : "exile");
+    }
   }
   // Célérité donnée au lancement : Thundermane Dragon (depuis le dessus), Arena of Glory.
   let haste = false;
@@ -1521,7 +1536,12 @@ export function abilityList(db: CardDb, state: GameState, inst: CardInstance): {
         const c = lookupCard(db, name);
         return c ? scriptFor(db, c).activated.map((ab, i) => ({ ab, key: `${name}#n${i}` })) : [];
       });
-  return [...own, ...merged, ...granted, ...cauldronAbilities(db, state, inst)];
+  // Emblèmes (Koth) : capacités données aux permanents de ce joueur.
+  const emblems = inst.zone !== "battlefield" ? [] : (state.players[inst.controller]?.emblems ?? []).flatMap((e) => {
+    const def = emblemAbility(e);
+    return def && def.appliesTo(db, state, inst) ? [{ ab: def.ability, key: `@emblem:${e}` }] : [];
+  });
+  return [...own, ...merged, ...granted, ...cauldronAbilities(db, state, inst), ...emblems];
 }
 
 /** Agatha's Soul Cauldron : vos créatures avec un marqueur +1/+1 ont les capacités des créatures exilées avec lui. */
