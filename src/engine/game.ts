@@ -38,7 +38,7 @@ import {
 import { finishSearch } from "./effects.ts";
 import { abilityByKey, abilityOf, emit, flushTriggers, processEvents, pushTrigger } from "./events.ts";
 import { emptyPool, manaAbilities, parseCost, payCost, poolTotal, type ManaAbility, type ParsedCost } from "./mana.ts";
-import { addCounters, createToken, dealDamage, gainLife, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
+import { addCounters, createToken, dealDamage, gainLife, lifeLocked, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
 import { isValidTarget, possibleTargets } from "./targets.ts";
 import type { TargetSpec } from "./targets.ts";
 import type { Action, CardInstance, GameState, ManaColor, Pending, PlayerSetup, RestrictedMana, StackItem, Step, Target } from "./types.ts";
@@ -492,8 +492,25 @@ function keepHand(db: CardDb, state: GameState, player: number) {
 
 // ───────────────────────── Tours et étapes ─────────────────────────
 
+/** Thousand-Year Elixir : les capacités des créatures s'activent comme si elles avaient la célérité. */
+function elixir(state: GameState, player: number): boolean {
+  return state.battlefield.some((i) => state.cards[i]?.name === "Thousand-Year Elixir" && state.cards[i].controller === player && !state.cards[i].suppressed);
+}
+
+/** Le joueur qui prend les décisions de `player` en ce moment (Mindslaver), ou lui-même. */
+export function decider(state: GameState, player: number): number {
+  const m = state.mindslaver;
+  return m && m.turn === state.turn && m.target === player ? m.by : player;
+}
+
 function beginTurn(db: CardDb, state: GameState) {
   const p = state.players[state.activePlayer];
+  // Mindslaver : le tour du joueur visé commence sous le contrôle de l'autre ; il prend fin au tour suivant.
+  if (state.mindslaver?.turn !== undefined && state.mindslaver.turn < state.turn) delete state.mindslaver;
+  if (state.mindslaver && state.mindslaver.turn === undefined && state.mindslaver.target === p.id) {
+    state.mindslaver.turn = state.turn;
+    log(state, `${state.players[state.mindslaver.by].name} contrôle ${p.name} pendant ce tour (Mindslaver).`);
+  }
   if (p.protectedUntilNextTurn) {
     p.protectedUntilNextTurn = false;
     log(state, `La protection de ${p.name} prend fin.`);
@@ -536,8 +553,12 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
         state.phased.splice(state.phased.indexOf(iid), 1);
         state.battlefield.push(iid);
       }
+      // Winter Orb (dégagé) : un seul terrain se dégage.
+      const winterOrb = state.battlefield.some((i) => state.cards[i]?.name === "Winter Orb" && !state.cards[i].tapped && !abilitiesLost(db, state, state.cards[i]));
+      let landsUntapped = 0;
       for (const inst of battlefieldOf(state, active.id)) {
         inst.sick = false;
+        if (winterOrb && inst.tapped && isLand(cardData(db, inst)) && landsUntapped++ >= 1) continue;
         if (/doesn't untap during your untap step/i.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst)) continue;
         if (inst.frozen) {
           delete inst.frozen; // Frostwalk Bastion
@@ -950,7 +971,7 @@ export function revoked(db: CardDb, state: GameState, inst: CardInstance, mana =
   return state.battlefield.some((i) => {
     const r = state.cards[i];
     if (!r || r.chosenName !== name || abilitiesLost(db, state, r)) return false;
-    return r.name === "Phyrexian Revoker" || (r.name === "Pithing Needle" && !mana);
+    return r.name === "Phyrexian Revoker" || ((r.name === "Pithing Needle" || r.name === "Sorcerous Spyglass") && !mana);
   });
 }
 
@@ -974,7 +995,7 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
   if (!ability) throw new RuleError(`${inst.name} ne produit pas ce mana.`);
   const p = state.players[player];
   if (ability.life) {
-    if (p.protectedUntilNextTurn) throw new RuleError("Ton total de points de vie ne peut pas changer.");
+    if (lifeLocked(state, p.id)) throw new RuleError("Ton total de points de vie ne peut pas changer.");
     p.life -= ability.life;
   }
   inst.tapped = true;
@@ -1021,6 +1042,8 @@ export function costReduction(db: CardDb, state: GameState, player: number, spel
     if (!src || src.iid === spell.iid) continue;
     for (const r of scriptFor(db, cardData(db, src)).costReductions) if (r.eminence) n += r.amount(db, state, src, spell);
   }
+  // Saheeli, the Gifted : le prochain sort de ce tour a l'affinité pour les artefacts.
+  if (state.players[player].affinityTurn === state.turn) n += battlefieldOf(state, player).filter((i) => isArtifact(cardData(db, i))).length;
   const self = scriptFor(db, cardData(db, spell)).selfReduction;
   if (self) n += self(db, state, player, spell);
   return n;
@@ -1160,7 +1183,7 @@ function payMana(db: CardDb, state: GameState, player: number, manaCost: string,
   for (const r of usable) pool[r.color] += r.n;
   const payment = payCost(pool, cost, adjust, p.life);
   if (!payment) throw new RuleError(`Pas assez de mana pour ${what}. Engage tes terrains d'abord.`);
-  if (payment.lifePaid && p.protectedUntilNextTurn) throw new RuleError("Ton total de points de vie ne peut pas changer.");
+  if (payment.lifePaid && lifeLocked(state, player)) throw new RuleError("Ton total de points de vie ne peut pas changer.");
   const rest: RestrictedMana[] = p.restricted.filter((r) => !usable.includes(r));
   for (const c of Object.keys(pool) as ManaColor[]) {
     const left = payment.pool[c];
@@ -1224,7 +1247,7 @@ function castSpell(db: CardDb, state: GameState, player: number, iid: string, x:
   }
   // Terror of the Peaks : les sorts adverses qui le ciblent coûtent 3 PV de plus.
   const lifeTax = targets.filter((t) => t.kind === "card" && state.cards[t.iid]?.name === "Terror of the Peaks" && state.cards[t.iid].controller !== player && !abilitiesLost(db, state, state.cards[t.iid])).length * 3;
-  if (lifeTax && (p.life < lifeTax || p.protectedUntilNextTurn)) throw new RuleError(`Il faut payer ${lifeTax} PV pour cibler Terror of the Peaks.`);
+  if (lifeTax && (p.life < lifeTax || lifeLocked(state, p.id))) throw new RuleError(`Il faut payer ${lifeTax} PV pour cibler Terror of the Peaks.`);
 
   const tax = commanderTax(state, inst);
   const fromTop = inst.zone === "library";
@@ -1292,6 +1315,7 @@ function putOnStack(db: CardDb, state: GameState, player: number, inst: CardInst
   inst.zone = "stack";
   inst.castMode = mode;
   p.spellsCast++;
+  delete p.affinityTurn;
   const item: StackItem = {
     id: `s${state.nextId++}`,
     iid: inst.iid,
@@ -1533,7 +1557,7 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
   const c = costOf(db, state, ab, inst);
   if (c.tap) {
     if (inst.tapped) return `${inst.name} est déjà engagé.`;
-    if (isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")) return `${inst.name} a le mal d'invocation.`;
+    if (isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste") && !elixir(state, inst.controller)) return `${inst.name} a le mal d'invocation.`;
   }
   if (c.loyalty !== undefined) {
     if (!isSorcerySpeed(state, player)) return "Les capacités de loyauté s'activent pendant ta phase principale, pile vide.";
@@ -1542,7 +1566,7 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
   }
   if (ab.sorcery && !isSorcerySpeed(state, player)) return "Seulement pendant ta phase principale, pile vide.";
   if (ab.oncePerTurn && inst.activations[`a${index}`]) return "Une seule fois par tour.";
-  if (c.life && (state.players[player].life < c.life || state.players[player].protectedUntilNextTurn)) return "Pas assez de points de vie.";
+  if (c.life && (state.players[player].life < c.life || lifeLocked(state, player))) return "Pas assez de points de vie.";
   if (c.removeCounters && (inst.counters[c.removeCounters.kind] ?? 0) < c.removeCounters.n) return "Pas assez de marqueurs.";
   if (c.sacrifice) {
     const opts = battlefieldOf(state, player).filter((i) => c.sacrifice!.filter(db, state, i));
@@ -2005,7 +2029,7 @@ export function planManaPayment(
   const sources = battlefieldOf(state, player)
     .filter((inst) => !inst.tapped && !(isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")))
     .map((inst) => {
-      const abilities = manaOptions(db, state, inst).filter((a) => (!a.only || manaQualifies(db, a.only, opts.spell)) && !(a.life && p.protectedUntilNextTurn));
+      const abilities = manaOptions(db, state, inst).filter((a) => (!a.only || manaQualifies(db, a.only, opts.spell)) && !(a.life && lifeLocked(state, player)));
       return { iid: inst.iid, abilities, colors: [...new Set(abilities.flatMap((a) => a.colors))], life: abilities.every((a) => a.life) };
     })
     .filter((s) => s.colors.length > 0);

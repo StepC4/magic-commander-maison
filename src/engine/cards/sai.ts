@@ -107,7 +107,7 @@ export const improvise: ActivatedAbility = {
 };
 
 /** Noms de cartes de la partie ayant des capacités activées (Pithing Needle). */
-function namesWithAbilities(db: CardDb, state: GameState, includeMana: boolean): string[] {
+export function namesWithAbilities(db: CardDb, state: GameState, includeMana: boolean): string[] {
   const names = new Set<string>();
   for (const c of Object.values(state.cards)) {
     const card = cardData(db, { ...c, animated: undefined, backFace: undefined });
