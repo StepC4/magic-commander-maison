@@ -29,6 +29,8 @@ const NAMES = [
   "Phyrexian Revoker",
   "Tam, Mindful First-Year",
   "Yoshimaru, Scrappy Stray",
+  "Spellskite",
+  "Sicarian Infiltrator",
 ];
 const animar = {
   name: "Animar",
@@ -217,6 +219,45 @@ describe("copies et cartes doubles", () => {
 });
 
 describe("contre-sorts et protections", () => {
+  it("Spellskite ne peut prendre que les cibles pour lesquelles il est légal", () => {
+    let s = ready();
+    const skite = take(s, 0, "Spellskite", "battlefield");
+    const bolt = take(s, 1, "Lightning Bolt", "hand");
+    const misstep = take(s, 0, "Mental Misstep", "hand");
+    s.priority = 1;
+    s.players[1].manaPool.R = 1;
+    s = act(s, { type: "cast", player: 1, iid: bolt, targets: [{ kind: "player", player: 0 }] });
+    s = act(s, { type: "pass", player: 1 });
+    s.players[0].manaPool.U = 2;
+    s = act(s, { type: "cast", player: 0, iid: misstep, targets: [{ kind: "card", iid: bolt }] });
+    s = act(s, { type: "activate", player: 0, iid: skite, ability: 0 });
+    s = act(s, { type: "pass", player: 0 });
+    s = act(s, { type: "pass", player: 1 });
+    // Mental Misstep cible un sort : Spellskite n'est pas une cible légale, seul Lightning Bolt est proposé.
+    expect(s.pending?.kind).toBe("chooseMode");
+    const modes = s.pending?.kind === "chooseMode" ? s.pending.modes : [];
+    expect(modes).toHaveLength(2);
+    expect(modes[1]).toContain("Lightning Bolt");
+  });
+
+  it("Escouade : on choisit le nombre de copies, réduction d'Animar comprise", () => {
+    let s = ready();
+    const animarId = take(s, 0, "Animar, Soul of Elements", "battlefield");
+    s.cards[animarId].counters["+1/+1"] = 4;
+    const sic = take(s, 0, "Sicarian Infiltrator", "hand");
+    // {X}{X}{2}{U} avec X = 4 : 10 génériques - 4 (Animar) = 6.
+    s.players[0].manaPool = { W: 0, U: 1, B: 0, R: 0, G: 0, C: 6 };
+    s = act(s, { type: "cast", player: 0, iid: sic, mode: "squad", x: 4 });
+    let guard = 20;
+    while ((s.stack.length || s.pending) && guard-- > 0) {
+      if (s.pending?.kind === "yesNo") s = act(s, { type: "choose", player: s.pending.player, yes: true });
+      else if (s.pending) break;
+      else s = act(s, { type: "pass", player: s.priority });
+    }
+    const copies = s.battlefield.filter((i) => s.cards[i].name === "Sicarian Infiltrator");
+    expect(copies).toHaveLength(5);
+  });
+
   it("Mental Misstep contrecarre un sort de valeur de mana 1, sauf avec Spider-Punk", () => {
     let s = ready();
     const bolt = take(s, 1, "Lightning Bolt", "hand");

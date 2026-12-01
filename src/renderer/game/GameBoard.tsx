@@ -107,6 +107,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const [mode, setMode] = useState<Mode>({ kind: "idle" });
   const [preview, setPreview] = useState<Card | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
+  /** Nombre d'activations d'affilée de la prochaine capacité (choisi dans le menu de la carte). */
+  const [repeat, setRepeat] = useState(1);
   const [curtainFor, setCurtainFor] = useState<number | null>(null);
   const [useCurtain, setUseCurtain] = useState(true);
   const [autoPass, setAutoPass] = useState(true);
@@ -239,6 +241,17 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         undo();
+        return;
+      }
+      // Espace : valide le bouton en surbrillance (fenêtre de choix d'abord, sinon la barre d'action).
+      if (e.key === " " && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        const el = document.activeElement as HTMLElement | null;
+        if (el && (el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el.tagName === "INPUT" && (el as HTMLInputElement).type !== "number"))) return;
+        const btn = [...document.querySelectorAll<HTMLButtonElement>(".modal button.primary"), ...document.querySelectorAll<HTMLButtonElement>(".action-bar button.primary")].find((b) => !b.disabled && b.offsetParent !== null);
+        if (!btn) return;
+        e.preventDefault();
+        if (el && el.tagName === "BUTTON") el.blur(); // évite un double clic sur un bouton déjà sélectionné
+        btn.click();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -302,11 +315,34 @@ export function GameBoard({ initial, net, onQuit }: Props) {
 
   // ───── Activer une capacité ─────
   const tryActivate = (iid: string, index: number, targets: Target[], x: number, costChoices: string[]) => {
-    const ab = activatedAbilities(db, state, state.cards[iid])[index];
-    const manaCost = costOf(db, state, ab, state.cards[iid]).mana ?? "";
-    const plan = manaCost && autoMana ? planManaPayment(db, state, viewer, manaCost, parseCost(manaCost).x * x) : [];
-    const taps: Action[] = (plan ?? []).map((t) => ({ type: "tapForMana", player: viewer, iid: t.iid, color: t.color }));
-    if (dispatch(...taps, { type: "activate", player: viewer, iid, ability: index, targets, x, costChoices })) setMode({ kind: "idle" });
+    // Plusieurs activations d'affilée : chacune est une instance séparée sur la pile.
+    // On simule chaque activation pour payer la suivante avec le mana qui reste, et on s'arrête dès qu'on ne peut plus.
+    const n = Math.max(1, repeat);
+    const actions: Action[] = [];
+    let sim = state;
+    for (let k = 0; k < n; k++) {
+      const inst = sim.cards[iid];
+      const ab = inst && activatedAbilities(db, sim, inst)[index];
+      if (!ab || (k > 0 && (sim.pending || cannotActivate(db, sim, viewer, inst, index)))) break;
+      const manaCost = costOf(db, sim, ab, inst).mana ?? "";
+      const plan = manaCost && autoMana ? planManaPayment(db, sim, viewer, manaCost, parseCost(manaCost).x * x) : [];
+      if (k > 0 && plan === null) break;
+      const taps: Action[] = (plan ?? []).map((t) => ({ type: "tapForMana", player: viewer, iid: t.iid, color: t.color }));
+      const batch: Action[] = [...taps, { type: "activate", player: viewer, iid, ability: index, targets, x, costChoices }];
+      if (k === 0 && n === 1) {
+        actions.push(...batch);
+        break;
+      }
+      try {
+        for (const a of batch) sim = applyAction(db, sim, a);
+      } catch {
+        if (k === 0) actions.push(...batch); // la première activation affiche l'erreur normalement
+        break;
+      }
+      actions.push(...batch);
+    }
+    setRepeat(1);
+    if (dispatch(...actions)) setMode({ kind: "idle" });
   };
 
   const startActivate = (inst: CardInstance, index: number, step: { costChoices?: string[]; x?: number } = {}) => {
@@ -414,7 +450,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     }
     // Premier clic : la liste de ce qu'on peut faire avec la carte.
     const uses = actor === viewer && !state.pending ? usesOf(inst) : [];
-    if (uses.length) setMenu({ x: 0, y: 0, iid: `use:${inst.iid}` });
+    if (uses.length) (setRepeat(1), setMenu({ x: 0, y: 0, iid: `use:${inst.iid}` }));
   };
 
   const clickBattlefield = (inst: CardInstance) => {
@@ -460,7 +496,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       return;
     }
     if (inst.controller === viewer && actor === viewer && !state.pending) {
-      if (usesOf(inst).length) setMenu({ x: 0, y: 0, iid: `use:${inst.iid}` });
+      if (usesOf(inst).length) (setRepeat(1), setMenu({ x: 0, y: 0, iid: `use:${inst.iid}` }));
     }
   };
 
@@ -835,12 +871,21 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       return (
         <div className="menu centered">
           <div className="menu-title">{inst.name} : que veux-tu faire ?</div>
+          {inst.zone === "battlefield" && activatedAbilities(db, state, inst).some((ab, i) => !ab.isMana && cannotActivate(db, state, viewer, inst, i) === null) && (
+            <div className="row repeat-row">
+              <span>Activer</span>
+              <button onClick={() => setRepeat(Math.max(1, repeat - 1))}>−</button>
+              <input type="number" min={1} value={repeat} style={{ width: 50 }} onChange={(e) => setRepeat(Math.max(1, parseInt(e.target.value, 10) || 1))} />
+              <button onClick={() => setRepeat(repeat + 1)}>+</button>
+              <span>fois de suite</span>
+            </div>
+          )}
           {usesOf(inst).map((u, i) => (
             <button key={i} onClick={() => (close(), u.run())}>
               {u.label}
             </button>
           ))}
-          <button onClick={close}>Annuler</button>
+          <button onClick={() => (setRepeat(1), close())}>Annuler</button>
         </div>
       );
     }
@@ -1057,7 +1102,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
                     uses.length
                       ? () => {
                           setZoneView(null);
-                          setMenu({ x: 0, y: 0, iid: `use:${iid}` });
+                          (setRepeat(1), setMenu({ x: 0, y: 0, iid: `use:${iid}` }));
                         }
                       : undefined
                   }
@@ -1073,24 +1118,28 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     );
   };
 
+  // Disposition : à 3 joueurs, deux adversaires côte à côte en haut ; à 4, une grille 2×2 (moi en bas à gauche).
+  const oppArea = (o: (typeof opponents)[number]) => (
+    <div key={o.id} className={`opp-area ${o.lost ? "lost" : ""}`}>
+      {playerPanel(o.id)}
+      <div className="opp-right">
+        <div className="opp-hand">
+          {o.hand.map((iid) => (
+            <div key={iid} className="mini-back" />
+          ))}
+        </div>
+        {battlefield(o.id, false)}
+      </div>
+    </div>
+  );
+  const topOpponents = opponents.length === 3 ? opponents.slice(0, 2) : opponents;
+  const bottomOpponent = opponents.length === 3 ? opponents[2] : null;
+
   return (
     <div className="board" onClick={() => menu && !menu.iid?.startsWith("mana:") && !menu.iid?.startsWith("use:") && setMenu(null)}>
       <div className="board-main">
-        <div className="opponents">
-          {opponents.map((o) => (
-            <div key={o.id} className={`opp-area ${o.lost ? "lost" : ""}`}>
-              {playerPanel(o.id)}
-              <div className="opp-right">
-                <div className="opp-hand">
-                  {o.hand.map((iid) => (
-                    <div key={iid} className="mini-back" />
-                  ))}
-                </div>
-                {battlefield(o.id, false)}
-              </div>
-            </div>
-          ))}
-        </div>
+        <div className={`opponents ${opponents.length >= 2 ? "side-by-side" : ""}`}>{topOpponents.map(oppArea)}</div>
+        <div className={`bottom-row ${bottomOpponent ? "with-opp" : ""}`}>
         <div className="my-area">
           {playerPanel(viewer)}
           <div className="my-right">
@@ -1141,6 +1190,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
               ))}
             </div>
           </div>
+        </div>
+        {bottomOpponent && oppArea(bottomOpponent)}
         </div>
         {actionBar()}
         {error && (

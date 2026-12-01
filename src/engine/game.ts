@@ -39,6 +39,7 @@ import { abilityByKey, abilityOf, emit, flushTriggers, processEvents, pushTrigge
 import { emptyPool, manaAbilities, parseCost, payCost, poolTotal, type ManaAbility, type ParsedCost } from "./mana.ts";
 import { addCounters, createToken, dealDamage, gainLife, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
 import { isValidTarget, possibleTargets } from "./targets.ts";
+import type { TargetSpec } from "./targets.ts";
 import type { Action, CardInstance, GameState, ManaColor, Pending, PlayerSetup, RestrictedMana, StackItem, Step, Target } from "./types.ts";
 
 export class RuleError extends Error {}
@@ -1264,6 +1265,16 @@ function ctxFor(db: CardDb, state: GameState, item: StackItem): EffectCtx {
     targets: item.targets,
     x: item.x,
   };
+}
+
+/** Les specs de cible d'un élément de la pile (sort ou capacité), dans l'ordre de ses cibles. */
+export function stackItemSpecs(db: CardDb, state: GameState, item: StackItem): TargetSpec[] {
+  if (item.ability) return abilityByKey(db, state, item.ability, item.source)?.targets ?? [];
+  const inst = item.iid ? state.cards[item.iid] : undefined;
+  if (!inst) return [];
+  const script = scriptFor(db, cardData(db, inst));
+  if (inst.castMode) return script.spell?.alt?.find((a) => a.key === inst.castMode)?.targets ?? [];
+  return script.spell?.targets ?? [];
 }
 
 function resolveTop(db: CardDb, state: GameState) {
