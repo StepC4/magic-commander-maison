@@ -862,6 +862,12 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     for (const i of battlefieldOf(state, inst.controller)) if (isLegendary(cardData(db, i))) cardData(db, i).colors.forEach((x) => colors.add(x));
     if (colors.size) out.push({ colors: WUBRG.filter((c) => colors.has(c)), amount: 1 });
   }
+  // Coldsteel Heart : la couleur choisie.
+  if (/^\{T\}: Add one mana of the chosen color\./m.test(text) && inst.chosenColor) out.push({ colors: [inst.chosenColor], amount: 1 });
+  // Everflowing Chalice : {C} par marqueur de charge.
+  if (/^\{T\}: Add \{C\} for each charge counter on this artifact\./m.test(text) && (inst.counters.charge ?? 0) > 0) out.push({ colors: ["C"], amount: inst.counters.charge });
+  // Spire of Industry.
+  if (/^\{T\}, Pay 1 life: Add one mana of any color\. Activate only if you control an artifact\./m.test(text) && battlefieldOf(state, inst.controller).some((i) => isArtifact(cardData(db, i)))) anyColor(1, { life: 1 });
   // Terrains « prospères » : la couleur choisie en arrivant.
   if (/^\{T\}: Add \{[WUBRG]\} or one mana of the chosen color\./m.test(text)) {
     const own = /^\{T\}: Add \{([WUBRG])\}/m.exec(text)![1] as ManaColor;

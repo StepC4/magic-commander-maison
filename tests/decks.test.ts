@@ -23,12 +23,13 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 8 decks", () => {
+  it("contient les 9 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Animar, Soul of Elements",
       "Arcades, the Strategist",
       "Brago, King Eternal",
       "Bristly Bill, Spine Sower",
+      "Jhoira, Weatherlight Captain",
       "Sai, Master Thopterist",
       "The First Sliver",
       "The Ur-Dragon",

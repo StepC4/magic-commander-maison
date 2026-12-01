@@ -29,6 +29,7 @@ export function parseCost(cost: string): ParsedCost {
     const s = m[1];
     if (/^\d+$/.test(s)) out.generic += parseInt(s, 10);
     else if (s === "X") out.x++;
+    else if (s === "S") out.generic++; // mana de neige : payé comme du générique (simplifié)
     else if (/^[WUBRGC]$/.test(s)) out.colored[s as ManaColor] = (out.colored[s as ManaColor] ?? 0) + 1;
     else if (/^[WUBRG]\/P$/.test(s)) out.phyrexian.push(s[0] as ManaColor);
     else if (s.includes("/")) out.hybrid.push(s.split("/").filter((p) => p !== "P"));
