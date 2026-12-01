@@ -62,7 +62,7 @@ const evokeSacrifice: TriggeredAbility = {
 };
 
 /** Distorsion : lancée pour son coût de distorsion depuis la main, exilée à la prochaine étape de fin. */
-function warpSpell(cost: string, summary: string): SpellScript {
+export function warpSpell(cost: string, summary: string): SpellScript {
   return {
     targets: [],
     summary,

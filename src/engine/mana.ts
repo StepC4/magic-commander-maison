@@ -98,6 +98,8 @@ export interface ManaAbility {
   only?: string;
   /** La source est sacrifiée (Trésor). */
   sacrifice?: boolean;
+  /** Ajoute exactement ces manas (karoo : {U}{R}), quelle que soit la couleur demandée parmi eux. */
+  all?: ManaColor[];
 }
 
 const COLOR_WORD: Record<string, ManaColor[]> = {
@@ -119,6 +121,7 @@ export function manaAbilities(card: Card): ManaAbility[] {
     const symbols = [...what.matchAll(/\{([WUBRGC])\}/g)].map((x) => x[1] as ManaColor);
     if (!symbols.length) continue;
     if (/\bor\b/.test(what)) out.push({ colors: [...new Set(symbols)], amount: 1 });
+    else if (new Set(symbols).size > 1) out.push({ colors: [...new Set(symbols)], amount: 1, all: symbols });
     else out.push({ colors: [symbols[0]], amount: symbols.length });
   }
   return out;

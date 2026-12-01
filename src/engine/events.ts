@@ -2,7 +2,7 @@
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
 import { keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
-import { abilitiesLost, cardData, grantsFor, isCreature, isLand, isPermanentCard, subtypes } from "./characteristics.ts";
+import { abilitiesLost, cardData, isArtifact, grantsFor, isCreature, isLand, isPermanentCard, subtypes } from "./characteristics.ts";
 import { moveCard } from "./ops.ts";
 import { log, nextPlayer } from "./ops.ts";
 import { possibleTargets } from "./targets.ts";
@@ -160,6 +160,14 @@ export function processEvents(db: CardDb, state: GameState) {
         const vocalists = state.battlefield.filter((i) => state.cards[i]?.name === "Starfield Vocalist" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length;
         for (let k = 0; k < vocalists; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
       }
+      // Panharmonicon : un artefact ou une créature qui arrive déclenche une fois de plus.
+      if (event.kind === "etb" && event.iid && state.cards[event.iid]) {
+        const entering = cardData(db, state.cards[event.iid]);
+        if (isArtifact(entering) || isCreature(entering)) {
+          const pans = state.battlefield.filter((i) => state.cards[i]?.name === "Panharmonicon" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length;
+          for (let k = 0; k < pans; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
+        }
+      }
     };
     const check = (inst: CardInstance) => {
       if (seen.has(inst.iid)) return;
@@ -167,6 +175,11 @@ export function processEvents(db: CardDb, state: GameState) {
       if (abilitiesLost(db, state, inst)) return;
       const script = scriptFor(db, cardData(db, inst));
       script.triggered.forEach((ab, i) => fire(inst, ab, `${inst.name}#t${i}`));
+      // Mutation : les capacités des cartes fusionnées.
+      for (const name of inst.mutatedNames ?? []) {
+        const merged = lookupCard(db, name);
+        if (merged) scriptFor(db, merged).triggered.forEach((ab, i) => fire(inst, ab, `${name}#m${i}`));
+      }
       // Capacités données par d'autres permanents (slivers…).
       for (const g of grantsFor(db, state, inst)) g.st.triggered?.forEach((ab, j) => fire(inst, ab, `${g.grantor.name}#gT${g.si}.${j}`));
     };
@@ -187,6 +200,13 @@ export function processEvents(db: CardDb, state: GameState) {
           data: { event },
         });
       }
+    }
+    // « Quand vous lancez ce sort » : la carte sur la pile voit son propre lancement.
+    if (event.kind === "cast" && event.iid && state.cards[event.iid]?.zone === "stack") {
+      const spell = state.cards[event.iid];
+      scriptFor(db, cardData(db, spell)).triggered.forEach((ab, i) => {
+        if (ab.fromGraveyard) fire(spell, ab, `${spell.name}#t${i}`);
+      });
     }
     // La carte qui vient de quitter le champ de bataille voit aussi l'événement (« quand cette créature meurt »).
     if ((event.kind === "dies" || event.kind === "leaves") && event.snapshot) {
@@ -257,6 +277,12 @@ export function abilityByKey(db: CardDb, state: GameState, key: string, sourceIi
   if (key.startsWith("@")) return keywordAbility(key.slice(1));
   const [name, k] = key.split("#");
   if (!k) return undefined;
+  if (k.startsWith("m") || k.startsWith("n")) {
+    const merged = lookupCard(db, name);
+    if (!merged) return undefined;
+    const sc = scriptFor(db, merged);
+    return k.startsWith("m") ? sc.triggered[parseInt(k.slice(1), 10)] : sc.activated[parseInt(k.slice(1), 10)];
+  }
   const card = cardNamed(db, state, name, sourceIid ? state.cards[sourceIid] : undefined);
   if (!card) return undefined;
   const script = scriptFor(db, card);

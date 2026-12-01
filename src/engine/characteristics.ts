@@ -13,6 +13,17 @@ export function setPainterColor(color: string | null) {
 export function cardData(db: CardDb, inst: CardInstance): Card {
   let card = inst.copied ?? inst.token ?? lookupCard(db, inst.name);
   if (!card) throw new Error(`Carte inconnue : ${inst.name}`);
+  // Mutation : la carte du dessus donne ses caractéristiques, avec les mots-clés de toutes les cartes.
+  if (inst.mutatedTop || inst.mutatedUnder?.length) {
+    const top = inst.mutatedTop ? (lookupCard(db, inst.mutatedTop) ?? card) : card;
+    const others = [card, ...(inst.mutatedNames ?? []).map((n) => lookupCard(db, n)).filter((c): c is Card => !!c)];
+    card = { ...top, keywords: [...new Set([...top.keywords, ...others.flatMap((c) => c.keywords)])] };
+  }
+  // Enduring Vitality revenue : un enchantement, pas une créature.
+  if (inst.enchantmentOnly) card = { ...card, typeLine: card.typeLine.replace("Enchantment Creature — Elk ", "Enchantment — ").replace(" Creature", ""), power: undefined, toughness: undefined };
+  // Scuttlemutt : la créature devient de la couleur choisie.
+  const colorGrant = inst.grants?.find((g) => g.startsWith("Color:"));
+  if (colorGrant) card = { ...card, colors: [colorGrant.slice(6) as never] };
   // Carte double jouée par sa face arrière (terrain).
   if (inst.backFace && card.faces?.[1]) {
     const back = card.faces[1];
@@ -45,7 +56,15 @@ export function isMoonLand(db: CardDb, state: GameState | null, inst: CardInstan
 
 /** Le permanent a-t-il perdu ses capacités (Opportunistic Dragon, Magus of the Moon) ? */
 export function abilitiesLost(db: CardDb, state: GameState | null, inst: CardInstance): boolean {
-  return !!inst.suppressed || isMoonLand(db, state, inst);
+  return !!inst.suppressed || isMoonLand(db, state, inst) || slimed(db, state, inst);
+}
+
+/** Sludge Monster : les créatures non-Horreur avec un marqueur de vase perdent leurs capacités et sont 2/2 de base. */
+export function slimed(db: CardDb, state: GameState | null, inst: CardInstance): boolean {
+  if (!state || !(inst.counters.slime > 0) || inst.zone !== "battlefield") return false;
+  if (!state.battlefield.some((i) => state.cards[i]?.name === "Sludge Monster" && !state.cards[i].suppressed && !(state.cards[i].counters.slime > 0))) return false;
+  const card = cardData(db, inst);
+  return isType(card, "Creature") && !card.typeLine.includes("Horror");
 }
 
 export function frontType(card: Card): string {
@@ -163,20 +182,22 @@ export function basePower(card: Card): number {
 export function power(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
   const m = staticMods(db, state, inst);
-  return basePower(card) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[0] + m.power;
+  return (slimed(db, state, inst) ? 2 : basePower(card)) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[0] + m.power;
 }
 
 export function toughness(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
-  const base = num(card.faces ? card.faces[0].toughness : card.toughness) - (inst.counters["-0/-1"] ?? 0);
+  const base = (slimed(db, state, inst) ? 2 : num(card.faces ? card.faces[0].toughness : card.toughness)) - (inst.counters["-0/-1"] ?? 0);
   const m = staticMods(db, state, inst);
   return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[1] + m.toughness;
 }
 
 export function keywords(db: CardDb, state: GameState | null, inst: CardInstance): string[] {
   const card = cardData(db, inst);
-  const own = inst.suppressed ? (inst.animated?.keywords ?? []) : card.keywords;
+  const own = inst.suppressed || slimed(db, state, inst) ? (inst.animated?.keywords ?? []) : card.keywords;
   const all = [...own, ...inst.grants, ...(inst.lasting?.keywords ?? []), ...staticMods(db, state, inst).keywords];
+  // Marqueurs de mot-clé (vol…).
+  if ((inst.counters.flying ?? 0) > 0) all.push("Flying");
   // Shadowspear : les permanents adverses perdent la défense talismanique et l'indestructible.
   if (inst.grants.includes("NoProtection")) return all.filter((k) => k !== "Hexproof" && k !== "Indestructible");
   // Thrun : indestructible pendant le tour de son contrôleur.
@@ -202,8 +223,15 @@ export function protectedFrom(db: CardDb, inst: CardInstance, sourceColors: stri
   return sourceColors.some((c) => new RegExp(`[Pp]rotection from [^.\\n]*\\b${names[c]}\\b`).test(text));
 }
 
+/** Rhonas : ne peut ni attaquer ni bloquer sans une autre créature de force 4 ou plus. */
+export function rhonasHeld(db: CardDb, state: GameState | null, inst: CardInstance): boolean {
+  if (!state || !/can't attack or block unless you control another creature with power 4 or greater/.test(cardData(db, inst).oracleText) || abilitiesLost(db, state, inst)) return false;
+  return !battlefieldOf(state, inst.controller).some((o) => o.iid !== inst.iid && isCreature(cardData(db, o)) && power(db, state, o) >= 4);
+}
+
 export function canBlock(db: CardDb, state: GameState | null, blocker: CardInstance, attacker: CardInstance): boolean {
   if (blocker.tapped || blocker.stolenBy) return false;
+  if (rhonasHeld(db, state, blocker)) return false;
   if (!isCreature(cardData(db, blocker))) return false;
   if (hasKeyword(db, state, attacker, "Flying") && !hasKeyword(db, state, blocker, "Flying") && !hasKeyword(db, state, blocker, "Reach")) return false;
   if (hasKeyword(db, state, attacker, "Shadow") && !hasKeyword(db, state, blocker, "Shadow")) return false;
@@ -213,6 +241,10 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (state && controlsNamed(state, attacker.controller, "Tetsuko Umezawa, Fugitive") && (power(db, state, attacker) <= 1 || toughness(db, state, attacker) <= 1)) return false;
   if (hasKeyword(db, state, attacker, "Blockable only by Slivers") && !hasCreatureType(db, state, blocker, "Sliver")) return false;
   if (/can't be blocked by creatures with power 2 or less/.test(cardData(db, attacker).oracleText) && !attacker.suppressed && power(db, state, blocker) <= 2) return false;
+  // Effets donnés (cartes Brago et animar-anthony) : « ne peut pas être bloquée », horsemanship, seulement par des légendes.
+  if (hasKeyword(db, state, attacker, "Unblockable")) return false;
+  if (hasKeyword(db, state, attacker, "Horsemanship") && !hasKeyword(db, state, blocker, "Horsemanship")) return false;
+  if (hasKeyword(db, state, attacker, "Blockable only by legendary creatures") && !isLegendary(cardData(db, blocker))) return false;
   return true;
 }
 
