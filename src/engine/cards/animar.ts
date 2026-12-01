@@ -4,7 +4,7 @@ import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type AltCost, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isEnchantment, isInstant, isLand, isLegendary, isPlaneswalker, isSorcery, power } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
-import { askYesNo, autoPay, counterItem } from "../game.ts";
+import { askYesNo, autoPay, counterItem, stackItemSpecs } from "../game.ts";
 import { addCounters, createToken, dealDamage, drawCards, gainLife, log, moveCard, playerName, tokenDef } from "../ops.ts";
 import { isValidTarget } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor, StackItem, Target } from "../types.ts";
@@ -155,7 +155,8 @@ const oppCreatures = (db: CardDb, state: GameState, player: number) =>
 
 /** Changer la cible d'un sort ou d'une capacité vers ce permanent (Spellskite, Hydroelectric Specimen). */
 function redirect(db: CardDb, state: GameState, player: number, to: string, filter: (item: StackItem) => boolean, who: string) {
-  const items = state.stack.filter((s) => s.targets.length > 0 && filter(s));
+  // Seulement les sorts et capacités pour lesquels ce permanent serait une cible légale.
+  const items = state.stack.filter((s) => s.targets.length > 0 && filter(s) && redirectIndex(db, state, s, to) >= 0);
   if (!items.length) {
     log(state, `${who} : aucun sort ou capacité à rediriger.`);
     return;
@@ -175,14 +176,28 @@ defineChoice("redirect", (db, state, _p, answer, data) => {
   const item = state.stack.find((s) => s.id === id);
   const to = alive(state, data.to as string);
   if (!item || !to) return;
-  const i = item.targets.findIndex((t) => t.kind === "card" || t.kind === "player");
-  if (i < 0) return;
+  const i = redirectIndex(db, state, item, to.iid);
+  if (i < 0) {
+    log(state, `${to.name} n'est pas une cible légale pour « ${item.name} » : la cible ne change pas.`);
+    return;
+  }
   item.targets[i] = { kind: "card", iid: to.iid };
   item.label = item.label.replace(/ → .*$/, ` → ${to.name}`);
   state.events.push({ kind: "targeted", iid: to.iid, controller: item.controller, item: item.id });
   log(state, `La cible de « ${item.name} » devient ${to.name}.`);
   void db;
 });
+
+/** Index de la cible qu'on peut remplacer par `to` (cible légale pour cette spec), ou -1. */
+function redirectIndex(db: CardDb, state: GameState, item: StackItem, to: string): number {
+  const specs = stackItemSpecs(db, state, item);
+  const sourceIid = item.ability ? item.source : item.iid;
+  return item.targets.findIndex((t, i) => {
+    if (t.kind === "card" && t.iid === to) return false;
+    const spec = specs[i];
+    return !!spec && isValidTarget(state, db, spec, { kind: "card", iid: to }, item.controller, sourceIid);
+  });
+}
 
 function singleTargetSpell(db: CardDb, state: GameState, item: StackItem): boolean {
   const c = item.iid && !item.ability ? state.cards[item.iid] : undefined;
@@ -746,10 +761,11 @@ defineCard("Samut, Hazoret's Champion", {
   statics: [{ label: "Tes créatures ont la célérité", appliesTo: (db, _s, me, o) => o.zone === "battlefield" && o.controller === me.controller && isCreature(cardData(db, o)), keywords: ["Haste"] }],
 });
 
-const squad = (n: number): AltCost => ({ key: `squad${n}`, label: `Escouade ×${n}`, cost: `{${2 + 2 * n}}{U}`, targets: [], instant: true });
+// Escouade {2} : payable autant de fois qu'on veut. X = nombre de copies, chaque copie coûte {2} (soit {X}{X}).
+const squad: AltCost = { key: "squad", label: "Escouade : X copies (+{2} par copie)", cost: "{X}{X}{2}{U}", targets: [], instant: true };
 defineCard("Sicarian Infiltrator", {
   complete: true,
-  spell: { targets: [], summary: "Créature 1/2 flash, pioche une carte ; escouade {2}.", alt: [squad(1), squad(2), squad(3)], resolve: () => undefined },
+  spell: { targets: [], summary: "Créature 1/2 flash, pioche une carte ; escouade {2}.", alt: [squad], resolve: () => undefined },
   triggered: [
     { label: "Piocher une carte", event: "etb", condition: self, resolve: ({ state, controller }) => drawCards(state, controller, 1) },
     {
@@ -757,7 +773,7 @@ defineCard("Sicarian Infiltrator", {
       event: "etb",
       condition: (_db, _s, me, e) => e.iid === me.iid && !me.isToken && !!me.castMode?.startsWith("squad"),
       resolve: ({ db, state, controller, source }) => {
-        const n = parseInt(source?.castMode?.slice(5) ?? "0", 10);
+        const n = source?.castX ?? 0;
         const card = source ? cardData(db, source) : undefined;
         if (!card || n <= 0) return;
         createToken(state, controller, card, n);

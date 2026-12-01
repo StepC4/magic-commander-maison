@@ -12,6 +12,11 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .opp-area.lost { opacity: 0.4; }
 .opp-right, .my-right { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .my-area { flex: 1.3; min-height: 0; }
+.bottom-row { display: flex; flex-direction: column; flex: 1.3; min-height: 0; }
+.bottom-row > .my-area { flex: 1; }
+.bottom-row.with-opp { flex-direction: row; flex: 1; }
+.bottom-row.with-opp > .my-area, .bottom-row.with-opp > .opp-area { flex: 1 1 0; min-width: 0; overflow: auto; }
+.bottom-row.with-opp > .my-area { border-right: 2px solid var(--border); }
 .opp-hand { display: flex; gap: 2px; }
 .mini-back { width: 14px; height: 20px; border-radius: 2px; background: linear-gradient(135deg, #5a3a1a, #8a5a2a); border: 1px solid #2a1a0a; }
 
@@ -130,3 +135,8 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .net-players li button { margin-left: auto; }
 .small-text { font-size: 12px; }
 .net-banner { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 30; background: var(--panel-2); border: 1px solid var(--accent); border-radius: 6px; padding: 4px 12px; font-size: 13px; }
+
+/* Partie à 3 ou 4 : les adversaires côte à côte en haut, mon board en bas. */
+.opponents.side-by-side { flex-direction: row; overflow-y: hidden; gap: 0; }
+.opponents.side-by-side .opp-area { flex: 1 1 0; min-width: 0; overflow: auto; border-right: 2px solid var(--border); }
+.opponents.side-by-side .opp-area:last-child { border-right: none; }

@@ -28,6 +28,7 @@ const NAMES = [
   "Lightning Greaves",
   "Sword of Fire and Ice",
   "Grindstone",
+  "Skullclamp",
 ];
 const sai = {
   name: "Sai",
@@ -259,6 +260,20 @@ describe("équipements et bibelots", () => {
     s.priority = 1;
     s.players[1].manaPool.R = 1;
     expect(() => act(s, { type: "cast", player: 1, iid: bolt, targets: [{ kind: "card", iid: hb }] })).toThrow();
+  });
+
+  it("deux équipements sur la même créature", () => {
+    let s = ready();
+    const sword = take(s, 0, "Sword of Fire and Ice", "battlefield");
+    const clamp = take(s, 0, "Skullclamp", "battlefield");
+    const hb = take(s, 0, "Hangarback Walker", "battlefield");
+    s.cards[hb].counters["+1/+1"] = 2;
+    s.players[0].manaPool.C = 3;
+    s = resolveAll(act(s, { type: "activate", player: 0, iid: sword, ability: abilityIndex(s, sword, /quiper/), targets: [{ kind: "card", iid: hb }] }));
+    s = resolveAll(act(s, { type: "activate", player: 0, iid: clamp, ability: abilityIndex(s, clamp, /quiper/), targets: [{ kind: "card", iid: hb }] }));
+    expect(s.cards[sword].attachedTo).toBe(hb);
+    expect(s.cards[clamp].attachedTo).toBe(hb);
+    expect(power(cards, s, s.cards[hb])).toBe(2 + 2 + 1);
   });
 
   it("Mishra's Bauble : on pioche au prochain entretien", () => {
