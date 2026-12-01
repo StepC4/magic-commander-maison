@@ -13,6 +13,17 @@ export function setPainterColor(color: string | null) {
 export function cardData(db: CardDb, inst: CardInstance): Card {
   let card = inst.copied ?? inst.token ?? lookupCard(db, inst.name);
   if (!card) throw new Error(`Carte inconnue : ${inst.name}`);
+  // Mutation : la carte du dessus donne ses caractéristiques, avec les mots-clés de toutes les cartes.
+  if (inst.mutatedTop || inst.mutatedUnder?.length) {
+    const top = inst.mutatedTop ? (lookupCard(db, inst.mutatedTop) ?? card) : card;
+    const others = [card, ...(inst.mutatedNames ?? []).map((n) => lookupCard(db, n)).filter((c): c is Card => !!c)];
+    card = { ...top, keywords: [...new Set([...top.keywords, ...others.flatMap((c) => c.keywords)])] };
+  }
+  // Enduring Vitality revenue : un enchantement, pas une créature.
+  if (inst.enchantmentOnly) card = { ...card, typeLine: card.typeLine.replace("Enchantment Creature — Elk ", "Enchantment — ").replace(" Creature", ""), power: undefined, toughness: undefined };
+  // Scuttlemutt : la créature devient de la couleur choisie.
+  const colorGrant = inst.grants?.find((g) => g.startsWith("Color:"));
+  if (colorGrant) card = { ...card, colors: [colorGrant.slice(6) as never] };
   // Carte double jouée par sa face arrière (terrain).
   if (inst.backFace && card.faces?.[1]) {
     const back = card.faces[1];
@@ -212,8 +223,15 @@ export function protectedFrom(db: CardDb, inst: CardInstance, sourceColors: stri
   return sourceColors.some((c) => new RegExp(`[Pp]rotection from [^.\\n]*\\b${names[c]}\\b`).test(text));
 }
 
+/** Rhonas : ne peut ni attaquer ni bloquer sans une autre créature de force 4 ou plus. */
+export function rhonasHeld(db: CardDb, state: GameState | null, inst: CardInstance): boolean {
+  if (!state || !/can't attack or block unless you control another creature with power 4 or greater/.test(cardData(db, inst).oracleText) || abilitiesLost(db, state, inst)) return false;
+  return !battlefieldOf(state, inst.controller).some((o) => o.iid !== inst.iid && isCreature(cardData(db, o)) && power(db, state, o) >= 4);
+}
+
 export function canBlock(db: CardDb, state: GameState | null, blocker: CardInstance, attacker: CardInstance): boolean {
   if (blocker.tapped || blocker.stolenBy) return false;
+  if (rhonasHeld(db, state, blocker)) return false;
   if (!isCreature(cardData(db, blocker))) return false;
   if (hasKeyword(db, state, attacker, "Flying") && !hasKeyword(db, state, blocker, "Flying") && !hasKeyword(db, state, blocker, "Reach")) return false;
   if (hasKeyword(db, state, attacker, "Shadow") && !hasKeyword(db, state, blocker, "Shadow")) return false;

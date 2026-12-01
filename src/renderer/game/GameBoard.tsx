@@ -628,6 +628,9 @@ export function GameBoard({ initial, net, onQuit }: Props) {
             ⛔ {p.exile.length}
           </span>
           {p.poison > 0 && <span title="Poison">☠ {p.poison}</span>}
+          {state.monarch === pid && <span title="Monarque : pioche une carte de plus à la fin de son tour">👑</span>}
+          {(p.energy ?? 0) > 0 && <span title="Énergie">⚡ {p.energy}</span>}
+          {p.dungeonRoom !== undefined && <span title="Donjon (Lost Mine of Phandelver) : salle atteinte">🏰 {p.dungeonRoom + 1}/7</span>}
           {state.phased.some((i) => state.cards[i]?.controller === pid) && (
             <span title="Permanents hors phase jusqu'au prochain tour du joueur">👻 {state.phased.filter((i) => state.cards[i]?.controller === pid).length}</span>
           )}

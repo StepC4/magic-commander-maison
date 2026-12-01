@@ -148,6 +148,12 @@ export interface CardInstance {
   mutatedUnder?: string[];
   /** Carte du dessus d'une créature fusionnée (mutation), si ce n'est pas la carte d'origine. */
   mutatedTop?: string;
+  /** Carte fusionnée sous cette créature (mutation) : elle attend en exil, cachée. */
+  mergedInto?: string;
+  /** Noms des cartes fusionnées sous cette créature (et de la carte d'origine si une autre est dessus). */
+  mutatedNames?: string[];
+  /** Revenu comme enchantement non-créature (Enduring Vitality). */
+  enchantmentOnly?: boolean;
 }
 
 export interface Playable {

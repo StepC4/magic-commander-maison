@@ -33,6 +33,7 @@ import {
   toughness,
   combatAmount,
   ignoresDefender,
+  rhonasHeld,
 } from "./characteristics.ts";
 import { finishSearch } from "./effects.ts";
 import { abilityByKey, abilityOf, emit, flushTriggers, processEvents, pushTrigger } from "./events.ts";
@@ -845,6 +846,22 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     return color ? [{ colors: [color], amount: 1 }] : out;
   }
   const text = card.faces ? card.faces[0].oracleText : card.oracleText;
+  const anyColor = (amount: number, extra: Partial<ManaAbility> = {}) => out.push({ colors: WUBRG, amount, ...extra });
+  // Ilysian Caryatid : deux manas d'une couleur si on contrôle une créature de force 4 ou plus.
+  if (/^\{T\}: Add one mana of any color\. If you control a creature with power 4 or greater, add two/m.test(text)) {
+    anyColor(battlefieldOf(state, inst.controller).some((i) => isCreature(cardData(db, i)) && power(db, state, i) >= 4) ? 2 : 1);
+  }
+  // Kami of Whispered Hopes : X manas d'une couleur, X = sa force.
+  if (/^\{T\}: Add X mana of any one color, where X is this creature's power\./m.test(text) && power(db, state, inst) > 0) anyColor(power(db, state, inst));
+  // Somberwald Sage : trois manas d'une couleur, pour des sorts de créature.
+  if (/^\{T\}: Add three mana of any one color\. Spend this mana only to cast creature spells\./m.test(text)) anyColor(3, { only: "creature" });
+  // Plaza of Heroes.
+  if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a legendary spell\./m.test(text)) anyColor(1, { only: "legendary" });
+  if (/^\{T\}: Add one mana of any color among legendary permanents you control\./m.test(text)) {
+    const colors = new Set<string>();
+    for (const i of battlefieldOf(state, inst.controller)) if (isLegendary(cardData(db, i))) cardData(db, i).colors.forEach((x) => colors.add(x));
+    if (colors.size) out.push({ colors: WUBRG.filter((c) => colors.has(c)), amount: 1 });
+  }
   // Terrains « prospères » : la couleur choisie en arrivant.
   if (/^\{T\}: Add \{[WUBRG]\} or one mana of the chosen color\./m.test(text)) {
     const own = /^\{T\}: Add \{([WUBRG])\}/m.exec(text)![1] as ManaColor;
@@ -1118,9 +1135,19 @@ interface PayOpts {
   colored?: ManaColor[];
 }
 
+/** Vizier of the Menagerie : le mana de n'importe quel type paie les sorts de créature. */
+function anyTypeForCreatures(db: CardDb, state: GameState, player: number, cost: ParsedCost, spell?: CardInstance) {
+  if (!spell || !isCreature(cardData(db, spell))) return;
+  if (!battlefieldOf(state, player).some((i) => i.name === "Vizier of the Menagerie" && !abilitiesLost(db, state, i))) return;
+  cost.generic += Object.values(cost.colored).reduce((a, b) => a + (b ?? 0), 0) + cost.hybrid.length;
+  cost.colored = {};
+  cost.hybrid = [];
+}
+
 function payMana(db: CardDb, state: GameState, player: number, manaCost: string, adjustIn: number, what: string, opts: PayOpts = {}) {
   const p = state.players[player];
   const { cost, adjust } = reducedCost(manaCost, adjustIn, opts.colored);
+  anyTypeForCreatures(db, state, player, cost, opts.spell);
   // Le mana réservé utilisable pour ce sort s'ajoute à la réserve ; il est dépensé en premier.
   const usable = p.restricted.filter((r) => manaQualifies(db, r.only, opts.spell));
   const pool = { ...p.manaPool };
@@ -1452,7 +1479,13 @@ function resolveTop(db: CardDb, state: GameState) {
 export function abilityList(db: CardDb, state: GameState, inst: CardInstance): { ab: ActivatedAbility; key: string }[] {
   const own = abilitiesLost(db, state, inst) ? [] : scriptFor(db, cardData(db, inst)).activated.map((ab, i) => ({ ab, key: `${inst.name}#a${i}` }));
   const granted = grantsFor(db, state, inst).flatMap((g) => (g.st.activated ?? []).map((ab, j) => ({ ab, key: `${g.grantor.name}#gA${g.si}.${j}` })));
-  return [...own, ...granted, ...cauldronAbilities(db, state, inst)];
+  const merged = abilitiesLost(db, state, inst)
+    ? []
+    : (inst.mutatedNames ?? []).flatMap((name) => {
+        const c = lookupCard(db, name);
+        return c ? scriptFor(db, c).activated.map((ab, i) => ({ ab, key: `${name}#n${i}` })) : [];
+      });
+  return [...own, ...merged, ...granted, ...cauldronAbilities(db, state, inst)];
 }
 
 /** Agatha's Soul Cauldron : vos créatures avec un marqueur +1/+1 ont les capacités des créatures exilées avec lui. */
@@ -1615,6 +1648,7 @@ export function canAttack(db: CardDb, state: GameState, inst: CardInstance): boo
   }
   if (hasKeyword(db, state, inst, "Defender") && !ignoresDefender(db, state, inst) && !sentinelsMayAttack(db, state, inst).length) return false;
   if (/^This creature can't attack\.?$/m.test(cardData(db, inst).oracleText)) return false;
+  if (rhonasHeld(db, state, inst)) return false;
   if (inst.sick && !hasKeyword(db, state, inst, "Haste")) return false;
   // Ensnaring Bridge : les créatures de force supérieure au nombre de cartes en main de son contrôleur ne peuvent pas attaquer.
   for (const iid of state.battlefield) {
@@ -1959,6 +1993,7 @@ export function planManaPayment(
   opts: PayOpts = {},
 ): { iid: string; color: ManaColor }[] | null {
   const { cost, adjust } = reducedCost(manaCost, adjustIn, opts.colored);
+  anyTypeForCreatures(db, state, player, cost, opts.spell);
   const p = state.players[player];
   // Sources utilisables : mana réservé seulement s'il sert à ce sort ; celles qui coûtent des PV en dernier.
   const sources = battlefieldOf(state, player)

@@ -120,6 +120,11 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.foretoldTurn;
   delete inst.suspendedBy;
   delete inst.pairedWith;
+  delete inst.mutatedUnder;
+  delete inst.mutatedTop;
+  delete inst.mutatedNames;
+  delete inst.mergedInto;
+  delete inst.enchantmentOnly;
   if (fromZone === "battlefield") delete inst.manaSpent;
   if (to === "battlefield") inst.enteredTurn = state.turn;
   inst.regen = 0;
@@ -130,6 +135,11 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     for (const other of attached) delete state.cards[other].attachedTo;
     state.events.push({ kind: "leaves", iid, snapshot, player: snapshot.controller, iids: attached, from: to, controller: resolver });
     if (to === "graveyard" || (snapshot.isCommander && to === "command")) state.events.push({ kind: "dies", iid, snapshot, player: snapshot.controller, iids: attached });
+    // Mutation : les cartes fusionnées dessous suivent la créature.
+    for (const u of snapshot.mutatedUnder ?? []) {
+      if (state.cards[u]?.zone !== "exile") continue;
+      moveCard(state, u, to === "command" || to === "battlefield" ? "graveyard" : to);
+    }
   }
 
   if (inst.isToken && to !== "battlefield") {
