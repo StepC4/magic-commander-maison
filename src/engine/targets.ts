@@ -30,13 +30,17 @@ export type TargetKind =
   | "creatureOrPlaneswalkerOpponent"
   | "enchantment"
   | "artifactOrCreatureYouControl"
-  | "artifactEnchantmentNonbasicOpponent";
+  | "artifactEnchantmentNonbasicOpponent"
+  | "nonlandPermanentYouControl"
+  | "permanentYouControl"
+  /** Carte de ton cimetière (préciser le type avec where). */
+  | "yourGraveyardCard";
 
 export interface TargetSpec {
   kind: TargetKind;
   label: string;
   /** Condition supplémentaire (ex. valeur de mana ≤ 2). */
-  where?: (state: GameState, db: CardDb, iid: string) => boolean;
+  where?: (state: GameState, db: CardDb, iid: string, sourceIid?: string) => boolean;
 }
 
 /** Une cible est-elle valide ? `sourceIid` sert aux protections et à l'hexproof. */
@@ -52,7 +56,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
   }
   const inst = state.cards[t.iid];
   if (!inst) return false;
-  if (spec.where && !spec.where(state, db, t.iid)) return false;
+  if (spec.where && !spec.where(state, db, t.iid, sourceIid)) return false;
   const card = cardData(db, inst);
 
   if (spec.kind === "spell" || spec.kind === "creatureSpell") {
@@ -60,6 +64,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     return spec.kind === "spell" || isCreature(card);
   }
   if (spec.kind === "graveyardCard") return inst.zone === "graveyard";
+  if (spec.kind === "yourGraveyardCard") return inst.zone === "graveyard" && inst.owner === caster;
 
   if (inst.zone !== "battlefield") return false;
   if (inst.controller !== caster && (hasKeyword(db, state, inst, "Hexproof") || hasKeyword(db, state, inst, "Shroud"))) return false;
@@ -106,6 +111,10 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
       return inst.controller !== caster && (isArtifact(card) || isEnchantment(card) || (isLand(card) && !card.typeLine.includes("Basic")));
     case "creatureYouControl":
       return isCreature(card) && inst.controller === caster;
+    case "nonlandPermanentYouControl":
+      return !isLand(card) && inst.controller === caster;
+    case "permanentYouControl":
+      return inst.controller === caster;
     case "nonblackCreature":
       return isCreature(card) && !card.colors.includes("B");
     case "permanent":
@@ -134,7 +143,7 @@ export function possibleTargets(state: GameState, db: CardDb, spec: TargetSpec, 
   const pool =
     spec.kind === "spell" || spec.kind === "creatureSpell"
       ? state.stack.map((s) => s.iid).filter((x): x is string => !!x)
-      : spec.kind === "graveyardCard"
+      : spec.kind === "graveyardCard" || spec.kind === "yourGraveyardCard"
         ? state.players.flatMap((p) => p.graveyard)
         : state.battlefield;
   for (const iid of pool) {

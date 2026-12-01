@@ -52,6 +52,12 @@ function zoneList(state: GameState, inst: CardInstance): string[] | null {
  * Déplace une carte. Un commandant qui irait au cimetière ou en exil
  * retourne dans la zone de commandement (choix par défaut du propriétaire).
  */
+/** Joueur qui contrôle le sort ou la capacité en train de se résoudre (Hero of Bretagard). */
+let resolver: number | undefined;
+export function setResolver(player: number | undefined) {
+  resolver = player;
+}
+
 export function moveCard(state: GameState, iid: string, to: ZoneName, position: "top" | "bottom" = "top") {
   const inst = state.cards[iid];
   const fromZone = inst.zone;
@@ -65,7 +71,12 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
 
   // Exilée au lieu de mourir (Anger of the Gods), ou exhumée : elle part en exil.
   if (fromZone === "battlefield" && ((to === "graveyard" && inst.exileIfDies) || (inst.unearthed && to !== "exile"))) to = "exile";
-  if (inst.isCommander && (to === "graveyard" || to === "exile")) to = "command";
+  // Cosmic Intervention : exilé à la place, revient au début de la prochaine étape de fin.
+  if (fromZone === "battlefield" && to === "graveyard" && state.players[inst.controller]?.cosmicTurn === state.turn && !inst.isToken) {
+    to = "exile";
+    (state.delayed ??= []).push({ key: "returnFromExile", controller: inst.controller, data: { iids: [iid] } });
+  }
+  if (inst.isCommander && (to === "graveyard" || to === "exile") && !inst.flickering) to = "command";
 
   // Une carte qui change de zone redevient un nouvel objet.
   inst.tapped = false;
@@ -104,6 +115,11 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.chosenName;
   delete inst.frozen;
   delete inst.heldBy;
+  delete inst.classLevel;
+  delete inst.jailedBy;
+  delete inst.foretoldTurn;
+  delete inst.suspendedBy;
+  delete inst.pairedWith;
   if (fromZone === "battlefield") delete inst.manaSpent;
   if (to === "battlefield") inst.enteredTurn = state.turn;
   inst.regen = 0;
@@ -112,7 +128,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     // Les équipements et auras attachés se détachent (on garde leur liste pour Skullclamp…).
     const attached = state.battlefield.filter((o) => state.cards[o]?.attachedTo === iid);
     for (const other of attached) delete state.cards[other].attachedTo;
-    state.events.push({ kind: "leaves", iid, snapshot, player: snapshot.controller, iids: attached, from: to });
+    state.events.push({ kind: "leaves", iid, snapshot, player: snapshot.controller, iids: attached, from: to, controller: resolver });
     if (to === "graveyard" || (snapshot.isCommander && to === "command")) state.events.push({ kind: "dies", iid, snapshot, player: snapshot.controller, iids: attached });
   }
 
@@ -215,6 +231,8 @@ function extraCounters(state: GameState, inst: CardInstance): number {
     if (src.name === "Hardened Scales" && creature) n++;
     if (src.name === "Ozolith, the Shattered Spire" && (creature || card.typeLine.includes("Artifact"))) n++;
     if (src.name === "Michelangelo, Weirdness to 11" && creature) n++;
+    // Kami of Whispered Hopes : un marqueur de plus sur n'importe quel permanent.
+    if (src.name === "Kami of Whispered Hopes") n++;
   }
   return n;
 }
@@ -223,7 +241,16 @@ export function addCounters(state: GameState, iid: string, kind: string, n: numb
   const inst = state.cards[iid];
   if (!inst || n === 0) return;
   if (kind === "+1/+1" && n > 0 && !raw) n += extraCounters(state, inst);
+  if (n > 0 && !raw && inst.zone === "battlefield") {
+    // Innkeeper's Talent (niveau 3) : deux fois plus de marqueurs de chaque sorte.
+    const talents = state.battlefield.filter((i) => {
+      const c = state.cards[i];
+      return c?.name === "Innkeeper's Talent" && c.controller === inst.controller && (c.classLevel ?? 1) >= 3 && !c.suppressed;
+    }).length;
+    n *= 2 ** talents;
+  }
   inst.counters[kind] = Math.max(0, (inst.counters[kind] ?? 0) + n);
+  if (n > 0 && inst.zone === "battlefield") state.events.push({ kind: "counters", iid, player: inst.controller, amount: n, from: kind });
   // Les marqueurs +1/+1 et -1/-1 s'annulent.
   const plus = inst.counters["+1/+1"] ?? 0;
   const minus = inst.counters["-1/-1"] ?? 0;
@@ -245,7 +272,8 @@ export function drawCards(state: GameState, player: number, n = 1) {
       return;
     }
     moveCard(state, top, "hand");
-    state.events.push({ kind: "draw", player, iid: top });
+    p.drawnThisTurn = (p.drawnThisTurn ?? 0) + 1;
+    state.events.push({ kind: "draw", player, iid: top, amount: p.drawnThisTurn });
   }
 }
 
@@ -285,6 +313,22 @@ export function regenerate(state: GameState, inst: CardInstance): boolean {
   return true;
 }
 
+/** Un joueur devient le monarque. Palace Jailer : les cartes exilées reviennent quand un adversaire le devient. */
+export function becomeMonarch(state: GameState, player: number) {
+  if (state.monarch === player) return;
+  state.monarch = player;
+  log(state, `${playerName(state, player)} devient le monarque.`);
+  for (const p of state.players) {
+    for (const iid of [...p.exile]) {
+      const c = state.cards[iid];
+      if (c?.jailedBy === undefined || c.jailedBy === player) continue;
+      delete c.jailedBy;
+      moveCard(state, iid, "battlefield");
+      log(state, `${c.name} revient sur le champ de bataille (Palace Jailer).`);
+    }
+  }
+}
+
 /** Inflige des blessures d'une source à une cible (joueur, créature ou planeswalker). */
 export function dealDamage(state: GameState, db: CardDb, source: CardInstance | null, target: Target, amount: number, combat = false) {
   if (amount <= 0) return;
@@ -298,6 +342,8 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
     if (victim.protectedUntilNextTurn) return; // protection contre tout : blessures prévenues
     if (infect) victim.poison += amount;
     else victim.life -= amount;
+    // Le monarque blessé en combat : le contrôleur de la créature devient le monarque.
+    if (combat && source && state.monarch === target.player && source.controller !== target.player) becomeMonarch(state, source.controller);
     if (combat && source?.isCommander) {
       victim.commanderDamage[source.iid] = (victim.commanderDamage[source.iid] ?? 0) + amount;
     }

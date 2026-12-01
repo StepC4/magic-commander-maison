@@ -102,7 +102,13 @@ export type EventKind =
   /** Une créature bloque (iid = bloqueur). */
   | "blocks"
   /** Une capacité activée (non de mana) est mise sur la pile (item = élément de la pile). */
-  | "activated";
+  | "activated"
+  /** Un permanent se dégage (iid). */
+  | "untapped"
+  /** Des marqueurs sont mis sur un permanent (iid, amount, from = type de marqueur). */
+  | "counters"
+  /** Une créature fusionne (mutation) : iid = créature résultante. */
+  | "mutates";
 
 export interface GameEvent {
   kind: EventKind;

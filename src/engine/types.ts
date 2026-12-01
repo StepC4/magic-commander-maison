@@ -132,6 +132,22 @@ export interface CardInstance {
   frozen?: boolean;
   /** Contrôlée tant que ce permanent reste engagé (Vedalken Shackles). */
   heldBy?: string;
+  /** En train d'être exilé pour revenir aussitôt (un commandant reste en exil au lieu d'aller dans la zone de commandement). */
+  flickering?: boolean;
+  /** Niveau d'une Classe (1 à l'arrivée). */
+  classLevel?: number;
+  /** Exilée par Palace Jailer : revient quand un adversaire de ce joueur devient le monarque. */
+  jailedBy?: number;
+  /** Carte présagée (exilée face cachée) : tour où elle l'a été. */
+  foretoldTurn?: number;
+  /** Suspendue (exilée avec des marqueurs de temps) par ce joueur. */
+  suspendedBy?: number;
+  /** Créature appariée (Soulbond). */
+  pairedWith?: string;
+  /** Cartes fusionnées sous cette créature (mutation), de haut en bas sans la carte du dessus. */
+  mutatedUnder?: string[];
+  /** Carte du dessus d'une créature fusionnée (mutation), si ce n'est pas la carte d'origine. */
+  mutatedTop?: string;
 }
 
 export interface Playable {
@@ -206,6 +222,18 @@ export interface Player {
   attackedLastTurn?: number[];
   /** Arena of Glory : la prochaine créature lancée ce tour gagne la célérité. */
   hasteMana?: boolean;
+  /** Marqueurs d'énergie. */
+  energy?: number;
+  /** Passe sa prochaine phase de combat (Stonehorn Dignitary). */
+  skipCombat?: number;
+  /** Salle actuelle dans un donjon (s'aventurer dans le donjon). */
+  dungeonRoom?: number;
+  /** Donjons terminés. */
+  dungeonsDone?: number;
+  /** Cartes piochées ce tour (Faerie Mastermind). */
+  drawnThisTurn?: number;
+  /** Cosmic Intervention : tour pendant lequel ses permanents vont en exil au lieu du cimetière. */
+  cosmicTurn?: number;
 }
 
 export type Target = { kind: "player"; player: number } | { kind: "card"; iid: string };
@@ -319,6 +347,10 @@ export interface GameState {
   delayed?: { key: string; controller: number; data: Record<string, unknown> }[];
   /** Créatures non-jetons mortes ce tour-ci. */
   diedThisTurn?: number;
+  /** Joueur qui est le monarque. */
+  monarch?: number;
+  /** Tours supplémentaires à jouer (joueurs, dans l'ordre). */
+  extraTurns?: number[];
 }
 
 export interface LogEntry {

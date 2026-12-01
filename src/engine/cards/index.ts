@@ -7,3 +7,4 @@ import "./bristly.ts";
 import "./animar.ts";
 import "./sai.ts";
 import "./arcades.ts";
+import "./brago.ts";

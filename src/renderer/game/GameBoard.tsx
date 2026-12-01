@@ -6,6 +6,7 @@ import {
   additionalCost,
   landBack,
   altModes,
+  findAlt,
   applyAction,
   blockersFor,
   canAttack,
@@ -285,7 +286,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     }
     const x = chosenX ?? 0;
     const spell = scriptFor(db, card).spell;
-    const specs = castMode ? (spell?.alt?.find((a) => a.key === castMode)?.targets ?? []) : (spell?.targets ?? []);
+    const specs = castMode ? (findAlt(db, card, castMode)?.targets ?? []) : (spell?.targets ?? []);
     if (specs.length) {
       setMode({ kind: "target", iid: inst.iid, x, specs, chosen: [], purpose: { what: "cast", castMode, costChoices } });
       return;
@@ -1024,7 +1025,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const graveTargetModal = () => {
     if (mode.kind !== "target" || curtainFor !== null) return null;
     const spec = mode.specs[mode.chosen.length];
-    if (spec?.kind !== "graveyardCard") return null;
+    if (spec?.kind !== "graveyardCard" && spec?.kind !== "yourGraveyardCard") return null;
     const options = possibleTargets(state, db, spec, viewer, mode.iid || undefined).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
     return (
       <div className="modal-backdrop">
@@ -1170,7 +1171,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
                   key={iid}
                   inst={state.cards[iid]}
                   size="normal"
-                  badge={state.cards[iid].playable?.fromTurn !== undefined && state.turn < state.cards[iid].playable!.fromTurn! ? "complot" : "exil"}
+                  badge={state.cards[iid].foretoldTurn !== undefined ? "présage" : state.cards[iid].playable?.fromTurn !== undefined && state.turn < state.cards[iid].playable!.fromTurn! ? "complot" : "exil"}
                   highlight={highlightFor(state.cards[iid])}
                   onClick={() => clickHand(state.cards[iid])}
                   onHover={() => setPreview(cardData(db, state.cards[iid]))}

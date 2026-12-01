@@ -2,7 +2,7 @@
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
 import { keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
-import { abilitiesLost, cardData, grantsFor, isCreature, isLand, isPermanentCard, subtypes } from "./characteristics.ts";
+import { abilitiesLost, cardData, isArtifact, grantsFor, isCreature, isLand, isPermanentCard, subtypes } from "./characteristics.ts";
 import { moveCard } from "./ops.ts";
 import { log, nextPlayer } from "./ops.ts";
 import { possibleTargets } from "./targets.ts";
@@ -159,6 +159,14 @@ export function processEvents(db: CardDb, state: GameState) {
       if ((event.kind === "etb" || event.kind === "landfall") && event.iid) {
         const vocalists = state.battlefield.filter((i) => state.cards[i]?.name === "Starfield Vocalist" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length;
         for (let k = 0; k < vocalists; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
+      }
+      // Panharmonicon : un artefact ou une créature qui arrive déclenche une fois de plus.
+      if (event.kind === "etb" && event.iid && state.cards[event.iid]) {
+        const entering = cardData(db, state.cards[event.iid]);
+        if (isArtifact(entering) || isCreature(entering)) {
+          const pans = state.battlefield.filter((i) => state.cards[i]?.name === "Panharmonicon" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length;
+          for (let k = 0; k < pans; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
+        }
       }
     };
     const check = (inst: CardInstance) => {
