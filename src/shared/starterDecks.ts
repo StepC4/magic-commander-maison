@@ -10,6 +10,8 @@ export function starterDecks(db: CardDb): Deck[] {
   return Object.entries(files).map(([path, text]) => {
     const parsed = parseDeckList(text);
     const commander = parsed.commanders[0]?.name ?? path.split("/").pop()!;
-    return { ...deckFromParsed(db, parsed, commander, "duel"), name: commander, id: `starter-${path.split("/").pop()!.replace(/\.\w+$/, "")}` };
+    // Nom personnalisé : une ligne « // NOM DU DECK : … » (deux decks avec le même commandant).
+    const custom = /^\/\/ NOM DU DECK : (.+)$/m.exec(text)?.[1]?.trim();
+    return { ...deckFromParsed(db, parsed, commander, "duel"), name: custom ?? commander, id: `starter-${path.split("/").pop()!.replace(/\.\w+$/, "")}` };
   });
 }
