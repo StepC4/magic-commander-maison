@@ -26,14 +26,14 @@ import {
   decider,
   planTapAll,
 } from "../../engine/game.ts";
-import { cardData, isCreature, isLand } from "../../engine/characteristics.ts";
+import { cardData, isCreature, isLand, isPlaneswalker } from "../../engine/characteristics.ts";
 import { costOf, scriptFor } from "../../engine/cardScripts.ts";
 import { abilityOf } from "../../engine/events.ts";
 import { isValidTarget, possibleTargets, type TargetSpec } from "../../engine/targets.ts";
 import { parseCost } from "../../engine/mana.ts";
 import type { NetSession } from "../net/session.ts";
 import { describeTarget } from "../../engine/ops.ts";
-import { STEP_LABELS, type Action, type Block, type CardInstance, type GameState, type ManaColor, type ManualZone, type Target } from "../../engine/types.ts";
+import { STEP_LABELS, type Action, type Attack, type Block, type CardInstance, type GameState, type ManaColor, type ManualZone, type Target } from "../../engine/types.ts";
 import { CardView } from "./CardView.tsx";
 
 interface Props {
@@ -121,7 +121,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const viewer = net && state.mindslaver?.turn === state.turn && state.mindslaver.by === seatView ? state.mindslaver.target : seatView;
   const [notice, setNotice] = useState<string | null>(null);
   const guest = net?.role === "guest";
-  const [attacks, setAttacks] = useState<Record<string, number>>({});
+  const [attacks, setAttacks] = useState<Record<string, Attack>>({});
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [selectedBlocker, setSelectedBlocker] = useState<string | null>(null);
   const [selection, setSelection] = useState<string[]>([]);
@@ -311,6 +311,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
 
   const me = state.players[viewer];
   const opponents = state.players.filter((p) => p.id !== viewer);
+  const attackLabel = (a: Attack) => (a.planeswalker ? `${state.cards[a.planeswalker]?.name ?? "planeswalker"} (${state.players[a.defender].name})` : state.players[a.defender].name);
   const lands = useMemo(() => new Set(playableLands(db, state, viewer)), [state, viewer]);
   const sources = useMemo(() => new Map(manaSources(db, state, viewer).map((s) => [s.iid, s.colors])), [state, viewer]);
   const pending = state.pending?.player === viewer ? state.pending : null;
@@ -523,7 +524,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       setAttacks((a) => {
         const next = { ...a };
         if (inst.iid in next) delete next[inst.iid];
-        else next[inst.iid] = opponents.find((o) => !o.lost)!.id;
+        else next[inst.iid] = { attacker: inst.iid, defender: opponents.find((o) => !o.lost)!.id };
         return next;
       });
       return;
@@ -602,10 +603,10 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       const att = state.combat?.attacks.find((a) => a.attacker === inst.iid);
       const blk = state.combat?.blocks.find((b) => b.blocker === inst.iid);
       const badge =
-        inst.iid in attacks && state.players.length > 2
-          ? `→ ${state.players[attacks[inst.iid]].name}`
-          : att && state.players.length > 2
-            ? `→ ${state.players[att.defender].name}`
+        inst.iid in attacks && (state.players.length > 2 || attacks[inst.iid].planeswalker)
+          ? `→ ${attackLabel(attacks[inst.iid])}`
+          : att && (state.players.length > 2 || att.planeswalker)
+            ? `→ ${attackLabel(att)}`
             : blk
               ? `bloque ${state.cards[blk.attacker]?.name}`
               : blocks.find((b) => b.blocker === inst.iid)
@@ -877,22 +878,38 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       );
     }
     if (pending?.kind === "declareAttackers") {
-      const list = Object.entries(attacks);
+      const list = Object.values(attacks);
       const foes = opponents.filter((o) => !o.lost);
+      // Cibles d'attaque possibles : chaque adversaire et chacun de ses planeswalkers.
+      const choices: Attack[] = foes.flatMap((f) => [
+        { attacker: "", defender: f.id },
+        ...state.battlefield
+          .map((i) => state.cards[i])
+          .filter((c) => c && c.controller === f.id && isPlaneswalker(cardData(db, c)))
+          .map((c) => ({ attacker: "", defender: f.id, planeswalker: c.iid })),
+      ]);
+      const keyOf = (a: Attack) => (a.planeswalker ? `pw:${a.planeswalker}` : `p:${a.defender}`);
       return (
         <div className="action-bar">
           <span>Clique sur tes créatures pour les faire attaquer ({list.length}).</span>
-          {foes.length > 1 &&
-            list.map(([iid, def]) => (
-              <select key={iid} value={def} onChange={(e) => setAttacks((a) => ({ ...a, [iid]: Number(e.target.value) }))}>
-                {foes.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {state.cards[iid].name} → {f.name}
+          {choices.length > 1 &&
+            list.map((att) => (
+              <select
+                key={att.attacker}
+                value={keyOf(att)}
+                onChange={(e) => {
+                  const c = choices.find((x) => keyOf(x) === e.target.value)!;
+                  setAttacks((a) => ({ ...a, [att.attacker]: { ...c, attacker: att.attacker } }));
+                }}
+              >
+                {choices.map((c) => (
+                  <option key={keyOf(c)} value={keyOf(c)}>
+                    {state.cards[att.attacker].name} → {attackLabel(c)}
                   </option>
                 ))}
               </select>
             ))}
-          <button className="primary" onClick={() => dispatch({ type: "declareAttackers", player: viewer, attacks: list.map(([attacker, defender]) => ({ attacker, defender })) })}>
+          <button className="primary" onClick={() => dispatch({ type: "declareAttackers", player: viewer, attacks: list })}>
             {list.length ? "Attaquer" : "Pas d'attaque"}
           </button>
         </div>

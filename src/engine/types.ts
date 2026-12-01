@@ -271,7 +271,10 @@ export interface StackItem {
 
 export interface Attack {
   attacker: string;
+  /** Joueur attaqué (ou contrôleur du planeswalker attaqué : c'est lui qui bloque). */
   defender: number;
+  /** Planeswalker attaqué, le cas échéant. */
+  planeswalker?: string;
 }
 
 export interface Block {
