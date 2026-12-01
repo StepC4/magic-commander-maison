@@ -114,6 +114,7 @@ export function manaAbilities(card: Card): ManaAbility[] {
     const m = /^\(?\{T\}: Add (.+?)\.\)?$/.exec(line.trim());
     if (!m) continue;
     const what = m[1];
+    if (/ for each /.test(what)) continue; // quantité variable : calculée par le moteur (Everflowing Chalice…)
     if (COLOR_WORD[what]) {
       out.push({ colors: COLOR_WORD[what], amount: 1 });
       continue;

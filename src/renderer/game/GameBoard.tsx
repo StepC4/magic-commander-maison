@@ -24,6 +24,7 @@ import {
   RuleError,
   whoMustAct,
   decider,
+  planTapAll,
 } from "../../engine/game.ts";
 import { cardData, isCreature, isLand } from "../../engine/characteristics.ts";
 import { costOf, scriptFor } from "../../engine/cardScripts.ts";
@@ -252,6 +253,14 @@ export function GameBoard({ initial, net, onQuit }: Props) {
         undo();
         return;
       }
+      // M : engager tous ses permanents pour produire le maximum de mana.
+      if (e.key.toLowerCase() === "m" && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        const el = document.activeElement as HTMLElement | null;
+        if (el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT" || el.tagName === "SELECT")) return;
+        e.preventDefault();
+        tapAll();
+        return;
+      }
       // Espace : valide le bouton en surbrillance (fenêtre de choix d'abord, sinon la barre d'action).
       if (e.key === " " && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) {
         const el = document.activeElement as HTMLElement | null;
@@ -266,6 +275,16 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+
+  /** Engage tous les permanents producteurs de mana du joueur (raccourci M). */
+  function tapAll() {
+    const plan = planTapAll(db, latest.current, viewer);
+    if (!plan.length) {
+      setError("Aucun permanent à engager pour du mana.");
+      return;
+    }
+    dispatch(...plan.map((t): Action => ({ type: "tapForMana", player: viewer, iid: t.iid, color: t.color })));
+  }
 
   const me = state.players[viewer];
   const opponents = state.players.filter((p) => p.id !== viewer);
@@ -661,6 +680,11 @@ export function GameBoard({ initial, net, onQuit }: Props) {
                 {n}
               </span>
             ))}
+          {pid === viewer && (
+            <button className="tap-all" title="Engager tous tes permanents qui produisent du mana (raccourci : M)" onClick={(e) => (e.stopPropagation(), tapAll())}>
+              ⚡ Tout le mana (M)
+            </button>
+          )}
         </div>
         <div className="command-zone">
           {p.command.map((iid) => {

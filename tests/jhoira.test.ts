@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
-import { activatedAbilities, altModes, applyAction, costReduction, createGame, manaOptions, planAutoTap } from "../src/engine/game.ts";
+import { activatedAbilities, altModes, applyAction, costReduction, createGame, manaOptions, planAutoTap, planTapAll } from "../src/engine/game.ts";
 import { canBlock, keywords } from "../src/engine/characteristics.ts";
 import type { Action, Attack, Block, GameState } from "../src/engine/types.ts";
 
@@ -190,5 +190,22 @@ describe("réductions de coût", () => {
     expect(costReduction(cards, s, 0, s.cards[chalice])).toBe(1);
     expect(costReduction(cards, s, 0, s.cards[prism])).toBe(1);
     expect(costReduction(cards, s, 0, s.cards[arch])).toBe(0);
+  });
+});
+
+describe("tout engager pour du mana", () => {
+  it("engage terrains et artefacts à mana, en répartissant les couleurs, sans sacrifice", () => {
+    let s = ready();
+    take(s, 0, "Island", "battlefield");
+    take(s, 0, "Mountain", "battlefield");
+    const ch = take(s, 0, "Everflowing Chalice", "battlefield");
+    s.cards[ch].counters.charge = 2;
+    const giant = take(s, 0, "Crystalline Giant", "battlefield");
+    const plan = planTapAll(cards, s, 0);
+    expect(plan.map((p) => p.iid)).not.toContain(giant);
+    for (const t of plan) s = act(s, { type: "tapForMana", player: 0, iid: t.iid, color: t.color });
+    const pool = s.players[0].manaPool;
+    expect(pool.U + pool.R + pool.C).toBe(4);
+    expect(pool.C).toBe(2);
   });
 });
