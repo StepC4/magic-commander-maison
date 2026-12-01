@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
-import { activatedAbilities, altModes, applyAction, createGame, manaOptions, planAutoTap } from "../src/engine/game.ts";
+import { activatedAbilities, altModes, applyAction, costReduction, createGame, manaOptions, planAutoTap } from "../src/engine/game.ts";
 import { canBlock, keywords } from "../src/engine/characteristics.ts";
 import type { Action, Attack, Block, GameState } from "../src/engine/types.ts";
 
@@ -21,6 +21,7 @@ const NAMES = [
   "Karn, Scion of Urza",
   "Chief Engineer",
   "Prismatic Lens",
+  "Herald of Kozilek",
 ];
 const jhoira = {
   name: "Arcades",
@@ -176,5 +177,18 @@ describe("Jhoira et ses cartes", () => {
       else s = act(s, { type: "pass", player: s.priority });
     }
     expect(s.players[0].manaPool.R).toBe(1);
+  });
+});
+
+describe("réductions de coût", () => {
+  it("Herald of Kozilek réduit les artefacts incolores, pas les sorts colorés", () => {
+    const s = ready();
+    take(s, 0, "Herald of Kozilek", "battlefield");
+    const chalice = take(s, 0, "Everflowing Chalice", "hand");
+    const prism = take(s, 0, "Arcum's Astrolabe", "hand");
+    const arch = take(s, 0, "Vedalken Archmage", "hand");
+    expect(costReduction(cards, s, 0, s.cards[chalice])).toBe(1);
+    expect(costReduction(cards, s, 0, s.cards[prism])).toBe(1);
+    expect(costReduction(cards, s, 0, s.cards[arch])).toBe(0);
   });
 });

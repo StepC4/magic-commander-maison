@@ -230,6 +230,10 @@ export function compileCard(card: Card): Partial<CardScript> {
           const c = cardData(db, spell);
           if (kind === "Artifact") return isArtifact(c) ? n : 0;
           if (kind === "Creature") return isCreature(c) ? n : 0;
+          // « Incolore » : une couleur, pas un type (artefacts incolores, Eldrazi à dévotion…).
+          if (kind === "Colorless") return c.colors.length === 0 ? n : 0;
+          const color = ({ White: "W", Blue: "U", Black: "B", Red: "R", Green: "G" } as Record<string, string>)[kind];
+          if (color) return (c.colors as string[]).includes(color) ? n : 0;
           return c.typeLine.includes(kind) ? n : 0;
         },
       });
