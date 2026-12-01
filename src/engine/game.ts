@@ -41,7 +41,7 @@ import { emptyPool, manaAbilities, parseCost, payCost, poolTotal, type ManaAbili
 import { addCounters, createToken, dealDamage, gainLife, lifeLocked, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
 import { isValidTarget, possibleTargets } from "./targets.ts";
 import type { TargetSpec } from "./targets.ts";
-import type { Action, CardInstance, GameState, ManaColor, Pending, PlayerSetup, RestrictedMana, StackItem, Step, Target } from "./types.ts";
+import type { Action, Attack, CardInstance, GameState, ManaColor, Pending, PlayerSetup, RestrictedMana, StackItem, Step, Target } from "./types.ts";
 
 export class RuleError extends Error {}
 
@@ -1720,10 +1720,18 @@ function sentinelsMayAttack(db: CardDb, state: GameState, inst: CardInstance): n
   return state.players.filter((q) => !q.lost && q.id !== inst.controller && q.attackedLastTurn?.includes(inst.controller)).map((q) => q.id);
 }
 
-function declareAttackers(db: CardDb, state: GameState, player: number, attacks: { attacker: string; defender: number }[]) {
+function declareAttackers(db: CardDb, state: GameState, player: number, attacks: Attack[]) {
   const seen = new Set<string>();
+  attacks = attacks.map((a) => ({ ...a }));
   for (const a of attacks) {
     const inst = getCard(state, a.attacker);
+    if (a.planeswalker) {
+      // Attaquer un planeswalker : le joueur défenseur est son contrôleur.
+      const pw = state.cards[a.planeswalker];
+      if (!pw || pw.zone !== "battlefield" || !isPlaneswalker(cardData(db, pw))) throw new RuleError("Planeswalker attaqué invalide.");
+      if (pw.controller === player) throw new RuleError(`${inst.name} ne peut pas attaquer ton propre planeswalker.`);
+      a.defender = pw.controller;
+    } else delete a.planeswalker;
     if (seen.has(a.attacker)) throw new RuleError(`${inst.name} attaque déjà.`);
     seen.add(a.attacker);
     if (!canAttack(db, state, inst)) throw new RuleError(`${inst.name} ne peut pas attaquer.`);
@@ -1761,13 +1769,16 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
       inst.tapped = true;
       state.events.push({ kind: "tapped", iid: a.attacker, player });
     }
-    state.events.push({ kind: "attacks", iid: a.attacker, player, defender: a.defender });
+    state.events.push({ kind: "attacks", iid: a.attacker, player, defender: a.defender, ...(a.planeswalker ? { target: a.planeswalker } : {}) });
   }
   if (attacks.length) state.events.push({ kind: "attackersDeclared", player, iids: attacks.map((a) => a.attacker) });
   if (attacks.length) {
-    const byDef = new Map<number, string[]>();
-    for (const a of attacks) byDef.set(a.defender, [...(byDef.get(a.defender) ?? []), state.cards[a.attacker].name]);
-    for (const [def, names] of byDef) log(state, `${playerName(state, player)} attaque ${playerName(state, def)} avec ${names.join(", ")}.`);
+    const byDef = new Map<string, string[]>();
+    for (const a of attacks) {
+      const key = a.planeswalker ? `${state.cards[a.planeswalker].name} (${playerName(state, a.defender)})` : playerName(state, a.defender);
+      byDef.set(key, [...(byDef.get(key) ?? []), state.cards[a.attacker].name]);
+    }
+    for (const [def, names] of byDef) log(state, `${playerName(state, player)} attaque ${def} avec ${names.join(", ")}.`);
   } else {
     log(state, `${playerName(state, player)} n'attaque pas.`);
   }
@@ -1841,12 +1852,30 @@ function combatDamage(db: CardDb, state: GameState, firstStrikeStep: boolean) {
     struck.push(attacker.iid);
     let dmg = combatAmount(db, state, attacker);
     if (dmg <= 0) continue;
+    const trample = hasKeyword(db, state, attacker, "Trample");
+    // Planeswalker attaqué : s'il a quitté le champ de bataille, seul le piétinement blesse encore son contrôleur.
+    const pw = attack.planeswalker ? state.cards[attack.planeswalker] : undefined;
+    const pwAlive = !!pw && pw.zone === "battlefield" && pw.controller === attack.defender && isPlaneswalker(cardData(db, pw));
+    const hitDefender = (amount: number) => {
+      if (amount <= 0) return;
+      if (!attack.planeswalker) {
+        events.push(() => dealDamage(state, db, attacker, { kind: "player", player: attack.defender }, amount, true));
+        return;
+      }
+      let rest = amount;
+      if (pwAlive) {
+        // Avec le piétinement, l'excédent au-delà de la loyauté peut aller au joueur.
+        const toPw = trample ? Math.min(rest, Math.max(0, pw!.counters.loyalty ?? 0)) : rest;
+        rest -= toPw;
+        if (toPw > 0) events.push(() => dealDamage(state, db, attacker, { kind: "card", iid: pw!.iid }, toPw, true));
+      } else if (!trample) rest = 0;
+      if (rest > 0 && trample) events.push(() => dealDamage(state, db, attacker, { kind: "player", player: attack.defender }, rest, true));
+    };
     if (!wasBlocked) {
-      events.push(() => dealDamage(state, db, attacker, { kind: "player", player: attack.defender }, dmg, true));
+      hitDefender(dmg);
       continue;
     }
     const deathtouch = hasKeyword(db, state, attacker, "Deathtouch");
-    const trample = hasKeyword(db, state, attacker, "Trample");
     blockers.forEach((blocker, i) => {
       const lethal = deathtouch ? 1 : Math.max(0, toughness(db, state, blocker) - blocker.damage);
       const last = i === blockers.length - 1;
@@ -1854,10 +1883,7 @@ function combatDamage(db: CardDb, state: GameState, firstStrikeStep: boolean) {
       dmg -= amount;
       if (!protectedFrom(db, blocker, cardData(db, attacker).colors, state)) events.push(() => dealDamage(state, db, attacker, { kind: "card", iid: blocker.iid }, amount, true));
     });
-    if (dmg > 0 && trample) {
-      const rest = dmg;
-      events.push(() => dealDamage(state, db, attacker, { kind: "player", player: attack.defender }, rest, true));
-    }
+    if (dmg > 0 && trample) hitDefender(dmg);
   }
   for (const e of events) e();
   if (firstStrikeStep) combat.struckFirst = struck;

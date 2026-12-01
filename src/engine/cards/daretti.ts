@@ -741,7 +741,7 @@ defineCard("Den of the Bugbear", {
         if (!tok) return;
         state.cards[tok].tapped = true;
         const attack = state.combat?.attacks.find((a) => a.attacker === source?.iid);
-        if (attack && state.combat) state.combat.attacks.push({ attacker: tok, defender: attack.defender });
+        if (attack && state.combat) state.combat.attacks.push({ attacker: tok, defender: attack.defender, planeswalker: attack.planeswalker });
       },
     },
   ],
