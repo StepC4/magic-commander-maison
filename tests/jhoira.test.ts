@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
-import { activatedAbilities, altModes, applyAction, createGame, manaOptions, planAutoTap } from "../src/engine/game.ts";
+import { activatedAbilities, altModes, applyAction, canCastNow, costReduction, createGame, manaOptions, planAutoTap, planTapAll } from "../src/engine/game.ts";
 import { canBlock, keywords } from "../src/engine/characteristics.ts";
 import type { Action, Attack, Block, GameState } from "../src/engine/types.ts";
 
@@ -21,6 +21,9 @@ const NAMES = [
   "Karn, Scion of Urza",
   "Chief Engineer",
   "Prismatic Lens",
+  "Herald of Kozilek",
+  "Emry, Lurker of the Loch",
+  "Ichor Wellspring",
 ];
 const jhoira = {
   name: "Arcades",
@@ -176,5 +179,49 @@ describe("Jhoira et ses cartes", () => {
       else s = act(s, { type: "pass", player: s.priority });
     }
     expect(s.players[0].manaPool.R).toBe(1);
+  });
+});
+
+describe("réductions de coût", () => {
+  it("Herald of Kozilek réduit les artefacts incolores, pas les sorts colorés", () => {
+    const s = ready();
+    take(s, 0, "Herald of Kozilek", "battlefield");
+    const chalice = take(s, 0, "Everflowing Chalice", "hand");
+    const prism = take(s, 0, "Arcum's Astrolabe", "hand");
+    const arch = take(s, 0, "Vedalken Archmage", "hand");
+    expect(costReduction(cards, s, 0, s.cards[chalice])).toBe(1);
+    expect(costReduction(cards, s, 0, s.cards[prism])).toBe(1);
+    expect(costReduction(cards, s, 0, s.cards[arch])).toBe(0);
+  });
+});
+
+describe("tout engager pour du mana", () => {
+  it("engage terrains et artefacts à mana, en répartissant les couleurs, sans sacrifice", () => {
+    let s = ready();
+    take(s, 0, "Island", "battlefield");
+    take(s, 0, "Mountain", "battlefield");
+    const ch = take(s, 0, "Everflowing Chalice", "battlefield");
+    s.cards[ch].counters.charge = 2;
+    const giant = take(s, 0, "Crystalline Giant", "battlefield");
+    const plan = planTapAll(cards, s, 0);
+    expect(plan.map((p) => p.iid)).not.toContain(giant);
+    for (const t of plan) s = act(s, { type: "tapForMana", player: 0, iid: t.iid, color: t.color });
+    const pool = s.players[0].manaPool;
+    expect(pool.U + pool.R + pool.C).toBe(4);
+    expect(pool.C).toBe(2);
+  });
+});
+
+describe("Emry, Lurker of the Loch", () => {
+  it("l'artefact reste jouable depuis le cimetière en phase principale 2", () => {
+    let s = ready();
+    const emry = take(s, 0, "Emry, Lurker of the Loch", "battlefield");
+    const well = take(s, 0, "Ichor Wellspring", "graveyard");
+    s = act(s, { type: "activate", player: 0, iid: emry, ability: 0, targets: [{ kind: "card", iid: well }] });
+    s = resolveAll(s);
+    expect(canCastNow(cards, s, 0, s.cards[well])).toBe(true);
+    s = fight(s, []);
+    expect(s.step).toBe("main2");
+    expect(canCastNow(cards, s, 0, s.cards[well])).toBe(true);
   });
 });

@@ -883,6 +883,12 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     for (const i of battlefieldOf(state, inst.controller)) if (isLegendary(cardData(db, i))) cardData(db, i).colors.forEach((x) => colors.add(x));
     if (colors.size) out.push({ colors: WUBRG.filter((c) => colors.has(c)), amount: 1 });
   }
+  // Overgrown Battlement : {G} par créature avec le défenseur.
+  const perDefender = /^\{T\}: Add \{([WUBRGC])\} for each creature you control with defender\./m.exec(text);
+  if (perDefender) {
+    const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasKeyword(db, state, i, "Defender")).length;
+    if (n > 0) out.push({ colors: [perDefender[1] as ManaColor], amount: n });
+  }
   // Coldsteel Heart : la couleur choisie.
   if (/^\{T\}: Add one mana of the chosen color\./m.test(text) && inst.chosenColor) out.push({ colors: [inst.chosenColor], amount: 1 });
   // Everflowing Chalice : {C} par marqueur de charge.
@@ -991,7 +997,7 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
   // On préfère une capacité sans restriction ni coût en points de vie.
   const ability = manaOptions(db, state, inst)
     .filter((a) => a.colors.includes(color))
-    .sort((a, b) => (a.only ? 1 : 0) + (a.life ? 2 : 0) + (a.sacrifice ? 4 : 0) - ((b.only ? 1 : 0) + (b.life ? 2 : 0) + (b.sacrifice ? 4 : 0)))[0];
+    .sort((a, b) => (a.only ? 1 : 0) + (a.life ? 2 : 0) + (a.sacrifice ? 4 : 0) - ((b.only ? 1 : 0) + (b.life ? 2 : 0) + (b.sacrifice ? 4 : 0)) || b.amount - a.amount)[0];
   if (!ability) throw new RuleError(`${inst.name} ne produit pas ce mana.`);
   const p = state.players[player];
   if (ability.life) {
@@ -2119,3 +2125,25 @@ defineChoice("replicate", (db, state, player, answer, data) => {
   }
   if (made < n) log(state, `Pas assez de mana : seulement ${made} copie(s).`);
 });
+
+/**
+ * « Tout engager » : engage chaque permanent qui produit du mana sans coût supplémentaire
+ * (ni points de vie, ni sacrifice), en prenant la capacité qui donne le plus de mana.
+ * Les couleurs sont réparties en donnant à chaque source la couleur la moins présente.
+ */
+export function planTapAll(db: CardDb, state: GameState, player: number): { iid: string; color: ManaColor }[] {
+  const pool = { ...state.players[player].manaPool };
+  const plan: { iid: string; color: ManaColor }[] = [];
+  for (const inst of battlefieldOf(state, player)) {
+    if (inst.tapped || revoked(db, state, inst)) continue;
+    if (isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")) continue;
+    const options = manaOptions(db, state, inst).filter((a) => !a.life && !a.sacrifice && a.colors.length > 0);
+    if (!options.length) continue;
+    const best = options.sort((a, b) => b.amount - a.amount || (a.only ? 1 : 0) - (b.only ? 1 : 0))[0];
+    const color = [...best.colors].sort((a, b) => pool[a] - pool[b])[0];
+    plan.push({ iid: inst.iid, color });
+    if (best.all) for (const c of best.all) pool[c]++;
+    else pool[color] += best.amount;
+  }
+  return plan;
+}

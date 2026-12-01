@@ -798,3 +798,5 @@ defineChoice("arcReunion", (db, state, player, answer) => {
   if (total > 10) return askReunion(db, state, player, true);
   putOntoBattlefield(db, state, iids);
 });
+
+defineCard("Overgrown Battlement", { complete: true }); // {G} par créature avec le défenseur : dans le moteur (manaOptions)

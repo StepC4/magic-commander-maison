@@ -32,7 +32,8 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .pstats { display: flex; gap: 6px; font-size: 12px; color: var(--muted); flex-wrap: wrap; justify-content: center; }
 .link { cursor: pointer; } .link:hover { color: var(--text); }
 .cmd-damage { font-size: 11px; color: var(--warn); display: flex; flex-direction: column; align-items: center; }
-.pool { display: flex; gap: 3px; min-height: 16px; }
+.pool { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; min-height: 16px; }
+.tap-all { font-size: 11px; padding: 1px 6px; margin-top: 2px; }
 .command-zone { display: flex; gap: 4px; }
 
 .battlefield { flex: 1; display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; }
