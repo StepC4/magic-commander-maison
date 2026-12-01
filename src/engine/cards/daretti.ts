@@ -237,6 +237,22 @@ const titanTrigger = (event: "etb" | "leaves"): TriggeredAbility => ({
 });
 defineCard("Sundering Titan", { complete: true, triggered: [titanTrigger("etb"), titanTrigger("leaves")] });
 
+defineCard("Scuttling Doom Engine", {
+  complete: true, // « ne peut pas être bloquée par les créatures de force 2 ou moins » : dans le moteur
+  triggered: [
+    {
+      label: "Meurt : 6 blessures à un adversaire ou un planeswalker",
+      event: "dies",
+      condition: self,
+      fromGraveyard: true,
+      targets: [{ kind: "opponentOrPlaneswalker", label: "Cible : un adversaire ou un planeswalker" }],
+      resolve: ({ db, state, source, targets }) => {
+        if (targets[0]) dealDamage(state, db, source ?? null, targets[0], 6);
+      },
+    },
+  ],
+});
+
 defineCard("Triplicate Titan", {
   complete: true,
   triggered: [

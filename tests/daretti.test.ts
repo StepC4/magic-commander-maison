@@ -30,6 +30,7 @@ const NAMES = [
   "Myr Retriever",
   "Cityscape Leveler",
   "Blasphemous Act",
+  "Scuttling Doom Engine",
 ];
 const daretti = {
   name: "Daretti",
@@ -271,5 +272,18 @@ describe("Daretti, Scrap Savant", () => {
     const ps = s.battlefield.find((i) => s.cards[i].name === "Powerstone" && s.cards[i].controller === 1)!;
     expect(s.cards[ps].tapped).toBe(true);
     expect(manaOptions(cards, s, s.cards[ps])).toEqual([{ colors: ["C"], amount: 1, only: "powerstone" }]);
+  });
+
+  it("Scuttling Doom Engine inflige 6 blessures à un adversaire en mourant", () => {
+    let s = ready();
+    const sde = take(s, 0, "Scuttling Doom Engine", "battlefield");
+    const life = s.players[1].life;
+    s = act(s, { type: "manualMove", player: 0, iid: sde, to: "graveyard" });
+    let guard = 10;
+    while ((s.stack.length || s.pending) && guard-- > 0) {
+      if (s.pending?.kind === "triggerTargets") s = act(s, { type: "choose", player: 0, targets: [{ kind: "player", player: 1 }] });
+      else s = act(s, { type: "pass", player: s.priority });
+    }
+    expect(s.players[1].life).toBe(life - 6);
   });
 });

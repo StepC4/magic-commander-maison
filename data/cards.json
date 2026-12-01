@@ -10950,6 +10950,26 @@
    "duel": true
   }
  },
+ "scuttling doom engine": {
+  "id": "72ccdcef-5c84-45ba-bda3-3dc014e1585c",
+  "name": "Scuttling Doom Engine",
+  "manaCost": "{6}",
+  "cmc": 6,
+  "typeLine": "Artifact Creature — Construct",
+  "oracleText": "This creature can't be blocked by creatures with power 2 or less.\nWhen this creature dies, it deals 6 damage to target opponent or planeswalker.",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "6",
+  "toughness": "6",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/a/7ad0dfdd-2075-4a42-976b-e493246bc61c.jpg?1783934260",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/a/7ad0dfdd-2075-4a42-976b-e493246bc61c.jpg?1783934260",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "scythecat cub": {
   "id": "929117cd-caa6-402b-9d7b-1f684d75695c",
   "name": "Scythecat Cub",

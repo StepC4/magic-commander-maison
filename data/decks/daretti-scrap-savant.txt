@@ -30,7 +30,7 @@
 1 Mind Stone
 1 Mirrex
 1 Mishra, Excavation Prodigy
-34 Mountain
+33 Mountain
 1 Mycosynth Wellspring
 1 Myr Battlesphere
 1 Myr Retriever
@@ -65,3 +65,4 @@
 1 Whipflare
 1 Worn Powerstone
 1 Wurmcoil Engine
+1 Scuttling Doom Engine
