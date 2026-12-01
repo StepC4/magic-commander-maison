@@ -17,7 +17,7 @@ const COLOR_NAMES = ["Blanc", "Bleu", "Noir", "Rouge", "Vert"];
 const THOPTER = tokenDef("Thopter", "Token Artifact Creature — Thopter", 1, 1, [], ["Flying"]);
 const SERVO = tokenDef("Servo", "Token Artifact Creature — Servo", 1, 1, []);
 const MYR = tokenDef("Myr", "Token Artifact Creature — Myr", 1, 1, []);
-const CONSTRUCT = tokenDef("Construct", "Token Artifact Creature — Construct", 0, 0, [], [], "This token gets +1/+1 for each artifact you control.");
+export const CONSTRUCT = tokenDef("Construct", "Token Artifact Creature — Construct", 0, 0, [], [], "This token gets +1/+1 for each artifact you control.");
 const BIG_CONSTRUCT = tokenDef("Construct (4/4)", "Token Artifact Creature — Construct", 4, 4, []);
 const UGIN_SPIRIT = tokenDef("Spirit", "Token Creature — Spirit", 2, 2, [], [], "When this token leaves the battlefield, put the exiled card into your hand.");
 
@@ -89,7 +89,7 @@ defineKeywordAbility("upkeepDraw", {
 });
 
 /** Improvisation : depuis la main, engager un artefact ajoute {1} réservé à ce sort. */
-const improvise: ActivatedAbility = {
+export const improvise: ActivatedAbility = {
   label: "Improvisation : engager un artefact pour payer {1}",
   zone: "hand",
   cost: { tapCreatures: { n: 1, label: "un artefact dégagé", filter: isArtifactInst } },

@@ -1349,7 +1349,7 @@ defineChoice("bounceOwnLand", (_db, state, _p, answer) => {
 });
 ["Azorius Chancery", "Izzet Boilerworks", "Gruul Turf"].forEach(karoo);
 
-for (const name of ["Temple of Enlightenment", "Temple of Abandon"]) {
+for (const name of ["Temple of Enlightenment", "Temple of Abandon", "Temple of Epiphany"]) {
   defineCard(name, { complete: true, triggered: [{ label: "Arrive : regard 1", event: "etb", condition: self, resolve: ({ state, controller }) => scry(state, controller, 1) }] });
 }
 defineCard("Tranquil Cove", { complete: true, triggered: [{ label: "Arrive : gagne 1 PV", event: "etb", condition: self, resolve: ({ state, controller }) => gainLife(state, controller, 1) }] });

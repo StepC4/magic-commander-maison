@@ -108,6 +108,26 @@
    "duel": true
   }
  },
+ "aether spellbomb": {
+  "id": "4b033a0a-c1ae-44d7-9662-72cbbfda024b",
+  "name": "Aether Spellbomb",
+  "manaCost": "{1}",
+  "cmc": 1,
+  "typeLine": "Artifact",
+  "oracleText": "{U}, Sacrifice this artifact: Return target creature to its owner's hand.\n{1}, Sacrifice this artifact: Draw a card.",
+  "colors": [],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/5/a54e8ce9-edd7-4ae7-9521-6fb6727cf63b.jpg?1783930343",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/5/a54e8ce9-edd7-4ae7-9521-6fb6727cf63b.jpg?1783930343",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "aetherflux reservoir": {
   "id": "5f15125e-ae89-471e-b055-226a783bc7c1",
   "name": "Aetherflux Reservoir",
@@ -590,6 +610,24 @@
    "duel": true
   }
  },
+ "arcum's astrolabe": {
+  "id": "ec463bde-dadf-4044-8e41-71338fd4d62f",
+  "name": "Arcum's Astrolabe",
+  "manaCost": "{S}",
+  "cmc": 1,
+  "typeLine": "Snow Artifact",
+  "oracleText": "({S} can be paid with one mana from a snow source.)\nWhen this artifact enters, draw a card.\n{1}, {T}: Add one mana of any color.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/2/c2462fdf-a594-47d0-8e10-b55901e350d9.jpg?1783933075",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/2/c2462fdf-a594-47d0-8e10-b55901e350d9.jpg?1783933075",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "arena of glory": {
   "id": "63dfe794-5f56-41ec-9883-5523b41cc3e0",
   "name": "Arena of Glory",
@@ -664,6 +702,24 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/4/0/40452217-9d8c-48e7-b5b4-2740b97bea2a.jpg?1783907051",
   "imageSmall": "https://cards.scryfall.io/small/front/4/0/40452217-9d8c-48e7-b5b4-2740b97bea2a.jpg?1783907051",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "astral cornucopia": {
+  "id": "1bc42024-52da-4d93-8b47-544f0a4a72a1",
+  "name": "Astral Cornucopia",
+  "manaCost": "{X}{X}{X}",
+  "cmc": 0,
+  "typeLine": "Artifact",
+  "oracleText": "This artifact enters with X charge counters on it.\n{T}: Choose a color. Add one mana of that color for each charge counter on this artifact.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/1/31f19637-c75e-4bcf-b7b7-5da3284d240d.jpg?1793021124",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/1/31f19637-c75e-4bcf-b7b7-5da3284d240d.jpg?1793021124",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -1532,6 +1588,24 @@
    "duel": true
   }
  },
+ "brittle effigy": {
+  "id": "34909cf0-780d-4bc7-9926-9f7625b8f200",
+  "name": "Brittle Effigy",
+  "manaCost": "{1}",
+  "cmc": 1,
+  "typeLine": "Artifact",
+  "oracleText": "{4}, {T}, Exile this artifact: Exile target creature.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/4/d492418e-fce9-4333-85e7-004a06546b3c.jpg?1783935597",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/4/d492418e-fce9-4333-85e7-004a06546b3c.jpg?1783935597",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "broadside bombardiers": {
   "id": "e0c00a74-bdf8-4fee-8042-42c5878e9e3c",
   "name": "Broadside Bombardiers",
@@ -1852,6 +1926,30 @@
    "duel": true
   }
  },
+ "chief engineer": {
+  "id": "02dbb6f8-ef84-4156-87dc-34033e64fdb7",
+  "name": "Chief Engineer",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Creature — Vedalken Artificer",
+  "oracleText": "Artifact spells you cast have convoke. (Your creatures can help cast those spells. Each creature you tap while casting an artifact spell pays for {1} or one mana of that creature's color.)",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "1",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/c/8c67872b-f375-42b9-b81c-3c8c52c0c24e.jpg?1783937073",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/c/8c67872b-f375-42b9-b81c-3c8c52c0c24e.jpg?1783937073",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "chord of calling": {
   "id": "6789a170-f2c5-4fc0-8a45-2b2361e67410",
   "name": "Chord of Calling",
@@ -2007,6 +2105,24 @@
    "duel": true
   }
  },
+ "cloud key": {
+  "id": "2a838818-d590-4374-9a63-d9e6381a0f0d",
+  "name": "Cloud Key",
+  "manaCost": "{3}",
+  "cmc": 3,
+  "typeLine": "Artifact",
+  "oracleText": "As this artifact enters, choose artifact, creature, enchantment, instant, or sorcery.\nSpells you cast of the chosen type cost {1} less to cast.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/8/b851ab76-e40e-4232-b120-0bc1905ef0b4.jpg?1783906051",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/8/b851ab76-e40e-4232-b120-0bc1905ef0b4.jpg?1783906051",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "cloud of faeries": {
   "id": "adc1f3b4-cce7-42c9-a208-dbab1d1924f5",
   "name": "Cloud of Faeries",
@@ -2060,6 +2176,24 @@
    "duel": true
   }
  },
+ "coldsteel heart": {
+  "id": "21d700e8-0255-418e-96a0-6fe05b3f836d",
+  "name": "Coldsteel Heart",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Snow Artifact",
+  "oracleText": "This artifact enters tapped.\nAs this artifact enters, choose a color.\n{T}: Add one mana of the chosen color.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/2/b2548ad2-3c62-4ed1-899c-1002b46cdd8f.jpg?1783921794",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/2/b2548ad2-3c62-4ed1-899c-1002b46cdd8f.jpg?1783921794",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "command tower": {
   "id": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
   "name": "Command Tower",
@@ -2095,6 +2229,24 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/b/f/bf220c06-3cce-4bdd-aa58-83940c223e9c.jpg?1783912825",
   "imageSmall": "https://cards.scryfall.io/small/front/b/f/bf220c06-3cce-4bdd-aa58-83940c223e9c.jpg?1783912825",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "conjurer's bauble": {
+  "id": "4fd493b3-63f9-4633-8f88-8755e489da32",
+  "name": "Conjurer's Bauble",
+  "manaCost": "{1}",
+  "cmc": 1,
+  "typeLine": "Artifact",
+  "oracleText": "{T}, Sacrifice this artifact: Put up to one target card from your graveyard on the bottom of your library. Draw a card.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/d/2d32960e-d182-455f-8e74-eb11b10050da.jpg?1783944384",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/d/2d32960e-d182-455f-8e74-eb11b10050da.jpg?1783944384",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -2328,6 +2480,26 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/1/c/1c28ab69-1a46-45af-a331-1f52f99a9da3.jpg?1783936203",
   "imageSmall": "https://cards.scryfall.io/small/front/1/c/1c28ab69-1a46-45af-a331-1f52f99a9da3.jpg?1783936203",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "crystalline giant": {
+  "id": "49a46cfa-f2e9-4718-a6cb-47dbb0792b56",
+  "name": "Crystalline Giant",
+  "manaCost": "{3}",
+  "cmc": 3,
+  "typeLine": "Artifact Creature — Giant",
+  "oracleText": "At the beginning of combat on your turn, choose a kind of counter at random that this creature doesn't have on it from among flying, first strike, deathtouch, hexproof, lifelink, menace, reach, trample, vigilance, and +1/+1. Put a counter of that kind on this creature.",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/5/e5e0e7fa-d911-449b-8902-921d861f1d13.jpg?1783923216",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/5/e5e0e7fa-d911-449b-8902-921d861f1d13.jpg?1783923216",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -3405,6 +3577,26 @@
    "duel": true
   }
  },
+ "everflowing chalice": {
+  "id": "0a79237e-0811-4a8a-bd4d-db3ca91bff22",
+  "name": "Everflowing Chalice",
+  "manaCost": "{0}",
+  "cmc": 0,
+  "typeLine": "Artifact",
+  "oracleText": "Multikicker {2} (You may pay an additional {2} any number of times as you cast this spell.)\nThis artifact enters with a charge counter on it for each time it was kicked.\n{T}: Add {C} for each charge counter on this artifact.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [
+   "Multikicker"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/a/fa293bcc-39aa-4642-8e34-6e4fbb30f962.jpg?1793021160",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/a/fa293bcc-39aa-4642-8e34-6e4fbb30f962.jpg?1793021160",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "evolving wilds": {
   "id": "a75445d3-1303-4bb5-89ad-26ea93fecd48",
   "name": "Evolving Wilds",
@@ -3548,6 +3740,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/b/c/bc9a7599-3c7d-4b83-bff3-e3d1f20f1b0f.jpg?1783903820",
   "imageSmall": "https://cards.scryfall.io/small/front/b/c/bc9a7599-3c7d-4b83-bff3-e3d1f20f1b0f.jpg?1783903820",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "faithless looting": {
+  "id": "3d6fa57a-aa53-4b5c-b8af-a7612c823117",
+  "name": "Faithless Looting",
+  "manaCost": "{R}",
+  "cmc": 1,
+  "typeLine": "Sorcery",
+  "oracleText": "Draw two cards, then discard two cards.\nFlashback {2}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [
+   "Flashback"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/c/fc019ffa-4461-4f3d-ab8d-e4d20e77ca0c.jpg?1783903774",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/c/fc019ffa-4461-4f3d-ab8d-e4d20e77ca0c.jpg?1783903774",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -3852,6 +4068,26 @@
    "duel": true
   }
  },
+ "fire diamond": {
+  "id": "97b477d8-2e05-475e-8ed6-7d680cb21cd9",
+  "name": "Fire Diamond",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact",
+  "oracleText": "This artifact enters tapped.\n{T}: Add {R}.",
+  "colors": [],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/a/5a561484-438b-4ce9-911e-97078ac5b0fa.jpg?1783922676",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/a/5a561484-438b-4ce9-911e-97078ac5b0fa.jpg?1783922676",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "flame slash": {
   "id": "8d98d674-6811-4d45-b22a-63792e272a2b",
   "name": "Flame Slash",
@@ -4050,6 +4286,44 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/e/2/e248204c-865d-42d9-b745-8ff73225b4a1.jpg?1783920008",
   "imageSmall": "https://cards.scryfall.io/small/front/e/2/e248204c-865d-42d9-b745-8ff73225b4a1.jpg?1783920008",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "foundry inspector": {
+  "id": "18f22960-87ec-43cd-82ea-ec5cabf49ad3",
+  "name": "Foundry Inspector",
+  "manaCost": "{3}",
+  "cmc": 3,
+  "typeLine": "Artifact Creature — Construct",
+  "oracleText": "Artifact spells you cast cost {1} less to cast.",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "3",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/6/16debeb1-fb2b-4172-b6da-726416d4fb38.jpg?1783915599",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/6/16debeb1-fb2b-4172-b6da-726416d4fb38.jpg?1783915599",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "fractured powerstone": {
+  "id": "af4f192a-9565-4377-b359-835fe4396e85",
+  "name": "Fractured Powerstone",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact",
+  "oracleText": "{T}: Add {C}.\n{T}: Roll the planar die. Activate only as a sorcery.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/e/aeaa7115-bebe-4650-9575-f7855c0055cd.jpg?1783917116",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/e/aeaa7115-bebe-4650-9575-f7855c0055cd.jpg?1783917116",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -4719,6 +4993,30 @@
    "duel": true
   }
  },
+ "grapeshot": {
+  "id": "ebd2d760-5ad8-4027-b124-171822f3edfe",
+  "name": "Grapeshot",
+  "manaCost": "{1}{R}",
+  "cmc": 2,
+  "typeLine": "Sorcery",
+  "oracleText": "Grapeshot deals 1 damage to any target.\nStorm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [
+   "Storm"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/3/e3e2d90a-3557-49d5-9986-cb50fd31f396.jpg?1783903011",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/3/e3e2d90a-3557-49d5-9986-cb50fd31f396.jpg?1783903011",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "great furnace": {
   "id": "f4819061-b0b5-48ab-af7b-6525c3d2eab7",
   "name": "Great Furnace",
@@ -5142,6 +5440,49 @@
    "duel": true
   }
  },
+ "helm of awakening": {
+  "id": "f2fcef65-4873-4b1f-a257-b8648097c990",
+  "name": "Helm of Awakening",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact",
+  "oracleText": "Spells cost {1} less to cast.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/9/e9e4ff9c-6244-43e1-b569-32a270c4e014.jpg?1783918414",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/9/e9e4ff9c-6244-43e1-b569-32a270c4e014.jpg?1783918414",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "herald of kozilek": {
+  "id": "e1890cbc-b15b-44bc-b1c0-ca3d9fd6028a",
+  "name": "Herald of Kozilek",
+  "manaCost": "{1}{U}{R}",
+  "cmc": 3,
+  "typeLine": "Creature — Eldrazi Drone",
+  "oracleText": "Devoid (This card has no color.)\nColorless spells you cast cost {1} less to cast.",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "power": "2",
+  "toughness": "4",
+  "keywords": [
+   "Devoid"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/2/a/2a4180ae-1fd9-4185-b4f0-9e8f668a5737.jpg?1783938181",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/a/2a4180ae-1fd9-4185-b4f0-9e8f668a5737.jpg?1783938181",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "herald of secret streams": {
   "id": "366a218e-84d3-4cf9-bbc8-f2f8ecce92a3",
   "name": "Herald of Secret Streams",
@@ -5488,6 +5829,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/c/a/ca2765df-edff-4607-843c-8528d5d4fce9.jpg?1783910976",
   "imageSmall": "https://cards.scryfall.io/small/front/c/a/ca2765df-edff-4607-843c-8528d5d4fce9.jpg?1783910976",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "hurkyl's recall": {
+  "id": "ed1e5d24-c8a8-48fe-a88f-1003ad432477",
+  "name": "Hurkyl's Recall",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Instant",
+  "oracleText": "Return all artifacts target player owns to their hand.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/3/73edeaaa-6a87-4cf1-b013-bab9a7bb94d9.jpg?1783938420",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/3/73edeaaa-6a87-4cf1-b013-bab9a7bb94d9.jpg?1783938420",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -5847,6 +6210,27 @@
    "duel": true
   }
  },
+ "izzet signet": {
+  "id": "2fda4fe7-8b0c-489c-a000-6d358e614e34",
+  "name": "Izzet Signet",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact",
+  "oracleText": "{1}, {T}: Add {U}{R}.",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/5/d5e141ad-5cb8-416b-9acf-bce1baeb6b6b.jpg?1789599844",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/5/d5e141ad-5cb8-416b-9acf-bce1baeb6b6b.jpg?1789599844",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "jeskai barricade": {
   "id": "7a2fa0a6-1324-4714-8896-6bb97640578a",
   "name": "Jeskai Barricade",
@@ -5886,6 +6270,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/d/3/d3656079-0b27-4169-a792-2629eff8ea56.jpg?1785759368",
   "imageSmall": "https://cards.scryfall.io/small/front/d/3/d3656079-0b27-4169-a792-2629eff8ea56.jpg?1785759368",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "jhoira, weatherlight captain": {
+  "id": "c803b788-4213-4fab-b841-7e5bbf66088e",
+  "name": "Jhoira, Weatherlight Captain",
+  "manaCost": "{2}{U}{R}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Human Artificer",
+  "oracleText": "Whenever you cast a historic spell, draw a card. (Artifacts, legendaries, and Sagas are historic.)",
+  "colors": [
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/7/776f490a-2f75-4c18-8164-56bd65bb09c6.jpg?1783906028",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/7/776f490a-2f75-4c18-8164-56bd65bb09c6.jpg?1783906028",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -5937,6 +6347,52 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/0/b/0be4e5f6-a1fc-4a91-aafe-f963878cd1b3.jpg?1783903765",
   "imageSmall": "https://cards.scryfall.io/small/front/0/b/0be4e5f6-a1fc-4a91-aafe-f963878cd1b3.jpg?1783903765",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "kappa cannoneer": {
+  "id": "7fffbe7f-ad78-4bb6-a611-c37e495c6ee0",
+  "name": "Kappa Cannoneer",
+  "manaCost": "{5}{U}",
+  "cmc": 6,
+  "typeLine": "Artifact Creature — Turtle Warrior",
+  "oracleText": "Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)\nWard {4}\nWhenever this creature or another artifact you control enters, put a +1/+1 counter on this creature. It can't be blocked this turn.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Improvise",
+   "Ward"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/9/99cd996f-be74-4dbb-9460-6d650cedfca6.jpg?1783906043",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/9/99cd996f-be74-4dbb-9460-6d650cedfca6.jpg?1783906043",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "karn, scion of urza": {
+  "id": "060209fa-4b7d-4e08-bf8b-8759bba5641b",
+  "name": "Karn, Scion of Urza",
+  "manaCost": "{4}",
+  "cmc": 4,
+  "typeLine": "Legendary Planeswalker — Karn",
+  "oracleText": "+1: Reveal the top two cards of your library. An opponent chooses one of them. Put that card into your hand and exile the other with a silver counter on it.\n−1: Put a card you own with a silver counter on it from exile into your hand.\n−2: Create a 0/0 colorless Construct artifact creature token with \"This token gets +1/+1 for each artifact you control.\"",
+  "colors": [],
+  "colorIdentity": [],
+  "loyalty": "5",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/7/07a3d9e8-8597-498b-869c-cff79e0df516.jpg?1783935054",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/7/07a3d9e8-8597-498b-869c-cff79e0df516.jpg?1783935054",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -6414,6 +6870,24 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/6/4/64de7b1f-a03e-4407-91f1-e108a2f26735.jpg?1783910795",
   "imageSmall": "https://cards.scryfall.io/small/front/6/4/64de7b1f-a03e-4407-91f1-e108a2f26735.jpg?1783910795",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "liquimetal torque": {
+  "id": "b7d4b7dd-fbb1-4ca3-875f-ef13a95e66ad",
+  "name": "Liquimetal Torque",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact",
+  "oracleText": "{T}: Add {C}.\n{T}: Target nonland permanent becomes an artifact in addition to its other types until end of turn.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/3/13c6101a-da40-4785-8ccb-4e779bbbdb55.jpg?1783926804",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/3/13c6101a-da40-4785-8ccb-4e779bbbdb55.jpg?1783926804",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -7846,6 +8320,26 @@
    "duel": true
   }
  },
+ "paradise mantle": {
+  "id": "c1121b83-1ba2-473d-89c9-e3bbd4529072",
+  "name": "Paradise Mantle",
+  "manaCost": "{0}",
+  "cmc": 0,
+  "typeLine": "Artifact — Equipment",
+  "oracleText": "Equipped creature has \"{T}: Add one mana of any color.\"\nEquip {1}",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [
+   "Equip"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/9/19cd6bcc-ca47-47cc-9fe4-c29e9c176485.jpg?1783939960",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/9/19cd6bcc-ca47-47cc-9fe4-c29e9c176485.jpg?1783939960",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "paradox engine": {
   "id": "d38937a6-ab1c-4de8-a278-d81a6ce0d921",
   "name": "Paradox Engine",
@@ -7948,6 +8442,26 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/1/0/10b2b8ca-7433-4bfe-abab-e19128e46a1d.jpg?1783922732",
   "imageSmall": "https://cards.scryfall.io/small/front/1/0/10b2b8ca-7433-4bfe-abab-e19128e46a1d.jpg?1783922732",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "pentad prism": {
+  "id": "72e8d67a-41e6-4074-bcbd-b54ead995237",
+  "name": "Pentad Prism",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact",
+  "oracleText": "Sunburst (This artifact enters with a charge counter on it for each color of mana spent to cast it.)\nRemove a charge counter from this artifact: Add one mana of any color.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [
+   "Sunburst"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/4/e4beb84e-9eb9-48a2-932a-91fbbf218b5b.jpg?1783906050",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/4/e4beb84e-9eb9-48a2-932a-91fbbf218b5b.jpg?1783906050",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -8307,6 +8821,24 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/a/2/a2e37de8-66a1-4afa-aa6f-1151f849dfa8.jpg?1783939902",
   "imageSmall": "https://cards.scryfall.io/small/front/a/2/a2e37de8-66a1-4afa-aa6f-1151f849dfa8.jpg?1783939902",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "prismatic lens": {
+  "id": "e3056f28-868b-401a-a528-7528d639bdeb",
+  "name": "Prismatic Lens",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact",
+  "oracleText": "{T}: Add {C}.\n{1}, {T}: Add one mana of any color.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/4/74e8d3a8-5937-4108-b2fe-23e049379345.jpg?1783911890",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/4/74e8d3a8-5937-4108-b2fe-23e049379345.jpg?1783911890",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -8729,6 +9261,28 @@
    "duel": true
   }
  },
+ "retract": {
+  "id": "31cefc9d-cc13-4b32-a1f8-edbcaf35aa3b",
+  "name": "Retract",
+  "manaCost": "{U}",
+  "cmc": 1,
+  "typeLine": "Instant",
+  "oracleText": "Return all artifacts you control to their owner's hand.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/e/4e09a443-0a00-458a-b351-8cb188e9218c.jpg?1783944447",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/e/4e09a443-0a00-458a-b351-8cb188e9218c.jpg?1783944447",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "retrofitter foundry": {
   "id": "aaadfe41-b2be-4183-b45e-a70e53a59d2e",
   "name": "Retrofitter Foundry",
@@ -8860,6 +9414,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/c/2/c2a6453e-a373-44ec-807a-15c0c8b1af57.jpg?1783913277",
   "imageSmall": "https://cards.scryfall.io/small/front/c/2/c2a6453e-a373-44ec-807a-15c0c8b1af57.jpg?1783913277",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "riddlesmith": {
+  "id": "e3b9c9e3-5a35-4dd2-ab17-d1b6a140b185",
+  "name": "Riddlesmith",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Creature — Human Artificer",
+  "oracleText": "Whenever you cast an artifact spell, you may draw a card. If you do, discard a card.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "2",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/4/640ff8a9-9dff-4fc7-bafa-6afaa3d9c153.jpg?1783923962",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/4/640ff8a9-9dff-4fc7-bafa-6afaa3d9c153.jpg?1783923962",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -9797,6 +10375,29 @@
    "duel": true
   }
  },
+ "silverbluff bridge": {
+  "id": "081bfd50-a436-463b-9d2c-5bc8a32b387c",
+  "name": "Silverbluff Bridge",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Artifact Land",
+  "oracleText": "This land enters tapped.\nIndestructible\n{T}: Add {U} or {R}.",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "keywords": [
+   "Indestructible"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/8/f/8f14540a-479f-4a3c-8e5b-f482caf48451.jpg?1783906005",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/f/8f14540a-479f-4a3c-8e5b-f482caf48451.jpg?1783906005",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "simian spirit guide": {
   "id": "44e0ffa3-8915-4c1f-8f1a-4aeea1365f07",
   "name": "Simian Spirit Guide",
@@ -10210,6 +10811,26 @@
    "duel": true
   }
  },
+ "snow-covered mountain": {
+  "id": "ca9f660b-e07d-4f42-a46e-abd0ca72510c",
+  "name": "Snow-Covered Mountain",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Basic Snow Land — Mountain",
+  "oracleText": "({T}: Add {R}.)",
+  "colors": [],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/4/5474e67c-628f-41b0-aa31-3d85a267265a.jpg?1783928164",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/4/5474e67c-628f-41b0-aa31-3d85a267265a.jpg?1783928164",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "snuff out": {
   "id": "324824cb-f938-401c-b9b5-d8908b431ef0",
   "name": "Snuff Out",
@@ -10386,6 +11007,24 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/0/b/0bd41879-fcd4-4211-9b98-47e7cdba5399.jpg?1783905333",
   "imageSmall": "https://cards.scryfall.io/small/front/0/b/0bd41879-fcd4-4211-9b98-47e7cdba5399.jpg?1783905333",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "spire of industry": {
+  "id": "55a519b4-61cb-448a-875b-4d6dbe00580f",
+  "name": "Spire of Industry",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{T}, Pay 1 life: Add one mana of any color. Activate only if you control an artifact.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/7/279ab812-7f19-40e5-be14-ef52dea233f3.jpg?1793021379",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/7/279ab812-7f19-40e5-be14-ef52dea233f3.jpg?1793021379",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -10714,6 +11353,30 @@
    "duel": true
   }
  },
+ "stone spirit": {
+  "id": "63bc0a02-0d6c-4a00-8b17-1b024f830219",
+  "name": "Stone Spirit",
+  "manaCost": "{4}{R}",
+  "cmc": 5,
+  "typeLine": "Creature — Elemental Spirit",
+  "oracleText": "This creature can't be blocked by creatures with flying.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "4",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/e/be3143f6-9668-4458-b05d-525ddeaf357f.jpg?1783942608",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/e/be3143f6-9668-4458-b05d-525ddeaf357f.jpg?1783942608",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "stonehorn dignitary": {
   "id": "65368569-68bf-4498-9979-d2935942ca49",
   "name": "Stonehorn Dignitary",
@@ -10828,6 +11491,27 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/d/4/d4652793-6f02-4bb6-8f71-eef302a001c6.jpg?1783915431",
   "imageSmall": "https://cards.scryfall.io/small/front/d/4/d4652793-6f02-4bb6-8f71-eef302a001c6.jpg?1783915431",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "sulfur falls": {
+  "id": "6a6c5e17-6465-4a1f-9d63-8a3ce2edc522",
+  "name": "Sulfur Falls",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you control an Island or a Mountain.\n{T}: Add {U} or {R}.",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/e/9ea843a3-3bed-4d34-ab23-967d8ff5b584.jpg?1793112070",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/e/9ea843a3-3bed-4d34-ab23-967d8ff5b584.jpg?1793112070",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -11344,6 +12028,27 @@
    "duel": true
   }
  },
+ "talisman of creativity": {
+  "id": "14d2979d-5728-42d7-a027-0eb1f754655d",
+  "name": "Talisman of Creativity",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact",
+  "oracleText": "{T}: Add {C}.\n{T}: Add {U} or {R}. This artifact deals 1 damage to you.",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/0/201a1c88-4faa-4fb2-86e8-706c2745b942.jpg?1793111961",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/0/201a1c88-4faa-4fb2-86e8-706c2745b942.jpg?1793111961",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "talisman of progress": {
   "id": "00e35322-1a9a-41e3-9ce1-359c8eaa3bc7",
   "name": "Talisman of Progress",
@@ -11500,6 +12205,29 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/f/8/f8509382-b2f1-4b1d-98e5-4f622bebd9a4.jpg?1795411060",
   "imageSmall": "https://cards.scryfall.io/small/front/f/8/f8509382-b2f1-4b1d-98e5-4f622bebd9a4.jpg?1795411060",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "temple of epiphany": {
+  "id": "79f94050-d850-41ca-b1db-5ae0cf743f0a",
+  "name": "Temple of Epiphany",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {U} or {R}.",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "keywords": [
+   "Scry"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/c/c/cc63cd97-de9e-4d31-babb-aaad1277169e.jpg?1783903716",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/c/cc63cd97-de9e-4d31-babb-aaad1277169e.jpg?1783903716",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -11767,6 +12495,32 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/e/d/edb40ab9-e552-4eb5-9c35-09094136dd4f.jpg?1783912862",
   "imageSmall": "https://cards.scryfall.io/small/front/e/d/edb40ab9-e552-4eb5-9c35-09094136dd4f.jpg?1783912862",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "the reality chip": {
+  "id": "751f22bc-bcea-4213-a37b-b5f72448a4c4",
+  "name": "The Reality Chip",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Legendary Artifact Creature — Equipment Jellyfish",
+  "oracleText": "You may look at the top card of your library any time.\nAs long as The Reality Chip is attached to a creature, you may play lands and cast spells from the top of your library.\nReconfigure {2}{U} ({2}{U}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "0",
+  "toughness": "4",
+  "keywords": [
+   "Reconfigure"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/8/d859de3a-0be1-4e66-b438-1c3d4ee756cd.jpg?1783923896",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/8/d859de3a-0be1-4e66-b438-1c3d4ee756cd.jpg?1783923896",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -12290,6 +13044,24 @@
    "duel": true
   }
  },
+ "tormod's crypt": {
+  "id": "1573f7f9-672c-421a-b1ac-3d0d8aea59ca",
+  "name": "Tormod's Crypt",
+  "manaCost": "{0}",
+  "cmc": 0,
+  "typeLine": "Artifact",
+  "oracleText": "{T}, Sacrifice this artifact: Exile target player's graveyard.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/5/752bf493-5839-47e8-95f2-6d8201907428.jpg?1783918410",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/5/752bf493-5839-47e8-95f2-6d8201907428.jpg?1783918410",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "toski, bearer of secrets": {
   "id": "a8e707ec-ce77-4bc5-8c76-5ea3e81e8c7f",
   "name": "Toski, Bearer of Secrets",
@@ -12493,6 +13265,25 @@
    "duel": true
   }
  },
+ "ugin, eye of the storms": {
+  "id": "5c58353a-fd60-4528-bf0d-669626cda0b2",
+  "name": "Ugin, Eye of the Storms",
+  "manaCost": "{7}",
+  "cmc": 7,
+  "typeLine": "Legendary Planeswalker — Ugin",
+  "oracleText": "When you cast this spell, exile up to one target permanent that's one or more colors.\nWhenever you cast a colorless spell, exile up to one target permanent that's one or more colors.\n+2: You gain 3 life and draw a card.\n0: Add {C}{C}{C}.\n−11: Search your library for any number of colorless nonland cards, exile them, then shuffle. Until end of turn, you may cast those cards without paying their mana costs.",
+  "colors": [],
+  "colorIdentity": [],
+  "loyalty": "7",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/4/64a5d494-efa1-446b-bebe-2ad36e154376.jpg?1783907421",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/4/64a5d494-efa1-446b-bebe-2ad36e154376.jpg?1783907421",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "ugin, the ineffable": {
   "id": "18bdc181-9592-4147-81fb-7f83ce137f70",
   "name": "Ugin, the Ineffable",
@@ -12649,6 +13440,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/5/e/5ea568df-04a1-4012-98ec-ba75e189e0ca.jpg?1783913297",
   "imageSmall": "https://cards.scryfall.io/small/front/5/e/5ea568df-04a1-4012-98ec-ba75e189e0ca.jpg?1783913297",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "vedalken archmage": {
+  "id": "568cf486-0261-4634-ac36-a6507101b2d0",
+  "name": "Vedalken Archmage",
+  "manaCost": "{2}{U}{U}",
+  "cmc": 4,
+  "typeLine": "Creature — Vedalken Wizard",
+  "oracleText": "Whenever you cast an artifact spell, draw a card.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "0",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/0/508b3cb7-b434-4524-8ef0-7db7f7f22edd.jpg?1783930442",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/0/508b3cb7-b434-4524-8ef0-7db7f7f22edd.jpg?1783930442",
   "layout": "normal",
   "legal": {
    "commander": true,

@@ -9,3 +9,4 @@ import "./sai.ts";
 import "./arcades.ts";
 import "./brago.ts";
 import "./anthony.ts";
+import "./jhoira.ts";

@@ -21,6 +21,10 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
   }
   // Enduring Vitality revenue : un enchantement, pas une créature.
   if (inst.enchantmentOnly) card = { ...card, typeLine: card.typeLine.replace("Enchantment Creature — Elk ", "Enchantment — ").replace(" Creature", ""), power: undefined, toughness: undefined };
+  // Liquimetal Torque : devient un artefact en plus de ses autres types.
+  if (inst.grants?.includes("IsArtifact") && !card.typeLine.includes("Artifact")) card = { ...card, typeLine: `Artifact ${card.typeLine}` };
+  // Reconfiguration : attachée à une créature, ce n'est plus une créature.
+  if (inst.attachedTo && card.keywords.includes("Reconfigure")) card = { ...card, typeLine: card.typeLine.replace(" Creature", "").replace("Creature ", ""), power: undefined, toughness: undefined };
   // Scuttlemutt : la créature devient de la couleur choisie.
   const colorGrant = inst.grants?.find((g) => g.startsWith("Color:"));
   if (colorGrant) card = { ...card, colors: [colorGrant.slice(6) as never] };
@@ -192,12 +196,24 @@ export function toughness(db: CardDb, state: GameState | null, inst: CardInstanc
   return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[1] + m.toughness;
 }
 
+const COUNTER_KEYWORDS: Record<string, string> = {
+  flying: "Flying",
+  "first strike": "First strike",
+  deathtouch: "Deathtouch",
+  hexproof: "Hexproof",
+  lifelink: "Lifelink",
+  menace: "Menace",
+  reach: "Reach",
+  trample: "Trample",
+  vigilance: "Vigilance",
+};
+
 export function keywords(db: CardDb, state: GameState | null, inst: CardInstance): string[] {
   const card = cardData(db, inst);
   const own = inst.suppressed || slimed(db, state, inst) ? (inst.animated?.keywords ?? []) : card.keywords;
   const all = [...own, ...inst.grants, ...(inst.lasting?.keywords ?? []), ...staticMods(db, state, inst).keywords];
   // Marqueurs de mot-clé (vol…).
-  if ((inst.counters.flying ?? 0) > 0) all.push("Flying");
+  for (const [k, kw] of Object.entries(COUNTER_KEYWORDS)) if ((inst.counters[k] ?? 0) > 0) all.push(kw);
   // Shadowspear : les permanents adverses perdent la défense talismanique et l'indestructible.
   if (inst.grants.includes("NoProtection")) return all.filter((k) => k !== "Hexproof" && k !== "Indestructible");
   // Thrun : indestructible pendant le tour de son contrôleur.
@@ -232,6 +248,7 @@ export function rhonasHeld(db: CardDb, state: GameState | null, inst: CardInstan
 export function canBlock(db: CardDb, state: GameState | null, blocker: CardInstance, attacker: CardInstance): boolean {
   if (blocker.tapped || blocker.stolenBy) return false;
   if (rhonasHeld(db, state, blocker)) return false;
+  if (/can't be blocked by creatures with flying\./.test(cardData(db, attacker).oracleText) && !attacker.suppressed && hasKeyword(db, state, blocker, "Flying")) return false;
   if (!isCreature(cardData(db, blocker))) return false;
   if (hasKeyword(db, state, attacker, "Flying") && !hasKeyword(db, state, blocker, "Flying") && !hasKeyword(db, state, blocker, "Reach")) return false;
   if (hasKeyword(db, state, attacker, "Shadow") && !hasKeyword(db, state, blocker, "Shadow")) return false;

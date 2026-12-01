@@ -1,0 +1,86 @@
+1 Jhoira, Weatherlight Captain [Commander]
+1 Aether Spellbomb
+1 Aetherflux Reservoir
+1 Arcane Signet
+1 Arcum's Astrolabe
+1 Arid Mesa
+1 Astral Cornucopia
+1 Brittle Effigy
+1 Cascade Bluffs
+1 Chief Engineer
+1 Chromatic Star
+1 Cloud Key
+1 Coldsteel Heart
+1 Command Tower
+1 Conjurer's Bauble
+1 Crystal Vein
+1 Crystalline Giant
+1 Emry, Lurker of the Loch
+1 Etherium Sculptor
+1 Everflowing Chalice
+1 Faithless Looting
+1 Fellwar Stone
+1 Fire Diamond
+1 Foundry Inspector
+1 Fractured Powerstone
+1 Grapeshot
+1 Helm of Awakening
+1 Herald of Kozilek
+1 Hurkyl's Recall
+1 Ichor Wellspring
+1 Inventors' Fair
+1 Izzet Signet
+1 Jeweled Amulet
+1 Kappa Cannoneer
+1 Karn, Scion of Urza
+1 Krark-Clan Ironworks
+1 Lightning Greaves
+1 Liquimetal Torque
+1 Lotus Petal
+1 Mana Confluence
+1 Meekstone
+1 Memnite
+1 Minamo, School at Water's Edge
+1 Mirrodin Besieged
+1 Mishra's Bauble
+1 Mox Amber
+1 Mycosynth Wellspring
+1 Myr Retriever
+1 Paradise Mantle
+1 Paradox Engine
+1 Pentad Prism
+1 Plaza of Heroes
+1 Prismatic Lens
+1 Retract
+1 Retrofitter Foundry
+1 Riddlesmith
+1 Sai, Master Thopterist
+1 Scalding Tarn
+1 Scrap Trawler
+1 Seat of the Synod
+1 Shivan Reef
+1 Silverbluff Bridge
+1 Skullclamp
+12 Snow-Covered Island
+4 Snow-Covered Mountain
+1 Spellskite
+1 Spire of Industry
+1 Spirebluff Canal
+1 Steam Vents
+1 Stone Spirit
+1 Sulfur Falls
+1 Talisman of Creativity
+1 Temple of Epiphany
+1 Tezzeret the Seeker
+1 The Antiquities War
+1 The Reality Chip
+1 Thought Vessel
+1 Thoughtcast
+1 Tormod's Crypt
+1 Ugin, Eye of the Storms
+1 Urza, Lord High Artificer
+1 Urza's Bauble
+1 Vedalken Archmage
+1 Volcanic Island
+1 Walking Ballista
+1 Whir of Invention
