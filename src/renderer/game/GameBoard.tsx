@@ -23,6 +23,7 @@ import {
   playableLands,
   RuleError,
   whoMustAct,
+  decider,
 } from "../../engine/game.ts";
 import { cardData, isCreature, isLand } from "../../engine/characteristics.ts";
 import { costOf, scriptFor } from "../../engine/cardScripts.ts";
@@ -114,7 +115,9 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const [useCurtain, setUseCurtain] = useState(true);
   const [autoPass, setAutoPass] = useState(true);
   const [autoMana, setAutoMana] = useState(true);
-  const [viewer, setViewer] = useState<number>(net ? net.seat : (whoMustAct(initial) ?? 0));
+  const [seatView, setViewer] = useState<number>(net ? net.seat : (whoMustAct(initial) ?? 0));
+  // Mindslaver : pendant le tour contrôlé, on voit et on joue à la place du joueur visé.
+  const viewer = net && state.mindslaver?.turn === state.turn && state.mindslaver.by === seatView ? state.mindslaver.target : seatView;
   const [notice, setNotice] = useState<string | null>(null);
   const guest = net?.role === "guest";
   const [attacks, setAttacks] = useState<Record<string, number>>({});
@@ -180,6 +183,10 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   };
 
   const dispatch = (...actions: Action[]): boolean => {
+    if (net && actions.some((a) => decider(latest.current, a.player) !== net.seat)) {
+      setError("Ce joueur est contrôlé par un autre joueur ce tour-ci (Mindslaver).");
+      return false;
+    }
     if (net?.role === "guest") {
       // Invité : l'hôte applique les règles et renvoie la partie à jour.
       net.sendActions(actions);
@@ -195,6 +202,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   useEffect(() => {
     if (net?.role !== "host") return;
     net.setActionHandler((_seat, actions) => play(actions));
+    net.actsFor = (seat, player) => decider(latest.current, player) === seat;
     const off = net.notice.on(setNotice);
     return () => {
       net.setActionHandler(null);

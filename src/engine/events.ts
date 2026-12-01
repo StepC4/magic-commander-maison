@@ -108,6 +108,10 @@ export function processEvents(db: CardDb, state: GameState) {
     if (event.kind === "cast" && event.player !== undefined && state.players[event.player].emblems?.includes("chandra")) {
       state.triggers.push(keywordTrigger(state, "chandraEmblem", event.player, "Emblème de Chandra : 5 blessures", event));
     }
+    // Emblème de Daretti : un artefact mis dans ton cimetière revient à la prochaine étape de fin.
+    if (event.kind === "leaves" && event.from === "graveyard" && event.snapshot && !event.snapshot.isToken && state.players[event.snapshot.owner]?.darettiEmblem && isArtifact(cardData(db, event.snapshot))) {
+      (state.delayed ??= []).push({ key: "darettiReturn", controller: event.snapshot.owner, data: { iid: event.iid } });
+    }
     // Exil « jusqu'à ce que ce permanent quitte le champ de bataille » : la carte revient.
     if (event.kind === "leaves" && event.iid) {
       // Capacités perdues « tant que ce permanent reste en jeu » (The Wondrous Wasp, Tishana's Tidebinder).

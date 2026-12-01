@@ -74,6 +74,9 @@ export class HostSession {
     return this.seats.map((s) => ({ name: s.name, deck: s.deck }));
   }
 
+  /** Ce siège peut-il agir pour ce joueur (Mindslaver) ? */
+  actsFor: ((seat: number, player: number) => boolean) | null = null;
+
   setActionHandler(h: ActionHandler | null) {
     this.handler = h;
   }
@@ -142,7 +145,7 @@ export class HostSession {
     } else if (msg.t === "actions") {
       const seat = this.seatOf(id);
       if (seat === null || !this.started || !Array.isArray(msg.actions)) return;
-      if (msg.actions.some((a) => a.player !== seat)) return this.send(id, { t: "error", message: "Action refusée : ce n'est pas ton joueur." });
+      if (msg.actions.some((a) => !(this.actsFor ? this.actsFor(seat, a.player) : a.player === seat))) return this.send(id, { t: "error", message: "Action refusée : ce n'est pas ton joueur." });
       const err = this.handler ? this.handler(seat, msg.actions) : "La partie n'est pas prête.";
       if (err) this.send(id, { t: "error", message: err });
     }

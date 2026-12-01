@@ -298,13 +298,22 @@ export function opponents(state: GameState, player: number): number[] {
   return state.players.filter((p) => !p.lost && p.id !== player).map((p) => p.id);
 }
 
+/** Le total de points de vie de ce joueur ne peut pas changer (protection totale, Platinum Emperion). */
+export function lifeLocked(state: GameState, player: number): boolean {
+  if (state.players[player]?.protectedUntilNextTurn) return true;
+  return state.battlefield.some((i) => {
+    const c = state.cards[i];
+    return c?.name === "Platinum Emperion" && c.controller === player && !c.suppressed;
+  });
+}
+
 export function gainLife(state: GameState, player: number, amount: number) {
-  if (state.players[player].protectedUntilNextTurn) return;
+  if (lifeLocked(state, player)) return;
   state.players[player].life += amount;
 }
 
 export function loseLife(state: GameState, player: number, amount: number) {
-  if (state.players[player].protectedUntilNextTurn) return;
+  if (lifeLocked(state, player)) return;
   state.players[player].life -= amount;
 }
 
@@ -351,7 +360,7 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
     const victim = state.players[target.player];
     if (victim.protectedUntilNextTurn) return; // protection contre tout : blessures prévenues
     if (infect) victim.poison += amount;
-    else victim.life -= amount;
+    else if (!lifeLocked(state, target.player)) victim.life -= amount;
     // Le monarque blessé en combat : le contrôleur de la créature devient le monarque.
     if (combat && source && state.monarch === target.player && source.controller !== target.player) becomeMonarch(state, source.controller);
     if (combat && source?.isCommander) {

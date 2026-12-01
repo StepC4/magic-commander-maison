@@ -230,6 +230,10 @@ export interface Player {
   hasteMana?: boolean;
   /** Marqueurs d'énergie. */
   energy?: number;
+  /** Saheeli : le prochain sort lancé ce tour-ci a l'affinité pour les artefacts. */
+  affinityTurn?: number;
+  /** Emblème de Daretti : les artefacts mis au cimetière reviennent à l'étape de fin. */
+  darettiEmblem?: boolean;
   /** Passe sa prochaine phase de combat (Stonehorn Dignitary). */
   skipCombat?: number;
   /** Salle actuelle dans un donjon (s'aventurer dans le donjon). */
@@ -357,6 +361,8 @@ export interface GameState {
   monarch?: number;
   /** Tours supplémentaires à jouer (joueurs, dans l'ordre). */
   extraTurns?: number[];
+  /** Mindslaver : `by` contrôle `target` pendant le prochain tour de `target` (turn = ce tour, une fois commencé). */
+  mindslaver?: { by: number; target: number; turn?: number };
 }
 
 export interface LogEntry {
