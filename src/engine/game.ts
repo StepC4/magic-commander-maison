@@ -14,6 +14,7 @@ import {
   isMoonLand,
   isForest,
   setPainterColor,
+  setContinuousGlobals,
   cardData,
   cardHasType,
   grantsFor,
@@ -34,11 +35,12 @@ import {
   combatAmount,
   ignoresDefender,
   rhonasHeld,
+  addedLandTypes,
 } from "./characteristics.ts";
 import { finishSearch } from "./effects.ts";
 import { abilityByKey, abilityOf, emit, flushTriggers, processEvents, pushTrigger } from "./events.ts";
 import { emptyPool, manaAbilities, parseCost, payCost, poolTotal, type ManaAbility, type ParsedCost } from "./mana.ts";
-import { addCounters, createToken, dealDamage, gainLife, lifeLocked, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
+import { addCounters, createToken, dealDamage, gainLife, knownTokens, lifeLocked, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
 import { isValidTarget, possibleTargets } from "./targets.ts";
 import type { TargetSpec } from "./targets.ts";
 import type { Action, Attack, CardInstance, GameState, ManaColor, Pending, PlayerSetup, RestrictedMana, StackItem, Step, Target } from "./types.ts";
@@ -158,9 +160,25 @@ export function createGame(db: CardDb, setups: PlayerSetup[], format: Format, se
 // ───────────────────────── Actions ─────────────────────────
 
 /** Painter's Servant : la couleur choisie s'ajoute à toutes les cartes. */
-export function updatePainter(state: GameState) {
+export function updatePainter(state: GameState, db?: CardDb) {
   const painter = state.battlefield.map((i) => state.cards[i]).find((c) => c?.name === "Painter's Servant" && c.chosenColor && !c.suppressed);
   setPainterColor(painter?.chosenColor ?? null);
+  // Leyline of the Guildpact : les permanents non-terrains de son contrôleur sont de toutes les couleurs.
+  const leylines = new Set(state.battlefield.map((i) => state.cards[i]).filter((c) => c?.name === "Leyline of the Guildpact" && !c.suppressed).map((c) => c.controller));
+  // Purphoros : pas une créature tant que la dévotion au rouge de son contrôleur est inférieure à cinq.
+  const gods = new Set<string>();
+  if (db) {
+    for (const iid of state.battlefield) {
+      const g = state.cards[iid];
+      if (g?.name !== "Purphoros, God of the Forge" || g.suppressed) continue;
+      const devotion = state.battlefield
+        .map((i) => state.cards[i])
+        .filter((c) => c && c.controller === g.controller)
+        .reduce((n, c) => n + ((c.copied?.manaCost ?? c.token?.manaCost ?? lookupCard(db, c.name)?.manaCost ?? "").match(/\{[^}]*R[^}]*\}/g)?.length ?? 0), 0);
+      if (devotion < 5) gods.add(iid);
+    }
+  }
+  setContinuousGlobals(leylines, gods);
 }
 
 /** Carte double dont la face arrière est un terrain (Hydroelectric Laboratory). */
@@ -202,7 +220,7 @@ export function applyAction(db: CardDb, prev: GameState, action: Action): GameSt
   const state: GameState = structuredClone(prev);
   rememberDb(db);
   setOpsDb(db);
-  updatePainter(state);
+  updatePainter(state, db);
   if (state.winner !== null || state.step === "gameOver") throw new RuleError("La partie est terminée.");
   const p = state.players[action.player];
   if (!p || p.lost) throw new RuleError("Ce joueur n'est plus dans la partie.");
@@ -245,7 +263,7 @@ export function applyAction(db: CardDb, prev: GameState, action: Action): GameSt
       playLand(db, state, action.player, action.iid);
       break;
     case "tapForMana":
-      tapForMana(db, state, action.player, action.iid, action.color);
+      tapForMana(db, state, action.player, action.iid, action.color, action.mix);
       settle(db, state);
       return state;
     case "cast":
@@ -332,6 +350,40 @@ function manualAction(db: CardDb, state: GameState, action: Action): boolean {
       shuffle(state, p.library);
       log(state, `${p.name} mélange sa bibliothèque.`, true);
       return true;
+    case "manualToken": {
+      const tok = knownTokens(state).find((t) => t.key === action.key);
+      if (!tok) throw new RuleError("Jeton inconnu.");
+      const n = Math.max(1, Math.min(20, action.count ?? 1));
+      createToken(state, action.controller, structuredClone(tok.def), n);
+      log(state, `${p.name} crée ${n > 1 ? `${n} jetons` : "un jeton"} ${tok.label}${action.controller !== p.id ? ` pour ${playerName(state, action.controller)}` : ""}.`, true);
+      return true;
+    }
+    case "manualCopy": {
+      const inst = getCard(state, action.iid);
+      const card = structuredClone(cardData(db, { ...inst, animated: undefined }));
+      // La copie est un jeton : sans coût de mana à payer, mais avec la même valeur de mana.
+      const def = { ...card, layout: card.layout === "token" ? "token" : "copy" };
+      const [tok] = createToken(state, action.controller, def, 1);
+      if (tok && state.cards[tok]) state.cards[tok].sick = isCreature(cardData(db, state.cards[tok]));
+      log(state, `${p.name} crée un jeton copie de ${inst.name}${action.controller !== p.id ? ` pour ${playerName(state, action.controller)}` : ""}.`, true);
+      return true;
+    }
+    case "manualControl": {
+      const inst = getCard(state, action.iid);
+      if (inst.zone !== "battlefield") throw new RuleError("Seul un permanent peut changer de contrôleur.");
+      if (!state.players[action.to] || state.players[action.to].lost) throw new RuleError("Joueur introuvable.");
+      inst.controller = action.to;
+      inst.sick = true;
+      log(state, `${p.name} donne le contrôle de ${inst.name} à ${playerName(state, action.to)}.`, true);
+      return true;
+    }
+    case "manualHeal": {
+      const inst = getCard(state, action.iid);
+      inst.damage = 0;
+      inst.deathtouched = false;
+      log(state, `${p.name} retire les blessures de ${inst.name}.`, true);
+      return true;
+    }
   }
   return false;
 }
@@ -487,6 +539,10 @@ function keepHand(db: CardDb, state: GameState, player: number) {
   for (const q of state.players) {
     const gem = q.id !== state.activePlayer ? q.hand.find((i) => state.cards[i].name === "Gemstone Caverns") : undefined;
     if (gem) askYesNo(state, q.id, "Gemstone Caverns : le mettre sur le champ de bataille avec un marqueur de chance (en exilant une carte de ta main) ?", "gemstone", { iid: gem });
+    // Leyline : un joueur peut commencer la partie avec elle sur le champ de bataille.
+    for (const ley of q.hand.filter((i) => /^If this card is in your opening hand, you may begin the game with it on the battlefield\./m.test(cardData(db, state.cards[i]).oracleText))) {
+      askYesNo(state, q.id, `${state.cards[ley].name} : commencer la partie avec elle sur le champ de bataille ?`, "leylineStart", { iid: ley });
+    }
   }
 }
 
@@ -538,6 +594,7 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
   state.priority = state.activePlayer;
   for (const p of state.players) {
     p.manaPool = emptyPool();
+    p.snowPool = {};
     p.restricted = [];
     p.ancestry = 0;
     p.treasureMana = 0;
@@ -556,8 +613,10 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       // Winter Orb (dégagé) : un seul terrain se dégage.
       const winterOrb = state.battlefield.some((i) => state.cards[i]?.name === "Winter Orb" && !state.cards[i].tapped && !abilitiesLost(db, state, state.cards[i]));
       let landsUntapped = 0;
+      const intruderAlarm = state.battlefield.some((i) => state.cards[i]?.name === "Intruder Alarm" && !abilitiesLost(db, state, state.cards[i]));
       for (const inst of battlefieldOf(state, active.id)) {
         inst.sick = false;
+        if (intruderAlarm && isCreature(cardData(db, inst))) continue; // Intruder Alarm : les créatures ne se dégagent pas
         if (winterOrb && inst.tapped && isLand(cardData(db, inst)) && landsUntapped++ >= 1) continue;
         if (/doesn't untap during your untap step/i.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst)) continue;
         if (inst.frozen) {
@@ -696,11 +755,15 @@ function finishCleanup(db: CardDb, state: GameState) {
     inst.boost = [0, 0];
     inst.grants = [];
     inst.regen = 0;
+    delete inst.prevent;
+    // Hall of Echoes : la copie prend fin.
+    if (inst.grants.includes("CopyUntilEndOfTurn")) delete inst.copied;
     delete inst.mustAttack;
     if (!inst.animated?.lasting) delete inst.animated;
     delete inst.exileIfDies;
     delete inst.cantAttack;
   }
+  for (const p of state.players) delete p.prevent;
   // Cartes jouables « ce tour-ci » : la permission prend fin.
   for (const inst of Object.values(state.cards)) if (inst.playable?.until !== undefined && inst.playable.until <= state.turn) delete inst.playable;
   state.combat = null;
@@ -918,9 +981,9 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       }
       out.push({ colors: WUBRG.filter((c) => colors.has(c)), amount: 1 });
     } else if (/^\{T\}: Add X mana in any combination of colors, where X is the number of creatures you control with defender\./.test(line)) {
-      // Axebane Guardian (simplifié : X mana d'une même couleur au choix).
+      // Axebane Guardian : X mana répartis comme on veut entre les couleurs.
       const x = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasKeyword(db, state, i, "Defender")).length;
-      if (x > 0) out.push({ colors: WUBRG, amount: x });
+      if (x > 0) out.push({ colors: WUBRG, amount: x, combo: true });
     } else if (/^\{T\}, Pay 1 life: Add one mana of any color\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, life: 1 });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a Sliver spell\./.test(line)) {
@@ -958,6 +1021,35 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     }
   }
   if (inst.zone === "battlefield" && grantsFor(db, state, inst).some((g) => g.st.manaAny)) out.push({ colors: WUBRG, amount: 1 });
+  // Verge : la seconde couleur seulement si l'on contrôle un terrain de l'un des deux types.
+  const verge = /^\{T\}: Add \{([WUBRG])\}\. Activate only if you control an? (\w+) or an? (\w+)\./m.exec(text);
+  if (verge) {
+    const ok = battlefieldOf(state, inst.controller).some((o) => {
+      const t = cardData(db, o).typeLine;
+      const added = addedLandTypes(db, state, o);
+      return t.includes("Land") && [verge[2], verge[3]].some((x) => t.includes(x) || added.includes(x));
+    });
+    if (ok) out.push({ colors: [verge[1] as ManaColor], amount: 1 });
+  }
+  // Gaea's Cradle : {G} par créature que l'on contrôle.
+  if (/^\{T\}: Add \{G\} for each creature you control\./m.test(text)) {
+    const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i))).length;
+    if (n > 0) out.push({ colors: ["G"], amount: n });
+  }
+  // Reflecting Pool : un mana d'un type que produirait un autre terrain que l'on contrôle.
+  if (/^\{T\}: Add one mana of any type that a land you control could produce\./m.test(text)) {
+    const colors = new Set<ManaColor>();
+    for (const o of battlefieldOf(state, inst.controller)) {
+      if (o.iid === inst.iid || !isLand(cardData(db, o)) || /any type that a land you control could produce/.test(cardData(db, o).oracleText)) continue;
+      for (const a of manaOptions(db, state, o)) a.colors.forEach((c) => colors.add(c));
+    }
+    const all: ManaColor[] = ["W", "U", "B", "R", "G", "C"];
+    if (colors.size) out.push({ colors: all.filter((c) => colors.has(c)), amount: 1 });
+  }
+  // Urborg, Prismatic Omen, Leyline of the Guildpact : types de terrain de base ajoutés, donc leur mana.
+  const BASIC_COLOR: Record<string, ManaColor> = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G" };
+  const added = addedLandTypes(db, state, inst).map((t) => BASIC_COLOR[t]).filter((c) => !out.some((a) => a.colors.includes(c) && !a.only && !a.sacrifice && !a.life));
+  if (added.length) out.push({ colors: added, amount: 1 });
   // Yavimaya, Cradle of Growth : chaque terrain est une Forêt, donc produit {G}.
   if (inst.zone === "battlefield" && isLand(card) && !out.some((a) => a.colors.includes("G") && !a.only && !a.sacrifice) && isForest(db, state, inst)) out.push({ colors: ["G"], amount: 1 });
   return out.filter((a) => a.colors.length > 0);
@@ -993,7 +1085,7 @@ function badgermole(db: CardDb, state: GameState, player: number) {
   state.players[player].manaPool.G += n;
 }
 
-function tapForMana(db: CardDb, state: GameState, player: number, iid: string, color: ManaColor) {
+function tapForMana(db: CardDb, state: GameState, player: number, iid: string, color: ManaColor, mix?: Partial<Record<ManaColor, number>>) {
   const inst = getCard(state, iid);
   if (inst.zone !== "battlefield" || inst.controller !== player) throw new RuleError("Tu ne contrôles pas ce permanent.");
   if (inst.tapped) throw new RuleError(`${inst.name} est déjà engagé.`);
@@ -1003,7 +1095,7 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
   // On préfère une capacité sans restriction ni coût en points de vie.
   const ability = manaOptions(db, state, inst)
     .filter((a) => a.colors.includes(color))
-    .sort((a, b) => (a.only ? 1 : 0) + (a.life ? 2 : 0) + (a.sacrifice ? 4 : 0) - ((b.only ? 1 : 0) + (b.life ? 2 : 0) + (b.sacrifice ? 4 : 0)) || b.amount - a.amount)[0];
+    .sort((a, b) => (a.only ? 1 : 0) + (a.life || a.pain ? 2 : 0) + (a.sacrifice ? 4 : 0) - ((b.only ? 1 : 0) + (b.life || b.pain ? 2 : 0) + (b.sacrifice ? 4 : 0)) || b.amount - a.amount)[0];
   if (!ability) throw new RuleError(`${inst.name} ne produit pas ce mana.`);
   const p = state.players[player];
   if (ability.life) {
@@ -1011,12 +1103,28 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
     p.life -= ability.life;
   }
   inst.tapped = true;
+  const beforeTap = { ...p.manaPool };
   if (ability.only) {
     const entry = p.restricted.find((r) => r.color === color && r.only === ability.only);
     if (entry) entry.n += ability.amount;
     else p.restricted.push({ color, n: ability.amount, only: ability.only });
   } else if (ability.all) for (const c of ability.all) p.manaPool[c]++;
-  else p.manaPool[color] += ability.amount;
+  else if (ability.combo && mix) {
+    // Mélange de couleurs choisi par le joueur (Axebane Guardian).
+    const entries = Object.entries(mix) as [ManaColor, number][];
+    const total = entries.reduce((n, [, k]) => n + k, 0);
+    if (total !== ability.amount || entries.some(([c, k]) => k < 0 || !ability.colors.includes(c))) {
+      inst.tapped = false;
+      throw new RuleError(`Répartis exactement ${ability.amount} mana.`);
+    }
+    for (const [c, k] of entries) p.manaPool[c] += k;
+  } else p.manaPool[color] += ability.amount;
+  // Mana venu d'une source neige (pour {S}).
+  if (card.typeLine.includes("Snow"))
+    for (const c of Object.keys(p.manaPool) as ManaColor[]) {
+      const d = p.manaPool[c] - beforeTap[c];
+      if (d > 0) (p.snowPool ??= {})[c] = (p.snowPool[c] ?? 0) + d;
+    }
   if (inst.name === "Path of Ancestry") p.ancestry = (p.ancestry ?? 0) + 1;
   state.events.push({ kind: "tapped", iid, player });
   // Mana supplémentaire : Wild Growth, Utopia Sprawl ; The Great Henge fait gagner 2 PV.
@@ -1031,6 +1139,7 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
     if (gauntlets) p.manaPool[color] += gauntlets;
   }
   if (isCreature(card)) badgermole(db, state, player);
+  if (ability.pain) dealDamage(state, db, inst, { kind: "player", player }, 1);
   if (ability.sacrifice) {
     if (cardData(db, inst).typeLine.includes("Treasure")) p.treasureMana = (p.treasureMana ?? 0) + ability.amount;
     log(state, `${p.name} sacrifie ${inst.name} pour du mana.`);
@@ -1079,7 +1188,13 @@ export function coloredReduction(db: CardDb, state: GameState, player: number, s
 export function findAlt(db: CardDb, card: Card, mode: string | undefined): AltCost | undefined {
   if (!mode) return undefined;
   if (mode === "foretell") return foretellAlt(db, card);
+  if (mode === "aluren") return alurenAlt(db, card);
   return scriptFor(db, card).spell?.alt?.find((a) => a.key === mode);
+}
+
+/** Aluren : lancer une créature de valeur de mana 3 ou moins sans payer son coût de mana, comme si elle avait le flash. */
+function alurenAlt(db: CardDb, card: Card): AltCost {
+  return { key: "aluren", label: "Aluren : sans payer son coût de mana", cost: "", targets: scriptFor(db, card).spell?.targets ?? [], instant: true };
 }
 
 /** Coût de présage : celui écrit sur la carte, sinon son coût de mana réduit de {2} (Ethereal Valkyrie). */
@@ -1136,9 +1251,12 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
   if (inst.zone === "exile" || inst.zone === "library") return []; // depuis l'exil : la créature seulement
   // Suite (aftermath) : la seconde moitié se lance seulement depuis le cimetière de son propriétaire.
   const fromYard = inst.zone === "graveyard";
-  return (scriptFor(db, cardData(db, inst)).spell?.alt ?? []).filter(
+  const card = cardData(db, inst);
+  const own = (scriptFor(db, card).spell?.alt ?? []).filter(
     (a) => !!a.fromGraveyard === fromYard && (!fromYard || inst.owner === player) && (!a.available || a.available(db, state, player, inst)),
   );
+  const aluren = !fromYard && isCreature(card) && card.cmc <= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Aluren" && !abilitiesLost(db, state, state.cards[i]));
+  return aluren ? [...own, alurenAlt(db, card)] : own;
 }
 
 export function canCastNow(db: CardDb, state: GameState, player: number, inst: CardInstance, mode?: string): boolean {
@@ -1198,8 +1316,8 @@ function payMana(db: CardDb, state: GameState, player: number, manaCost: string,
   const usable = p.restricted.filter((r) => manaQualifies(db, r.only, opts.spell));
   const pool = { ...p.manaPool };
   for (const r of usable) pool[r.color] += r.n;
-  const payment = payCost(pool, cost, adjust, p.life);
-  if (!payment) throw new RuleError(`Pas assez de mana pour ${what}. Engage tes terrains d'abord.`);
+  const payment = payCost(pool, cost, adjust, p.life, p.snowPool);
+  if (!payment) throw new RuleError(`Pas assez de mana pour ${what}.${cost.snow ? " Il faut du mana venu d'une source neige pour {S}." : ""} Engage tes terrains d'abord.`);
   if (payment.lifePaid && lifeLocked(state, player)) throw new RuleError("Ton total de points de vie ne peut pas changer.");
   const rest: RestrictedMana[] = p.restricted.filter((r) => !usable.includes(r));
   for (const c of Object.keys(pool) as ManaColor[]) {
@@ -1214,6 +1332,9 @@ function payMana(db: CardDb, state: GameState, player: number, manaCost: string,
     }
   }
   p.restricted = rest;
+  // Mana neige restant : on retire ce qui a payé les {S}, sans dépasser la réserve.
+  if (p.snowPool)
+    for (const c of Object.keys(p.snowPool) as ManaColor[]) p.snowPool[c] = Math.max(0, Math.min((p.snowPool[c] ?? 0) - (payment.snowUsed[c] ?? 0), p.manaPool[c]));
   p.life -= payment.lifePaid;
   return payment.lifePaid;
 }
@@ -1267,6 +1388,9 @@ function castSpell(db: CardDb, state: GameState, player: number, iid: string, x:
   // Terror of the Peaks : les sorts adverses qui le ciblent coûtent 3 PV de plus.
   const lifeTax = targets.filter((t) => t.kind === "card" && state.cards[t.iid]?.name === "Terror of the Peaks" && state.cards[t.iid].controller !== player && !abilitiesLost(db, state, state.cards[t.iid])).length * 3;
   if (lifeTax && (p.life < lifeTax || lifeLocked(state, p.id))) throw new RuleError(`Il faut payer ${lifeTax} PV pour cibler Terror of the Peaks.`);
+  // « Payer X points de vie » en coût supplémentaire (Toxic Deluge).
+  const lifeX = (!mode && spell?.lifeX ? Math.max(0, x) : 0) + (alt?.life ?? 0);
+  if (lifeX && (p.life < lifeX || lifeLocked(state, p.id))) throw new RuleError(`Tu ne peux pas payer ${lifeX} PV.`);
 
   const tax = commanderTax(state, inst);
   const fromTop = inst.zone === "library";
@@ -1291,6 +1415,10 @@ function castSpell(db: CardDb, state: GameState, player: number, iid: string, x:
   if (lifeTax) {
     p.life -= lifeTax;
     log(state, `${p.name} paie ${lifeTax} PV (Terror of the Peaks).`);
+  }
+  if (lifeX) {
+    p.life -= lifeX;
+    log(state, `${p.name} paie ${lifeX} PV (${alt?.life ? "coût alternatif" : "coût supplémentaire"} de ${inst.name}).`);
   }
   if (extra) {
     for (const id of costChoices) {
@@ -1354,7 +1482,7 @@ function putOnStack(db: CardDb, state: GameState, player: number, inst: CardInst
 
 /** Signale les permanents ciblés (Diffusion Sliver…). */
 export function emitTargeted(state: GameState, item: StackItem) {
-  for (const t of item.targets) if (t.kind === "card") emit(state, { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id });
+  for (const t of item.targets) emit(state, t.kind === "card" ? { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id } : { kind: "targeted", player: t.player, controller: item.controller, item: item.id });
 }
 
 /** Lance un sort sans payer son coût de mana (cascade, Descendants' Path). Renvoie false s'il n'a pas de cible. */
@@ -1704,6 +1832,8 @@ export function canAttack(db: CardDb, state: GameState, inst: CardInstance): boo
   }
   if (hasKeyword(db, state, inst, "Defender") && !ignoresDefender(db, state, inst) && !sentinelsMayAttack(db, state, inst).length) return false;
   if (/^This creature can't attack\.?$/m.test(cardData(db, inst).oracleText)) return false;
+  // Twisted Caverns : ne peut pas attaquer jusqu'au prochain tour d'un joueur.
+  if (inst.lasting?.keywords.includes("CantAttack")) return false;
   if (rhonasHeld(db, state, inst)) return false;
   if (inst.sick && !hasKeyword(db, state, inst, "Haste")) return false;
   // Ensnaring Bridge : les créatures de force supérieure au nombre de cartes en main de son contrôleur ne peuvent pas attaquer.
@@ -1807,7 +1937,7 @@ function declareBlockers(db: CardDb, state: GameState, player: number, blocks: {
   combat.blocks.push(...blocks);
   combat.blockersDeclared.push(player);
   for (const b of blocks) log(state, `${state.cards[b.blocker].name} bloque ${state.cards[b.attacker].name}.`);
-  for (const b of blocks) state.events.push({ kind: "blocks", iid: b.blocker, player });
+  for (const b of blocks) state.events.push({ kind: "blocks", iid: b.blocker, player, target: b.attacker });
   if (!blocks.length) log(state, `${playerName(state, player)} ne bloque pas.`);
   const next = defendersToAsk(state);
   if (next.length) {
@@ -1816,6 +1946,8 @@ function declareBlockers(db: CardDb, state: GameState, player: number, blocks: {
     state.pending = null;
     state.priority = state.activePlayer;
     state.passes = 0;
+    // Créatures attaquantes non bloquées (frénésie).
+    for (const a of combat.attacks) if (!combat.blocks.some((b) => b.attacker === a.attacker)) state.events.push({ kind: "unblocked", iid: a.attacker, player: state.activePlayer, defender: a.defender });
   }
 }
 
@@ -1973,6 +2105,8 @@ export function checkStateBased(db: CardDb, state: GameState) {
       if (!inst || !isLegendary(cardData(db, inst))) continue;
       // Sliver Gravemother : la règle des légendes ne s'applique pas aux Slivers.
       if (isSliverCard(cardData(db, inst)) && battlefieldOf(state, inst.controller).some((i) => i.name === "Sliver Gravemother")) continue;
+      // Hall of Echoes : la règle des légendes ne s'applique pas à ses permanents ce tour-ci.
+      if (state.players[inst.controller]?.noLegendRuleTurn === state.turn) continue;
       // Nom réel de la carte : une copie (Phyrexian Metamorph…) porte le nom de ce qu'elle copie.
       const key = `${inst.controller}:${cardData(db, inst).name}`;
       if (seen.has(key)) {
@@ -2110,7 +2244,18 @@ export function planManaPayment(
     const colors = options.filter((o) => /^[WUBRG]$/.test(o)) as ManaColor[];
     if (!colors.some((c) => pool[c] > (need[c] ?? 0)) && !colors.some((c) => take(c)) && !options.includes("2")) return null;
   }
-  const enough = () => payCost(pool, cost, adjust, p.life) !== null;
+  // {S} : il faut du mana venu de sources neige.
+  const snow: Partial<Record<ManaColor, number>> = { ...(p.snowPool ?? {}) };
+  const snowIn = () => (Object.keys(pool) as ManaColor[]).reduce((n, c) => n + Math.min(snow[c] ?? 0, pool[c]), 0);
+  while (snowIn() < (cost.snow ?? 0)) {
+    const s = sources.filter((s) => !used.has(s.iid) && cardData(db, state.cards[s.iid]).typeLine.includes("Snow")).sort((a, b) => rank(a) - rank(b))[0];
+    if (!s) return null;
+    const color = s.colors[0];
+    const before = pool[color];
+    take(color);
+    snow[color] = (snow[color] ?? 0) + (pool[color] - before);
+  }
+  const enough = () => payCost(pool, cost, adjust, p.life, snow) !== null;
   let guard = 0;
   while (!enough() && guard++ < 40) {
     const s = sources

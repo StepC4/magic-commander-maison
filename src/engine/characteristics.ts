@@ -10,6 +10,15 @@ export function setPainterColor(color: string | null) {
   painterColor = color;
 }
 
+/** Leyline of the Guildpact : joueurs dont les permanents non-terrains sont de toutes les couleurs (mise à jour à chaque action). */
+let allColorsFor = new Set<number>();
+/** Purphoros : dieux qui ne sont pas des créatures faute de dévotion suffisante (mise à jour à chaque action). */
+let notCreature = new Set<string>();
+export function setContinuousGlobals(allColors: Set<number>, gods: Set<string>) {
+  allColorsFor = allColors;
+  notCreature = gods;
+}
+
 export function cardData(db: CardDb, inst: CardInstance): Card {
   let card = inst.copied ?? inst.token ?? lookupCard(db, inst.name);
   if (!card) throw new Error(`Carte inconnue : ${inst.name}`);
@@ -34,6 +43,8 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
     card = { ...card, typeLine: back.typeLine, oracleText: back.oracleText, manaCost: "", cmc: 0, colors: [], power: undefined, toughness: undefined, keywords: [], faces: undefined };
   }
   if (painterColor && !card.colors.includes(painterColor as never)) card = { ...card, colors: [...card.colors, painterColor as never] };
+  if (inst.zone === "battlefield" && allColorsFor.has(inst.controller) && !card.typeLine.includes("Land")) card = { ...card, colors: ["W", "U", "B", "R", "G"] };
+  if (notCreature.has(inst.iid) && !inst.animated) card = { ...card, typeLine: card.typeLine.replace(" Creature", ""), power: undefined, toughness: undefined };
   if (!inst.animated) return card;
   // Permanent devenu créature jusqu'à la fin du tour.
   const a = inst.animated;
@@ -99,6 +110,11 @@ export function subtypes(card: Card): string[] {
 /** La carte a-t-elle ce type de créature (avec Changelin = tous les types) ? */
 export function hasCreatureType(db: CardDb, state: GameState | null, inst: CardInstance, type: string): boolean {
   const card = cardData(db, inst);
+  // Amoeboid Changeling : la créature a gagné ou perdu tous les types de créature jusqu'à la fin du tour.
+  const all = inst.grants.lastIndexOf("AllTypes");
+  const none = inst.grants.lastIndexOf("NoTypes");
+  if (none > all) return false;
+  if (all > none) return true;
   if (card.keywords.includes("Changeling")) return true;
   if (subtypes(card).includes(type)) return true;
   if (inst.grants.includes(`type:${type}`)) return true;
@@ -145,6 +161,19 @@ export function isForest(db: CardDb, state: GameState | null, inst: CardInstance
   return !!state && state.battlefield.some((i) => state.cards[i]?.name === "Yavimaya, Cradle of Growth" && !isMoonLand(db, state, state.cards[i]));
 }
 
+/** Types de terrain de base ajoutés par des effets : Urborg (Marais), Prismatic Omen et Leyline of the Guildpact (tous). */
+export function addedLandTypes(db: CardDb, state: GameState | null, inst: CardInstance): string[] {
+  if (!state || inst.zone !== "battlefield" || !cardData(db, inst).typeLine.includes("Land")) return [];
+  const live = (name: string, ctrl?: number) => state.battlefield.some((i) => state.cards[i]?.name === name && (ctrl === undefined || state.cards[i].controller === ctrl) && !abilitiesLost(db, state, state.cards[i]));
+  if (live("Prismatic Omen", inst.controller) || live("Leyline of the Guildpact", inst.controller)) return ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+  return live("Urborg, Tomb of Yawgmoth") ? ["Swamp"] : [];
+}
+
+/** Le joueur contrôle-t-il un Marais (Urborg et Prismatic Omen compris) ? */
+export function controlsSwamp(db: CardDb, state: GameState, player: number): boolean {
+  return battlefieldOf(state, player).some((i) => cardData(db, i).typeLine.includes("Land") && (cardData(db, i).typeLine.includes("Swamp") || addedLandTypes(db, state, i).includes("Swamp")));
+}
+
 /** Créature « modifiée » : marqueurs, ou équipement / aura que son contrôleur contrôle. */
 export function isModified(state: GameState, inst: CardInstance): boolean {
   if (Object.values(inst.counters).some((n) => n > 0)) return true;
@@ -171,8 +200,8 @@ export function staticMods(db: CardDb, state: GameState | null, inst: CardInstan
     const script = scriptFor(db, cardData(db, source));
     for (const st of script.statics) {
       if (!st.appliesTo(db, state, source, inst)) continue;
-      mods.power += typeof st.power === "function" ? st.power(db, state, source) : (st.power ?? 0);
-      mods.toughness += typeof st.toughness === "function" ? st.toughness(db, state, source) : (st.toughness ?? 0);
+      mods.power += typeof st.power === "function" ? st.power(db, state, source, inst) : (st.power ?? 0);
+      mods.toughness += typeof st.toughness === "function" ? st.toughness(db, state, source, inst) : (st.toughness ?? 0);
       if (st.keywords) mods.keywords.push(...st.keywords);
     }
   }
@@ -186,14 +215,14 @@ export function basePower(card: Card): number {
 export function power(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
   const m = staticMods(db, state, inst);
-  return (slimed(db, state, inst) ? 2 : basePower(card)) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[0] + m.power;
+  return (slimed(db, state, inst) ? 2 : basePower(card)) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[0] + (inst.lasting?.boost?.[0] ?? 0) + m.power;
 }
 
 export function toughness(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
   const base = (slimed(db, state, inst) ? 2 : num(card.faces ? card.faces[0].toughness : card.toughness)) - (inst.counters["-0/-1"] ?? 0);
   const m = staticMods(db, state, inst);
-  return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[1] + m.toughness;
+  return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[1] + (inst.lasting?.boost?.[1] ?? 0) + m.toughness;
 }
 
 const COUNTER_KEYWORDS: Record<string, string> = {
@@ -251,7 +280,9 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (/can't be blocked by creatures with flying\./.test(cardData(db, attacker).oracleText) && !attacker.suppressed && hasKeyword(db, state, blocker, "Flying")) return false;
   if (!isCreature(cardData(db, blocker))) return false;
   // « Ce jeton ne peut pas bloquer » (Mite de Mirrex).
-  if (/^This (?:token|creature) can't block\.$/m.test(cardData(db, blocker).oracleText) && !blocker.suppressed) return false;
+  if (/^This (?:token|creature) can't block(?: and can't be blocked)?\.$/m.test(cardData(db, blocker).oracleText) && !blocker.suppressed) return false;
+  // Ombre : une créature avec l'ombre ne peut bloquer que des créatures avec l'ombre.
+  if (hasKeyword(db, state, blocker, "Shadow") && !hasKeyword(db, state, attacker, "Shadow")) return false;
   if (hasKeyword(db, state, attacker, "Flying") && !hasKeyword(db, state, blocker, "Flying") && !hasKeyword(db, state, blocker, "Reach")) return false;
   if (hasKeyword(db, state, attacker, "Shadow") && !hasKeyword(db, state, blocker, "Shadow")) return false;
   if (/can't be blocked\.?$/m.test(cardData(db, attacker).oracleText) && !/can't be blocked except/i.test(cardData(db, attacker).oracleText)) return false;

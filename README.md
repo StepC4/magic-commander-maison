@@ -35,6 +35,8 @@ Toutes les cartes de ces decks ont leur effet programmé (`npm run coverage` pou
 | The First Sliver | The First Sliver |
 | The Ur-Dragon | The Ur-Dragon |
 
+D'autres cartes, hors de ces decks, sont aussi programmées et disponibles dans le deck building : la liste est dans `data/extra-cards.txt` (terrains bicolores et tricolores, cartes Animar et Slivers supplémentaires…). Pour en ajouter, il suffit de compléter ce fichier puis de lancer `npm run fetch-cards`.
+
 ## Comment jouer
 
 ### Lancer une partie
@@ -51,7 +53,7 @@ Toutes les cartes de ces decks ont leur effet programmé (`npm run coverage` pou
 - Le mana est engagé automatiquement ; clique sur un terrain pour l'engager toi-même si tu préfères choisir.
 - Les cibles se choisissent toujours à la main, jamais automatiquement.
 - **Combat** : clique sur tes créatures pour attaquer. S'il y a plusieurs adversaires ou un planeswalker adverse, un menu par attaquant permet de choisir qui (ou quel planeswalker) il attaque. Pour bloquer, clique sur ta créature puis sur l'attaquant.
-- **Clic droit** sur une carte ou un joueur : outils manuels (déplacer une carte, marqueurs, points de vie, piocher, mélanger). Ils sont notés en orange dans le journal.
+- **Clic droit** sur une carte ou un joueur, ou **clic gauche** sur une carte sans effet à activer (ou bouton « Outils manuels » du menu de la carte) : outils manuels. Sur une carte : engager/dégager, déplacer, retirer les blessures, marqueurs de toutes sortes (+1/+1, -1/-1, loyauté, charge… ou un autre nom), créer un jeton copie, créer les jetons que la carte sait faire (ou n'importe quel jeton connu), donner le contrôle à un autre joueur. Sur un joueur : points de vie, piocher, mélanger, créer un jeton pour lui. Ils sont notés en orange dans le journal.
 
 ### Raccourcis clavier
 

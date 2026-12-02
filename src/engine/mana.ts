@@ -19,17 +19,19 @@ export interface ParsedCost {
   /** Phyrexian : couleur, ou 2 points de vie. */
   phyrexian: ManaColor[];
   x: number;
+  /** {S} : un mana venant d'une source neige. */
+  snow: number;
 }
 
 export function parseCost(cost: string): ParsedCost {
-  const out: ParsedCost = { generic: 0, colored: {}, hybrid: [], phyrexian: [], x: 0 };
+  const out: ParsedCost = { generic: 0, colored: {}, hybrid: [], phyrexian: [], x: 0, snow: 0 };
   // Pour une carte double, seul le coût de la face avant compte.
   const front = cost.split(" // ")[0];
   for (const m of front.matchAll(/\{([^}]+)\}/g)) {
     const s = m[1];
     if (/^\d+$/.test(s)) out.generic += parseInt(s, 10);
     else if (s === "X") out.x++;
-    else if (s === "S") out.generic++; // mana de neige : payé comme du générique (simplifié)
+    else if (s === "S") out.snow++;
     else if (/^[WUBRGC]$/.test(s)) out.colored[s as ManaColor] = (out.colored[s as ManaColor] ?? 0) + 1;
     else if (/^[WUBRG]\/P$/.test(s)) out.phyrexian.push(s[0] as ManaColor);
     else if (s.includes("/")) out.hybrid.push(s.split("/").filter((p) => p !== "P"));
@@ -40,6 +42,8 @@ export function parseCost(cost: string): ParsedCost {
 export interface PaymentResult {
   pool: ManaPool;
   lifePaid: number;
+  /** Mana neige dépensé pour les {S}, par couleur. */
+  snowUsed: Partial<Record<ManaColor, number>>;
 }
 
 /**
@@ -47,9 +51,17 @@ export interface PaymentResult {
  * ou null si le mana ne suffit pas. Les coûts phyrexians sont payés en mana
  * si possible, sinon avec 2 points de vie.
  */
-export function payCost(pool: ManaPool, cost: ParsedCost, extraGeneric: number, life: number): PaymentResult | null {
+export function payCost(pool: ManaPool, cost: ParsedCost, extraGeneric: number, life: number, snow: Partial<Record<ManaColor, number>> = {}): PaymentResult | null {
   const p = { ...pool };
   let lifePaid = 0;
+  // {S} : payé d'abord, avec du mana venu d'une source neige.
+  const snowUsed: Partial<Record<ManaColor, number>> = {};
+  for (let i = 0; i < (cost.snow ?? 0); i++) {
+    const c = (Object.keys(p) as ManaColor[]).find((k) => p[k] > 0 && Math.min(snow[k] ?? 0, pool[k]) - (snowUsed[k] ?? 0) > 0);
+    if (!c) return null;
+    p[c]--;
+    snowUsed[c] = (snowUsed[c] ?? 0) + 1;
+  }
 
   for (const [color, n] of Object.entries(cost.colored) as [ManaColor, number][]) {
     if (p[color] < n) return null;
@@ -78,11 +90,11 @@ export function payCost(pool: ManaPool, cost: ParsedCost, extraGeneric: number, 
     }
     generic--;
   }
-  return { pool: p, lifePaid };
+  return { pool: p, lifePaid, snowUsed };
 }
 
 export function manaValueLabel(cost: ParsedCost): number {
-  return cost.generic + Object.values(cost.colored).reduce((a, b) => a + (b ?? 0), 0) + cost.hybrid.length + cost.phyrexian.length;
+  return cost.generic + Object.values(cost.colored).reduce((a, b) => a + (b ?? 0), 0) + cost.hybrid.length + cost.phyrexian.length + (cost.snow ?? 0);
 }
 
 /**
@@ -101,6 +113,10 @@ export interface ManaAbility {
   sacrifice?: boolean;
   /** Ajoute exactement ces manas (karoo : {U}{R}), quelle que soit la couleur demandée parmi eux. */
   all?: ManaColor[];
+  /** Terrain à douleur : « This land deals 1 damage to you. » */
+  pain?: boolean;
+  /** « X mana in any combination of colors » : le joueur peut répartir le mana entre plusieurs couleurs. */
+  combo?: boolean;
 }
 
 const COLOR_WORD: Record<string, ManaColor[]> = {
@@ -114,7 +130,9 @@ export function manaAbilities(card: Card): ManaAbility[] {
     const m = /^\(?\{T\}: Add (.+?)\.\)?$/.exec(line.trim());
     if (!m) continue;
     const what = m[1];
-    if (/ for each /.test(what)) continue; // quantité variable : calculée par le moteur (Everflowing Chalice…)
+    if (/ for each /.test(what)) continue;
+    // Capacité sous condition (Verge…) : calculée par le moteur.
+    if (/Activate only if/.test(what)) continue; // quantité variable : calculée par le moteur (Everflowing Chalice…)
     if (COLOR_WORD[what]) {
       out.push({ colors: COLOR_WORD[what], amount: 1 });
       continue;
@@ -122,9 +140,10 @@ export function manaAbilities(card: Card): ManaAbility[] {
     // "{R} or {G}", "{W}, {U}, or {B}", "{C}{C}"
     const symbols = [...what.matchAll(/\{([WUBRGC])\}/g)].map((x) => x[1] as ManaColor);
     if (!symbols.length) continue;
-    if (/\bor\b/.test(what)) out.push({ colors: [...new Set(symbols)], amount: 1 });
+    const pain = /This land deals 1 damage to you$/.test(what) ? { pain: true } : {};
+    if (/\bor\b/.test(what)) out.push({ colors: [...new Set(symbols)], amount: 1, ...pain });
     else if (new Set(symbols).size > 1) out.push({ colors: [...new Set(symbols)], amount: 1, all: symbols });
-    else out.push({ colors: [symbols[0]], amount: symbols.length });
+    else out.push({ colors: [symbols[0]], amount: symbols.length, ...pain });
   }
   return out;
 }

@@ -17,6 +17,7 @@ import {
   spellManaCost,
   commanderTax,
   manaSources,
+  manaOptions,
   planAutoTap,
   planManaPayment,
   playableExile,
@@ -32,7 +33,7 @@ import { abilityOf } from "../../engine/events.ts";
 import { isValidTarget, possibleTargets, type TargetSpec } from "../../engine/targets.ts";
 import { parseCost } from "../../engine/mana.ts";
 import type { NetSession } from "../net/session.ts";
-import { describeTarget } from "../../engine/ops.ts";
+import { describeTarget, knownTokens, tokensForCard } from "../../engine/ops.ts";
 import { STEP_LABELS, type Action, type Attack, type Block, type CardInstance, type GameState, type ManaColor, type ManualZone, type Target } from "../../engine/types.ts";
 import { CardView } from "./CardView.tsx";
 
@@ -42,6 +43,9 @@ interface Props {
   net?: NetSession;
   onQuit(): void;
 }
+
+/** Donjons : nom et nombre de salles. */
+const DUNGEON_LABELS: Record<string, [string, number]> = { mine: ["Lost Mine of Phandelver", 7], tomb: ["Tomb of Annihilation", 5], madmage: ["Dungeon of the Mad Mage", 9] };
 
 type Purpose = { what: "cast"; castMode?: string; costChoices?: string[] } | { what: "ability"; index: number; costChoices: string[] } | { what: "trigger" };
 
@@ -56,7 +60,13 @@ interface Menu {
   y: number;
   iid?: string;
   player?: number;
+  /** Menu ouvert au clic gauche : centré, ne se ferme qu'avec ses boutons. */
+  centered?: boolean;
 }
+
+/** Marqueurs proposés par l'outil manuel (en plus de ceux déjà posés sur la carte). */
+const COMMON_COUNTERS = ["+1/+1", "-1/-1", "loyalty", "charge", "lore", "shield", "stun", "time"];
+const COUNTER_LABEL: Record<string, string> = { loyalty: "loyauté", charge: "charge", lore: "histoire", shield: "bouclier", stun: "étourdissement", time: "temps" };
 
 const COLOR_LABEL: Record<ManaColor, string> = { W: "Blanc", U: "Bleu", B: "Noir", R: "Rouge", G: "Vert", C: "Incolore" };
 
@@ -112,6 +122,12 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const [menu, setMenu] = useState<Menu | null>(null);
   /** Nombre d'activations d'affilée de la prochaine capacité (choisi dans le menu de la carte). */
   const [repeat, setRepeat] = useState(1);
+  /** Répartition du mana entre les couleurs (Axebane Guardian). */
+  const [mix, setMix] = useState<Partial<Record<ManaColor, number>>>({});
+  /** Outils manuels : recherche de jeton, nombre de jetons, nom d'un autre marqueur. */
+  const [tokenQuery, setTokenQuery] = useState("");
+  const [tokenCount, setTokenCount] = useState(1);
+  const [otherCounter, setOtherCounter] = useState("");
   const [curtainFor, setCurtainFor] = useState<number | null>(null);
   const [useCurtain, setUseCurtain] = useState(true);
   const [autoPass, setAutoPass] = useState(true);
@@ -331,7 +347,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       setMode({ kind: "cost", iid: inst.iid, index: -1, n: extra.count ?? 1, zone: extra.zone, label: `Choisis ${extra.label}`, chosen: [], castMode, forCast: true });
       return;
     }
-    if (parseCost(spellManaCost(db, inst, castMode)).x > 0 && chosenX === undefined) {
+    const lifeX = !castMode && !!scriptFor(db, card).spell?.lifeX;
+    if ((lifeX || parseCost(spellManaCost(db, inst, castMode)).x > 0) && chosenX === undefined) {
       setMode({ kind: "x", iid: inst.iid, value: 1, purpose: { what: "cast", castMode, costChoices } });
       return;
     }
@@ -443,6 +460,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       for (const c of sources.get(inst.iid)!) {
         out.push({ label: `Mana ${COLOR_LABEL[c]}`, run: () => dispatch({ type: "tapForMana", player: viewer, iid: inst.iid, color: c }) });
       }
+      const combo = manaOptions(db, state, inst).find((a) => a.combo);
+      if (combo && combo.amount > 1) out.push({ label: `${combo.amount} mana en mélange de couleurs…`, run: () => (setMix({}), setMenu({ x: 0, y: 0, iid: `mix:${inst.iid}` })) });
     }
     activatedAbilities(db, state, inst).forEach((ab, i) => {
       if (cannotActivate(db, state, viewer, inst, i) === null) out.push({ label: ab.label, run: () => startActivate(inst, i) });
@@ -500,9 +519,10 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       setSelection((s) => (s.includes(inst.iid) ? s.filter((i) => i !== inst.iid) : s.length < pending.count ? [...s, inst.iid] : s));
       return;
     }
-    // Premier clic : la liste de ce qu'on peut faire avec la carte.
+    // Premier clic : la liste de ce qu'on peut faire avec la carte (sinon, les outils manuels).
     const uses = actor === viewer && !state.pending ? usesOf(inst) : [];
     if (uses.length) (setRepeat(1), setMenu({ x: 0, y: 0, iid: `use:${inst.iid}` }));
+    else if (mode.kind === "idle") openManual(inst.iid);
   };
 
   const clickBattlefield = (inst: CardInstance) => {
@@ -547,9 +567,19 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       }
       return;
     }
-    if (inst.controller === viewer && actor === viewer && !state.pending) {
-      if (usesOf(inst).length) (setRepeat(1), setMenu({ x: 0, y: 0, iid: `use:${inst.iid}` }));
+    if (inst.controller === viewer && actor === viewer && !state.pending && usesOf(inst).length) {
+      (setRepeat(1), setMenu({ x: 0, y: 0, iid: `use:${inst.iid}` }));
+      return;
     }
+    if (mode.kind === "idle") openManual(inst.iid);
+  };
+
+  /** Ouvre les outils manuels d'une carte (clic gauche sans effet à activer, ou bouton « Outils manuels »). */
+  const openManual = (iid: string) => {
+    setTokenQuery("");
+    setTokenCount(1);
+    setOtherCounter("");
+    setMenu({ x: 0, y: 0, iid, centered: true });
   };
 
   /** Un sort de la pile peut-il être choisi comme cible (contresort) ? */
@@ -681,7 +711,12 @@ export function GameBoard({ initial, net, onQuit }: Props) {
           {p.poison > 0 && <span title="Poison">☠ {p.poison}</span>}
           {state.monarch === pid && <span title="Monarque : pioche une carte de plus à la fin de son tour">👑</span>}
           {(p.energy ?? 0) > 0 && <span title="Énergie">⚡ {p.energy}</span>}
-          {p.dungeonRoom !== undefined && <span title="Donjon (Lost Mine of Phandelver) : salle atteinte">🏰 {p.dungeonRoom + 1}/7</span>}
+          {p.dungeonRoom !== undefined && p.dungeonRoom >= 0 && (
+            <span title={`Donjon (${DUNGEON_LABELS[p.dungeon ?? "mine"]?.[0] ?? ""}) : salle atteinte`}>
+              🏰 {p.dungeonRoom + 1}/{DUNGEON_LABELS[p.dungeon ?? "mine"]?.[1] ?? "?"}
+            </span>
+          )}
+          {(p.dungeonsDone ?? 0) > 0 && <span title="Donjons terminés">🏁 {p.dungeonsDone}</span>}
           {state.phased.some((i) => state.cards[i]?.controller === pid) && (
             <span title="Permanents hors phase jusqu'au prochain tour du joueur">👻 {state.phased.filter((i) => state.cards[i]?.controller === pid).length}</span>
           )}
@@ -748,7 +783,10 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     if (mode.kind === "x") {
       return (
         <div className="action-bar">
-          <span>Valeur de X pour {state.cards[mode.iid].name} :</span>
+          <span>
+            Valeur de X pour {state.cards[mode.iid].name}
+            {mode.purpose.what === "cast" && !mode.purpose.castMode && scriptFor(db, cardData(db, state.cards[mode.iid])).spell?.lifeX ? " (points de vie à payer)" : ""} :
+          </span>
           <input type="number" min={0} value={mode.value} style={{ width: 70 }} onChange={(e) => setMode({ ...mode, value: Math.max(0, parseInt(e.target.value, 10) || 0) })} />
           <button
             className="primary"
@@ -961,7 +999,34 @@ export function GameBoard({ initial, net, onQuit }: Props) {
               {u.label}
             </button>
           ))}
+          <button onClick={() => (setRepeat(1), openManual(inst.iid))}>🛠 Outils manuels…</button>
           <button onClick={() => (setRepeat(1), close())}>Annuler</button>
+        </div>
+      );
+    }
+    if (menu.iid?.startsWith("mix:")) {
+      const iid = menu.iid.slice(4);
+      const combo = state.cards[iid] ? manaOptions(db, state, state.cards[iid]).find((a) => a.combo) : undefined;
+      if (!combo) return null;
+      const total = Object.values(mix).reduce((n, k) => n + (k ?? 0), 0);
+      const bump = (c: ManaColor, d: number) => setMix((m) => ({ ...m, [c]: Math.max(0, (m[c] ?? 0) + d) }));
+      return (
+        <div className="menu centered">
+          <div className="menu-title">
+            {state.cards[iid].name} : répartis {combo.amount} mana ({total}/{combo.amount})
+          </div>
+          {combo.colors.map((c) => (
+            <div key={c} className="row">
+              <span className={`pip pip-${c}`} /> <span style={{ minWidth: 70 }}>{COLOR_LABEL[c]}</span>
+              <button onClick={() => bump(c, -1)}>−</button>
+              <span style={{ minWidth: 20, textAlign: "center" }}>{mix[c] ?? 0}</span>
+              <button disabled={total >= combo.amount} onClick={() => bump(c, 1)}>+</button>
+            </div>
+          ))}
+          <button className="primary" disabled={total !== combo.amount} onClick={() => (dispatch({ type: "tapForMana", player: viewer, iid, color: combo.colors[0], mix }), close())}>
+            Engager
+          </button>
+          <button onClick={close}>Annuler</button>
         </div>
       );
     }
@@ -997,7 +1062,32 @@ export function GameBoard({ initial, net, onQuit }: Props) {
               <button onClick={() => (dispatch({ type: "manualShuffle", player: viewer }), close())}>Mélanger la bibliothèque</button>
             </>
           )}
+          <button onClick={() => (setTokenQuery(""), setTokenCount(1), setMenu({ x: 0, y: 0, iid: `tokens:${pid}`, centered: true }))}>Créer un jeton pour {state.players[pid].name}…</button>
           <button onClick={() => dispatch({ type: "concede", player: pid }) && close()}>Abandonner pour {state.players[pid].name}</button>
+          <button onClick={close}>Fermer</button>
+        </div>
+      );
+    }
+    if (menu.iid?.startsWith("tokens:")) {
+      const owner = parseInt(menu.iid.slice(7), 10);
+      const q = tokenQuery.trim().toLowerCase();
+      const list = knownTokens(state).filter((t) => !q || t.label.toLowerCase().includes(q));
+      return (
+        <div className="menu centered manual-menu">
+          <div className="menu-title">Créer un jeton pour {state.players[owner].name}</div>
+          <div className="row">
+            <input autoFocus placeholder="Chercher (Treasure, Sliver, 1/1…)" value={tokenQuery} onChange={(e) => setTokenQuery(e.target.value)} style={{ flex: 1 }} />
+            <span>×</span>
+            <input type="number" min={1} max={20} value={tokenCount} style={{ width: 50 }} onChange={(e) => setTokenCount(Math.max(1, Math.min(20, parseInt(e.target.value, 10) || 1)))} />
+          </div>
+          <div className="token-list">
+            {list.map((t) => (
+              <button key={t.key} onClick={() => (dispatch({ type: "manualToken", player: viewer, key: t.key, controller: owner, count: tokenCount }), close())}>
+                {t.label}
+              </button>
+            ))}
+            {!list.length && <span className="hint">Aucun jeton connu ne correspond.</span>}
+          </div>
           <button onClick={close}>Fermer</button>
         </div>
       );
@@ -1006,23 +1096,61 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     if (!inst) return null;
     const move = (to: ManualZone) => (dispatch({ type: "manualMove", player: viewer, iid: inst.iid, to }), close());
     const counter = (c: string, d: number) => dispatch({ type: "manualCounter", player: viewer, iid: inst.iid, counter: c, delta: d });
+    const onField = inst.zone === "battlefield";
+    const card = cardData(db, inst);
+    const counterKinds = [...new Set([...Object.keys(inst.counters).filter((k) => inst.counters[k] > 0), ...COMMON_COUNTERS.filter((c) => c !== "loyalty" || isPlaneswalker(card)).filter((c) => (c !== "+1/+1" && c !== "-1/-1") || isCreature(card))])];
+    const related = tokensForCard(card, state);
+    const others = state.players.filter((q) => !q.lost && q.id !== inst.controller);
+    const style = menu.centered ? undefined : { left: menu.x, top: Math.min(menu.y, window.innerHeight - 520) };
     return (
-      <div className="menu" style={{ left: menu.x, top: Math.min(menu.y, window.innerHeight - 380) }}>
+      <div className={`menu manual-menu ${menu.centered ? "centered" : ""}`} style={style}>
         <div className="menu-title">{inst.name} (outils manuels)</div>
-        {inst.zone === "battlefield" && <button onClick={() => (dispatch({ type: "manualTap", player: viewer, iid: inst.iid }), close())}>{inst.tapped ? "Dégager" : "Engager"}</button>}
-        {inst.zone !== "battlefield" && <button onClick={() => move("battlefield")}>Mettre sur le champ de bataille</button>}
-        {inst.zone !== "hand" && <button onClick={() => move("hand")}>Renvoyer en main</button>}
-        {inst.zone !== "graveyard" && <button onClick={() => move("graveyard")}>Mettre au cimetière</button>}
-        {inst.zone !== "exile" && <button onClick={() => move("exile")}>Exiler</button>}
-        <button onClick={() => move("library-top")}>Dessus de la bibliothèque</button>
-        <button onClick={() => move("library-bottom")}>Dessous de la bibliothèque</button>
-        {inst.zone === "battlefield" && (
-          <div className="row">
-            <button onClick={() => counter("+1/+1", 1)}>+1/+1 ▲</button>
-            <button onClick={() => counter("+1/+1", -1)}>+1/+1 ▼</button>
-            <button onClick={() => counter("loyalty", 1)}>Loyauté ▲</button>
-            <button onClick={() => counter("loyalty", -1)}>Loyauté ▼</button>
+        {onField && <button onClick={() => (dispatch({ type: "manualTap", player: viewer, iid: inst.iid }), close())}>{inst.tapped ? "Dégager" : "Engager"}</button>}
+        {onField && inst.damage > 0 && <button onClick={() => (dispatch({ type: "manualHeal", player: viewer, iid: inst.iid }), close())}>Retirer les blessures ({inst.damage})</button>}
+        <details>
+          <summary>Déplacer la carte</summary>
+          {inst.zone !== "battlefield" && <button onClick={() => move("battlefield")}>Mettre sur le champ de bataille</button>}
+          {inst.zone !== "hand" && <button onClick={() => move("hand")}>Renvoyer en main</button>}
+          {inst.zone !== "graveyard" && <button onClick={() => move("graveyard")}>Mettre au cimetière</button>}
+          {inst.zone !== "exile" && <button onClick={() => move("exile")}>Exiler</button>}
+          <button onClick={() => move("library-top")}>Dessus de la bibliothèque</button>
+          <button onClick={() => move("library-bottom")}>Dessous de la bibliothèque</button>
+          {inst.isCommander && inst.zone !== "command" && <button onClick={() => move("command")}>Zone de commandement</button>}
+        </details>
+        {onField && (
+          <div className="counter-grid">
+            <div className="menu-sub">Marqueurs</div>
+            {counterKinds.map((c) => (
+              <div key={c} className="row">
+                <span style={{ minWidth: 110 }}>{COUNTER_LABEL[c] ?? c}</span>
+                <button onClick={() => counter(c, -1)} disabled={!(inst.counters[c] > 0)}>−</button>
+                <span style={{ minWidth: 20, textAlign: "center" }}>{inst.counters[c] ?? 0}</span>
+                <button onClick={() => counter(c, 1)}>+</button>
+              </div>
+            ))}
+            <div className="row">
+              <input placeholder="Autre marqueur (ex. poison, oil)" value={otherCounter} onChange={(e) => setOtherCounter(e.target.value)} style={{ width: 150 }} />
+              <button disabled={!otherCounter.trim()} onClick={() => (counter(otherCounter.trim(), 1), setOtherCounter(""))}>Ajouter</button>
+            </div>
           </div>
+        )}
+        <div className="menu-sub">Jetons</div>
+        <button onClick={() => (dispatch({ type: "manualCopy", player: viewer, iid: inst.iid, controller: viewer }), close())}>Créer un jeton copie de {inst.name}</button>
+        {related.map((t) => (
+          <button key={t.key} onClick={() => (dispatch({ type: "manualToken", player: viewer, key: t.key, controller: viewer }), close())}>
+            Créer un jeton {t.label}
+          </button>
+        ))}
+        <button onClick={() => (setTokenQuery(""), setTokenCount(1), setMenu({ x: 0, y: 0, iid: `tokens:${viewer}`, centered: true }))}>Autre jeton…</button>
+        {onField && others.length > 0 && (
+          <>
+            <div className="menu-sub">Contrôle</div>
+            {others.map((q) => (
+              <button key={q.id} onClick={() => (dispatch({ type: "manualControl", player: viewer, iid: inst.iid, to: q.id }), close())}>
+                Donner le contrôle à {q.name}
+              </button>
+            ))}
+          </>
         )}
         <button onClick={close}>Fermer</button>
       </div>
@@ -1174,14 +1302,11 @@ export function GameBoard({ initial, net, onQuit }: Props) {
                   state={state}
                   inst={inst}
                   highlight={uses.length ? "playable" : null}
-                  onClick={
-                    uses.length
-                      ? () => {
-                          setZoneView(null);
-                          (setRepeat(1), setMenu({ x: 0, y: 0, iid: `use:${iid}` }));
-                        }
-                      : undefined
-                  }
+                  onClick={() => {
+                    setZoneView(null);
+                    if (uses.length) (setRepeat(1), setMenu({ x: 0, y: 0, iid: `use:${iid}` }));
+                    else openManual(iid);
+                  }}
                   onHover={() => setPreview(cardData(db, inst))}
                   onContextMenu={contextFor(inst)}
                 />
@@ -1212,7 +1337,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const bottomOpponent = opponents.length === 3 ? opponents[2] : null;
 
   return (
-    <div className="board" onClick={() => menu && !menu.iid?.startsWith("mana:") && !menu.iid?.startsWith("use:") && setMenu(null)}>
+    <div className="board" onClick={() => menu && !menu.centered && !menu.iid?.startsWith("mana:") && !menu.iid?.startsWith("use:") && !menu.iid?.startsWith("mix:") && setMenu(null)}>
       <div className="board-main">
         <div className={`opponents ${opponents.length >= 2 ? "side-by-side" : ""}`}>{topOpponents.map(oppArea)}</div>
         <div className={`bottom-row ${bottomOpponent ? "with-opp" : ""}`}>

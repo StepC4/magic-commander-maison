@@ -921,7 +921,7 @@ defineCard("Ozolith, the Shattered Spire", {
         if (alive(state, iid)) addCounters(state, iid!, "+1/+1", 1);
       },
     },
-    { label: "Cyclage {2}", zone: "hand", cost: { mana: "{2}", discardSelf: true }, resolve: ({ state, controller }) => drawCards(state, controller, 1) },
+    // Cyclage {2} : reconnu par le compilateur.
   ],
 });
 

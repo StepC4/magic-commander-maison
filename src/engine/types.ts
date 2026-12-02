@@ -103,7 +103,7 @@ export interface CardInstance {
   /** Ne peut pas attaquer ces joueurs ce combat-ci (Chaos Dragon). */
   cantAttack?: number[];
   /** Mots-clés gardés jusqu'au prochain tour d'un joueur (salle du trône). */
-  lasting?: { until: number; keywords: string[] };
+  lasting?: { until: number; keywords: string[]; boost?: [number, number] };
   /** Valeur de X payée pour lancer ce permanent. */
   castX?: number;
   /** Tour où le permanent est arrivé sur le champ de bataille. */
@@ -154,6 +154,8 @@ export interface CardInstance {
   mutatedNames?: string[];
   /** Revenu comme enchantement non-créature (Enduring Vitality). */
   enchantmentOnly?: boolean;
+  /** Blessures à prévenir ce tour-ci (Cautery Sliver). */
+  prevent?: number;
 }
 
 export interface Playable {
@@ -179,6 +181,10 @@ export interface RestrictedMana {
 }
 
 export interface Player {
+  /** Mana de la réserve venu de sources neige, par couleur (pour payer {S}). */
+  snowPool?: Partial<Record<ManaColor, number>>;
+  /** Tour où un permanent de ce joueur a quitté le champ de bataille (révolte). */
+  leftTurn?: number;
   /** Summoner's Pact : coûts à payer à la prochaine entretien. */
   pacts?: number;
   /** Raison d'une défaite imposée par une carte (Summoner's Pact). */
@@ -238,12 +244,20 @@ export interface Player {
   skipCombat?: number;
   /** Salle actuelle dans un donjon (s'aventurer dans le donjon). */
   dungeonRoom?: number;
+  /** Donjon en cours : "mine", "tomb" ou "madmage". */
+  dungeon?: string;
   /** Donjons terminés. */
   dungeonsDone?: number;
   /** Cartes piochées ce tour (Faerie Mastermind). */
   drawnThisTurn?: number;
   /** Cosmic Intervention : tour pendant lequel ses permanents vont en exil au lieu du cimetière. */
   cosmicTurn?: number;
+  /** Blessures à prévenir ce tour-ci (Cautery Sliver). */
+  prevent?: number;
+  /** Hall of Echoes : tour pendant lequel la règle des légendes ne s'applique pas à ses permanents. */
+  noLegendRuleTurn?: number;
+  /** Hullbreacher : tour où ce joueur a fait la première pioche de son étape de pioche. */
+  drawStepTurn?: number;
 }
 
 export type Target = { kind: "player"; player: number } | { kind: "card"; iid: string };
@@ -382,7 +396,7 @@ export type Action =
   | { type: "bottom"; player: number; iids: string[] }
   | { type: "pass"; player: number }
   | { type: "playLand"; player: number; iid: string }
-  | { type: "tapForMana"; player: number; iid: string; color: ManaColor }
+  | { type: "tapForMana"; player: number; iid: string; color: ManaColor; mix?: Partial<Record<ManaColor, number>> }
   | { type: "cast"; player: number; iid: string; x?: number; targets?: Target[]; mode?: string; costChoices?: string[] }
   | { type: "activate"; player: number; iid: string; ability: number; x?: number; targets?: Target[]; costChoices?: string[]; color?: ManaColor }
   | { type: "choose"; player: number; iids?: string[]; yes?: boolean; mode?: number; targets?: Target[] }
@@ -396,7 +410,15 @@ export type Action =
   | { type: "manualCounter"; player: number; iid: string; counter: string; delta: number }
   | { type: "manualTap"; player: number; iid: string }
   | { type: "manualDraw"; player: number }
-  | { type: "manualShuffle"; player: number };
+  | { type: "manualShuffle"; player: number }
+  /** Outil manuel : créer un jeton connu (clé de knownTokens) sous le contrôle de `controller`. */
+  | { type: "manualToken"; player: number; key: string; controller: number; count?: number }
+  /** Outil manuel : créer un jeton copie d'une carte. */
+  | { type: "manualCopy"; player: number; iid: string; controller: number }
+  /** Outil manuel : donner le contrôle d'un permanent à un joueur. */
+  | { type: "manualControl"; player: number; iid: string; to: number }
+  /** Outil manuel : retirer les blessures d'un permanent. */
+  | { type: "manualHeal"; player: number; iid: string };
 
 export interface DeckInput {
   name: string;

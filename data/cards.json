@@ -25,6 +25,30 @@
    "duel": true
   }
  },
+ "abrupt decay": {
+  "id": "1c747fe2-289e-492a-a846-aa77707e2dc3",
+  "name": "Abrupt Decay",
+  "manaCost": "{B}{G}",
+  "cmc": 2,
+  "typeLine": "Instant",
+  "oracleText": "This spell can't be countered.\nDestroy target nonland permanent with mana value 3 or less.",
+  "colors": [
+   "B",
+   "G"
+  ],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/8/a8e328c6-3a84-49cf-a1a3-1d1e5373d274.jpg?1783936626",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/8/a8e328c6-3a84-49cf-a1a3-1d1e5373d274.jpg?1783936626",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "abundant countryside": {
   "id": "e3eb6f90-ccfc-41e7-bff6-0b378226bc7e",
   "name": "Abundant Countryside",
@@ -57,6 +81,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/d/0/d0e3ff04-aa5b-4d6d-b06e-b4679f7938b8.jpg?1793021243",
   "imageSmall": "https://cards.scryfall.io/small/front/d/0/d0e3ff04-aa5b-4d6d-b06e-b4679f7938b8.jpg?1793021243",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "acidic sliver": {
+  "id": "a149eeb1-007c-435d-9d55-34af205090e0",
+  "name": "Acidic Sliver",
+  "manaCost": "{B}{R}",
+  "cmc": 2,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Slivers have \"{2}, Sacrifice this permanent: This permanent deals 2 damage to any target.\"",
+  "colors": [
+   "B",
+   "R"
+  ],
+  "colorIdentity": [
+   "B",
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/0/d0b3ecf1-5c00-4aa0-92fd-54829495a3cf.jpg?1783938452",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/0/d0b3ecf1-5c00-4aa0-92fd-54829495a3cf.jpg?1783938452",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -319,6 +369,54 @@
    "duel": true
   }
  },
+ "aluren": {
+  "id": "44e02e70-07ab-4795-8037-55185bd11d54",
+  "name": "Aluren",
+  "manaCost": "{2}{G}{G}",
+  "cmc": 4,
+  "typeLine": "Enchantment",
+  "oracleText": "Any player may cast creature spells with mana value 3 or less without paying their mana costs and as though they had flash.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/3/03b69c39-52d8-4ee6-a3f5-60899c1fe6e6.jpg?1783938463",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/3/03b69c39-52d8-4ee6-a3f5-60899c1fe6e6.jpg?1783938463",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "amoeboid changeling": {
+  "id": "68865793-daeb-4c55-80cb-12853f9f96c4",
+  "name": "Amoeboid Changeling",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Creature — Shapeshifter",
+  "oracleText": "Changeling (This card is every creature type.)\n{T}: Target creature gains all creature types until end of turn.\n{T}: Target creature loses all creature types until end of turn.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [
+   "Changeling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/6/068518d2-f061-4061-b208-158e991156b6.jpg?1783942906",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/6/068518d2-f061-4061-b208-158e991156b6.jpg?1783942906",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "an offer you can't refuse": {
   "id": "234a734b-ba28-4f1b-9d01-3c3e7d516590",
   "name": "An Offer You Can't Refuse",
@@ -379,6 +477,46 @@
   "legal": {
    "commander": true,
    "duel": false
+  }
+ },
+ "ancient ziggurat": {
+  "id": "0baabe39-72ae-47bd-a095-cbf7eb8a6361",
+  "name": "Ancient Ziggurat",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add one mana of any color. Spend this mana only to cast a creature spell.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/3/136f1e4e-ca24-45cb-a39c-4dd159bb1488.jpg?1783904528",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/3/136f1e4e-ca24-45cb-a39c-4dd159bb1488.jpg?1783904528",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "and they shall know no fear": {
+  "id": "0ea6d165-2c30-41a4-8829-6d0510afc03f",
+  "name": "And They Shall Know No Fear",
+  "manaCost": "{1}{W}",
+  "cmc": 2,
+  "typeLine": "Instant",
+  "oracleText": "Choose a creature type. Creatures you control of the chosen type get +1/+0 and gain indestructible until end of turn.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/4/84d1bcef-907c-4c3a-8b52-6e633fa19667.jpg?1783920949",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/4/84d1bcef-907c-4c3a-8b52-6e633fa19667.jpg?1783920949",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
   }
  },
  "angel of finality": {
@@ -686,6 +824,28 @@
    "duel": true
   }
  },
+ "artisan of kozilek": {
+  "id": "19409704-09c4-4a4b-a5a7-f95120b425db",
+  "name": "Artisan of Kozilek",
+  "manaCost": "{9}",
+  "cmc": 9,
+  "typeLine": "Creature — Eldrazi",
+  "oracleText": "When you cast this spell, you may return target creature card from your graveyard to the battlefield.\nAnnihilator 2 (Whenever this creature attacks, defending player sacrifices two permanents of their choice.)",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "10",
+  "toughness": "9",
+  "keywords": [
+   "Annihilator"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/3/9312fada-fc31-46ac-b6a1-cfffd776856f.jpg?1783915459",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/3/9312fada-fc31-46ac-b6a1-cfffd776856f.jpg?1783915459",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "ashnod's altar": {
   "id": "4d18bcba-a346-445e-a182-6cc30b7e066d",
   "name": "Ashnod's Altar",
@@ -698,6 +858,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/3/c/3c0f7157-a375-499c-92c7-d47d2e95dbad.jpg?1783915605",
   "imageSmall": "https://cards.scryfall.io/small/front/3/c/3c0f7157-a375-499c-92c7-d47d2e95dbad.jpg?1783915605",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "assassin's trophy": {
+  "id": "ac10d218-f9a6-4058-9cda-a15ca1b0b7b5",
+  "name": "Assassin's Trophy",
+  "manaCost": "{B}{G}",
+  "cmc": 2,
+  "typeLine": "Instant",
+  "oracleText": "Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
+  "colors": [
+   "B",
+   "G"
+  ],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/a/aaf258fc-3ba4-4b83-bdbf-10a07e0b6c03.jpg?1783903757",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/a/aaf258fc-3ba4-4b83-bdbf-10a07e0b6c03.jpg?1783903757",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -979,6 +1163,30 @@
    "duel": true
   }
  },
+ "basal sliver": {
+  "id": "18e7ba0d-88a5-466b-9228-d3f5aae8f83e",
+  "name": "Basal Sliver",
+  "manaCost": "{2}{B}",
+  "cmc": 3,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Slivers have \"Sacrifice this permanent: Add {B}{B}.\"",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/5/4564e9df-bfa3-48e5-a12e-f7e96a504cb1.jpg?1783943236",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/5/4564e9df-bfa3-48e5-a12e-f7e96a504cb1.jpg?1783943236",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "basalt monolith": {
   "id": "6b8cf2a0-b045-4d91-9d91-c602d40c6237",
   "name": "Basalt Monolith",
@@ -1017,6 +1225,51 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/e/3/e34e33ea-042e-409c-b304-52644ec5b1f5.jpg?1783903286",
   "imageSmall": "https://cards.scryfall.io/small/front/e/3/e34e33ea-042e-409c-b304-52644ec5b1f5.jpg?1783903286",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "battering sliver": {
+  "id": "4adf959b-2e09-47ff-a1b1-b889348735b8",
+  "name": "Battering Sliver",
+  "manaCost": "{5}{R}",
+  "cmc": 6,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have trample.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/f/7f65a72b-d24c-4016-befc-91018a1b62e1.jpg?1783927802",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/f/7f65a72b-d24c-4016-befc-91018a1b62e1.jpg?1783927802",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "battlefield forge": {
+  "id": "6b75b94e-83b7-457e-ac41-7ca90b5a59aa",
+  "name": "Battlefield Forge",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{T}: Add {R} or {W}. This land deals 1 damage to you.",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/d/8df9b92c-7d6b-4ded-a025-6db9750b70a7.jpg?1793111972",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/d/8df9b92c-7d6b-4ded-a025-6db9750b70a7.jpg?1793111972",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -1068,6 +1321,54 @@
    "duel": true
   }
  },
+ "beast within": {
+  "id": "7735eeba-693b-47e2-bd51-414379cf1016",
+  "name": "Beast Within",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Instant",
+  "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Beast creature token.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/9/1929cf4b-0d18-4f7d-a631-621a378ff015.jpg?1793281367",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/9/1929cf4b-0d18-4f7d-a631-621a378ff015.jpg?1793281367",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "beastcaller savant": {
+  "id": "e28227eb-b3b5-42fa-b597-1fefd2a70186",
+  "name": "Beastcaller Savant",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Elf Shaman Ally",
+  "oracleText": "Haste\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [
+   "Haste"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/c/c/cca9f5da-986c-43ab-a2ec-efb8b098c17c.jpg?1783938191",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/c/cca9f5da-986c-43ab-a2ec-efb8b098c17c.jpg?1783938191",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "bedevil": {
   "id": "bceecc64-96f1-4e7b-8904-0aef90377764",
   "name": "Bedevil",
@@ -1086,6 +1387,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/9/8/985b9779-b8f6-4d7e-9490-5d2b91ee8db2.jpg?1783903227",
   "imageSmall": "https://cards.scryfall.io/small/front/9/8/985b9779-b8f6-4d7e-9490-5d2b91ee8db2.jpg?1783903227",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "belligerent sliver": {
+  "id": "7d54a535-e924-47c7-81db-e04df1c3f44e",
+  "name": "Belligerent Sliver",
+  "manaCost": "{2}{R}",
+  "cmc": 3,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "Sliver creatures you control have menace. (They can't be blocked except by two or more creatures.)",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/7/b78b8268-b090-4012-a3ba-5daab491f78d.jpg?1783939177",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/7/b78b8268-b090-4012-a3ba-5daab491f78d.jpg?1783939177",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -1203,6 +1528,30 @@
    "duel": true
   }
  },
+ "blade sliver": {
+  "id": "110e5695-a9df-4201-9230-99f6abe9978f",
+  "name": "Blade Sliver",
+  "manaCost": "{2}{R}",
+  "cmc": 3,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures get +1/+0.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/e/6e1165c2-9ea9-459b-a56a-5c0d0e9ae66a.jpg?1783915433",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/e/6e1165c2-9ea9-459b-a56a-5c0d0e9ae66a.jpg?1783915433",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "blasphemous act": {
   "id": "7a2484a9-04fd-41a0-8224-610c1c07ed10",
   "name": "Blasphemous Act",
@@ -1219,6 +1568,48 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/d/7d4b1d44-126e-4987-9a9f-f0f9627a09cb.jpg?1783903234",
   "imageSmall": "https://cards.scryfall.io/small/front/7/d/7d4b1d44-126e-4987-9a9f-f0f9627a09cb.jpg?1783903234",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "blazemire verge": {
+  "id": "977c2f33-b622-4172-9efb-7f523becd32b",
+  "name": "Blazemire Verge",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {B}.\n{T}: Add {R}. Activate only if you control a Swamp or a Mountain.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/1/d151c8e2-d715-470d-868a-f45191db9fa0.jpg?1783909431",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/1/d151c8e2-d715-470d-868a-f45191db9fa0.jpg?1783909431",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "bleachbone verge": {
+  "id": "2b8144a0-08d2-4c28-9fd7-5d90f90105e4",
+  "name": "Bleachbone Verge",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {B}.\n{T}: Add {W}. Activate only if you control a Plains or a Swamp.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/2/52dcdabd-a186-45fe-9fee-6c0f1afeaf16.jpg?1783907843",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/2/52dcdabd-a186-45fe-9fee-6c0f1afeaf16.jpg?1783907843",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -1340,6 +1731,35 @@
    "duel": true
   }
  },
+ "bloodbraid elf": {
+  "id": "3f0c9466-5ab9-4205-a84f-b4b27b5a678e",
+  "name": "Bloodbraid Elf",
+  "manaCost": "{2}{R}{G}",
+  "cmc": 4,
+  "typeLine": "Creature — Elf Berserker",
+  "oracleText": "Haste (This creature can attack and {T} as soon as it comes under your control.)\nCascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "power": "3",
+  "toughness": "2",
+  "keywords": [
+   "Haste",
+   "Cascade"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/b/bb6a56ec-4b16-46d4-a1fc-4688e7a89574.jpg?1783908609",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/b/bb6a56ec-4b16-46d4-a1fc-4688e7a89574.jpg?1783908609",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "bloodstained mire": {
   "id": "fc0707c7-d504-4ccf-a0d2-3eb6e26e7a57",
   "name": "Bloodstained Mire",
@@ -1378,6 +1798,51 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/b/a/ba86688d-18f0-4b5c-a797-42bf125a6c9f.jpg?1783904436",
   "imageSmall": "https://cards.scryfall.io/small/front/b/a/ba86688d-18f0-4b5c-a797-42bf125a6c9f.jpg?1783904436",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "blooming marsh": {
+  "id": "66fa2326-1b5d-41fb-b919-83bf9f383577",
+  "name": "Blooming Marsh",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {B} or {G}.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/6/861caabb-0573-4e94-8b03-342f90465064.jpg?1783911773",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/6/861caabb-0573-4e94-8b03-342f90465064.jpg?1783911773",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "blur sliver": {
+  "id": "e0f05979-daba-43eb-b356-24284e7ca99c",
+  "name": "Blur Sliver",
+  "manaCost": "{2}{R}",
+  "cmc": 3,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "Sliver creatures you control have haste. (They can attack and {T} as soon as they come under your control.)",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/4/d44db4fa-8b13-4eb2-a66e-a55b2e0c0fb3.jpg?1783915432",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/4/d44db4fa-8b13-4eb2-a66e-a55b2e0c0fb3.jpg?1783915432",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -1442,6 +1907,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/a/7ae24f37-0788-4f53-af5a-c6c1f2b64894.jpg?1783915453",
   "imageSmall": "https://cards.scryfall.io/small/front/7/a/7ae24f37-0788-4f53-af5a-c6c1f2b64894.jpg?1783915453",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "bonesplitter sliver": {
+  "id": "a0f6834c-faa9-4d90-adad-847a8b337fe6",
+  "name": "Bonesplitter Sliver",
+  "manaCost": "{3}{R}",
+  "cmc": 4,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures get +2/+0.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/3/83327f18-f9f6-4f9b-b72a-68f85ad96b00.jpg?1783915432",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/3/83327f18-f9f6-4f9b-b72a-68f85ad96b00.jpg?1783915432",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -1768,6 +2257,27 @@
    "duel": true
   }
  },
+ "brushland": {
+  "id": "5eb8b497-ec9a-4a89-ad29-1ec3ca82da7c",
+  "name": "Brushland",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{T}: Add {G} or {W}. This land deals 1 damage to you.",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/8/18d236ce-3b78-403a-b5f9-4fb44123d85b.jpg?1783920007",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/8/18d236ce-3b78-403a-b5f9-4fb44123d85b.jpg?1783920007",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "cabaretti courtyard": {
   "id": "65424bea-fd53-4f85-9757-0b91a6d40ba4",
   "name": "Cabaretti Courtyard",
@@ -1806,6 +2316,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/8/9/89b39293-6f57-4294-85fc-c718bdbb4d40.jpg?1783918019",
   "imageSmall": "https://cards.scryfall.io/small/front/8/9/89b39293-6f57-4294-85fc-c718bdbb4d40.jpg?1783918019",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "capricious sliver": {
+  "id": "1f59b3d9-1535-4e13-a0a1-0f839fe90ac6",
+  "name": "Capricious Sliver",
+  "manaCost": "{3}{R}",
+  "cmc": 4,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "Sliver creatures you control have \"Whenever this creature deals combat damage to a player, exile the top card of your library. You may play that card this turn.\"",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/8/48938cd4-9158-4eb8-acb7-21ce7a11cfa7.jpg?1783915481",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/8/48938cd4-9158-4eb8-acb7-21ce7a11cfa7.jpg?1783915481",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -1921,6 +2455,32 @@
    "duel": true
   }
  },
+ "cautery sliver": {
+  "id": "93a9423c-2b1b-41ce-80f4-157140c684ad",
+  "name": "Cautery Sliver",
+  "manaCost": "{R}{W}",
+  "cmc": 2,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Slivers have \"{1}, Sacrifice this permanent: This permanent deals 1 damage to any target.\"\nAll Slivers have \"{1}, Sacrifice this permanent: Prevent the next 1 damage that would be dealt to target player, planeswalker, or Sliver creature this turn.\"",
+  "colors": [
+   "R",
+   "W"
+  ],
+  "colorIdentity": [
+   "R",
+   "W"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/1/11df0ed7-ae08-4a95-8b79-d6be0df9e31a.jpg?1783927763",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/1/11df0ed7-ae08-4a95-8b79-d6be0df9e31a.jpg?1783927763",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "cavalier of dawn": {
   "id": "7c520355-1ab8-4d6d-9a29-0f63d6b60024",
   "name": "Cavalier of Dawn",
@@ -1963,6 +2523,27 @@
   "legal": {
    "commander": true,
    "duel": false
+  }
+ },
+ "caves of koilos": {
+  "id": "33de01e9-ce5a-42d4-afcb-343cd54a6d80",
+  "name": "Caves of Koilos",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{T}: Add {W} or {B}. This land deals 1 damage to you.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/a/ca814c7c-9908-4727-b556-3f85bfd653ca.jpg?1789599896",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/a/ca814c7c-9908-4727-b556-3f85bfd653ca.jpg?1789599896",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
   }
  },
  "celestial colonnade": {
@@ -2025,6 +2606,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/4/0/40cb22c8-cb03-45c9-bb0e-b8cabdcc43cd.jpg?1788329325",
   "imageSmall": "https://cards.scryfall.io/small/front/4/0/40cb22c8-cb03-45c9-bb0e-b8cabdcc43cd.jpg?1788329325",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "changeling outcast": {
+  "id": "a61ef0cc-1da9-49f9-b0dc-01cf9f6205be",
+  "name": "Changeling Outcast",
+  "manaCost": "{B}",
+  "cmc": 1,
+  "typeLine": "Creature — Shapeshifter",
+  "oracleText": "Changeling (This card is every creature type.)\nThis creature can't block and can't be blocked.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [
+   "Changeling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/a/b/ab499df5-ed76-43ad-81b3-70afd0487ccd.jpg?1783911932",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/b/ab499df5-ed76-43ad-81b3-70afd0487ccd.jpg?1783911932",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -2182,6 +2789,24 @@
    "duel": true
   }
  },
+ "chronicle of victory": {
+  "id": "e949b362-4988-4482-ac51-c1049af9040c",
+  "name": "Chronicle of Victory",
+  "manaCost": "{6}",
+  "cmc": 6,
+  "typeLine": "Legendary Artifact",
+  "oracleText": "As Chronicle of Victory enters, choose a creature type.\nCreatures you control of the chosen type get +2/+2 and have first strike and trample.\nWhenever you cast a spell of the chosen type, draw a card.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/3/b3c2d68d-690b-41e7-99ed-2d20c7e0a9b4.jpg?1783904399",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/3/b3c2d68d-690b-41e7-99ed-2d20c7e0a9b4.jpg?1783904399",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "cinder glade": {
   "id": "dfac0258-e148-4d7d-8ded-fc2466d9caa6",
   "name": "Cinder Glade",
@@ -2282,6 +2907,56 @@
    "duel": true
   }
  },
+ "cleaving sliver": {
+  "id": "9b33059c-c862-4452-8609-14a0e2551fb3",
+  "name": "Cleaving Sliver",
+  "manaCost": "{3}{R}",
+  "cmc": 4,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "Sliver creatures you control get +2/+0.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/2/023dd90c-eb55-4876-94c9-b8058c80e82d.jpg?1783915432",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/2/023dd90c-eb55-4876-94c9-b8058c80e82d.jpg?1783915432",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "clot sliver": {
+  "id": "2a885729-0618-4a25-b18d-b0587f14718d",
+  "name": "Clot Sliver",
+  "manaCost": "{1}{B}",
+  "cmc": 2,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Slivers have \"{2}: Regenerate this permanent.\"",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [
+   "Regenerate"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/8/486fb777-0cbb-4c04-8b30-f2806366a957.jpg?1783915437",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/8/486fb777-0cbb-4c04-8b30-f2806366a957.jpg?1783915437",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "cloud key": {
   "id": "2a838818-d590-4374-9a63-d9e6381a0f0d",
   "name": "Cloud Key",
@@ -2353,6 +3028,68 @@
    "duel": true
   }
  },
+ "cloudstone curio": {
+  "id": "5cd2fd32-4da2-40eb-b003-c0b9a9ec91c1",
+  "name": "Cloudstone Curio",
+  "manaCost": "{3}",
+  "cmc": 3,
+  "typeLine": "Artifact",
+  "oracleText": "Whenever a nonartifact permanent you control enters, you may return another permanent you control that shares a permanent type with it to its owner's hand.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/1/6146bf98-3cab-4044-a1a2-cf2203f617aa.jpg?1783913265",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/1/6146bf98-3cab-4044-a1a2-cf2203f617aa.jpg?1783913265",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "coat of arms": {
+  "id": "5f7f133e-58ea-41ab-b1be-be4b400fac4c",
+  "name": "Coat of Arms",
+  "manaCost": "{5}",
+  "cmc": 5,
+  "typeLine": "Artifact",
+  "oracleText": "Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it. (For example, if two Goblin Warriors and a Goblin Shaman are on the battlefield, each gets +2/+2.)",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/1/513d4c36-6ad4-4ee9-b161-3136eb59504f.jpg?1783936560",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/1/513d4c36-6ad4-4ee9-b161-3136eb59504f.jpg?1783936560",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "coiling oracle": {
+  "id": "69fd4ddf-9ed8-4c56-bef3-9944daf05e4f",
+  "name": "Coiling Oracle",
+  "manaCost": "{G}{U}",
+  "cmc": 2,
+  "typeLine": "Creature — Snake Elf Druid",
+  "oracleText": "When this creature enters, reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand.",
+  "colors": [
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/5/559ff1b1-018c-4e08-9531-8af20af47d05.jpg?1783913292",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/5/559ff1b1-018c-4e08-9531-8af20af47d05.jpg?1783913292",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "coldsteel heart": {
   "id": "21d700e8-0255-418e-96a0-6fe05b3f836d",
   "name": "Coldsteel Heart",
@@ -2406,6 +3143,27 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/b/f/bf220c06-3cce-4bdd-aa58-83940c223e9c.jpg?1783912825",
   "imageSmall": "https://cards.scryfall.io/small/front/b/f/bf220c06-3cce-4bdd-aa58-83940c223e9c.jpg?1783912825",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "concealed courtyard": {
+  "id": "2d899466-b1eb-4901-b626-1f2fb09b786d",
+  "name": "Concealed Courtyard",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {W} or {B}.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/7/b75df1f0-0513-40e4-a449-454f75de6434.jpg?1783911773",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/7/b75df1f0-0513-40e4-a449-454f75de6434.jpg?1783911773",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -2643,6 +3401,28 @@
    "duel": true
   }
  },
+ "cryptolith rite": {
+  "id": "043f869d-b11c-4c0d-9591-2bf0df7bde55",
+  "name": "Cryptolith Rite",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Enchantment",
+  "oracleText": "Creatures you control have \"{T}: Add one mana of any color.\"",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/a/0a4e707f-b760-434d-ba97-a0fe651f3f6a.jpg?1783908102",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/a/0a4e707f-b760-434d-ba97-a0fe651f3f6a.jpg?1783908102",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "crystal barricade": {
   "id": "291c7abf-9d64-4ba0-ae21-e3459edc9a95",
   "name": "Crystal Barricade",
@@ -2824,6 +3604,53 @@
    "duel": true
   }
  },
+ "darkheart sliver": {
+  "id": "88e5b905-fe52-4fd6-8cdf-b7ede5166ebc",
+  "name": "Darkheart Sliver",
+  "manaCost": "{B}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Slivers have \"Sacrifice this permanent: You gain 3 life.\"",
+  "colors": [
+   "B",
+   "G"
+  ],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/8/78b0b1a4-5372-424f-99b0-8abf500d5ece.jpg?1783927761",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/8/78b0b1a4-5372-424f-99b0-8abf500d5ece.jpg?1783927761",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "darkslick shores": {
+  "id": "a2b48695-f7d7-42ce-a8a0-2a723428542a",
+  "name": "Darkslick Shores",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {U} or {B}.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/4/c49305d1-ac95-43ea-b02d-c3c7205bcda6.jpg?1783911882",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/4/c49305d1-ac95-43ea-b02d-c3c7205bcda6.jpg?1783911882",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "darksteel forge": {
   "id": "9b3bec05-441f-4fdf-8b51-69fa8613fcd4",
   "name": "Darksteel Forge",
@@ -2932,6 +3759,32 @@
    }
   ],
   "layout": "adventure",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "deceiver exarch": {
+  "id": "3c939ea6-68b7-4965-b1d3-af1d3dc79778",
+  "name": "Deceiver Exarch",
+  "manaCost": "{2}{U}",
+  "cmc": 3,
+  "typeLine": "Creature — Phyrexian Cleric",
+  "oracleText": "Flash (You may cast this spell any time you could cast an instant.)\nWhen this creature enters, choose one —\n• Untap target permanent you control.\n• Tap target permanent an opponent controls.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "1",
+  "toughness": "4",
+  "keywords": [
+   "Flash"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/5/35437d86-6f92-480a-aa0c-c17c3943c00c.jpg?1783936296",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/5/35437d86-6f92-480a-aa0c-c17c3943c00c.jpg?1783936296",
+  "layout": "normal",
   "legal": {
    "commander": true,
    "duel": true
@@ -3186,6 +4039,72 @@
    "duel": true
   }
  },
+ "distant melody": {
+  "id": "ac6c5852-71c7-4f19-8c87-ccb345052862",
+  "name": "Distant Melody",
+  "manaCost": "{3}{U}",
+  "cmc": 4,
+  "typeLine": "Sorcery",
+  "oracleText": "Choose a creature type. Draw a card for each permanent you control of that type.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/1/f1d7e8c9-0936-47eb-8996-309e7a7edcad.jpg?1783911526",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/1/f1d7e8c9-0936-47eb-8996-309e7a7edcad.jpg?1783911526",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "door of destinies": {
+  "id": "9b6d3dcf-aa5a-4516-bd48-a0723e86bfd1",
+  "name": "Door of Destinies",
+  "manaCost": "{4}",
+  "cmc": 4,
+  "typeLine": "Artifact",
+  "oracleText": "As this artifact enters, choose a creature type.\nWhenever you cast a spell of the chosen type, put a charge counter on this artifact.\nCreatures you control of the chosen type get +1/+1 for each charge counter on this artifact.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/5/e571a82f-812d-4eaf-bf87-9179018d0faf.jpg?1793021145",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/5/e571a82f-812d-4eaf-bf87-9179018d0faf.jpg?1793021145",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "dormant sliver": {
+  "id": "2bc3d5b2-076f-4e01-87be-28d7eb70a2db",
+  "name": "Dormant Sliver",
+  "manaCost": "{2}{G}{U}",
+  "cmc": 4,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have defender.\nAll Slivers have \"When this permanent enters, draw a card.\"",
+  "colors": [
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/d/3d646252-6d42-4000-bfc1-ad12f2386b99.jpg?1783927762",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/d/3d646252-6d42-4000-bfc1-ad12f2386b99.jpg?1783927762",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "dour port-mage": {
   "id": "cf58e309-00e8-438e-813e-2e1c1002db23",
   "name": "Dour Port-Mage",
@@ -3336,6 +4255,30 @@
    "duel": true
   }
  },
+ "dream stalker": {
+  "id": "6e67551b-1f6e-4ef4-9baf-520607b8cb61",
+  "name": "Dream Stalker",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Creature — Illusion",
+  "oracleText": "When this creature enters, return a permanent you control to its owner's hand.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "1",
+  "toughness": "5",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/5/e59b4729-74c1-4aa9-937d-27cda960f157.jpg?1783927850",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/5/e59b4729-74c1-4aa9-937d-27cda960f157.jpg?1783927850",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "dreamroot cascade": {
   "id": "dd8538e6-cd5f-4a88-aff5-eb5e76ce8ddb",
   "name": "Dreamroot Cascade",
@@ -3351,6 +4294,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/e/f/ef662b92-5a7f-48c9-bcc1-14b55e091aef.jpg?1783903621",
   "imageSmall": "https://cards.scryfall.io/small/front/e/f/ef662b92-5a7f-48c9-bcc1-14b55e091aef.jpg?1783903621",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "dregscape sliver": {
+  "id": "d1678eed-a335-454c-9fa1-749317500a36",
+  "name": "Dregscape Sliver",
+  "manaCost": "{1}{B}",
+  "cmc": 2,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "Each Sliver creature card in your graveyard has unearth {2}.\nUnearth {2} ({2}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Unearth"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/a/4a835b7e-cd63-486d-8b58-2f443f686e32.jpg?1783933129",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/a/4a835b7e-cd63-486d-8b58-2f443f686e32.jpg?1783933129",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -3538,6 +4507,28 @@
    "duel": true
   }
  },
+ "earthcraft": {
+  "id": "50aa7aff-1f01-4224-9a83-01f74d703ec2",
+  "name": "Earthcraft",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Enchantment",
+  "oracleText": "Tap an untapped creature you control: Untap target basic land.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/d/9dda7531-82a1-4f49-8858-601ddbc6e2bc.jpg?1783946620",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/d/9dda7531-82a1-4f49-8858-601ddbc6e2bc.jpg?1783946620",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "eerie interlude": {
   "id": "0634091a-a74c-4cea-b6d1-7324a725554a",
   "name": "Eerie Interlude",
@@ -3560,6 +4551,30 @@
    "duel": true
   }
  },
+ "eladamri's call": {
+  "id": "4acb6612-54e8-428d-acb6-c7259a5ad6a8",
+  "name": "Eladamri's Call",
+  "manaCost": "{G}{W}",
+  "cmc": 2,
+  "typeLine": "Instant",
+  "oracleText": "Search your library for a creature card, reveal that card, put it into your hand, then shuffle.",
+  "colors": [
+   "G",
+   "W"
+  ],
+  "colorIdentity": [
+   "G",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/a/ea751fe2-b64a-4265-8885-a9016b29b5b3.jpg?1783933086",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/a/ea751fe2-b64a-4265-8885-a9016b29b5b3.jpg?1783933086",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "eldritch evolution": {
   "id": "0f77c0c9-4dc4-489a-b547-e93287c4d1a5",
   "name": "Eldritch Evolution",
@@ -3576,6 +4591,29 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/6/0/606caf13-c0d3-4a61-9a1a-32f13b6448ab.jpg?1783908101",
   "imageSmall": "https://cards.scryfall.io/small/front/6/0/606caf13-c0d3-4a61-9a1a-32f13b6448ab.jpg?1783908101",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "elegant parlor": {
+  "id": "9ea747cf-5d04-4aa7-bdc3-8145860cd1ba",
+  "name": "Elegant Parlor",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Mountain Plains",
+  "oracleText": "({T}: Add {R} or {W}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "W"
+  ],
+  "keywords": [
+   "Surveil"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/2/72c6d541-e2cb-4d6e-acac-90a8f53b7006.jpg?1783912824",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/2/72c6d541-e2cb-4d6e-acac-90a8f53b7006.jpg?1783912824",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -3660,6 +4698,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/5/0/50aded92-f934-441f-8e48-d68d471e70d8.jpg?1783918445",
   "imageSmall": "https://cards.scryfall.io/small/front/5/0/50aded92-f934-441f-8e48-d68d471e70d8.jpg?1783918445",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "elvish visionary": {
+  "id": "c6a3a882-a127-4590-93d7-679ef4313efe",
+  "name": "Elvish Visionary",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Elf Shaman",
+  "oracleText": "When this creature enters, draw a card.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/d/6d2f4a37-453f-4a2c-bfba-2d1227394c90.jpg?1785497604",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/d/6d2f4a37-453f-4a2c-bfba-2d1227394c90.jpg?1785497604",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -4147,6 +5209,30 @@
    "duel": true
   }
  },
+ "farhaven elf": {
+  "id": "4ce2357f-93e6-40ca-beca-8f4e15adc464",
+  "name": "Farhaven Elf",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Creature — Elf Druid",
+  "oracleText": "When this creature enters, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/2/320d0a4c-c556-4468-b934-bfdf17961a53.jpg?1783928316",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/2/320d0a4c-c556-4468-b934-bfdf17961a53.jpg?1783928316",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "farseek": {
   "id": "495e52e6-4c2b-4574-9474-eadbdcc8b4ac",
   "name": "Farseek",
@@ -4458,6 +5544,32 @@
    "duel": true
   }
  },
+ "firewake sliver": {
+  "id": "b5a3c09d-e822-4e26-b569-7f5830a39e6a",
+  "name": "Firewake Sliver",
+  "manaCost": "{1}{R}{G}",
+  "cmc": 3,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have haste.\nAll Slivers have \"{1}, Sacrifice this permanent: Target Sliver creature gets +2/+2 until end of turn.\"",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/6/f6201bcd-1009-4753-b7ac-5c25cc1a4d79.jpg?1783915415",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/6/f6201bcd-1009-4753-b7ac-5c25cc1a4d79.jpg?1783915415",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "flame slash": {
   "id": "8d98d674-6811-4d45-b22a-63792e272a2b",
   "name": "Flame Slash",
@@ -4474,6 +5586,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/1/5/15affc1b-2ebb-4934-87a2-10e89eafe894.jpg?1783937304",
   "imageSmall": "https://cards.scryfall.io/small/front/1/5/15affc1b-2ebb-4934-87a2-10e89eafe894.jpg?1783937304",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "flametongue kavu": {
+  "id": "b215196a-3716-451f-bdbd-d16c05ace5b4",
+  "name": "Flametongue Kavu",
+  "manaCost": "{3}{R}",
+  "cmc": 4,
+  "typeLine": "Creature — Kavu",
+  "oracleText": "When this creature enters, it deals 4 damage to target creature.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "4",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/b/1b3a5139-3341-409e-be33-184897c7398e.jpg?1783918462",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/b/1b3a5139-3341-409e-be33-184897c7398e.jpg?1783918462",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -4518,6 +5654,27 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/8/f/8f85e12c-196b-4459-b81f-0c9c854e9f57.jpg?1783911240",
   "imageSmall": "https://cards.scryfall.io/small/front/8/f/8f85e12c-196b-4459-b81f-0c9c854e9f57.jpg?1783911240",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "floodfarm verge": {
+  "id": "f1e9abfb-c3c8-483e-b446-5c2afc9f6394",
+  "name": "Floodfarm Verge",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {W}.\n{T}: Add {U}. Activate only if you control a Plains or an Island.",
+  "colors": [],
+  "colorIdentity": [
+   "U",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/5/d53ed0db-1199-44b3-8eda-8189dfcf53d1.jpg?1783909428",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/5/d53ed0db-1199-44b3-8eda-8189dfcf53d1.jpg?1783909428",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -4727,6 +5884,30 @@
    "duel": true
   }
  },
+ "frenzy sliver": {
+  "id": "d512d4ae-5db3-4fe5-8017-6a942004712d",
+  "name": "Frenzy Sliver",
+  "manaCost": "{1}{B}",
+  "cmc": 2,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have frenzy 1. (Whenever a Sliver attacks and isn't blocked, it gets +1/+0 until end of turn.)",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/7/d796119a-f1eb-4de9-a9ca-d322017e9c5e.jpg?1783943110",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/7/d796119a-f1eb-4de9-a9ca-d322017e9c5e.jpg?1783943110",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "frontier bivouac": {
   "id": "e4cf6c2f-0f1e-4980-9ef9-e4eabcae42a9",
   "name": "Frontier Bivouac",
@@ -4767,6 +5948,30 @@
    "duel": true
   }
  },
+ "fungus sliver": {
+  "id": "885c47cb-64fb-4c83-a9ca-4f2eecb7d3e5",
+  "name": "Fungus Sliver",
+  "manaCost": "{3}{G}",
+  "cmc": 4,
+  "typeLine": "Creature — Fungus Sliver",
+  "oracleText": "All Sliver creatures have \"Whenever this creature is dealt damage, put a +1/+1 counter on it.\" (It must survive the damage to get the counter.)",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/6/864a67e4-5deb-45d5-bd42-3078716e142b.jpg?1783927782",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/6/864a67e4-5deb-45d5-bd42-3078716e142b.jpg?1783927782",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "fury": {
   "id": "fbf9f8c5-849f-45d5-8129-5fc683c21a04",
   "name": "Fury",
@@ -4788,6 +5993,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/9/3/932d0fb9-382d-464a-9427-b91fa2398cdb.jpg?1783911524",
   "imageSmall": "https://cards.scryfall.io/small/front/9/3/932d0fb9-382d-464a-9427-b91fa2398cdb.jpg?1783911524",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "fury sliver": {
+  "id": "44623693-51d6-49ad-8cd7-140505caf02f",
+  "name": "Fury Sliver",
+  "manaCost": "{5}{R}",
+  "cmc": 6,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have double strike.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/8/a8a64329-09fc-4e0d-b7d1-378635f2801a.jpg?1783927798",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/8/a8a64329-09fc-4e0d-b7d1-378635f2801a.jpg?1783927798",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -4843,6 +6072,26 @@
   "legal": {
    "commander": true,
    "duel": true
+  }
+ },
+ "gaea's cradle": {
+  "id": "7c427c3d-ecd8-45ef-bebd-8f10f4a311db",
+  "name": "Gaea's Cradle",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Legendary Land",
+  "oracleText": "{T}: Add {G} for each creature you control.",
+  "colors": [],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/5/25b0b816-0583-44aa-9dc5-f3ff48993a51.jpg?1783946299",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/5/25b0b816-0583-44aa-9dc5-f3ff48993a51.jpg?1783946299",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": false
   }
  },
  "galerider sliver": {
@@ -5173,6 +6422,32 @@
    "duel": true
   }
  },
+ "gilded drake": {
+  "id": "7f06c098-6482-4bf3-a9a1-110d6d5b5703",
+  "name": "Gilded Drake",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Creature — Drake",
+  "oracleText": "Flying\nWhen this creature enters, exchange control of this creature and up to one target creature an opponent controls. If you don't or can't make an exchange, sacrifice this creature. This ability still resolves if its target becomes illegal.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [
+   "Flying"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/8/d/8de3fdae-cc2c-4a14-b15b-4fe1a983dfbf.jpg?1783946361",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/d/8de3fdae-cc2c-4a14-b15b-4fe1a983dfbf.jpg?1783946361",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "gilded goose": {
   "id": "f2f09757-1931-47c0-a5f0-39280445489d",
   "name": "Gilded Goose",
@@ -5258,6 +6533,54 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/d/3/d306154a-7adb-4b35-b0cf-9c8d2fc1f72f.jpg?1793021313",
   "imageSmall": "https://cards.scryfall.io/small/front/d/3/d306154a-7adb-4b35-b0cf-9c8d2fc1f72f.jpg?1793021313",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "glen elendra archmage": {
+  "id": "5f3f68b5-8c6a-4181-bb8a-9c73967d198a",
+  "name": "Glen Elendra Archmage",
+  "manaCost": "{3}{U}",
+  "cmc": 4,
+  "typeLine": "Creature — Faerie Wizard",
+  "oracleText": "Flying\n{U}, Sacrifice this creature: Counter target noncreature spell.\nPersist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Flying",
+   "Persist"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/d/bd9af767-42da-46c7-a2b8-3957b2e3063f.jpg?1783933842",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/d/bd9af767-42da-46c7-a2b8-3957b2e3063f.jpg?1783933842",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "gloomlake verge": {
+  "id": "d71bda4c-3dee-4398-8fd0-f77d8743b887",
+  "name": "Gloomlake Verge",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {U}.\n{T}: Add {B}. Activate only if you control an Island or a Swamp.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/3/83f510b7-4cbd-4883-9c26-c8824bc668ac.jpg?1783909428",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/3/83f510b7-4cbd-4883-9c26-c8824bc668ac.jpg?1783909428",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -5361,6 +6684,27 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/1/7/17cd920a-de09-454a-a9da-c84512e3aff1.jpg?1783934742",
   "imageSmall": "https://cards.scryfall.io/small/front/1/7/17cd920a-de09-454a-a9da-c84512e3aff1.jpg?1783934742",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "godless shrine": {
+  "id": "73864fcc-1bde-4bc0-831e-2b93e546e417",
+  "name": "Godless Shrine",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Plains Swamp",
+  "oracleText": "({T}: Add {W} or {B}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/f/8fbd1ae0-3d4c-492a-a1ea-85a95fa3d7b6.jpg?1784036826",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/f/8fbd1ae0-3d4c-492a-a1ea-85a95fa3d7b6.jpg?1784036826",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -5670,6 +7014,24 @@
    "duel": true
   }
  },
+ "hall of echoes": {
+  "id": "dc0a51d4-5b7e-4987-b1fe-349fd118a625",
+  "name": "Hall of Echoes",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{5}: This land becomes a copy of target creature you control until end of turn. The \"legend rule\" doesn't apply to permanents you control this turn.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/a/4a771010-b397-4849-ac9b-08e4dd5d6a72.jpg?1789644859",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/a/4a771010-b397-4849-ac9b-08e4dd5d6a72.jpg?1789644859",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "hallowed fountain": {
   "id": "f1750962-a87c-49f6-b731-02ae971ac6ea",
   "name": "Hallowed Fountain",
@@ -5753,6 +7115,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/1/2/1228d068-a5cb-4fd5-9e6a-5dc6ac9376a4.jpg?1783915416",
   "imageSmall": "https://cards.scryfall.io/small/front/1/2/1228d068-a5cb-4fd5-9e6a-5dc6ac9376a4.jpg?1783915416",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "harmonized crescendo": {
+  "id": "b93cd38a-1d0c-40e6-aaf1-621a2c88bf46",
+  "name": "Harmonized Crescendo",
+  "manaCost": "{4}{U}{U}",
+  "cmc": 6,
+  "typeLine": "Instant",
+  "oracleText": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nChoose a creature type. Draw a card for each permanent you control of that type.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [
+   "Convoke"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/2/7/2715e0c0-9913-4bea-9a42-ad1164f6130a.jpg?1783904488",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/7/2715e0c0-9913-4bea-9a42-ad1164f6130a.jpg?1783904488",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -6166,6 +7552,28 @@
    "duel": true
   }
  },
+ "hive stirrings": {
+  "id": "c7dd0614-e11e-4b6b-a2cb-9904e457148f",
+  "name": "Hive Stirrings",
+  "manaCost": "{2}{W}",
+  "cmc": 3,
+  "typeLine": "Sorcery",
+  "oracleText": "Create two 1/1 colorless Sliver creature tokens.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/4/e4399e19-d05d-4bb3-9aff-c4133ddd2850.jpg?1783939942",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/4/e4399e19-d05d-4bb3-9aff-c4133ddd2850.jpg?1783939942",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "hobbit hole": {
   "id": "17492186-9814-4c41-8111-1f000a96c212",
   "name": "Hobbit Hole",
@@ -6181,6 +7589,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/0/3/0365c439-30bf-4d32-a791-166751bdb996.jpg?1785323332",
   "imageSmall": "https://cards.scryfall.io/small/front/0/3/0365c439-30bf-4d32-a791-166751bdb996.jpg?1785323332",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "hollowhead sliver": {
+  "id": "739ad367-a4ff-4779-8888-3c27f0f60253",
+  "name": "Hollowhead Sliver",
+  "manaCost": "{2}{R}",
+  "cmc": 3,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "Sliver creatures you control have \"{T}, Discard a card: Draw a card.\"",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/4/c444a566-bcb1-424b-b66b-55ce87e4d98f.jpg?1783915431",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/4/c444a566-bcb1-424b-b66b-55ce87e4d98f.jpg?1783915431",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -6237,6 +7669,27 @@
    "duel": true
   }
  },
+ "horizon canopy": {
+  "id": "262a5d83-506c-4781-9bc9-1a2b5d83955c",
+  "name": "Horizon Canopy",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}, Pay 1 life: Add {G} or {W}.\n{1}, {T}, Sacrifice this land: Draw a card.",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/3/93f7c880-9bae-4d29-b7b6-b6be6b2ffa89.jpg?1783935503",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/3/93f7c880-9bae-4d29-b7b6-b6be6b2ffa89.jpg?1783935503",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "horned sliver": {
   "id": "64553181-9852-459f-a6e0-54ce188dd937",
   "name": "Horned Sliver",
@@ -6258,6 +7711,33 @@
   "layout": "normal",
   "legal": {
    "commander": true,
+   "duel": true
+  }
+ },
+ "hullbreacher": {
+  "id": "2f533667-e29b-4bec-897a-e7a9eee08314",
+  "name": "Hullbreacher",
+  "manaCost": "{2}{U}",
+  "cmc": 3,
+  "typeLine": "Creature — Merfolk Pirate",
+  "oracleText": "Flash\nIf an opponent would draw a card except the first one they draw in each of their draw steps, instead you create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "3",
+  "toughness": "2",
+  "keywords": [
+   "Treasure",
+   "Flash"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/d/4df8aabc-7fcb-4b7b-980b-18f499e6c170.jpg?1783928862",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/d/4df8aabc-7fcb-4b7b-980b-18f499e6c170.jpg?1783928862",
+  "layout": "normal",
+  "legal": {
+   "commander": false,
    "duel": true
   }
  },
@@ -6333,6 +7813,27 @@
    "duel": true
   }
  },
+ "hushwood verge": {
+  "id": "cce328b9-6100-417e-9ddf-808bbe3e3bc5",
+  "name": "Hushwood Verge",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {G}.\n{T}: Add {W}. Activate only if you control a Forest or a Plains.",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/c/ec288d76-c1f5-471b-8a53-504f88469c1b.jpg?1783909428",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/c/ec288d76-c1f5-471b-8a53-504f88469c1b.jpg?1783909428",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "hydroelectric specimen // hydroelectric laboratory": {
   "id": "573151f0-00d4-4a8a-8a09-745c5f376532",
   "name": "Hydroelectric Specimen // Hydroelectric Laboratory",
@@ -6372,6 +7873,35 @@
    }
   ],
   "layout": "modal_dfc",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "hydroid krasis": {
+  "id": "6bd872b2-5c40-4e11-9a7f-0136a51b0642",
+  "name": "Hydroid Krasis",
+  "manaCost": "{X}{G}{U}",
+  "cmc": 2,
+  "typeLine": "Creature — Jellyfish Hydra Beast",
+  "oracleText": "When you cast this spell, you gain half X life and draw half X cards. Round down each time.\nFlying, trample\nThis creature enters with X +1/+1 counters on it.",
+  "colors": [
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "power": "0",
+  "toughness": "0",
+  "keywords": [
+   "Flying",
+   "Trample"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/2/52e5d3fe-46bc-4014-9819-5aa7c7e64838.jpg?1783903751",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/2/52e5d3fe-46bc-4014-9819-5aa7c7e64838.jpg?1783903751",
+  "layout": "normal",
   "legal": {
    "commander": true,
    "duel": true
@@ -6541,6 +8071,30 @@
    "duel": true
   }
  },
+ "indatha triome": {
+  "id": "ec2b3779-55f7-4169-aa66-6312fb52721f",
+  "name": "Indatha Triome",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Plains Swamp Forest",
+  "oracleText": "({T}: Add {W}, {B}, or {G}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "G",
+   "W"
+  ],
+  "keywords": [
+   "Cycling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/2/b/2b74bb81-fb9a-40e5-a941-e517430b52f5.jpg?1783931001",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/b/2b74bb81-fb9a-40e5-a941-e517430b52f5.jpg?1783931001",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "inkmoth nexus": {
   "id": "675281ff-b81f-4e5e-9f85-9f8cd202b50b",
   "name": "Inkmoth Nexus",
@@ -6621,6 +8175,49 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/d/6/d60d2e62-06da-410a-81ed-6cebb2632fb6.jpg?1783909452",
   "imageSmall": "https://cards.scryfall.io/small/front/d/6/d60d2e62-06da-410a-81ed-6cebb2632fb6.jpg?1783909452",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "inspiring vantage": {
+  "id": "3f17c60e-923a-4392-9da8-87d9ded009b7",
+  "name": "Inspiring Vantage",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {R} or {W}.",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/5/85df6b6a-2dcf-4828-a4a8-e07d52e1fddd.jpg?1783911772",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/5/85df6b6a-2dcf-4828-a4a8-e07d52e1fddd.jpg?1783911772",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "intruder alarm": {
+  "id": "1e943e04-e213-4781-b1a7-935aad8790e1",
+  "name": "Intruder Alarm",
+  "manaCost": "{2}{U}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Creatures don't untap during their controllers' untap steps.\nWhenever a creature enters, untap all creatures.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/d/8d62468e-ed9d-4932-bbbd-103b33b98b25.jpg?1783944797",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/d/8d62468e-ed9d-4932-bbbd-103b33b98b25.jpg?1783944797",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -6734,6 +8331,30 @@
    "duel": true
   }
  },
+ "jetmir's garden": {
+  "id": "f5896356-5744-4f7e-a4e5-1cc36dde5958",
+  "name": "Jetmir's Garden",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Mountain Forest Plains",
+  "oracleText": "({T}: Add {R}, {G}, or {W}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "R",
+   "W"
+  ],
+  "keywords": [
+   "Cycling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/2/6/26d40e03-6de4-4373-9fbf-04c1dd79e995.jpg?1783923058",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/6/26d40e03-6de4-4373-9fbf-04c1dd79e995.jpg?1783923058",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "jeweled amulet": {
   "id": "e2ad4b4d-d5fe-4a64-9b40-296c8fc8bcce",
   "name": "Jeweled Amulet",
@@ -6798,6 +8419,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/7/776f490a-2f75-4c18-8164-56bd65bb09c6.jpg?1783906028",
   "imageSmall": "https://cards.scryfall.io/small/front/7/7/776f490a-2f75-4c18-8164-56bd65bb09c6.jpg?1783906028",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "joraga visionary": {
+  "id": "7854f475-5470-4f2b-99df-af9026895595",
+  "name": "Joraga Visionary",
+  "manaCost": "{3}{G}",
+  "cmc": 4,
+  "typeLine": "Creature — Elf Wizard",
+  "oracleText": "When this creature enters, draw a card.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "3",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/1/a1ea2c17-382a-45e4-ac34-88bf8ba47169.jpg?1783929339",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/1/a1ea2c17-382a-45e4-ac34-88bf8ba47169.jpg?1783929339",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -6946,6 +8591,30 @@
    "duel": true
   }
  },
+ "ketria triome": {
+  "id": "6bae00e8-06cf-4ac4-a1cc-757e454109fe",
+  "name": "Ketria Triome",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Forest Island Mountain",
+  "oracleText": "({T}: Add {G}, {U}, or {R}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "R",
+   "U"
+  ],
+  "keywords": [
+   "Cycling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/a/2/a249b1f4-2b22-4b67-a207-e0c4ae95d2e1.jpg?1783931001",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/2/a249b1f4-2b22-4b67-a207-e0c4ae95d2e1.jpg?1783931001",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "key to the city": {
   "id": "a242c9bf-dab6-4996-bb3a-b4356f9ed0c9",
   "name": "Key to the City",
@@ -6958,6 +8627,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/f/2/f2103bba-f367-45ed-9b2c-bf31bb2926a5.jpg?1783927512",
   "imageSmall": "https://cards.scryfall.io/small/front/f/2/f2103bba-f367-45ed-9b2c-bf31bb2926a5.jpg?1783927512",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "kiki-jiki, mirror breaker": {
+  "id": "a34b7416-cfe3-4a1e-a8c1-a3056b747519",
+  "name": "Kiki-Jiki, Mirror Breaker",
+  "manaCost": "{2}{R}{R}{R}",
+  "cmc": 5,
+  "typeLine": "Legendary Creature — Goblin Shaman",
+  "oracleText": "Haste\n{T}: Create a token that's a copy of target nonlegendary creature you control, except it has haste. Sacrifice it at the beginning of the next end step.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Haste"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/a/2/a2ff0ee3-9600-4c7d-acec-6ec90595384e.jpg?1783935527",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/2/a2ff0ee3-9600-4c7d-acec-6ec90595384e.jpg?1783935527",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -7002,6 +8697,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/f/6/f6cd7c08-f5d4-4bdc-a254-809d900b0fc3.jpg?1783903243",
   "imageSmall": "https://cards.scryfall.io/small/front/f/6/f6cd7c08-f5d4-4bdc-a254-809d900b0fc3.jpg?1783903243",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "kindred summons": {
+  "id": "b488e75f-af9c-43e2-8aca-f269fa2c720e",
+  "name": "Kindred Summons",
+  "manaCost": "{5}{G}{G}",
+  "cmc": 7,
+  "typeLine": "Instant",
+  "oracleText": "Choose a creature type. Reveal cards from the top of your library until you reveal X creature cards of the chosen type, where X is the number of creatures you control of that type. Put those cards onto the battlefield, then shuffle the rest of the revealed cards into your library.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/4/3485e240-4957-421b-86f4-2aa494563747.jpg?1783904547",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/4/3485e240-4957-421b-86f4-2aa494563747.jpg?1783904547",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -7097,6 +8814,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/d/c/dccb325a-6fba-4a6f-af35-dc9e9de996a9.jpg?1783940767",
   "imageSmall": "https://cards.scryfall.io/small/front/d/c/dccb325a-6fba-4a6f-af35-dc9e9de996a9.jpg?1783940767",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "kozilek, butcher of truth": {
+  "id": "7b8528b0-71eb-4c9e-bed9-aa2d2e84038f",
+  "name": "Kozilek, Butcher of Truth",
+  "manaCost": "{10}",
+  "cmc": 10,
+  "typeLine": "Legendary Creature — Eldrazi",
+  "oracleText": "When you cast this spell, draw four cards.\nAnnihilator 4 (Whenever this creature attacks, defending player sacrifices four permanents of their choice.)\nWhen Kozilek is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "12",
+  "toughness": "12",
+  "keywords": [
+   "Annihilator"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/2/d27cf7b7-7982-46bd-a559-7789c0e74bae.jpg?1783921940",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/2/d27cf7b7-7982-46bd-a559-7789c0e74bae.jpg?1783921940",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -7256,6 +8995,32 @@
    "duel": true
   }
  },
+ "lazotep sliver": {
+  "id": "2017d355-403a-4408-9779-94d1125e373f",
+  "name": "Lazotep Sliver",
+  "manaCost": "{3}{B}",
+  "cmc": 4,
+  "typeLine": "Creature — Zombie Sliver",
+  "oracleText": "Sliver creatures you control have afflict 2. (Whenever a creature with afflict 2 becomes blocked, defending player loses 2 life.)\nWhenever a nontoken Sliver you control dies, amass Slivers 2. (Put two +1/+1 counters on an Army you control. It's also a Sliver. If you don't control an Army, create a 0/0 black Sliver Army creature token first.)",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Amass"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/1/517f7b4d-2997-412b-8e25-315d93d1603a.jpg?1783915481",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/1/517f7b4d-2997-412b-8e25-315d93d1603a.jpg?1783915481",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "leafkin druid": {
   "id": "55eb9310-f24b-410b-850b-a7d0d5117946",
   "name": "Leafkin Druid",
@@ -7307,6 +9072,30 @@
    "duel": true
   }
  },
+ "leeching sliver": {
+  "id": "f104b361-8000-4eda-b530-1502528e09f9",
+  "name": "Leeching Sliver",
+  "manaCost": "{1}{B}",
+  "cmc": 2,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "Whenever a Sliver you control attacks, defending player loses 1 life.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/8/888ca52b-1270-4587-804d-1d08b07d7c5d.jpg?1783939183",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/8/888ca52b-1270-4587-804d-1d08b07d7c5d.jpg?1783939183",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "legolas's quick reflexes": {
   "id": "59154c04-6bc5-4b95-af1f-6de5fed05649",
   "name": "Legolas's Quick Reflexes",
@@ -7325,6 +9114,36 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/8/5/851c0167-04ba-4d15-b0fa-c211bd8826f1.jpg?1783914204",
   "imageSmall": "https://cards.scryfall.io/small/front/8/5/851c0167-04ba-4d15-b0fa-c211bd8826f1.jpg?1783914204",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "leyline of the guildpact": {
+  "id": "6b2e6a51-b9e6-4848-b7d7-98f02f2b897f",
+  "name": "Leyline of the Guildpact",
+  "manaCost": "{G/W}{G/U}{B/G}{R/G}",
+  "cmc": 4,
+  "typeLine": "Enchantment",
+  "oracleText": "If this card is in your opening hand, you may begin the game with it on the battlefield.\nEach nonland permanent you control is all colors.\nLands you control are every basic land type in addition to their other types.",
+  "colors": [
+   "B",
+   "G",
+   "R",
+   "U",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "G",
+   "R",
+   "U",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/f/bf6e59be-f959-4f4a-8c2d-b7c441e88135.jpg?1783912844",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/f/bf6e59be-f959-4f4a-8c2d-b7c441e88135.jpg?1783912844",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -7494,6 +9313,27 @@
    "duel": true
   }
  },
+ "llanowar wastes": {
+  "id": "32116127-cf96-4a1b-8896-a1ebc087b597",
+  "name": "Llanowar Wastes",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {G}. This land deals 1 damage to you.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/6/266316d3-3bbc-4283-aab8-69629855909f.jpg?1783903726",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/6/266316d3-3bbc-4283-aab8-69629855909f.jpg?1783903726",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "lodestone golem": {
   "id": "a698c9f5-325a-49f6-8902-eef09f4260c5",
   "name": "Lodestone Golem",
@@ -7628,6 +9468,77 @@
    "duel": false
   }
  },
+ "lush portico": {
+  "id": "d51831b1-7394-456e-a1de-6787a59f5932",
+  "name": "Lush Portico",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Forest Plains",
+  "oracleText": "({T}: Add {G} or {W}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "W"
+  ],
+  "keywords": [
+   "Surveil"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/c/1/c17816e8-28b1-4295-a637-efb0e5c18873.jpg?1783912824",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/1/c17816e8-28b1-4295-a637-efb0e5c18873.jpg?1783912824",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "lymph sliver": {
+  "id": "c3469de8-4bdb-42d4-9fc0-75fe31c3f6e5",
+  "name": "Lymph Sliver",
+  "manaCost": "{4}{W}",
+  "cmc": 5,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have absorb 1. (If a source would deal damage to a Sliver, prevent 1 of that damage.)",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/8/48b8b4d4-4400-46cc-bd3c-e8a781cfc6f2.jpg?1783927875",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/8/48b8b4d4-4400-46cc-bd3c-e8a781cfc6f2.jpg?1783927875",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "magma sliver": {
+  "id": "008ac258-763c-4379-bfcd-b9cc4d7296dd",
+  "name": "Magma Sliver",
+  "manaCost": "{3}{R}",
+  "cmc": 4,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Slivers have \"{T}: Target Sliver creature gets +X/+0 until end of turn, where X is the number of Slivers on the battlefield.\"",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/0/9091d908-456f-4127-857d-b22fdb4f2fd9.jpg?1783944905",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/0/9091d908-456f-4127-857d-b22fdb4f2fd9.jpg?1783944905",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "magmatic hellkite": {
   "id": "2a3b29c3-f69d-4671-8907-600d21528153",
   "name": "Magmatic Hellkite",
@@ -7678,6 +9589,30 @@
    "duel": true
   }
  },
+ "man-o'-war": {
+  "id": "67a3541c-8408-40c8-b44f-90035b860f57",
+  "name": "Man-o'-War",
+  "manaCost": "{2}{U}",
+  "cmc": 3,
+  "typeLine": "Creature — Jellyfish",
+  "oracleText": "When this creature enters, return target creature to its owner's hand.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/1/a1ef40d5-c287-4229-8059-3505d9f251ca.jpg?1783918492",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/1/a1ef40d5-c287-4229-8059-3505d9f251ca.jpg?1783918492",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "mana confluence": {
   "id": "d0ee5bdc-2b69-4b73-9a20-ffcc18783b29",
   "name": "Mana Confluence",
@@ -7690,6 +9625,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/5/0/504a69eb-3c2d-4bb1-b117-252b15acf0c2.jpg?1783939402",
   "imageSmall": "https://cards.scryfall.io/small/front/5/0/504a69eb-3c2d-4bb1-b117-252b15acf0c2.jpg?1783939402",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "mana echoes": {
+  "id": "369e90e5-a31b-49cc-b594-8a853f244be1",
+  "name": "Mana Echoes",
+  "manaCost": "{2}{R}{R}",
+  "cmc": 4,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever a creature enters, you may add an amount of {C} equal to the number of creatures you control that share a creature type with it.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/d/bd079929-fa58-4484-91b7-31305b87ee43.jpg?1783930162",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/d/bd079929-fa58-4484-91b7-31305b87ee43.jpg?1783930162",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -7873,6 +9830,30 @@
    "duel": true
   }
  },
+ "megantic sliver": {
+  "id": "52e8ec03-23ed-43a0-bce2-ad0cd5c4d737",
+  "name": "Megantic Sliver",
+  "manaCost": "{5}{G}",
+  "cmc": 6,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "Sliver creatures you control get +3/+3.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/9/49c1afd5-d1d3-42b7-8417-bb05c91ef822.jpg?1783915423",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/9/49c1afd5-d1d3-42b7-8417-bb05c91ef822.jpg?1783915423",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "memnite": {
   "id": "7663ac7c-1de3-4250-b96a-fae9dbd66a27",
   "name": "Memnite",
@@ -7935,6 +9916,26 @@
    "duel": true
   }
  },
+ "metallic sliver": {
+  "id": "2dfafd63-83fb-4783-8e12-30018680a905",
+  "name": "Metallic Sliver",
+  "manaCost": "{1}",
+  "cmc": 1,
+  "typeLine": "Artifact Creature — Sliver",
+  "oracleText": "",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/f/0f302984-9bf6-4583-865a-5545711e7a27.jpg?1783938446",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/f/0f302984-9bf6-4583-865a-5545711e7a27.jpg?1783938446",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "meteor golem": {
   "id": "d9f11aa1-9219-42a8-85a9-a8f204160706",
   "name": "Meteor Golem",
@@ -7949,6 +9950,29 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/a/1/a1a1cfec-72ca-499b-b621-fa2d8502ea20.jpg?1783903217",
   "imageSmall": "https://cards.scryfall.io/small/front/a/1/a1a1cfec-72ca-499b-b621-fa2d8502ea20.jpg?1783903217",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "meticulous archive": {
+  "id": "ccfb8b4d-651c-418a-aa19-cb23105b3f2f",
+  "name": "Meticulous Archive",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Plains Island",
+  "oracleText": "({T}: Add {W} or {U}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+  "colors": [],
+  "colorIdentity": [
+   "U",
+   "W"
+  ],
+  "keywords": [
+   "Surveil"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/5/652236c2-84ef-45e4-b5fc-ed6170bc3d6c.jpg?1783912824",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/5/652236c2-84ef-45e4-b5fc-ed6170bc3d6c.jpg?1783912824",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -8001,6 +10025,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/8/e/8eb6f699-1b5d-412b-a697-ee94b7be07a6.jpg?1783926238",
   "imageSmall": "https://cards.scryfall.io/small/front/8/e/8eb6f699-1b5d-412b-a697-ee94b7be07a6.jpg?1783926238",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "might sliver": {
+  "id": "92f5f80c-de1a-44e8-93f1-e405241c1e82",
+  "name": "Might Sliver",
+  "manaCost": "{4}{G}",
+  "cmc": 5,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures get +2/+2.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/7/c783dfd2-a935-41e0-bd8e-97ac81f771b2.jpg?1783915423",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/7/c783dfd2-a935-41e0-bd8e-97ac81f771b2.jpg?1783915423",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -8232,6 +10280,30 @@
    "duel": true
   }
  },
+ "mnemonic sliver": {
+  "id": "101a5c2d-b0b4-45a7-b236-df474ac47356",
+  "name": "Mnemonic Sliver",
+  "manaCost": "{2}{U}",
+  "cmc": 3,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Slivers have \"{2}, Sacrifice this permanent: Draw a card.\"",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/4/3457f86f-422c-483d-9d3f-b8e99fdab6c8.jpg?1783938493",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/4/3457f86f-422c-483d-9d3f-b8e99fdab6c8.jpg?1783938493",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "mnemonic wall": {
   "id": "f2933616-211b-4d3f-8064-2be61c26079a",
   "name": "Mnemonic Wall",
@@ -8354,6 +10426,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/8/4/84238335-e08c-421c-b9b9-70a679ff2967.jpg?1783916893",
   "imageSmall": "https://cards.scryfall.io/small/front/8/4/84238335-e08c-421c-b9b9-70a679ff2967.jpg?1783916893",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "mortify": {
+  "id": "faa01ed1-ccfa-4e58-951f-cd81f9068027",
+  "name": "Mortify",
+  "manaCost": "{1}{W}{B}",
+  "cmc": 3,
+  "typeLine": "Instant",
+  "oracleText": "Destroy target creature or enchantment.",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/8/88e85619-3a7d-48c2-b9b0-20718c913696.jpg?1783908910",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/8/88e85619-3a7d-48c2-b9b0-20718c913696.jpg?1783908910",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -8511,6 +10607,24 @@
    "duel": true
   }
  },
+ "mutavault": {
+  "id": "6b3cc59a-7ea5-4eb5-9bf9-5a9c07f80e2b",
+  "name": "Mutavault",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{1}: This land becomes a 2/2 creature with all creature types until end of turn. It's still a land.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/6/064a2fe8-0867-420f-b35c-71c3231a73ed.jpg?1793281468",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/6/064a2fe8-0867-420f-b35c-71c3231a73ed.jpg?1793281468",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "mycosynth wellspring": {
   "id": "9ec43ec6-b625-4be8-8f79-3679e6657dbc",
   "name": "Mycosynth Wellspring",
@@ -8563,6 +10677,26 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/f/7f0149d4-0731-474a-a1c3-28c25e486c14.jpg?1783930101",
   "imageSmall": "https://cards.scryfall.io/small/front/7/f/7f0149d4-0731-474a-a1c3-28c25e486c14.jpg?1783930101",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "myr scrapling": {
+  "id": "1a4ffc1e-2f5e-446a-b1e8-32385b3c083b",
+  "name": "Myr Scrapling",
+  "manaCost": "{1}",
+  "cmc": 1,
+  "typeLine": "Artifact Creature — Myr",
+  "oracleText": "Sacrifice this creature: Put a +1/+1 counter on target creature.",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/b/5b9072a5-bd7f-4007-a34a-ebe251c95356.jpg?1783926803",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/b/5b9072a5-bd7f-4007-a34a-ebe251c95356.jpg?1783926803",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -8767,6 +10901,53 @@
    "duel": true
   }
  },
+ "nulldrifter": {
+  "id": "ef8d9c3a-5860-45bf-8205-14e2df9a6fc8",
+  "name": "Nulldrifter",
+  "manaCost": "{7}",
+  "cmc": 7,
+  "typeLine": "Creature — Eldrazi Elemental",
+  "oracleText": "When you cast this spell, draw two cards.\nFlying\nAnnihilator 1 (Whenever this creature attacks, defending player sacrifices a permanent of their choice.)\nEvoke {2}{U} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)",
+  "colors": [],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Flying",
+   "Annihilator",
+   "Evoke"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/d/4d9f1bb8-c91b-40cd-a416-abbff0d65306.jpg?1783911308",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/d/4d9f1bb8-c91b-40cd-a416-abbff0d65306.jpg?1783911308",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "nurturing peatland": {
+  "id": "8ed932ff-986c-4592-ad70-53b3fac80d69",
+  "name": "Nurturing Peatland",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}, Pay 1 life: Add {B} or {G}.\n{1}, {T}, Sacrifice this land: Draw a card.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/7/2744ac83-a79f-4042-8720-688b5adda382.jpg?1783933066",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/7/2744ac83-a79f-4042-8720-688b5adda382.jpg?1783933066",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "obsidian charmaw": {
   "id": "c995bc01-f278-4088-9ae2-1b50f87b2a61",
   "name": "Obsidian Charmaw",
@@ -8818,6 +10999,32 @@
    "duel": true
   }
  },
+ "opaline sliver": {
+  "id": "a871b03e-0218-4c15-8ad8-c8284b5be45f",
+  "name": "Opaline Sliver",
+  "manaCost": "{1}{W}{U}",
+  "cmc": 3,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Slivers have \"Whenever this permanent becomes the target of a spell an opponent controls, you may draw a card.\"",
+  "colors": [
+   "U",
+   "W"
+  ],
+  "colorIdentity": [
+   "U",
+   "W"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/5/75af1cc6-cb40-48c8-818b-91e64bdbe691.jpg?1783943201",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/5/75af1cc6-cb40-48c8-818b-91e64bdbe691.jpg?1783943201",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "opportunistic dragon": {
   "id": "46f46bdd-52b8-436f-9a39-f5360a84b2cd",
   "name": "Opportunistic Dragon",
@@ -8860,6 +11067,31 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/a/e/ae14acde-8a5c-4f0e-8e68-b799a363b9f7.jpg?1783918488",
   "imageSmall": "https://cards.scryfall.io/small/front/a/e/ae14acde-8a5c-4f0e-8e68-b799a363b9f7.jpg?1783918488",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "orcish lumberjack": {
+  "id": "383e3fe4-8558-4561-8632-6eadb5d5963c",
+  "name": "Orcish Lumberjack",
+  "manaCost": "{R}",
+  "cmc": 1,
+  "typeLine": "Creature — Orc",
+  "oracleText": "{T}, Sacrifice a Forest: Add three mana in any combination of {R} and/or {G}.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/4/14fb947c-563e-4811-98de-e25bd141a6e5.jpg?1783939269",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/4/14fb947c-563e-4811-98de-e25bd141a6e5.jpg?1783939269",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -9149,6 +11381,24 @@
    "duel": true
   }
  },
+ "patchwork banner": {
+  "id": "4fb00dbe-1f82-4ba6-b18c-97e816d10d3a",
+  "name": "Patchwork Banner",
+  "manaCost": "{3}",
+  "cmc": 3,
+  "typeLine": "Artifact",
+  "oracleText": "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\n{T}: Add one mana of any color.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/3/537ea7e7-e8e8-4736-bdd9-1085f1a7c259.jpg?1783903215",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/3/537ea7e7-e8e8-4736-bdd9-1085f1a7c259.jpg?1783903215",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "path of ancestry": {
   "id": "b473e293-59e3-4e04-acf2-622604aeb25f",
   "name": "Path of Ancestry",
@@ -9305,6 +11555,57 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/4/e/4e532309-5cf9-4d12-b673-f9baad30b800.jpg?1783942065",
   "imageSmall": "https://cards.scryfall.io/small/front/4/e/4e532309-5cf9-4d12-b673-f9baad30b800.jpg?1783942065",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "pestermite": {
+  "id": "83cf4235-eb4e-4c55-839a-f2740d41ed5e",
+  "name": "Pestermite",
+  "manaCost": "{2}{U}",
+  "cmc": 3,
+  "typeLine": "Creature — Faerie Rogue",
+  "oracleText": "Flash\nFlying\nWhen this creature enters, you may tap or untap target permanent.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "2",
+  "toughness": "1",
+  "keywords": [
+   "Flying",
+   "Flash"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/c/4c8b4f64-244c-4944-b23f-c383039d9767.jpg?1783908760",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/c/4c8b4f64-244c-4944-b23f-c383039d9767.jpg?1783908760",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "phantasmal image": {
+  "id": "bde94af8-faea-41ff-8eed-ba642eac9968",
+  "name": "Phantasmal Image",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Creature — Illusion",
+  "oracleText": "You may have this creature enter as a copy of any creature on the battlefield, except it's an Illusion in addition to its other types and it has \"When this creature becomes the target of a spell or ability, sacrifice it.\"",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "0",
+  "toughness": "0",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/1/c1c080cf-a5e8-4d9d-af49-f78588971e87.jpg?1783926223",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/1/c1c080cf-a5e8-4d9d-af49-f78588971e87.jpg?1783926223",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -9509,6 +11810,30 @@
    "duel": true
   }
  },
+ "plague sliver": {
+  "id": "ee10dc06-26e1-4f50-a0a6-6d039e71b75f",
+  "name": "Plague Sliver",
+  "manaCost": "{2}{B}{B}",
+  "cmc": 4,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Slivers have \"At the beginning of your upkeep, this permanent deals 1 damage to you.\"",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "5",
+  "toughness": "5",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/0/703d491e-b25f-44fa-8b76-b955a4e75ba5.jpg?1783943230",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/0/703d491e-b25f-44fa-8b76-b955a4e75ba5.jpg?1783943230",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "plains": {
   "id": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
   "name": "Plains",
@@ -9562,6 +11887,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/b/b/bb979a96-a57d-4fb5-8ebe-0bd398272abe.jpg?1783939220",
   "imageSmall": "https://cards.scryfall.io/small/front/b/b/bb979a96-a57d-4fb5-8ebe-0bd398272abe.jpg?1783939220",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "plated sliver": {
+  "id": "89d9641c-84a4-41df-af1f-5b552305e895",
+  "name": "Plated Sliver",
+  "manaCost": "{W}",
+  "cmc": 1,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures get +0/+1.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/2/82846d31-4981-4ef1-85c3-703569146a84.jpg?1783944927",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/2/82846d31-4981-4ef1-85c3-703569146a84.jpg?1783944927",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -9668,6 +12017,33 @@
    "duel": true
   }
  },
+ "poultice sliver": {
+  "id": "6be3cf35-f774-4afb-8c1f-5c9b616a2b3f",
+  "name": "Poultice Sliver",
+  "manaCost": "{2}{W}",
+  "cmc": 3,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Slivers have \"{2}, {T}: Regenerate target Sliver.\" (The next time that Sliver would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Heal",
+   "Regenerate"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/c/bc6db2cf-5171-4791-82b4-c9fac37902a3.jpg?1783927868",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/c/bc6db2cf-5171-4791-82b4-c9fac37902a3.jpg?1783927868",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "predatory sliver": {
   "id": "6b589e70-9c1d-48dd-a597-479959e692bf",
   "name": "Predatory Sliver",
@@ -9692,6 +12068,32 @@
    "duel": true
   }
  },
+ "prime speaker vannifar": {
+  "id": "b543bfa2-0174-4dd8-9ee6-09b92fb44934",
+  "name": "Prime Speaker Vannifar",
+  "manaCost": "{2}{G}{U}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Elf Ooze Wizard",
+  "oracleText": "{T}, Sacrifice another creature: Search your library for a creature card with mana value equal to 1 plus the sacrificed creature's mana value, put that card onto the battlefield, then shuffle. Activate only as a sorcery.",
+  "colors": [
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "power": "2",
+  "toughness": "4",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/4/84abfc59-10a7-4cb5-9cdd-81797116c810.jpg?1783933641",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/4/84abfc59-10a7-4cb5-9cdd-81797116c810.jpg?1783933641",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": false
+  }
+ },
  "prismatic lens": {
   "id": "e3056f28-868b-401a-a528-7528d639bdeb",
   "name": "Prismatic Lens",
@@ -9710,6 +12112,28 @@
    "duel": true
   }
  },
+ "prismatic omen": {
+  "id": "d90882ae-6572-4214-8d9c-0bdfb75f9be2",
+  "name": "Prismatic Omen",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Enchantment",
+  "oracleText": "Lands you control are every basic land type in addition to their other types.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/7/e75594cc-de47-49f2-9a8b-ba76c576368e.jpg?1783942741",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/7/e75594cc-de47-49f2-9a8b-ba76c576368e.jpg?1783942741",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "prismatic vista": {
   "id": "032b8a0d-491a-4a12-ab9f-689010054d5b",
   "name": "Prismatic Vista",
@@ -9722,6 +12146,56 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/e/3/e37da81e-be12-45a2-9128-376f1ad7b3e8.jpg?1783933066",
   "imageSmall": "https://cards.scryfall.io/small/front/e/3/e37da81e-be12-45a2-9128-376f1ad7b3e8.jpg?1783933066",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "pulmonic sliver": {
+  "id": "f578465d-f3a5-48da-bcab-cffbbdd88be8",
+  "name": "Pulmonic Sliver",
+  "manaCost": "{3}{W}{W}",
+  "cmc": 5,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have flying.\nAll Slivers have \"If this permanent would be put into a graveyard, you may put it on top of its owner's library instead.\"",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/c/fc4eb560-97a7-4f5f-bf12-1f9e1be63095.jpg?1783927866",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/c/fc4eb560-97a7-4f5f-bf12-1f9e1be63095.jpg?1783927866",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "purphoros, god of the forge": {
+  "id": "4fdbbec2-e921-4b63-958d-f9ba1e417197",
+  "name": "Purphoros, God of the Forge",
+  "manaCost": "{3}{R}",
+  "cmc": 4,
+  "typeLine": "Legendary Enchantment Creature — God",
+  "oracleText": "Indestructible\nAs long as your devotion to red is less than five, Purphoros isn't a creature.\nWhenever another creature you control enters, Purphoros deals 2 damage to each opponent.\n{2}{R}: Creatures you control get +1/+0 until end of turn.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "6",
+  "toughness": "5",
+  "keywords": [
+   "Indestructible"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/7/4736a2c4-c89c-48db-a104-6303e7e2eee8.jpg?1783915646",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/7/4736a2c4-c89c-48db-a104-6303e7e2eee8.jpg?1783915646",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -9829,6 +12303,52 @@
    "duel": true
   }
  },
+ "raffine's tower": {
+  "id": "6e9ef5ef-6aed-4d3e-a59b-9e3dc8740b1b",
+  "name": "Raffine's Tower",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Plains Island Swamp",
+  "oracleText": "({T}: Add {W}, {U}, or {B}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "U",
+   "W"
+  ],
+  "keywords": [
+   "Cycling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/a/2/a2c56479-4bee-4edb-80d7-4af010b7c793.jpg?1783923055",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/2/a2c56479-4bee-4edb-80d7-4af010b7c793.jpg?1783923055",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "raise the palisade": {
+  "id": "f55a3781-fe33-4301-9bb5-6a54b9c13c4f",
+  "name": "Raise the Palisade",
+  "manaCost": "{4}{U}",
+  "cmc": 5,
+  "typeLine": "Sorcery",
+  "oracleText": "Choose a creature type. Return all creatures that aren't of the chosen type to their owners' hands.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/9/7966eb7a-0ef7-470f-9769-0d5f45f0395b.jpg?1783916033",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/9/7966eb7a-0ef7-470f-9769-0d5f45f0395b.jpg?1783916033",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "raise the past": {
   "id": "a69a24d0-ca58-4a44-8af1-a3bd1608d2f9",
   "name": "Raise the Past",
@@ -9919,6 +12439,74 @@
    "duel": true
   }
  },
+ "raucous theater": {
+  "id": "04e5e84f-8fd4-43ab-8f9d-5b24646f7ae5",
+  "name": "Raucous Theater",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Swamp Mountain",
+  "oracleText": "({T}: Add {B} or {R}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "R"
+  ],
+  "keywords": [
+   "Surveil"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/5/b598c93e-dae1-4d71-a9e4-917abf76d2d0.jpg?1783912823",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/5/b598c93e-dae1-4d71-a9e4-917abf76d2d0.jpg?1783912823",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "raugrin triome": {
+  "id": "c7fa1dda-9312-4ec8-82cd-a1ba7bc33497",
+  "name": "Raugrin Triome",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Island Mountain Plains",
+  "oracleText": "({T}: Add {U}, {R}, or {W}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "U",
+   "W"
+  ],
+  "keywords": [
+   "Cycling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/2/02138fbb-3962-4348-8d31-faaefba0b8b2.jpg?1783931001",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/2/02138fbb-3962-4348-8d31-faaefba0b8b2.jpg?1783931001",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "razorverge thicket": {
+  "id": "94f6c407-e665-4032-be13-a01e40c1f306",
+  "name": "Razorverge Thicket",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {G} or {W}.",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/f/df1233de-4449-4c32-944b-e19bed666324.jpg?1783903196",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/f/df1233de-4449-4c32-944b-e19bed666324.jpg?1783903196",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "reality acid": {
   "id": "232c297d-71b6-429f-99df-39a11dbcea40",
   "name": "Reality Acid",
@@ -9993,6 +12581,48 @@
    "duel": true
   }
  },
+ "reclamation sage": {
+  "id": "032ec6e2-6cc3-4a97-9cc7-3233f5e11904",
+  "name": "Reclamation Sage",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Creature — Elf Shaman",
+  "oracleText": "When this creature enters, you may destroy target artifact or enchantment.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/9/1918ea65-ab7f-4d40-97fd-a656c892a2a1.jpg?1783909055",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/9/1918ea65-ab7f-4d40-97fd-a656c892a2a1.jpg?1783909055",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "reflecting pool": {
+  "id": "67f43ac6-2a58-4b53-b5d7-0330e2a252e2",
+  "name": "Reflecting Pool",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add one mana of any type that a land you control could produce.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/b/cbc4281a-b70d-4f96-b309-38e986484829.jpg?1789644471",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/b/cbc4281a-b70d-4f96-b309-38e986484829.jpg?1789644471",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "reflections of littjara": {
   "id": "c3fdfb94-2d10-4743-864c-a59fdd57d8b7",
   "name": "Reflections of Littjara",
@@ -10009,6 +12639,54 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/5/7/578a1846-8c1a-4013-b669-1d3f4ddbbaa3.jpg?1783907098",
   "imageSmall": "https://cards.scryfall.io/small/front/5/7/578a1846-8c1a-4013-b669-1d3f4ddbbaa3.jpg?1783907098",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "reflex sliver": {
+  "id": "80e4e857-3f7e-4344-bf41-64d3b32f328f",
+  "name": "Reflex Sliver",
+  "manaCost": "{3}{G}",
+  "cmc": 4,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have haste.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/e/2e14da2f-0e35-4586-8435-de0859aad060.jpg?1783927774",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/e/2e14da2f-0e35-4586-8435-de0859aad060.jpg?1783927774",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "regal sliver": {
+  "id": "3a68915d-3e8b-4ede-bdd9-6c138ca63220",
+  "name": "Regal Sliver",
+  "manaCost": "{3}{W}",
+  "cmc": 4,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "Sliver creatures you control have \"When this creature enters, Slivers you control get +1/+1 until end of turn if you're the monarch. Otherwise, you become the monarch.\"",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/b/9b081723-41a1-4139-88ee-01c0238e50c3.jpg?1783915485",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/b/9b081723-41a1-4139-88ee-01c0238e50c3.jpg?1783915485",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -10183,6 +12861,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/5/d/5da578b8-19e6-4068-9336-e7cd33c585f1.jpg?1783934323",
   "imageSmall": "https://cards.scryfall.io/small/front/5/d/5da578b8-19e6-4068-9336-e7cd33c585f1.jpg?1783934323",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "return of the wildspeaker": {
+  "id": "2b76f9e9-cd28-4eaf-8674-215c34263f96",
+  "name": "Return of the Wildspeaker",
+  "manaCost": "{4}{G}",
+  "cmc": 5,
+  "typeLine": "Instant",
+  "oracleText": "Choose one —\n• Draw cards equal to the greatest power among non-Human creatures you control.\n• Non-Human creatures you control get +3/+3 until end of turn.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/f/2fa1dac5-51ba-403e-b48b-d2c0d23a8146.jpg?1783904544",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/f/2fa1dac5-51ba-403e-b48b-d2c0d23a8146.jpg?1783904544",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -10734,6 +13434,30 @@
    "duel": true
   }
  },
+ "savai triome": {
+  "id": "00625242-9348-4ef4-b975-f2ac82fee21d",
+  "name": "Savai Triome",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Mountain Plains Swamp",
+  "oracleText": "({T}: Add {R}, {W}, or {B}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "R",
+   "W"
+  ],
+  "keywords": [
+   "Cycling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/4/748e6a61-9c1f-4225-9f04-e54002f63ac3.jpg?1783931000",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/4/748e6a61-9c1f-4225-9f04-e54002f63ac3.jpg?1783931000",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "savannah": {
   "id": "703243f0-8cb3-420f-958f-5fd4bde30293",
   "name": "Savannah",
@@ -10885,6 +13609,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/6/1/614be454-3829-4c3b-9485-930755dfa16d.jpg?1783917111",
   "imageSmall": "https://cards.scryfall.io/small/front/6/1/614be454-3829-4c3b-9485-930755dfa16d.jpg?1783917111",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "screeching sliver": {
+  "id": "88485575-e491-4ab7-a020-e52dd92ae085",
+  "name": "Screeching Sliver",
+  "manaCost": "{U}",
+  "cmc": 1,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Slivers have \"{T}: Target player mills a card.\"",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [
+   "Mill"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/1/313e71da-ce72-4976-8286-f4495ea56485.jpg?1783943241",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/1/313e71da-ce72-4976-8286-f4495ea56485.jpg?1783943241",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -11088,6 +13838,34 @@
    "duel": true
   }
  },
+ "sedge sliver": {
+  "id": "027b0223-173f-4f8b-a38c-59bab391f472",
+  "name": "Sedge Sliver",
+  "manaCost": "{2}{R}",
+  "cmc": 3,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have \"This creature gets +1/+1 as long as you control a Swamp.\"\nAll Slivers have \"{B}: Regenerate this permanent.\" (The next time it would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "B",
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Heal",
+   "Regenerate"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/a/0af3c6b1-9139-46a3-ad41-91aabbdda55f.jpg?1783927789",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/a/0af3c6b1-9139-46a3-ad41-91aabbdda55f.jpg?1783927789",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "seedborn muse": {
   "id": "463865bc-087e-477b-9e86-84e77f1ad931",
   "name": "Seedborn Muse",
@@ -11178,6 +13956,30 @@
    "duel": true
   }
  },
+ "shadow sliver": {
+  "id": "46ddc2e1-386f-4aaf-b37b-37b1708e0d9c",
+  "name": "Shadow Sliver",
+  "manaCost": "{2}{U}",
+  "cmc": 3,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have shadow. (They can block or be blocked by only creatures with shadow.)",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/b/fb725914-1b0f-4efc-808b-9fe2eaa7f17d.jpg?1783943241",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/b/fb725914-1b0f-4efc-808b-9fe2eaa7f17d.jpg?1783943241",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "shadowspear": {
   "id": "8b27326f-e7b8-4a4d-b589-df459246d19a",
   "name": "Shadowspear",
@@ -11192,6 +13994,57 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/9/3/939c6e19-4b27-4023-bb9c-ae440f91e21c.jpg?1783931515",
   "imageSmall": "https://cards.scryfall.io/small/front/9/3/939c6e19-4b27-4023-bb9c-ae440f91e21c.jpg?1783931515",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "shadowy backstreet": {
+  "id": "216a2a92-9ca3-4ca3-8af7-686c13b04290",
+  "name": "Shadowy Backstreet",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Plains Swamp",
+  "oracleText": "({T}: Add {W} or {B}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [
+   "Surveil"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/9/69c1b656-1d67-499c-bf0f-417682a86c7d.jpg?1783912827",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/9/69c1b656-1d67-499c-bf0f-417682a86c7d.jpg?1783912827",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "shardless agent": {
+  "id": "2afbaa9a-c171-4a8b-90f3-5250d8498356",
+  "name": "Shardless Agent",
+  "manaCost": "{1}{G}{U}",
+  "cmc": 3,
+  "typeLine": "Artifact Creature — Human Rogue",
+  "oracleText": "Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)",
+  "colors": [
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Cascade"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/0/b0824e77-c84b-464a-aa0c-44af5f6faa50.jpg?1783926778",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/0/b0824e77-c84b-464a-aa0c-44af5f6faa50.jpg?1783926778",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -11406,6 +14259,51 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/c/c/cc0aa0eb-dc26-49d8-bbff-74fb3d597a72.jpg?1783920932",
   "imageSmall": "https://cards.scryfall.io/small/front/c/c/cc0aa0eb-dc26-49d8-bbff-74fb3d597a72.jpg?1783920932",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "sidewinder sliver": {
+  "id": "de8ccd32-f537-4a11-8dc4-e48836a0b139",
+  "name": "Sidewinder Sliver",
+  "manaCost": "{W}",
+  "cmc": 1,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have flanking. (Whenever a creature without flanking blocks a Sliver, the blocking creature gets -1/-1 until end of turn.)",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/6/5616e0c7-1f1d-4716-95e5-773a8e3ae5e3.jpg?1783927861",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/6/5616e0c7-1f1d-4716-95e5-773a8e3ae5e3.jpg?1783927861",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "silent clearing": {
+  "id": "fd45063f-c83c-431c-9104-f139c497ec0d",
+  "name": "Silent Clearing",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}, Pay 1 life: Add {W} or {B}.\n{1}, {T}, Sacrifice this land: Draw a card.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/c/ac07e230-0297-4e1d-bdfe-119010e0ad8e.jpg?1783933066",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/c/ac07e230-0297-4e1d-bdfe-119010e0ad8e.jpg?1783933066",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -12108,6 +15006,30 @@
    "duel": true
   }
  },
+ "spinneret sliver": {
+  "id": "fbdec63e-0679-47e9-b82a-daa56df50481",
+  "name": "Spinneret Sliver",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have reach.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/f/7f86e30d-d9e8-48f7-8bd1-f2645f0ab3f4.jpg?1783927770",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/f/7f86e30d-d9e8-48f7-8bd1-f2645f0ab3f4.jpg?1783927770",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "spire of industry": {
   "id": "55a519b4-61cb-448a-875b-4d6dbe00580f",
   "name": "Spire of Industry",
@@ -12189,6 +15111,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/0/1/01fb60c9-d10d-4966-b9bd-788fabc182d2.jpg?1783915430",
   "imageSmall": "https://cards.scryfall.io/small/front/0/1/01fb60c9-d10d-4966-b9bd-788fabc182d2.jpg?1783915430",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "spitting sliver": {
+  "id": "8415a482-3957-4c00-9015-99defc049877",
+  "name": "Spitting Sliver",
+  "manaCost": "{4}{B}",
+  "cmc": 5,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have first strike.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/d/cd07649e-c7fc-44f7-ab23-0fb935aff8c7.jpg?1783943153",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/d/cd07649e-c7fc-44f7-ab23-0fb935aff8c7.jpg?1783943153",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -12746,6 +15692,48 @@
    "duel": true
   }
  },
+ "sunbaked canyon": {
+  "id": "f97fd068-b83a-4621-bf8c-cc96e880ce90",
+  "name": "Sunbaked Canyon",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}, Pay 1 life: Add {R} or {W}.\n{1}, {T}, Sacrifice this land: Draw a card.",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/3/c36820fa-ee86-4206-9a0d-737a67cf5208.jpg?1783933065",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/3/c36820fa-ee86-4206-9a0d-737a67cf5208.jpg?1783933065",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "sunbillow verge": {
+  "id": "a202276b-1f1b-4277-95ee-26877a204f5e",
+  "name": "Sunbillow Verge",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {W}.\n{T}: Add {R}. Activate only if you control a Mountain or a Plains.",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/4/94ed132f-b818-4dbf-9b4a-e5acb067e0a4.jpg?1783907839",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/4/94ed132f-b818-4dbf-9b4a-e5acb067e0a4.jpg?1783907839",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "sunblast angel": {
   "id": "8b34d1df-4024-497d-bd28-a7caa8c3fa24",
   "name": "Sunblast Angel",
@@ -13271,6 +16259,32 @@
    "duel": true
   }
  },
+ "taunting sliver": {
+  "id": "fada8f16-85e8-44f1-9d2c-99da1e27851f",
+  "name": "Taunting Sliver",
+  "manaCost": "{3}{U}",
+  "cmc": 4,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "Sliver creatures you control have \"When this creature enters, goad target creature an opponent controls.\" (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [
+   "Goad"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/d/3db8a900-b15a-42eb-a240-35764d57c155.jpg?1783915485",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/d/3db8a900-b15a-42eb-a240-35764d57c155.jpg?1783915485",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "taurean mauler": {
   "id": "fd5ee26c-cc54-4dc0-b611-5cda14354a5e",
   "name": "Taurean Mauler",
@@ -13313,6 +16327,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/4/8/483fa1cb-1e35-44f2-a143-98c0f107f5ca.jpg?1783921926",
   "imageSmall": "https://cards.scryfall.io/small/front/4/8/483fa1cb-1e35-44f2-a143-98c0f107f5ca.jpg?1783921926",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "tempered sliver": {
+  "id": "536c36d9-5ef4-441c-a6c8-5806644d805c",
+  "name": "Tempered Sliver",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "Sliver creatures you control have \"Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.\"",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/9/69026075-adfa-48b0-b30e-04b0a76904c3.jpg?1783933092",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/9/69026075-adfa-48b0-b30e-04b0a76904c3.jpg?1783933092",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -13649,6 +16687,24 @@
    "duel": true
   }
  },
+ "the ozolith": {
+  "id": "1946ded1-5f53-409f-b0a6-5433bb0357d2",
+  "name": "The Ozolith",
+  "manaCost": "{1}",
+  "cmc": 1,
+  "typeLine": "Legendary Artifact",
+  "oracleText": "Whenever a creature you control leaves the battlefield, if it had counters on it, put those counters on The Ozolith.\nAt the beginning of combat on your turn, if The Ozolith has counters on it, you may move all counters from The Ozolith onto target creature.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/3/9341ed06-53db-4604-b60a-3ea9129afbc2.jpg?1783931006",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/3/9341ed06-53db-4604-b60a-3ea9129afbc2.jpg?1783931006",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "the pride of hull clade": {
   "id": "bbd7b756-bbee-451e-9446-06019791cb36",
   "name": "The Pride of Hull Clade",
@@ -13810,6 +16866,30 @@
    "duel": true
   }
  },
+ "the world tree": {
+  "id": "3437d504-bf62-4c27-b15f-f6330182ff7e",
+  "name": "The World Tree",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped.\n{T}: Add {G}.\nAs long as you control six or more lands, lands you control have \"{T}: Add one mana of any color.\"\n{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}, {T}, Sacrifice this land: Search your library for any number of God cards, put them onto the battlefield, then shuffle.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "G",
+   "R",
+   "U",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/7/a70cb6d9-3955-4064-917b-11dec26440c5.jpg?1783928169",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/7/a70cb6d9-3955-4064-917b-11dec26440c5.jpg?1783928169",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "thieving skydiver": {
   "id": "f509ac02-f22e-4d1a-9fe1-afa96dd7806d",
   "name": "Thieving Skydiver",
@@ -13952,6 +17032,24 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/c/7ce5f12e-fc02-42f8-a5ca-b523050d4650.jpg?1783915588",
   "imageSmall": "https://cards.scryfall.io/small/front/7/c/7ce5f12e-fc02-42f8-a5ca-b523050d4650.jpg?1783915588",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "three tree city": {
+  "id": "da3b17a2-e1e1-44e9-b9b1-ae54a92037db",
+  "name": "Three Tree City",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Legendary Land",
+  "oracleText": "As Three Tree City enters, choose a creature type.\n{T}: Add {C}.\n{2}, {T}: Choose a color. Add an amount of mana of that color equal to the number of creatures you control of the chosen type.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/6/56f88a48-cced-4a9d-8c19-e4f105f0d8a2.jpg?1783910782",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/6/56f88a48-cced-4a9d-8c19-e4f105f0d8a2.jpg?1783910782",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -14108,6 +17206,29 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/0/6/06624919-bb3e-458c-9301-0bb22d8b556c.jpg?1783907054",
   "imageSmall": "https://cards.scryfall.io/small/front/0/6/06624919-bb3e-458c-9301-0bb22d8b556c.jpg?1783907054",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "thundering falls": {
+  "id": "d2bcff58-7a8a-46ef-b6b3-39501d4c8e6e",
+  "name": "Thundering Falls",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Island Mountain",
+  "oracleText": "({T}: Add {U} or {R}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "keywords": [
+   "Surveil"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/7/17260fff-b239-4af4-9306-3236ae3fa5a5.jpg?1783912822",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/7/17260fff-b239-4af4-9306-3236ae3fa5a5.jpg?1783912822",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -14365,6 +17486,52 @@
    "duel": true
   }
  },
+ "toxic deluge": {
+  "id": "afaef788-34d1-460b-b884-9d7ae6ddeb18",
+  "name": "Toxic Deluge",
+  "manaCost": "{2}{B}",
+  "cmc": 3,
+  "typeLine": "Sorcery",
+  "oracleText": "As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/d/1df2c2a6-94a9-4365-9bd5-dd5f2854c562.jpg?1793023039",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/d/1df2c2a6-94a9-4365-9bd5-dd5f2854c562.jpg?1793023039",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "toxin sliver": {
+  "id": "96ccad44-7912-4fdb-bb2d-9d16cc3cd68a",
+  "name": "Toxin Sliver",
+  "manaCost": "{3}{B}",
+  "cmc": 4,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "Whenever a Sliver deals combat damage to a creature, destroy that creature. It can't be regenerated.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/0/c04ab6b6-27ee-4c93-a87c-cbc3743f4faf.jpg?1783944910",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/0/c04ab6b6-27ee-4c93-a87c-cbc3743f4faf.jpg?1783944910",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "trading post": {
   "id": "63788566-e25a-44bb-bb55-197e1b93b3e8",
   "name": "Trading Post",
@@ -14377,6 +17544,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/0/3/03499a72-e865-46ff-bcb2-75e53e4b600e.jpg?1783903208",
   "imageSmall": "https://cards.scryfall.io/small/front/0/3/03499a72-e865-46ff-bcb2-75e53e4b600e.jpg?1783903208",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "training grounds": {
+  "id": "8de3eabe-9a8f-4865-beef-a4888c081d39",
+  "name": "Training Grounds",
+  "manaCost": "{U}",
+  "cmc": 1,
+  "typeLine": "Enchantment",
+  "oracleText": "Activated abilities of creatures you control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/9/991c27ed-f53c-48c6-8c12-282f44b8d441.jpg?1783916525",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/9/991c27ed-f53c-48c6-8c12-282f44b8d441.jpg?1783916525",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -14608,6 +17797,30 @@
    "duel": true
   }
  },
+ "two-headed sliver": {
+  "id": "be857d6e-5bf2-491b-ab46-963b4d45adee",
+  "name": "Two-Headed Sliver",
+  "manaCost": "{1}{R}",
+  "cmc": 2,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have menace. (They can't be blocked except by two or more creatures.)",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/f/1fd73d00-feb0-4ec6-8031-6af5b334bba3.jpg?1783915431",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/f/1fd73d00-feb0-4ec6-8031-6af5b334bba3.jpg?1783915431",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "ugin, eye of the storms": {
   "id": "5c58353a-fd60-4528-bf0d-669626cda0b2",
   "name": "Ugin, Eye of the Storms",
@@ -14685,6 +17898,73 @@
    "duel": true
   }
  },
+ "undercity sewers": {
+  "id": "08d80efc-9542-4ba2-824c-c8615d8d07f2",
+  "name": "Undercity Sewers",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Island Swamp",
+  "oracleText": "({T}: Add {U} or {B}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "U"
+  ],
+  "keywords": [
+   "Surveil"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/2/b/2b5801fb-2026-4f25-98bc-ebb2f99684b9.jpg?1786507741",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/b/2b5801fb-2026-4f25-98bc-ebb2f99684b9.jpg?1786507741",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "underground mortuary": {
+  "id": "840119bf-e60f-4ff7-9c9b-d420d09df545",
+  "name": "Underground Mortuary",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Swamp Forest",
+  "oracleText": "({T}: Add {B} or {G}.)\nThis land enters tapped.\nWhen this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "keywords": [
+   "Surveil"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/6/f6ca59cd-8779-4a84-a54b-e863b79c61f0.jpg?1783912822",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/6/f6ca59cd-8779-4a84-a54b-e863b79c61f0.jpg?1783912822",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "underground river": {
+  "id": "857febd9-cdd7-4f8e-a852-d88084b0cfbc",
+  "name": "Underground River",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{T}: Add {U} or {B}. This land deals 1 damage to you.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/0/e0747d8a-c878-496f-bdb0-0dddae536e7c.jpg?1793021401",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/0/e0747d8a-c878-496f-bdb0-0dddae536e7c.jpg?1793021401",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "underground sea": {
   "id": "4b22be3a-8ce1-47d1-b82e-6c3ccfb0548b",
   "name": "Underground Sea",
@@ -14700,6 +17980,74 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/2/6/26cee543-6eab-494e-a803-33a5d48d7d74.jpg?1783939214",
   "imageSmall": "https://cards.scryfall.io/small/front/2/6/26cee543-6eab-494e-a803-33a5d48d7d74.jpg?1783939214",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "universal automaton": {
+  "id": "d50b1d2e-1825-432a-ab73-068fdc356f50",
+  "name": "Universal Automaton",
+  "manaCost": "{1}",
+  "cmc": 1,
+  "typeLine": "Artifact Creature — Shapeshifter",
+  "oracleText": "Changeling (This card is every creature type.)",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [
+   "Changeling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/3/53c682e2-c90f-4f4b-9010-00b099e85518.jpg?1783933069",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/3/53c682e2-c90f-4f4b-9010-00b099e85518.jpg?1783933069",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "unsettled mariner": {
+  "id": "7e4d1ce3-92f0-4acc-962b-8073d41d3673",
+  "name": "Unsettled Mariner",
+  "manaCost": "{W}{U}",
+  "cmc": 2,
+  "typeLine": "Creature — Shapeshifter",
+  "oracleText": "Changeling (This card is every creature type.)\nWhenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {1}.",
+  "colors": [
+   "U",
+   "W"
+  ],
+  "colorIdentity": [
+   "U",
+   "W"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Changeling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/a/eaea2e54-ee50-47b9-a2a5-e3353831248c.jpg?1783933078",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/a/eaea2e54-ee50-47b9-a2a5-e3353831248c.jpg?1783933078",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "urborg, tomb of yawgmoth": {
+  "id": "db6174d7-211d-4817-b8e4-8384594c83f9",
+  "name": "Urborg, Tomb of Yawgmoth",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Legendary Land",
+  "oracleText": "Each land is a Swamp in addition to its other land types.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/e/9e1a9e38-6ffc-490f-b0be-23ba4e8204c6.jpg?1783927747",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/e/9e1a9e38-6ffc-490f-b0be-23ba4e8204c6.jpg?1783927747",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -15353,6 +18701,30 @@
    "duel": true
   }
  },
+ "ward sliver": {
+  "id": "7c259e83-1d85-4267-a2e6-1a0fbacae3fe",
+  "name": "Ward Sliver",
+  "manaCost": "{4}{W}",
+  "cmc": 5,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "As this creature enters, choose a color.\nAll Slivers have protection from the chosen color.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/2/e264369a-ab81-4938-9fa6-7c3e069442f4.jpg?1783944925",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/2/e264369a-ab81-4938-9fa6-7c3e069442f4.jpg?1783944925",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "warp world": {
   "id": "50a228a2-c8b6-4416-b0ab-417926a9b9b6",
   "name": "Warp World",
@@ -15375,6 +18747,51 @@
    "duel": true
   }
  },
+ "wastewood verge": {
+  "id": "c6e0574c-3e2b-4c40-b17a-05bce3d49309",
+  "name": "Wastewood Verge",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {G}.\n{T}: Add {B}. Activate only if you control a Swamp or a Forest.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/c/5ceacc7d-d407-4f82-af58-9bdf8426924e.jpg?1783907837",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/c/5ceacc7d-d407-4f82-af58-9bdf8426924e.jpg?1783907837",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "watcher sliver": {
+  "id": "9a538bd7-e665-4896-95df-bbab1e28f75e",
+  "name": "Watcher Sliver",
+  "manaCost": "{3}{W}",
+  "cmc": 4,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures get +0/+2.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/5/b5395039-4f1d-4b16-a8b9-b80593dbde76.jpg?1783927861",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/5/b5395039-4f1d-4b16-a8b9-b80593dbde76.jpg?1783927861",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "waterlogged grove": {
   "id": "70fa2eba-565e-4fed-adc9-7f5d9fcbf1fa",
   "name": "Waterlogged Grove",
@@ -15390,6 +18807,27 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/0/a/0ab6bfbd-d2e1-4c4c-9f91-6f69c5b8e3bb.jpg?1783933063",
   "imageSmall": "https://cards.scryfall.io/small/front/0/a/0ab6bfbd-d2e1-4c4c-9f91-6f69c5b8e3bb.jpg?1783933063",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "watery grave": {
+  "id": "fc9ec820-4245-4a96-b009-5308a818ca58",
+  "name": "Watery Grave",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Island Swamp",
+  "oracleText": "({T}: Add {U} or {B}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/5/5525d6a6-e532-4047-9da4-bfae7927fecc.jpg?1784036860",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/5/5525d6a6-e532-4047-9da4-bfae7927fecc.jpg?1784036860",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -15581,6 +19019,32 @@
    "duel": true
   }
  },
+ "wild cantor": {
+  "id": "24472823-d33c-4d96-add1-233116f6f4f7",
+  "name": "Wild Cantor",
+  "manaCost": "{R/G}",
+  "cmc": 1,
+  "typeLine": "Creature — Human Druid",
+  "oracleText": "({R/G} can be paid with either {R} or {G}.)\nSacrifice this creature: Add one mana of any color.",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/6/e6b56946-a368-4cd7-9d35-be14afca935b.jpg?1783913270",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/6/e6b56946-a368-4cd7-9d35-be14afca935b.jpg?1783913270",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "wild growth": {
   "id": "706ae742-1807-44b7-a4fa-f2e26f61519a",
   "name": "Wild Growth",
@@ -15638,6 +19102,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/b/d/bd1d13f7-fd38-4f0b-a8e0-1eac78668117.jpg?1783911233",
   "imageSmall": "https://cards.scryfall.io/small/front/b/d/bd1d13f7-fd38-4f0b-a8e0-1eac78668117.jpg?1783911233",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "winged sliver": {
+  "id": "24e96682-14ca-4a62-a920-2d686c8a5dbf",
+  "name": "Winged Sliver",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Creature — Sliver",
+  "oracleText": "All Sliver creatures have flying.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/b/eb1fcaf2-fee3-4088-83e1-bcb72e8c0e88.jpg?1783915437",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/b/eb1fcaf2-fee3-4088-83e1-bcb72e8c0e88.jpg?1783915437",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -15732,6 +19220,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/7/1/71d13f19-482b-4a2e-9692-b7d7caf2f9f5.jpg?1783923109",
   "imageSmall": "https://cards.scryfall.io/small/front/7/1/71d13f19-482b-4a2e-9692-b7d7caf2f9f5.jpg?1783923109",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "wood elves": {
+  "id": "8973bd99-20f8-4867-90ef-50392147ee1b",
+  "name": "Wood Elves",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Creature — Elf Scout",
+  "oracleText": "When this creature enters, search your library for a Forest card, put that card onto the battlefield, then shuffle.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/4/2476e42b-b209-4207-8ed9-cb668f89b218.jpg?1783902784",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/4/2476e42b-b209-4207-8ed9-cb668f89b218.jpg?1783902784",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -15948,6 +19460,54 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/b/8/b8dfd087-2434-42c6-ac4c-1decbcdde2db.jpg?1789470909",
   "imageSmall": "https://cards.scryfall.io/small/front/b/8/b8dfd087-2434-42c6-ac4c-1decbcdde2db.jpg?1789470909",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "zagoth triome": {
+  "id": "fdd46004-eaba-4024-8687-39b23dc6a58c",
+  "name": "Zagoth Triome",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Swamp Forest Island",
+  "oracleText": "({T}: Add {B}, {G}, or {U}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "G",
+   "U"
+  ],
+  "keywords": [
+   "Cycling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/c/c/cc520518-2063-4b57-a0d4-10cf62a7175e.jpg?1783930997",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/c/cc520518-2063-4b57-a0d4-10cf62a7175e.jpg?1783930997",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "ziatora's proving ground": {
+  "id": "f7e7b78c-c769-4720-8585-1874773eb342",
+  "name": "Ziatora's Proving Ground",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Swamp Mountain Forest",
+  "oracleText": "({T}: Add {B}, {R}, or {G}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "G",
+   "R"
+  ],
+  "keywords": [
+   "Cycling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/5/75fdce80-e338-4a50-bdc6-786511feaeef.jpg?1783923052",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/5/75fdce80-e338-4a50-bdc6-786511feaeef.jpg?1783923052",
   "layout": "normal",
   "legal": {
    "commander": true,

@@ -1,0 +1,155 @@
+// Cartes supplémentaires (hors decks fournis), disponibles dans le deck building.
+// Ajoutées le 2026-12-02 à la demande de Stéphane.
+1 Abrupt Decay
+1 Acidic Sliver
+1 Aluren
+1 Amoeboid Changeling
+1 Ancient Ziggurat
+1 And They Shall Know No Fear
+1 Artisan of Kozilek
+1 Assassin's Trophy
+1 Basal Sliver
+1 Battering Sliver
+1 Battlefield Forge
+1 Beast Within
+1 Beastcaller Savant
+1 Belligerent Sliver
+1 Blade Sliver
+1 Blazemire Verge
+1 Bleachbone Verge
+1 Bloodbraid Elf
+1 Blooming Marsh
+1 Blur Sliver
+1 Bonesplitter Sliver
+1 Brushland
+1 Capricious Sliver
+1 Cautery Sliver
+1 Caves of Koilos
+1 Changeling Outcast
+1 Chronicle of Victory
+1 Cleaving Sliver
+1 Clot Sliver
+1 Cloudstone Curio
+1 Coat of Arms
+1 Coiling Oracle
+1 Concealed Courtyard
+1 Cryptolith Rite
+1 Darkheart Sliver
+1 Darkslick Shores
+1 Deceiver Exarch
+1 Distant Melody
+1 Door of Destinies
+1 Dormant Sliver
+1 Dream Stalker
+1 Dregscape Sliver
+1 Earthcraft
+1 Eladamri's Call
+1 Elegant Parlor
+1 Elvish Visionary
+1 Farhaven Elf
+1 Firewake Sliver
+1 Flametongue Kavu
+1 Floodfarm Verge
+1 Frenzy Sliver
+1 Fungus Sliver
+1 Fury Sliver
+1 Gaea's Cradle
+1 Gilded Drake
+1 Glen Elendra Archmage
+1 Gloomlake Verge
+1 Godless Shrine
+1 Hall of Echoes
+1 Harmonized Crescendo
+1 Hive Stirrings
+1 Hollowhead Sliver
+1 Horizon Canopy
+1 Hullbreacher
+1 Hushwood Verge
+1 Hydroid Krasis
+1 Indatha Triome
+1 Inspiring Vantage
+1 Intruder Alarm
+1 Jetmir's Garden
+1 Joraga Visionary
+1 Ketria Triome
+1 Kiki-Jiki, Mirror Breaker
+1 Kindred Summons
+1 Kozilek, Butcher of Truth
+1 Lazotep Sliver
+1 Leeching Sliver
+1 Leyline of the Guildpact
+1 Llanowar Wastes
+1 Lush Portico
+1 Lymph Sliver
+1 Magma Sliver
+1 Man-o'-War
+1 Mana Echoes
+1 Megantic Sliver
+1 Metallic Sliver
+1 Meticulous Archive
+1 Might Sliver
+1 Mnemonic Sliver
+1 Mortify
+1 Mutavault
+1 Myr Scrapling
+1 Nulldrifter
+1 Nurturing Peatland
+1 Opaline Sliver
+1 Orcish Lumberjack
+1 Patchwork Banner
+1 Pestermite
+1 Phantasmal Image
+1 Plague Sliver
+1 Plated Sliver
+1 Poultice Sliver
+1 Prime Speaker Vannifar
+1 Prismatic Omen
+1 Pulmonic Sliver
+1 Purphoros, God of the Forge
+1 Raffine's Tower
+1 Raise the Palisade
+1 Raucous Theater
+1 Raugrin Triome
+1 Razorverge Thicket
+1 Reclamation Sage
+1 Reflecting Pool
+1 Reflex Sliver
+1 Regal Sliver
+1 Return of the Wildspeaker
+1 Savai Triome
+1 Screeching Sliver
+1 Sedge Sliver
+1 Shadow Sliver
+1 Shadowy Backstreet
+1 Shardless Agent
+1 Sidewinder Sliver
+1 Silent Clearing
+1 Spinneret Sliver
+1 Spitting Sliver
+1 Sunbaked Canyon
+1 Sunbillow Verge
+1 Taunting Sliver
+1 Tempered Sliver
+1 The Ozolith
+1 The World Tree
+1 Three Tree City
+1 Thundering Falls
+1 Toxic Deluge
+1 Toxin Sliver
+1 Training Grounds
+1 Two-Headed Sliver
+1 Undercity Sewers
+1 Underground Mortuary
+1 Underground River
+1 Universal Automaton
+1 Unsettled Mariner
+1 Urborg, Tomb of Yawgmoth
+1 Ward Sliver
+1 Wastewood Verge
+1 Watcher Sliver
+1 Watery Grave
+1 Wild Cantor
+1 Winged Sliver
+1 Wood Elves
+1 Zagoth Triome
+1 Ziatora's Proving Ground
