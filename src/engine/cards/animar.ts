@@ -74,10 +74,6 @@ export function warpSpell(cost: string, summary: string): SpellScript {
   };
 }
 
-function cycling(cost: string): ActivatedAbility {
-  return { label: `Cyclage ${cost}`, zone: "hand", cost: { mana: cost, discardSelf: true }, resolve: ({ state, controller }) => drawCards(state, controller, 1) };
-}
-
 function spiritGuide(color: ManaColor): ActivatedAbility {
   return {
     label: `Exiler cette carte de ta main : ajouter {${color}}`,
@@ -385,8 +381,7 @@ defineCard("Broadside Bombardiers", {
 });
 
 defineCard("Cloud of Faeries", {
-  complete: true,
-  activated: [cycling("{2}")],
+  complete: true, // cyclage {2} : reconnu par le compilateur
   triggered: [
     {
       label: "Dégager jusqu'à deux terrains",

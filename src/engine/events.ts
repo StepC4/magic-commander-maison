@@ -212,6 +212,18 @@ export function processEvents(db: CardDb, state: GameState) {
         if (ab.fromGraveyard) fire(spell, ab, `${spell.name}#t${i}`);
       });
     }
+    // « Quand cette carte est mise dans un cimetière depuis n'importe où » (Kozilek, Butcher of Truth).
+    if (event.kind === "toGraveyard" && event.iid && state.cards[event.iid]?.zone === "graveyard") {
+      const card = state.cards[event.iid];
+      scriptFor(db, cardData(db, card)).triggered.forEach((ab, i) => {
+        if (ab.event === "toGraveyard" && ab.fromGraveyard && ab.condition(db, state, card, event)) state.triggers.push(triggerItem(state, card, ab, `${card.name}#t${i}`, event));
+      });
+    }
+    // Phantasmal Image : la copie est sacrifiée quand elle devient la cible d'un sort ou d'une capacité.
+    if (event.kind === "targeted" && event.iid && state.cards[event.iid]?.zone === "battlefield" && state.cards[event.iid].copied?.oracleText.includes("When this creature becomes the target of a spell or ability, sacrifice it.")) {
+      const t = state.cards[event.iid];
+      state.triggers.push(keywordTrigger(state, "phantasmal", t.controller, `${t.name} : ciblée, elle est sacrifiée`, event, t.iid));
+    }
     // La carte qui vient de quitter le champ de bataille voit aussi l'événement (« quand cette créature meurt »).
     if ((event.kind === "dies" || event.kind === "leaves") && event.snapshot) {
       const now = state.cards[event.iid!];
@@ -262,7 +274,7 @@ export function flushTriggers(db: CardDb, state: GameState) {
 export function pushTrigger(state: GameState, item: StackItem) {
   state.stack.push(item);
   log(state, `Déclenchement : ${item.label}.`);
-  for (const t of item.targets) if (t.kind === "card") emit(state, { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id });
+  for (const t of item.targets) emit(state, t.kind === "card" ? { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id } : { kind: "targeted", player: t.player, controller: item.controller, item: item.id });
   state.priority = state.activePlayer;
   state.passes = 0;
 }

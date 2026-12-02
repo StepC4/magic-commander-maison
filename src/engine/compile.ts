@@ -4,7 +4,7 @@ import type { Card, CardDb } from "../shared/cards.ts";
 import { setCompiler, type ActivatedAbility, type CardScript, type StaticAbility, type TriggeredAbility } from "./cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isLand } from "./characteristics.ts";
 import { addCounters, dealDamage, drawCards, gainLife, log, playerName } from "./ops.ts";
-import { landFilter, parseNumber, searchLibrary } from "./effects.ts";
+import { ask, landFilter, parseNumber, searchLibrary } from "./effects.ts";
 import type { CardInstance, GameState } from "./types.ts";
 import { manaAbilities } from "./mana.ts";
 
@@ -288,6 +288,34 @@ export function compileCard(card: Card): Partial<CardScript> {
         condition: (_db, _s, self, e) => e.iid === self.iid,
         resolve: ({ db, state, controller, source }) => dealDamage(state, db, source ?? null, { kind: "player", player: controller }, 1),
       });
+      handled++;
+      continue;
+    }
+
+    // ── Cyclage ──
+    if ((m = /^Cycling (\{[^ ]+\})$/.exec(line))) {
+      const cost = m[1];
+      activated.push({ label: `Cyclage ${cost}`, zone: "hand", cost: { mana: cost, discardSelf: true }, resolve: ({ state, controller }) => drawCards(state, controller, 1) });
+      handled++;
+      continue;
+    }
+    // ── Surveillance à l'arrivée (terrains) ──
+    if ((m = /^When this land enters, surveil (\d+)\.$/.exec(line))) {
+      const n = parseInt(m[1], 10);
+      triggered.push({
+        label: `Surveillance ${n}`,
+        event: "etb",
+        condition: (_db, _s, self, e) => e.iid === self.iid,
+        resolve: ({ state, controller }) => {
+          const top = state.players[controller].library.slice(0, n);
+          if (top.length) ask(state, { kind: "choosePermanents", player: controller, prompt: `Surveillance ${n} : choisis les cartes à mettre au cimetière (les autres restent dessus).`, options: top, min: 0, max: top.length, key: "surveilYard", data: {} });
+        },
+      });
+      handled++;
+      continue;
+    }
+    // ── Verge : « {T}: Add {R}. Activate only if you control a Swamp or a Mountain. » (mana calculé par le moteur) ──
+    if (/^\{T\}: Add \{[WUBRG]\}\. Activate only if you control an? \w+ or an? \w+\.$/.test(line)) {
       handled++;
       continue;
     }

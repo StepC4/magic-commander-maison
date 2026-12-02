@@ -35,6 +35,8 @@ Toutes les cartes de ces decks ont leur effet programmé (`npm run coverage` pou
 | The First Sliver | The First Sliver |
 | The Ur-Dragon | The Ur-Dragon |
 
+D'autres cartes, hors de ces decks, sont aussi programmées et disponibles dans le deck building : la liste est dans `data/extra-cards.txt` (terrains bicolores et tricolores, cartes Animar et Slivers supplémentaires…). Pour en ajouter, il suffit de compléter ce fichier puis de lancer `npm run fetch-cards`.
+
 ## Comment jouer
 
 ### Lancer une partie

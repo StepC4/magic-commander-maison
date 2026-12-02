@@ -101,6 +101,8 @@ export interface ManaAbility {
   sacrifice?: boolean;
   /** Ajoute exactement ces manas (karoo : {U}{R}), quelle que soit la couleur demandée parmi eux. */
   all?: ManaColor[];
+  /** Terrain à douleur : « This land deals 1 damage to you. » */
+  pain?: boolean;
 }
 
 const COLOR_WORD: Record<string, ManaColor[]> = {
@@ -114,7 +116,9 @@ export function manaAbilities(card: Card): ManaAbility[] {
     const m = /^\(?\{T\}: Add (.+?)\.\)?$/.exec(line.trim());
     if (!m) continue;
     const what = m[1];
-    if (/ for each /.test(what)) continue; // quantité variable : calculée par le moteur (Everflowing Chalice…)
+    if (/ for each /.test(what)) continue;
+    // Capacité sous condition (Verge…) : calculée par le moteur.
+    if (/Activate only if/.test(what)) continue; // quantité variable : calculée par le moteur (Everflowing Chalice…)
     if (COLOR_WORD[what]) {
       out.push({ colors: COLOR_WORD[what], amount: 1 });
       continue;
@@ -122,9 +126,10 @@ export function manaAbilities(card: Card): ManaAbility[] {
     // "{R} or {G}", "{W}, {U}, or {B}", "{C}{C}"
     const symbols = [...what.matchAll(/\{([WUBRGC])\}/g)].map((x) => x[1] as ManaColor);
     if (!symbols.length) continue;
-    if (/\bor\b/.test(what)) out.push({ colors: [...new Set(symbols)], amount: 1 });
+    const pain = /This land deals 1 damage to you$/.test(what) ? { pain: true } : {};
+    if (/\bor\b/.test(what)) out.push({ colors: [...new Set(symbols)], amount: 1, ...pain });
     else if (new Set(symbols).size > 1) out.push({ colors: [...new Set(symbols)], amount: 1, all: symbols });
-    else out.push({ colors: [symbols[0]], amount: symbols.length });
+    else out.push({ colors: [symbols[0]], amount: symbols.length, ...pain });
   }
   return out;
 }

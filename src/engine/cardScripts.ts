@@ -73,7 +73,14 @@ export interface ActivatedAbility {
 }
 
 export function costOf(db: CardDb, state: GameState, ab: ActivatedAbility, inst: CardInstance): AbilityCost {
-  return ab.costFor ? ab.costFor(db, state, inst) : ab.cost;
+  const cost = ab.costFor ? ab.costFor(db, state, inst) : ab.cost;
+  return costHook ? costHook(db, state, inst, cost) : cost;
+}
+
+/** Modification des coûts d'activation par d'autres permanents (Training Grounds). */
+let costHook: ((db: CardDb, state: GameState, inst: CardInstance, cost: AbilityCost) => AbilityCost) | null = null;
+export function setActivationCostHook(hook: typeof costHook) {
+  costHook = hook;
 }
 
 export type EventKind =
@@ -112,7 +119,9 @@ export type EventKind =
   /** Des marqueurs sont mis sur un permanent (iid, amount, from = type de marqueur). */
   | "counters"
   /** Une créature fusionne (mutation) : iid = créature résultante. */
-  | "mutates";
+  | "mutates"
+  /** Une créature attaquante n'est pas bloquée (iid = attaquant), une fois les bloqueurs déclarés. */
+  | "unblocked";
 
 export interface GameEvent {
   kind: EventKind;
@@ -151,8 +160,9 @@ export interface TriggeredAbility {
 export interface StaticAbility {
   label: string;
   appliesTo(db: CardDb, state: GameState, self: CardInstance, other: CardInstance): boolean;
-  power?: number | ((db: CardDb, state: GameState, self: CardInstance) => number);
-  toughness?: number | ((db: CardDb, state: GameState, self: CardInstance) => number);
+  /** Bonus fixe, ou calculé (self = la source de l'effet, other = le permanent concerné). */
+  power?: number | ((db: CardDb, state: GameState, self: CardInstance, other: CardInstance) => number);
+  toughness?: number | ((db: CardDb, state: GameState, self: CardInstance, other: CardInstance) => number);
   keywords?: string[];
   /** Capacités activées données aux permanents (ou cartes) concernés. */
   activated?: ActivatedAbility[];

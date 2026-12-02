@@ -14,6 +14,7 @@ import {
   isMoonLand,
   isForest,
   setPainterColor,
+  setContinuousGlobals,
   cardData,
   cardHasType,
   grantsFor,
@@ -34,6 +35,7 @@ import {
   combatAmount,
   ignoresDefender,
   rhonasHeld,
+  addedLandTypes,
 } from "./characteristics.ts";
 import { finishSearch } from "./effects.ts";
 import { abilityByKey, abilityOf, emit, flushTriggers, processEvents, pushTrigger } from "./events.ts";
@@ -158,9 +160,25 @@ export function createGame(db: CardDb, setups: PlayerSetup[], format: Format, se
 // ───────────────────────── Actions ─────────────────────────
 
 /** Painter's Servant : la couleur choisie s'ajoute à toutes les cartes. */
-export function updatePainter(state: GameState) {
+export function updatePainter(state: GameState, db?: CardDb) {
   const painter = state.battlefield.map((i) => state.cards[i]).find((c) => c?.name === "Painter's Servant" && c.chosenColor && !c.suppressed);
   setPainterColor(painter?.chosenColor ?? null);
+  // Leyline of the Guildpact : les permanents non-terrains de son contrôleur sont de toutes les couleurs.
+  const leylines = new Set(state.battlefield.map((i) => state.cards[i]).filter((c) => c?.name === "Leyline of the Guildpact" && !c.suppressed).map((c) => c.controller));
+  // Purphoros : pas une créature tant que la dévotion au rouge de son contrôleur est inférieure à cinq.
+  const gods = new Set<string>();
+  if (db) {
+    for (const iid of state.battlefield) {
+      const g = state.cards[iid];
+      if (g?.name !== "Purphoros, God of the Forge" || g.suppressed) continue;
+      const devotion = state.battlefield
+        .map((i) => state.cards[i])
+        .filter((c) => c && c.controller === g.controller)
+        .reduce((n, c) => n + ((c.copied?.manaCost ?? c.token?.manaCost ?? lookupCard(db, c.name)?.manaCost ?? "").match(/\{[^}]*R[^}]*\}/g)?.length ?? 0), 0);
+      if (devotion < 5) gods.add(iid);
+    }
+  }
+  setContinuousGlobals(leylines, gods);
 }
 
 /** Carte double dont la face arrière est un terrain (Hydroelectric Laboratory). */
@@ -202,7 +220,7 @@ export function applyAction(db: CardDb, prev: GameState, action: Action): GameSt
   const state: GameState = structuredClone(prev);
   rememberDb(db);
   setOpsDb(db);
-  updatePainter(state);
+  updatePainter(state, db);
   if (state.winner !== null || state.step === "gameOver") throw new RuleError("La partie est terminée.");
   const p = state.players[action.player];
   if (!p || p.lost) throw new RuleError("Ce joueur n'est plus dans la partie.");
@@ -487,6 +505,10 @@ function keepHand(db: CardDb, state: GameState, player: number) {
   for (const q of state.players) {
     const gem = q.id !== state.activePlayer ? q.hand.find((i) => state.cards[i].name === "Gemstone Caverns") : undefined;
     if (gem) askYesNo(state, q.id, "Gemstone Caverns : le mettre sur le champ de bataille avec un marqueur de chance (en exilant une carte de ta main) ?", "gemstone", { iid: gem });
+    // Leyline : un joueur peut commencer la partie avec elle sur le champ de bataille.
+    for (const ley of q.hand.filter((i) => /^If this card is in your opening hand, you may begin the game with it on the battlefield\./m.test(cardData(db, state.cards[i]).oracleText))) {
+      askYesNo(state, q.id, `${state.cards[ley].name} : commencer la partie avec elle sur le champ de bataille ?`, "leylineStart", { iid: ley });
+    }
   }
 }
 
@@ -556,8 +578,10 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       // Winter Orb (dégagé) : un seul terrain se dégage.
       const winterOrb = state.battlefield.some((i) => state.cards[i]?.name === "Winter Orb" && !state.cards[i].tapped && !abilitiesLost(db, state, state.cards[i]));
       let landsUntapped = 0;
+      const intruderAlarm = state.battlefield.some((i) => state.cards[i]?.name === "Intruder Alarm" && !abilitiesLost(db, state, state.cards[i]));
       for (const inst of battlefieldOf(state, active.id)) {
         inst.sick = false;
+        if (intruderAlarm && isCreature(cardData(db, inst))) continue; // Intruder Alarm : les créatures ne se dégagent pas
         if (winterOrb && inst.tapped && isLand(cardData(db, inst)) && landsUntapped++ >= 1) continue;
         if (/doesn't untap during your untap step/i.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst)) continue;
         if (inst.frozen) {
@@ -696,11 +720,15 @@ function finishCleanup(db: CardDb, state: GameState) {
     inst.boost = [0, 0];
     inst.grants = [];
     inst.regen = 0;
+    delete inst.prevent;
+    // Hall of Echoes : la copie prend fin.
+    if (inst.grants.includes("CopyUntilEndOfTurn")) delete inst.copied;
     delete inst.mustAttack;
     if (!inst.animated?.lasting) delete inst.animated;
     delete inst.exileIfDies;
     delete inst.cantAttack;
   }
+  for (const p of state.players) delete p.prevent;
   // Cartes jouables « ce tour-ci » : la permission prend fin.
   for (const inst of Object.values(state.cards)) if (inst.playable?.until !== undefined && inst.playable.until <= state.turn) delete inst.playable;
   state.combat = null;
@@ -958,6 +986,35 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     }
   }
   if (inst.zone === "battlefield" && grantsFor(db, state, inst).some((g) => g.st.manaAny)) out.push({ colors: WUBRG, amount: 1 });
+  // Verge : la seconde couleur seulement si l'on contrôle un terrain de l'un des deux types.
+  const verge = /^\{T\}: Add \{([WUBRG])\}\. Activate only if you control an? (\w+) or an? (\w+)\./m.exec(text);
+  if (verge) {
+    const ok = battlefieldOf(state, inst.controller).some((o) => {
+      const t = cardData(db, o).typeLine;
+      const added = addedLandTypes(db, state, o);
+      return t.includes("Land") && [verge[2], verge[3]].some((x) => t.includes(x) || added.includes(x));
+    });
+    if (ok) out.push({ colors: [verge[1] as ManaColor], amount: 1 });
+  }
+  // Gaea's Cradle : {G} par créature que l'on contrôle.
+  if (/^\{T\}: Add \{G\} for each creature you control\./m.test(text)) {
+    const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i))).length;
+    if (n > 0) out.push({ colors: ["G"], amount: n });
+  }
+  // Reflecting Pool : un mana d'un type que produirait un autre terrain que l'on contrôle.
+  if (/^\{T\}: Add one mana of any type that a land you control could produce\./m.test(text)) {
+    const colors = new Set<ManaColor>();
+    for (const o of battlefieldOf(state, inst.controller)) {
+      if (o.iid === inst.iid || !isLand(cardData(db, o)) || /any type that a land you control could produce/.test(cardData(db, o).oracleText)) continue;
+      for (const a of manaOptions(db, state, o)) a.colors.forEach((c) => colors.add(c));
+    }
+    const all: ManaColor[] = ["W", "U", "B", "R", "G", "C"];
+    if (colors.size) out.push({ colors: all.filter((c) => colors.has(c)), amount: 1 });
+  }
+  // Urborg, Prismatic Omen, Leyline of the Guildpact : types de terrain de base ajoutés, donc leur mana.
+  const BASIC_COLOR: Record<string, ManaColor> = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G" };
+  const added = addedLandTypes(db, state, inst).map((t) => BASIC_COLOR[t]).filter((c) => !out.some((a) => a.colors.includes(c) && !a.only && !a.sacrifice && !a.life));
+  if (added.length) out.push({ colors: added, amount: 1 });
   // Yavimaya, Cradle of Growth : chaque terrain est une Forêt, donc produit {G}.
   if (inst.zone === "battlefield" && isLand(card) && !out.some((a) => a.colors.includes("G") && !a.only && !a.sacrifice) && isForest(db, state, inst)) out.push({ colors: ["G"], amount: 1 });
   return out.filter((a) => a.colors.length > 0);
@@ -1003,7 +1060,7 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
   // On préfère une capacité sans restriction ni coût en points de vie.
   const ability = manaOptions(db, state, inst)
     .filter((a) => a.colors.includes(color))
-    .sort((a, b) => (a.only ? 1 : 0) + (a.life ? 2 : 0) + (a.sacrifice ? 4 : 0) - ((b.only ? 1 : 0) + (b.life ? 2 : 0) + (b.sacrifice ? 4 : 0)) || b.amount - a.amount)[0];
+    .sort((a, b) => (a.only ? 1 : 0) + (a.life || a.pain ? 2 : 0) + (a.sacrifice ? 4 : 0) - ((b.only ? 1 : 0) + (b.life || b.pain ? 2 : 0) + (b.sacrifice ? 4 : 0)) || b.amount - a.amount)[0];
   if (!ability) throw new RuleError(`${inst.name} ne produit pas ce mana.`);
   const p = state.players[player];
   if (ability.life) {
@@ -1031,6 +1088,7 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
     if (gauntlets) p.manaPool[color] += gauntlets;
   }
   if (isCreature(card)) badgermole(db, state, player);
+  if (ability.pain) dealDamage(state, db, inst, { kind: "player", player }, 1);
   if (ability.sacrifice) {
     if (cardData(db, inst).typeLine.includes("Treasure")) p.treasureMana = (p.treasureMana ?? 0) + ability.amount;
     log(state, `${p.name} sacrifie ${inst.name} pour du mana.`);
@@ -1079,7 +1137,13 @@ export function coloredReduction(db: CardDb, state: GameState, player: number, s
 export function findAlt(db: CardDb, card: Card, mode: string | undefined): AltCost | undefined {
   if (!mode) return undefined;
   if (mode === "foretell") return foretellAlt(db, card);
+  if (mode === "aluren") return alurenAlt(db, card);
   return scriptFor(db, card).spell?.alt?.find((a) => a.key === mode);
+}
+
+/** Aluren : lancer une créature de valeur de mana 3 ou moins sans payer son coût de mana, comme si elle avait le flash. */
+function alurenAlt(db: CardDb, card: Card): AltCost {
+  return { key: "aluren", label: "Aluren : sans payer son coût de mana", cost: "", targets: scriptFor(db, card).spell?.targets ?? [], instant: true };
 }
 
 /** Coût de présage : celui écrit sur la carte, sinon son coût de mana réduit de {2} (Ethereal Valkyrie). */
@@ -1136,9 +1200,12 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
   if (inst.zone === "exile" || inst.zone === "library") return []; // depuis l'exil : la créature seulement
   // Suite (aftermath) : la seconde moitié se lance seulement depuis le cimetière de son propriétaire.
   const fromYard = inst.zone === "graveyard";
-  return (scriptFor(db, cardData(db, inst)).spell?.alt ?? []).filter(
+  const card = cardData(db, inst);
+  const own = (scriptFor(db, card).spell?.alt ?? []).filter(
     (a) => !!a.fromGraveyard === fromYard && (!fromYard || inst.owner === player) && (!a.available || a.available(db, state, player, inst)),
   );
+  const aluren = !fromYard && isCreature(card) && card.cmc <= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Aluren" && !abilitiesLost(db, state, state.cards[i]));
+  return aluren ? [...own, alurenAlt(db, card)] : own;
 }
 
 export function canCastNow(db: CardDb, state: GameState, player: number, inst: CardInstance, mode?: string): boolean {
@@ -1354,7 +1421,7 @@ function putOnStack(db: CardDb, state: GameState, player: number, inst: CardInst
 
 /** Signale les permanents ciblés (Diffusion Sliver…). */
 export function emitTargeted(state: GameState, item: StackItem) {
-  for (const t of item.targets) if (t.kind === "card") emit(state, { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id });
+  for (const t of item.targets) emit(state, t.kind === "card" ? { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id } : { kind: "targeted", player: t.player, controller: item.controller, item: item.id });
 }
 
 /** Lance un sort sans payer son coût de mana (cascade, Descendants' Path). Renvoie false s'il n'a pas de cible. */
@@ -1807,7 +1874,7 @@ function declareBlockers(db: CardDb, state: GameState, player: number, blocks: {
   combat.blocks.push(...blocks);
   combat.blockersDeclared.push(player);
   for (const b of blocks) log(state, `${state.cards[b.blocker].name} bloque ${state.cards[b.attacker].name}.`);
-  for (const b of blocks) state.events.push({ kind: "blocks", iid: b.blocker, player });
+  for (const b of blocks) state.events.push({ kind: "blocks", iid: b.blocker, player, target: b.attacker });
   if (!blocks.length) log(state, `${playerName(state, player)} ne bloque pas.`);
   const next = defendersToAsk(state);
   if (next.length) {
@@ -1816,6 +1883,8 @@ function declareBlockers(db: CardDb, state: GameState, player: number, blocks: {
     state.pending = null;
     state.priority = state.activePlayer;
     state.passes = 0;
+    // Créatures attaquantes non bloquées (frénésie).
+    for (const a of combat.attacks) if (!combat.blocks.some((b) => b.attacker === a.attacker)) state.events.push({ kind: "unblocked", iid: a.attacker, player: state.activePlayer, defender: a.defender });
   }
 }
 
@@ -1973,6 +2042,8 @@ export function checkStateBased(db: CardDb, state: GameState) {
       if (!inst || !isLegendary(cardData(db, inst))) continue;
       // Sliver Gravemother : la règle des légendes ne s'applique pas aux Slivers.
       if (isSliverCard(cardData(db, inst)) && battlefieldOf(state, inst.controller).some((i) => i.name === "Sliver Gravemother")) continue;
+      // Hall of Echoes : la règle des légendes ne s'applique pas à ses permanents ce tour-ci.
+      if (state.players[inst.controller]?.noLegendRuleTurn === state.turn) continue;
       // Nom réel de la carte : une copie (Phyrexian Metamorph…) porte le nom de ce qu'elle copie.
       const key = `${inst.controller}:${cardData(db, inst).name}`;
       if (seen.has(key)) {

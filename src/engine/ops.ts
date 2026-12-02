@@ -2,7 +2,7 @@
 // Elles modifient l'état passé en paramètre (le moteur travaille sur une copie).
 import type { CardDb } from "../shared/cards.ts";
 import type { Card } from "../shared/cards.ts";
-import { cardData, hasCreatureType, hasKeyword, isCreature, isPlaneswalker, protectedFrom } from "./characteristics.ts";
+import { cardData, hasCreatureType, hasKeyword, isCreature, isPlaneswalker, isSliverCard, protectedFrom } from "./characteristics.ts";
 import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
 
 export function log(state: GameState, text: string, manual = false) {
@@ -61,6 +61,12 @@ export function setResolver(player: number | undefined) {
 export function moveCard(state: GameState, iid: string, to: ZoneName, position: "top" | "bottom" = "top") {
   const inst = state.cards[iid];
   const fromZone = inst.zone;
+  // Pulmonic Sliver : un Sliver qui irait au cimetière est mis sur le dessus de la bibliothèque de son propriétaire.
+  if (fromZone === "battlefield" && to === "graveyard" && !inst.isToken && !inst.isCommander && opsDb && pulmonicSaves(state, inst)) {
+    to = "library";
+    position = "top";
+    log(state, `${inst.name} est mis sur le dessus de la bibliothèque au lieu du cimetière (Pulmonic Sliver).`);
+  }
   const snapshot: CardInstance = structuredClone(inst);
   const from = zoneList(state, inst);
   if (from) {
@@ -162,6 +168,12 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   }
   if (to === "exile") state.events.push({ kind: "exiled", iid, player: inst.owner, from: fromZone });
   if (to === "graveyard") state.events.push({ kind: "toGraveyard", iid, player: inst.owner, from: fromZone });
+}
+
+/** Pulmonic Sliver : « si ce permanent devait être mis dans un cimetière, mettez-le sur le dessus de la bibliothèque ». */
+function pulmonicSaves(state: GameState, inst: CardInstance): boolean {
+  if (!opsDb || !isSliverCard(cardData(opsDb, inst))) return false;
+  return state.battlefield.some((i) => state.cards[i]?.name === "Pulmonic Sliver" && !state.cards[i].suppressed);
 }
 
 /** Crée un jeton sur le champ de bataille. */
@@ -273,11 +285,22 @@ export function addCounters(state: GameState, iid: string, kind: string, n: numb
   }
 }
 
+const HULL_TREASURE = tokenDef("Treasure", "Token Artifact — Treasure", null, null, [], [], "{T}, Sacrifice this artifact: Add one mana of any color.");
+
 export function drawCards(state: GameState, player: number, n = 1) {
   const p = state.players[player];
   // Quantum Riddler : avec une carte ou moins en main, on pioche une carte de plus.
   if (n > 0 && p.hand.length <= 1) n += state.battlefield.filter((i) => state.cards[i]?.name === "Quantum Riddler" && state.cards[i].controller === player && !state.cards[i].suppressed).length;
   for (let i = 0; i < n; i++) {
+    // La première pioche de l'étape de pioche du joueur actif (Hullbreacher ne la remplace pas).
+    const drawStep = state.step === "draw" && state.activePlayer === player && p.drawStepTurn !== state.turn;
+    if (drawStep) p.drawStepTurn = state.turn;
+    const breacher = drawStep ? undefined : state.battlefield.map((b) => state.cards[b]).find((c) => c?.name === "Hullbreacher" && !c.suppressed && c.controller !== player);
+    if (breacher) {
+      createToken(state, breacher.controller, HULL_TREASURE, 1);
+      log(state, `Hullbreacher : au lieu que ${p.name} pioche, ${playerName(state, breacher.controller)} crée un Trésor.`);
+      continue;
+    }
     const top = p.library[0];
     if (!top) {
       p.drewFromEmpty = true;
@@ -354,6 +377,8 @@ export function becomeMonarch(state: GameState, player: number) {
 export function dealDamage(state: GameState, db: CardDb, source: CardInstance | null, target: Target, amount: number, combat = false) {
   if (amount <= 0) return;
   if (damagePrevented(state, db, source, target, combat)) return;
+  amount = preventSome(db, state, target, amount);
+  if (amount <= 0) return;
   const lifelink = source ? hasKeyword(db, state, source, "Lifelink") : false;
   const deathtouch = source ? hasKeyword(db, state, source, "Deathtouch") : false;
   const infect = source ? hasKeyword(db, state, source, "Infect") : false;
@@ -396,6 +421,26 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
       ...(target.kind === "player" ? { player: target.player } : { target: target.iid }),
     });
   }
+}
+
+/** Prévention partielle : boucliers (Cautery Sliver) et absorption 1 des Slivers (Lymph Sliver). */
+function preventSome(db: CardDb, state: GameState, target: Target, amount: number): number {
+  const holder = target.kind === "player" ? state.players[target.player] : state.cards[target.iid];
+  if (!holder) return amount;
+  if (holder.prevent) {
+    const n = Math.min(holder.prevent, amount);
+    holder.prevent -= n;
+    amount -= n;
+    log(state, `${n} blessure(s) prévenue(s).`);
+  }
+  if (target.kind === "card" && amount > 0) {
+    const inst = state.cards[target.iid];
+    if (inst && isCreature(cardData(db, inst)) && hasCreatureType(db, state, inst, "Sliver")) {
+      const absorb = state.battlefield.filter((i) => state.cards[i]?.name === "Lymph Sliver" && !state.cards[i].suppressed).length;
+      amount -= Math.min(absorb, amount);
+    }
+  }
+  return amount;
 }
 
 /** Blessures prévenues par les murs (Fog Bank, Guard Gomazoa, Crystal Barricade). */

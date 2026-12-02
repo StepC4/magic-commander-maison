@@ -154,6 +154,8 @@ export interface CardInstance {
   mutatedNames?: string[];
   /** Revenu comme enchantement non-créature (Enduring Vitality). */
   enchantmentOnly?: boolean;
+  /** Blessures à prévenir ce tour-ci (Cautery Sliver). */
+  prevent?: number;
 }
 
 export interface Playable {
@@ -244,6 +246,12 @@ export interface Player {
   drawnThisTurn?: number;
   /** Cosmic Intervention : tour pendant lequel ses permanents vont en exil au lieu du cimetière. */
   cosmicTurn?: number;
+  /** Blessures à prévenir ce tour-ci (Cautery Sliver). */
+  prevent?: number;
+  /** Hall of Echoes : tour pendant lequel la règle des légendes ne s'applique pas à ses permanents. */
+  noLegendRuleTurn?: number;
+  /** Hullbreacher : tour où ce joueur a fait la première pioche de son étape de pioche. */
+  drawStepTurn?: number;
 }
 
 export type Target = { kind: "player"; player: number } | { kind: "card"; iid: string };
