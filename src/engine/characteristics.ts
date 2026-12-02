@@ -215,14 +215,14 @@ export function basePower(card: Card): number {
 export function power(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
   const m = staticMods(db, state, inst);
-  return (slimed(db, state, inst) ? 2 : basePower(card)) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[0] + m.power;
+  return (slimed(db, state, inst) ? 2 : basePower(card)) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[0] + (inst.lasting?.boost?.[0] ?? 0) + m.power;
 }
 
 export function toughness(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
   const base = (slimed(db, state, inst) ? 2 : num(card.faces ? card.faces[0].toughness : card.toughness)) - (inst.counters["-0/-1"] ?? 0);
   const m = staticMods(db, state, inst);
-  return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[1] + m.toughness;
+  return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[1] + (inst.lasting?.boost?.[1] ?? 0) + m.toughness;
 }
 
 const COUNTER_KEYWORDS: Record<string, string> = {

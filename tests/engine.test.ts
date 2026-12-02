@@ -188,6 +188,9 @@ describe("commandant", () => {
     expect(s.cards[cmd].zone).toBe("battlefield");
     // Il meurt : retour en zone de commandement, puis taxe de 2.
     s = act(cards, s, { type: "manualMove", player: me, iid: cmd, to: "graveyard" });
+    // Son propriétaire choisit de le remettre dans la zone de commandement.
+    expect(s.pending?.kind).toBe("yesNo");
+    s = act(cards, s, { type: "choose", player: me, yes: true });
     expect(s.cards[cmd].zone).toBe("command");
     plan = planAutoTap(cards, s, me, cmd);
     expect(plan).toHaveLength(mv + 2);

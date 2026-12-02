@@ -308,7 +308,7 @@ export function compileCard(card: Card): Partial<CardScript> {
         condition: (_db, _s, self, e) => e.iid === self.iid,
         resolve: ({ state, controller }) => {
           const top = state.players[controller].library.slice(0, n);
-          if (top.length) ask(state, { kind: "choosePermanents", player: controller, prompt: `Surveillance ${n} : choisis les cartes à mettre au cimetière (les autres restent dessus).`, options: top, min: 0, max: top.length, key: "surveilYard", data: {} });
+          if (top.length) ask(state, { kind: "choosePermanents", player: controller, prompt: `Surveillance ${n} : choisis les cartes à mettre au cimetière (les autres restent dessus).`, options: top, min: 0, max: top.length, key: "surveilYard", data: { top } });
         },
       });
       handled++;

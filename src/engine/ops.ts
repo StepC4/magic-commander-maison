@@ -62,9 +62,12 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   const inst = state.cards[iid];
   const fromZone = inst.zone;
   // Pulmonic Sliver : un Sliver qui irait au cimetière est mis sur le dessus de la bibliothèque de son propriétaire.
-  if (fromZone === "battlefield" && to === "graveyard" && !inst.isToken && !inst.isCommander && opsDb && pulmonicSaves(state, inst)) {
+  // C'est facultatif (« you may ») : la carte est posée sur la bibliothèque, puis son contrôleur peut l'envoyer au cimetière.
+  let pulmonic = false;
+  if (fromZone === "battlefield" && to === "graveyard" && !inst.isToken && opsDb && pulmonicSaves(state, inst)) {
     to = "library";
     position = "top";
+    pulmonic = true;
     log(state, `${inst.name} est mis sur le dessus de la bibliothèque au lieu du cimetière (Pulmonic Sliver).`);
   }
   const snapshot: CardInstance = structuredClone(inst);
@@ -82,7 +85,8 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     to = "exile";
     (state.delayed ??= []).push({ key: "returnFromExile", controller: inst.controller, data: { iids: [iid] } });
   }
-  if (inst.isCommander && (to === "graveyard" || to === "exile") && !inst.flickering) to = "command";
+  // Commandant au cimetière ou en exil : son propriétaire peut le remettre dans la zone de commandement (on lui demande).
+  const commanderChoice = inst.isCommander && (to === "graveyard" || to === "exile") && !inst.flickering;
 
   // Une carte qui change de zone redevient un nouvel objet.
   inst.tapped = false;
@@ -136,6 +140,8 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   inst.regen = 0;
   if (fromZone === "battlefield" && to !== "battlefield") delete inst.castMode;
   if (fromZone === "battlefield") {
+    // Révolte (Fatal Push) : un permanent de ce joueur a quitté le champ de bataille ce tour-ci.
+    if (state.players[snapshot.controller]) state.players[snapshot.controller].leftTurn = state.turn;
     // Les équipements et auras attachés se détachent (on garde leur liste pour Skullclamp…).
     const attached = state.battlefield.filter((o) => state.cards[o]?.attachedTo === iid);
     for (const other of attached) delete state.cards[other].attachedTo;
@@ -168,6 +174,20 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   }
   if (to === "exile") state.events.push({ kind: "exiled", iid, player: inst.owner, from: fromZone });
   if (to === "graveyard") state.events.push({ kind: "toGraveyard", iid, player: inst.owner, from: fromZone });
+  if (pulmonic && to === "library")
+    queueYesNo(state, snapshot.controller, `Pulmonic Sliver : laisser ${inst.name} sur le dessus de la bibliothèque de ${state.players[inst.owner].name} ? (Non : il va au cimetière)`, "pulmonicKeep", {
+      iid,
+      snapshot,
+    });
+  if (commanderChoice && (to === "graveyard" || to === "exile"))
+    queueYesNo(state, inst.owner, `${inst.name} est ${to === "exile" ? "en exil" : "au cimetière"} : le remettre dans la zone de commandement ?`, "commanderZone", { iid, zone: to });
+}
+
+/** Pose une question oui/non au joueur (à la suite des choix déjà en attente). */
+function queueYesNo(state: GameState, player: number, prompt: string, key: string, data: Record<string, unknown>) {
+  const p = { kind: "yesNo" as const, player, prompt, key, data };
+  if (state.pending) state.queue.push(p);
+  else state.pending = p;
 }
 
 /** Pulmonic Sliver : « si ce permanent devait être mis dans un cimetière, mettez-le sur le dessus de la bibliothèque ». */
@@ -178,6 +198,7 @@ function pulmonicSaves(state: GameState, inst: CardInstance): boolean {
 
 /** Crée un jeton sur le champ de bataille. */
 export function createToken(state: GameState, controller: number, def: Card, n = 1): string[] {
+  registerToken(def);
   const ids: string[] = [];
   for (let i = 0; i < n; i++) {
     const iid = `t${state.nextId++}`;
@@ -207,7 +228,57 @@ export function createToken(state: GameState, controller: number, def: Card, n =
   return ids;
 }
 
+// ───── Jetons connus (pour l'outil manuel « créer un jeton ») ─────
+
+const TOKEN_REGISTRY = new Map<string, Card>();
+
+/** Clé d'un jeton : nom, force/endurance et couleurs (deux Bêtes de tailles différentes sont deux jetons). */
+export function tokenKey(def: Card): string {
+  return `${def.name}|${def.power ?? ""}/${def.toughness ?? ""}|${def.colors.join("")}|${def.keywords.join(",")}`;
+}
+
+function registerToken(def: Card) {
+  if (def.layout !== "token") return;
+  const k = tokenKey(def);
+  if (!TOKEN_REGISTRY.has(k)) TOKEN_REGISTRY.set(k, def);
+}
+
+const COLOR_FR: Record<string, string> = { W: "blanc", U: "bleu", B: "noir", R: "rouge", G: "vert" };
+
+/** Libellé lisible d'un jeton : « Sliver 1/1 incolore », « Treasure ». */
+export function tokenLabel(def: Card): string {
+  const pt = def.power !== undefined ? ` ${def.power}/${def.toughness}` : "";
+  const colors = def.power !== undefined ? ` ${def.colors.length ? def.colors.map((c) => COLOR_FR[c]).join("-") : "incolore"}` : "";
+  const kw = def.keywords.length ? ` (${def.keywords.join(", ")})` : "";
+  return `${def.name}${pt}${colors}${kw}`;
+}
+
+/** Tous les jetons que le jeu sait créer, plus ceux présents dans la partie. */
+export function knownTokens(state?: GameState): { key: string; label: string; def: Card }[] {
+  const all = new Map(TOKEN_REGISTRY);
+  if (state) for (const c of Object.values(state.cards)) if (c.token?.layout === "token" && !all.has(tokenKey(c.token))) all.set(tokenKey(c.token), c.token);
+  return [...all.entries()].map(([key, def]) => ({ key, label: tokenLabel(def), def })).sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** Jetons qu'une carte peut créer d'après son texte (types du jeton et force/endurance cités). */
+export function tokensForCard(card: Card, state?: GameState): { key: string; label: string; def: Card }[] {
+  const text = [card.oracleText, ...(card.faces ?? []).map((f) => f.oracleText ?? "")].join("\n");
+  if (!/token/i.test(text)) return [];
+  return knownTokens(state).filter(({ def }) => {
+    const words = [def.name, ...(def.typeLine.split(" — ")[1]?.split(" ") ?? [])].filter((w) => w.length > 2);
+    if (!words.some((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(text))) return false;
+    if (def.power === undefined) return true;
+    return text.includes(`${def.power}/${def.toughness}`) || /\bX\/X\b/.test(text) || !/\d+\/\d+/.test(text);
+  });
+}
+
 export function tokenDef(name: string, typeLine: string, power: number | null, toughness: number | null, colors: Card["colors"] = [], keywords: string[] = [], oracleText = ""): Card {
+  const def = makeTokenDef(name, typeLine, power, toughness, colors, keywords, oracleText);
+  registerToken(def);
+  return def;
+}
+
+function makeTokenDef(name: string, typeLine: string, power: number | null, toughness: number | null, colors: Card["colors"], keywords: string[], oracleText: string): Card {
   return {
     id: `token-${name}`,
     name,
@@ -463,11 +534,11 @@ function damagePrevented(state: GameState, db: CardDb, source: CardInstance | nu
   return false;
 }
 
-export function destroy(state: GameState, db: CardDb, iid: string): boolean {
+export function destroy(state: GameState, db: CardDb, iid: string, noRegen = false): boolean {
   const inst = state.cards[iid];
   if (!inst || inst.zone !== "battlefield") return false;
   if (hasKeyword(db, state, inst, "Indestructible")) return false;
-  if (regenerate(state, inst)) return false;
+  if (!noRegen && regenerate(state, inst)) return false;
   moveCard(state, iid, "graveyard");
   return true;
 }

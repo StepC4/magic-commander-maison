@@ -209,6 +209,8 @@ export interface AltCost {
   /** Le mode est-il possible (main seulement, « descendu »…) ? */
   available?(db: CardDb, state: GameState, player: number, inst: CardInstance): boolean;
   additional?: AdditionalCost;
+  /** Points de vie payés en plus (ou à la place) du coût de mana (Snuff Out). */
+  life?: number;
   /** Suite (aftermath) : ce mode se lance seulement depuis le cimetière, puis la carte est exilée. */
   fromGraveyard?: boolean;
 }
@@ -218,6 +220,8 @@ export interface SpellScript {
   alt?: AltCost[];
   /** Coût supplémentaire obligatoire (Deadly Dispute). */
   additional?: AdditionalCost;
+  /** Coût supplémentaire « payer X points de vie » : X est choisi au lancement (Toxic Deluge). */
+  lifeX?: boolean;
   summary: string;
   resolve(ctx: EffectCtx): void;
 }

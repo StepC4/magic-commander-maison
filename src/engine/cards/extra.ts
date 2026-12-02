@@ -24,7 +24,7 @@ import {
   subtypes,
 } from "../characteristics.ts";
 import { ask, landFilter, pump, searchLibrary } from "../effects.ts";
-import { applyEtbRules, askCreatureType, counterItem } from "../game.ts";
+import { applyEtbRules, askCreatureType, askYesNo, counterItem } from "../game.ts";
 import { addCounters, becomeMonarch, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import { possibleTargets } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
@@ -308,18 +308,12 @@ spell("Hive Stirrings", {
 // Le coût supplémentaire « payer X PV » est choisi à la résolution (avant que les créatures prennent -X/-X).
 spell("Toxic Deluge", {
   targets: [],
-  summary: "Payer X PV : toutes les créatures prennent -X/-X jusqu'à la fin du tour.",
-  resolve: ({ state, controller }) => {
-    const life = Math.max(0, state.players[controller].life);
-    const max = Math.min(life, 20);
-    ask(state, { kind: "chooseMode", player: controller, prompt: "Toxic Deluge : combien de points de vie payer (X) ?", modes: Array.from({ length: max + 1 }, (_, x) => `X = ${x}`), key: "toxicDeluge", data: {} });
+  lifeX: true,
+  summary: "Coût supplémentaire : payer X PV. Toutes les créatures prennent -X/-X jusqu'à la fin du tour.",
+  resolve: ({ db, state, x }) => {
+    for (const iid of state.battlefield) if (isCreature(cardData(db, state.cards[iid]))) pump(state, iid, -x, -x);
+    log(state, `Toxic Deluge : toutes les créatures prennent -${x}/-${x}.`);
   },
-});
-defineChoice("toxicDeluge", (db, state, player, answer) => {
-  const x = answer.mode ?? 0;
-  loseLife(state, player, x);
-  for (const iid of state.battlefield) if (isCreature(cardData(db, state.cards[iid]))) pump(state, iid, -x, -x);
-  log(state, `${playerName(state, player)} paie ${x} PV : toutes les créatures prennent -${x}/-${x}.`);
 });
 
 spell("And They Shall Know No Fear", typeSpell("Tes créatures du type choisi gagnent +1/+0 et l'indestructible.", "noFear", "And They Shall Know No Fear : quel type de créature ?"));
@@ -1426,11 +1420,16 @@ defineCard("Mana Echoes", {
         const c = alive(state, event.iid);
         if (!c) return;
         const n = creaturesOf(db, state, controller).filter((o) => o.iid === c.iid || sharesCreatureType(db, state, c, o)).length;
-        state.players[controller].manaPool.C += n;
-        log(state, `${playerName(state, controller)} ajoute ${n} mana incolore (Mana Echoes).`);
+        if (n > 0) askYesNo(state, controller, `Mana Echoes : ajouter ${n} mana incolore ?`, "manaEchoes", { n });
       },
     },
   ],
+});
+defineChoice("manaEchoes", (_db, state, player, answer, data) => {
+  if (!answer.yes) return;
+  const n = data.n as number;
+  state.players[player].manaPool.C += n;
+  log(state, `${playerName(state, player)} ajoute ${n} mana incolore (Mana Echoes).`);
 });
 
 const PERMANENT_TYPES = ["Artifact", "Creature", "Enchantment", "Land", "Planeswalker", "Battle"];
@@ -1507,3 +1506,24 @@ setActivationCostHook((db, state, inst, cost) => {
   return { ...cost, mana };
 });
 
+
+// ───────────────────────── Choix de zone facultatifs (Pulmonic Sliver, commandant) ─────────────────────────
+
+defineChoice("pulmonicKeep", (_db, state, _player, answer, data) => {
+  const iid = data.iid as string;
+  const inst = state.cards[iid];
+  if (answer.yes || inst?.zone !== "library") return;
+  moveCard(state, iid, "graveyard");
+  // Il meurt finalement : il quitte le champ de bataille pour le cimetière.
+  for (const e of state.events) if (e.kind === "toGraveyard" && e.iid === iid) e.from = "battlefield";
+  if (state.cards[iid]?.zone === "graveyard") state.events.push({ kind: "dies", iid, snapshot: data.snapshot as CardInstance, player: (data.snapshot as CardInstance).controller, iids: [] });
+  log(state, `${inst.name} va finalement au cimetière.`);
+});
+
+defineChoice("commanderZone", (_db, state, player, answer, data) => {
+  const iid = data.iid as string;
+  const inst = state.cards[iid];
+  if (!answer.yes || !inst || inst.zone !== data.zone) return;
+  moveCard(state, iid, "command");
+  log(state, `${playerName(state, player)} remet ${inst.name} dans la zone de commandement.`);
+});

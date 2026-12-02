@@ -108,6 +108,10 @@ describe("cartes supplémentaires", () => {
     s = resolveAll(s);
     expect(s.cards[ms].zone).toBe("library");
     expect(s.players[0].library[0]).toBe(ms);
+    // C'est facultatif : son contrôleur peut finalement l'envoyer au cimetière.
+    expect(s.pending?.kind).toBe("yesNo");
+    s = act(s, { type: "choose", player: 0, yes: false });
+    expect(s.cards[ms].zone).toBe("graveyard");
   });
 
   it("Aluren : une créature de valeur 3 ou moins se lance gratuitement", () => {
@@ -203,10 +207,10 @@ describe("cartes supplémentaires", () => {
     const ms = take(s, 0, "Metallic Sliver", "battlefield");
     s.players[0].manaPool.B = 3;
     const life = s.players[0].life;
-    s = act(s, { type: "cast", player: 0, iid: td });
-    s = resolveAll(s);
-    s = act(s, { type: "choose", player: 0, mode: 2 });
+    s = act(s, { type: "cast", player: 0, iid: td, x: 2 });
+    // X PV payés au lancement.
     expect(s.players[0].life).toBe(life - 2);
+    s = resolveAll(s);
     expect(s.cards[ms].zone).not.toBe("battlefield");
   });
 

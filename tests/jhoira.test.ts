@@ -120,6 +120,9 @@ describe("Jhoira et ses cartes", () => {
     let s = ready();
     const astro = take(s, 0, "Arcum's Astrolabe", "hand");
     s.players[0].manaPool.U = 1;
+    // Un mana qui ne vient pas d'une source neige ne paie pas {S}.
+    expect(() => act(s, { type: "cast", player: 0, iid: astro })).toThrow();
+    s.players[0].snowPool = { U: 1 };
     const hand = s.players[0].hand.length;
     s = resolveAll(act(s, { type: "cast", player: 0, iid: astro }));
     expect(s.cards[astro].zone).toBe("battlefield");

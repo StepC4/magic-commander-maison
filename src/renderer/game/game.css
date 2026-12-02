@@ -141,3 +141,11 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .opponents.side-by-side { flex-direction: row; overflow-y: hidden; gap: 0; }
 .opponents.side-by-side .opp-area { flex: 1 1 0; min-width: 0; overflow: auto; border-right: 2px solid var(--border); }
 .opponents.side-by-side .opp-area:last-child { border-right: none; }
+
+/* Outils manuels (clic gauche ou droit sur une carte) */
+.manual-menu { max-height: 85vh; overflow-y: auto; min-width: 280px; }
+.manual-menu details summary { cursor: pointer; font-size: 12px; color: var(--muted); padding: 2px 0; }
+.manual-menu details[open] { display: flex; flex-direction: column; gap: 4px; }
+.menu-sub { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding-top: 6px; }
+.counter-grid { display: flex; flex-direction: column; gap: 3px; }
+.token-list { display: flex; flex-direction: column; gap: 3px; max-height: 50vh; overflow-y: auto; }
