@@ -91,7 +91,13 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
   } else {
     v = 1 + 0.6 * card.cmc;
   }
-  if (inst.isCommander) v += 2;
+  // Le commandant est le moteur du deck : en jeu, il vaut plus que son corps.
+  if (inst.isCommander) v += inst.zone === "battlefield" ? 4 : 2;
+  // Animar : chaque créature en main coûtera moins cher (et le fera grandir).
+  if (inst.zone === "battlefield" && inst.name === "Animar, Soul of Elements") {
+    const creatures = s.players[inst.controller].hand.filter((i) => safe(() => isCreature(cardData(db, s.cards[i])), false)).length;
+    v += 0.8 * Math.min(creatures, 5);
+  }
   // Jhoira, Ageless Innovator : chaque marqueur d'ingéniosité rapproche d'un gros artefact posé gratuitement.
   v += 0.45 * Math.min(inst.counters.ingenuity ?? 0, 10);
   if (inst.isToken && !isCreature(card)) v = Math.min(v, 1.2);
@@ -394,7 +400,19 @@ export function keepHand(db: CardDb, s: GameState, me: number): boolean {
   if (sources < (strict ? 2 : 1.5)) return false;
   if (!colorOk && strict) return false;
   if (early === 0 && strict && spells.length > 0) return false;
+  // Commandant bon marché (Animar, Sai, Bristly Bill…) : c'est le moteur du deck, on veut le lancer
+  // dès le tour 2 ou 3. Au mulligan gratuit, on refait une main qui ne donne pas toutes ses couleurs.
+  if (strict && !commanderColorsCovered(db, s, me, hand)) return false;
   return true;
+}
+
+/** Les terrains et sources de mana de la main donnent-ils toutes les couleurs d'un commandant de valeur 3 ou moins ? */
+function commanderColorsCovered(db: CardDb, s: GameState, me: number, hand: Card[]): boolean {
+  const commanders = s.players[me].command.map((i) => safe(() => cardData(db, s.cards[i]), undefined as Card | undefined)).filter((c): c is Card => !!c && c.cmc <= 3);
+  if (!commanders.length) return true;
+  const colors = new Set<string>();
+  for (const c of hand) if (isLand(c) || (c.cmc <= 2 && MANA_ABILITY.test(c.oracleText))) for (const col of producedColors(c)) colors.add(col);
+  return commanders.some((c) => (c.manaCost.match(/[WUBRG]/g) ?? []).every((col) => colors.has(col)));
 }
 
 /** Cartes à mettre de côté (dessous de bibliothèque, défausse) : les moins utiles d'abord. */
@@ -1115,14 +1133,15 @@ function bestLoop(db: CardDb, s: GameState, me: number, deadline: number): Actio
 }
 
 /**
- * Carte double face jouable en terrain des deux côtés (Pathway) : la face jouée vaut plus
- * si elle apporte une couleur qu'on n'a pas encore et dont le commandant ou la main a besoin.
- * `after` est la partie où le terrain vient d'être posé sur la face choisie.
+ * Terrain qui apporte une couleur qui nous manque : celles du commandant (en zone de commandement)
+ * comptent le plus, puis celles des sorts en main. Ex. : Ketria Triome pour lancer Animar ({G}{U}{R}).
+ * `after` est la partie où le terrain vient d'être posé : pour une carte double face (Pathway),
+ * c'est la face réellement jouée qui compte.
  */
-function faceColorsBonus(db: CardDb, after: GameState, me: number, landIid: string): number {
+function newColorsBonus(db: CardDb, after: GameState, me: number, landIid: string): number {
   const played = safe(() => cardData(db, after.cards[landIid]), undefined as Card | undefined);
   if (!played) return 0;
-  // Face avant : seulement son texte (cardData garde le texte des deux faces).
+  // Face avant d'une carte double face : seulement son texte (cardData garde le texte des deux faces).
   const land = played.faces ? { ...played, typeLine: played.faces[0].typeLine, oracleText: played.faces[0].oracleText } : played;
   const have = new Set<string>();
   for (const inst of battlefieldOf(after, me)) {
@@ -1132,12 +1151,12 @@ function faceColorsBonus(db: CardDb, after: GameState, me: number, landIid: stri
   }
   const colorsOf = (iid: string) => safe(() => cardData(db, after.cards[iid]).manaCost.match(/[WUBRG]/g) ?? [], [] as string[]);
   const fromCommander = new Set(after.players[me].command.flatMap(colorsOf));
-  const fromHand = new Set(after.players[me].hand.flatMap(colorsOf));
+  const fromHand = new Set(after.players[me].hand.filter((i) => i !== landIid).flatMap(colorsOf));
   let bonus = 0;
   for (const col of producedColors(land)) {
     if (have.has(col)) continue;
-    if (fromCommander.has(col)) bonus += 2;
-    else if (fromHand.has(col)) bonus += 0.8;
+    if (fromCommander.has(col)) bonus += 1.2;
+    else if (fromHand.has(col)) bonus += 0.4;
   }
   return bonus;
 }
@@ -1164,6 +1183,7 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
     if (lands.length) {
       let bestLand: Action[] | null = null;
       let bestScore = -Infinity;
+      const distinctLands = new Set(lands.map((i) => s.cards[i]?.name)).size;
       for (const [iid, back] of lands.flatMap((iid) => safe(() => landFaces(db, s.cards[iid]), [false]).map((b) => [iid, b] as const))) {
         const actions: Action[] = [{ type: "playLand", player: me, iid, back }];
         const next = tryActions(db, simCopy(s), actions);
@@ -1171,8 +1191,12 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
         const end = rollout(db, next, settledAt(0));
         // Un terrain qui arrive dégagé vaut un peu plus (on pourra s'en servir tout de suite).
         const landInst = end.cards[iid];
-        const sc = evaluate(db, end, me) + (landInst && landInst.zone === "battlefield" && !landInst.tapped ? 0.5 : 0)
-          + (back !== undefined && landFaces(db, s.cards[iid]).length > 1 ? faceColorsBonus(db, next, me, iid) : 0);
+        let sc = evaluate(db, end, me) + (landInst && landInst.zone === "battlefield" && !landInst.tapped ? 0.5 : 0) + newColorsBonus(db, next, me, iid);
+        // Ce que le terrain permet de lancer tout de suite (Forêt puis Birds of Paradise au tour 1…).
+        if (distinctLands > 1 && now() < deadline && end.priority === me && !end.pending && !end.stack.length) {
+          const follow = bestFollowUp(db, end, me, now() + (deadline - now()) / lands.length);
+          if (follow > 0) sc += 0.9 * follow;
+        }
         if (sc > bestScore) {
           bestScore = sc;
           bestLand = actions;

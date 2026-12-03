@@ -343,6 +343,23 @@ function extraCounters(state: GameState, inst: CardInstance): number {
   return n;
 }
 
+/**
+ * Branching Evolution (marqueurs +1/+1 sur une créature que vous contrôlez) et
+ * Dr. Joseph M'Benga (marqueurs de chaque sorte sur une créature que vous contrôlez) : deux fois plus de marqueurs.
+ */
+function counterDoublers(state: GameState, inst: CardInstance, kind: string): number {
+  if (!opsDb || !isCreature(cardData(opsDb, inst))) return 0;
+  let n = 0;
+  for (const sid of state.battlefield) {
+    const src = state.cards[sid];
+    if (!src || src.controller !== inst.controller || src.suppressed) continue;
+    const name = cardData(opsDb, src).name;
+    if (name === "Branching Evolution" && kind === "+1/+1") n++;
+    if (name === "Dr. Joseph M'Benga") n++;
+  }
+  return n;
+}
+
 export function addCounters(state: GameState, iid: string, kind: string, n: number, raw = false) {
   const inst = state.cards[iid];
   if (!inst || n === 0) return;
@@ -354,6 +371,7 @@ export function addCounters(state: GameState, iid: string, kind: string, n: numb
       return c?.name === "Innkeeper's Talent" && c.controller === inst.controller && (c.classLevel ?? 1) >= 3 && !c.suppressed;
     }).length;
     n *= 2 ** talents;
+    n *= 2 ** counterDoublers(state, inst, kind);
   }
   inst.counters[kind] = Math.max(0, (inst.counters[kind] ?? 0) + n);
   if (n > 0 && inst.zone === "battlefield") state.events.push({ kind: "counters", iid, player: inst.controller, amount: n, from: kind });

@@ -445,7 +445,8 @@ defineCard("Harmonic Sliver", {
           targets: [{ kind: "artifactOrEnchantment", label: "Cible : un artefact ou un enchantement" }],
           resolve: ({ db, state, targets }) => {
             const t = targets[0];
-            if (t?.kind === "card" && destroy(state, db, t.iid)) log(state, `${state.cards[t.iid].name} est détruit.`);
+            const name = t?.kind === "card" ? state.cards[t.iid]?.name : undefined;
+            if (t?.kind === "card" && destroy(state, db, t.iid)) log(state, `${name} est détruit.`);
           },
         },
       ],
@@ -531,7 +532,8 @@ defineCard("Necrotic Sliver", {
           targets: [{ kind: "permanent", label: "Cible : un permanent" }],
           resolve: ({ db, state, targets }) => {
             const t = targets[0];
-            if (t?.kind === "card" && destroy(state, db, t.iid)) log(state, `${state.cards[t.iid].name} est détruit.`);
+            const name = t?.kind === "card" ? state.cards[t.iid]?.name : undefined;
+            if (t?.kind === "card" && destroy(state, db, t.iid)) log(state, `${name} est détruit.`);
           },
         },
       ],

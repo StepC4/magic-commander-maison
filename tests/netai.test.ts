@@ -1,4 +1,5 @@
 // Places IA dans une partie en réseau : l'ordinateur de l'hôte joue ces sièges.
+import { AI_NAMES, pickAiName } from "../src/shared/aiNames.ts";
 import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
@@ -33,6 +34,14 @@ function fakeTransport() {
   return { transport, sent, dropped, join, say, leave };
 }
 
+describe("noms des ordinateurs", () => {
+  it("premier nom libre, puis « Ordinateur N » quand les quatre sont pris", () => {
+    expect(pickAiName(["Stéphane"])).toBe("Stef Shin Han");
+    expect(pickAiName(["stef shin han", "Paul"])).toBe("YajiroJ-B");
+    expect(pickAiName([...AI_NAMES])).toBe("Ordinateur 1");
+  });
+});
+
 describe("places IA en réseau", () => {
   it("l'hôte ajoute une IA : elle apparaît dans le salon et joue dans la partie", async () => {
     const net = fakeTransport();
@@ -41,7 +50,7 @@ describe("places IA en réseau", () => {
     expect(host.addAi(deck("The Ur-Dragon"))).toBeNull();
     net.join(1, "Paul");
     const players = host.players();
-    expect(players.map((p) => p.name)).toEqual(["Stéphane", "IA 2", "Paul"]);
+    expect(players.map((p) => p.name)).toEqual(["Stéphane", "Stef Shin Han", "Paul"]);
     expect(players[1]).toMatchObject({ ai: true, connected: true, deckName: "The Ur-Dragon" });
     // L'invité voit l'IA dans son salon.
     const lobby = net.sent.filter((m) => m.id === 1 && m.msg.t === "lobby").pop()!.msg as Extract<ToGuest, { t: "lobby" }>;
@@ -69,8 +78,8 @@ describe("places IA en réseau", () => {
     net.say(1, { t: "actions", actions: [{ type: "pass", player: 1 }] });
     expect(played).toEqual([]);
     expect(net.sent.some((m) => m.id === 1 && m.msg.t === "error")).toBe(true);
-    // Un nouvel arrivant nommé « IA 2 » ne récupère pas la place de l'ordinateur.
-    net.join(2, "IA 2");
+    // Un nouvel arrivant qui prend le nom de l'ordinateur ne récupère pas sa place.
+    net.join(2, "Stef Shin Han");
     expect(net.sent.some((m) => m.id === 2 && m.msg.t === "refused")).toBe(true);
   });
 
@@ -81,12 +90,12 @@ describe("places IA en réseau", () => {
     host.addAi(deck("The Ur-Dragon"));
     host.addAi(deck("The Ur-Dragon"));
     host.addAi(deck("The Ur-Dragon"));
-    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", "IA 2", "IA 3", "IA 4"]);
+    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", "Stef Shin Han", "YajiroJ-B", "Vegector"]);
     expect(host.addAi(deck("The Ur-Dragon"))).toContain("complète");
     host.kick(2);
-    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", "IA 2", "IA 4"]);
+    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", "Stef Shin Han", "Vegector"]);
     expect(host.addAi(deck("The Ur-Dragon"))).toBeNull();
-    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", "IA 2", "IA 4", "IA 5"]);
+    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", "Stef Shin Han", "Vegector", "YajiroJ-B"]);
   });
 
   it("dans la partie, l'IA de l'hôte décide pour son siège et les invités voient qui est une IA", async () => {

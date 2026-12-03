@@ -165,6 +165,11 @@ export function processEvents(db: CardDb, state: GameState) {
           for (let k = 0; k < chocobos; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
         }
       }
+      // Ancient Greenwarden : un terrain qui arrive déclenche une fois de plus les capacités des permanents de son contrôleur.
+      if ((event.kind === "etb" || event.kind === "landfall") && event.iid && state.cards[event.iid] && isLand(cardData(db, state.cards[event.iid]))) {
+        const wardens = state.battlefield.filter((i) => state.cards[i] && cardData(db, state.cards[i]).name === "Ancient Greenwarden" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length;
+        for (let k = 0; k < wardens; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
+      }
       // Starfield Vocalist : un permanent qui arrive déclenche une fois de plus.
       if ((event.kind === "etb" || event.kind === "landfall") && event.iid) {
         const vocalists = state.battlefield.filter((i) => state.cards[i]?.name === "Starfield Vocalist" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length;

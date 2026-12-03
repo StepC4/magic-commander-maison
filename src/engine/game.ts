@@ -1003,9 +1003,15 @@ export function askYesNo(state: GameState, player: number, prompt: string, key: 
   else state.pending = p;
 }
 
-/** Nombre de terrains que le joueur peut jouer ce tour-ci (Icetill Explorer en ajoute un). */
+/** Nombre de terrains que le joueur peut jouer ce tour-ci (Icetill Explorer, Exploration en ajoutent un ; Azusa deux). */
 export function landLimit(db: CardDb, state: GameState, player: number): number {
-  const extra = battlefieldOf(state, player).filter((i) => !abilitiesLost(db, state, i) && /You may play an additional land on each of your turns/.test(cardData(db, i).oracleText)).length;
+  let extra = 0;
+  for (const i of battlefieldOf(state, player)) {
+    if (abilitiesLost(db, state, i)) continue;
+    const text = cardData(db, i).oracleText;
+    if (/You may play an additional land on each of your turns/.test(text)) extra += 1;
+    if (/You may play two additional lands on each of your turns/.test(text)) extra += 2;
+  }
   return 1 + state.players[player].extraLands + extra;
 }
 
@@ -1182,6 +1188,16 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     });
     if (ok) out.push({ colors: [verge[1] as ManaColor], amount: 1 });
   }
+  // Gyre Sage : {G} par marqueur +1/+1 sur cette créature.
+  if (/^\{T\}: Add \{G\} for each \+1\/\+1 counter on this creature\./m.test(text) && (inst.counters["+1/+1"] ?? 0) > 0) out.push({ colors: ["G"], amount: inst.counters["+1/+1"] });
+  // Rishkar, Peema Renegade : chaque créature de son contrôleur avec un marqueur a « {T} : Ajoutez {G}. »
+  if (
+    inst.zone === "battlefield" &&
+    isCreature(card) &&
+    Object.values(inst.counters).some((n) => n > 0) &&
+    battlefieldOf(state, inst.controller).some((r) => cardData(db, r).name === "Rishkar, Peema Renegade" && !abilitiesLost(db, state, r))
+  )
+    out.push({ colors: ["G"], amount: 1 });
   // Gaea's Cradle : {G} par créature que l'on contrôle.
   if (/^\{T\}: Add \{G\} for each creature you control\./m.test(text)) {
     const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i))).length;
@@ -1207,9 +1223,11 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
 }
 
 /** Le mana réservé `only` peut-il servir à lancer ce sort ? */
-export function manaQualifies(db: CardDb, only: string, spell: CardInstance | undefined): boolean {
+export function manaQualifies(db: CardDb, only: string, spell: CardInstance | undefined, abilitySource?: CardInstance): boolean {
   // Powerstone : paie les capacités et les sorts d'artefact.
   if (only === "powerstone") return !spell || isArtifact(cardData(db, spell));
+  // Castle Garenbrig : sorts de créature et capacités activées de créatures.
+  if (only === "creatureOrAbility") return spell ? isCreature(cardData(db, spell)) : !!abilitySource && isCreature(cardData(db, abilitySource));
   if (!spell) return false;
   const card = cardData(db, spell);
   if (only === "sliver") return isSliverCard(card);
@@ -1361,7 +1379,24 @@ export function findAlt(db: CardDb, card: Card, mode: string | undefined): AltCo
   if (!mode) return undefined;
   if (mode === "foretell") return foretellAlt(db, card);
   if (mode === "aluren") return alurenAlt(db, card);
+  if (mode === "defiler") return defilerAlt(db, card);
   return scriptFor(db, card).spell?.alt?.find((a) => a.key === mode);
+}
+
+/**
+ * Defiler of Vigor : coût supplémentaire facultatif des sorts de permanent verts (payer 2 PV),
+ * qui coûtent alors {G} de moins. Proposé comme un mode de lancement à part.
+ */
+function defilerAlt(db: CardDb, card: Card): AltCost {
+  const base = card.manaCost.split(" // ")[0];
+  return { key: "defiler", label: "Defiler of Vigor : payer 2 PV pour {G} de moins", cost: base.replace("{G}", ""), life: 2, targets: scriptFor(db, card).spell?.targets ?? [] };
+}
+
+function defilerAlts(db: CardDb, state: GameState, player: number, inst: CardInstance): AltCost[] {
+  const card = cardData(db, inst);
+  if (isLand(card) || !isPermanentCard(card) || !card.colors.includes("G") || !card.manaCost.split(" // ")[0].includes("{G}")) return [];
+  const defiler = battlefieldOf(state, player).some((i) => cardData(db, i).name === "Defiler of Vigor" && !abilitiesLost(db, state, i));
+  return defiler ? [defilerAlt(db, card)] : [];
 }
 
 /** Aluren : lancer une créature de valeur de mana 3 ou moins sans payer son coût de mana, comme si elle avait le flash. */
@@ -1436,7 +1471,7 @@ export function playableBy(state: GameState, player: number, inst: CardInstance)
 export function altModes(db: CardDb, state: GameState, player: number, inst: CardInstance): AltCost[] {
   // Carte présagée : seulement pour son coût de présage, à partir du tour suivant.
   if (inst.zone === "exile" && inst.foretoldTurn !== undefined) return inst.owner === player && state.turn > inst.foretoldTurn && !isLand(cardData(db, inst)) ? [foretellAlt(db, cardData(db, inst))] : [];
-  if (inst.zone === "exile" || inst.zone === "library") return []; // depuis l'exil : la créature seulement
+  if (inst.zone === "exile" || inst.zone === "library") return defilerAlts(db, state, player, inst); // depuis l'exil : la créature seulement
   // Suite (aftermath) : la seconde moitié se lance seulement depuis le cimetière de son propriétaire.
   const fromYard = inst.zone === "graveyard";
   const card = cardData(db, inst);
@@ -1444,7 +1479,7 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
     (a) => !!a.fromGraveyard === fromYard && (!fromYard || inst.owner === player) && (!a.available || a.available(db, state, player, inst)),
   );
   const aluren = !fromYard && isCreature(card) && card.cmc <= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Aluren" && !abilitiesLost(db, state, state.cards[i]));
-  return aluren ? [...own, alurenAlt(db, card)] : own;
+  return [...own, ...(aluren ? [alurenAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
 }
 
 export function canCastNow(db: CardDb, state: GameState, player: number, inst: CardInstance, mode?: string): boolean {
@@ -1484,6 +1519,8 @@ function reducedCost(manaCost: string, adjust: number, colored: ManaColor[] = []
 interface PayOpts {
   /** Le sort payé (pour le mana réservé). */
   spell?: CardInstance;
+  /** Le permanent dont on paie une capacité activée (mana de Castle Garenbrig). */
+  abilitySource?: CardInstance;
   colored?: ManaColor[];
 }
 
@@ -1501,7 +1538,7 @@ function payMana(db: CardDb, state: GameState, player: number, manaCost: string,
   const { cost, adjust } = reducedCost(manaCost, adjustIn, opts.colored);
   anyTypeForCreatures(db, state, player, cost, opts.spell);
   // Le mana réservé utilisable pour ce sort s'ajoute à la réserve ; il est dépensé en premier.
-  const usable = p.restricted.filter((r) => manaQualifies(db, r.only, opts.spell));
+  const usable = p.restricted.filter((r) => manaQualifies(db, r.only, opts.spell, opts.abilitySource));
   const pool = { ...p.manaPool };
   for (const r of usable) pool[r.color] += r.n;
   const payment = payCost(pool, cost, adjust, p.life, p.snowPool);
@@ -1979,7 +2016,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
   }
   const costMv = choices.map((i) => (state.cards[i] ? cardData(db, state.cards[i]).cmc : 0));
   const poolBefore = { ...state.players[player].manaPool };
-  if (c.mana) payMana(db, state, player, anyColorCost(db, state, inst, c.mana), parseCost(c.mana).x * (action.x ?? 0), inst.name);
+  if (c.mana) payMana(db, state, player, anyColorCost(db, state, inst, c.mana), parseCost(c.mana).x * (action.x ?? 0), inst.name, { abilitySource: inst });
   const spentColors = (Object.keys(poolBefore) as ManaColor[]).filter((k) => poolBefore[k] > state.players[player].manaPool[k]);
   if (c.tap) {
     inst.tapped = true;
@@ -2427,13 +2464,13 @@ export function planManaPayment(
   const sources = battlefieldOf(state, player)
     .filter((inst) => !inst.tapped && !(isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")) && !revoked(db, state, inst))
     .map((inst) => {
-      const abilities = manaOptions(db, state, inst).filter((a) => (!a.only || manaQualifies(db, a.only, opts.spell)) && !(a.life && lifeLocked(state, player)));
+      const abilities = manaOptions(db, state, inst).filter((a) => (!a.only || manaQualifies(db, a.only, opts.spell, opts.abilitySource)) && !(a.life && lifeLocked(state, player)));
       return { iid: inst.iid, abilities, colors: [...new Set(abilities.flatMap((a) => a.colors))], life: abilities.every((a) => a.life || a.pain) };
     })
     .filter((s) => s.colors.length > 0);
   const plan: { iid: string; color: ManaColor }[] = [];
   const pool = { ...p.manaPool };
-  for (const r of p.restricted) if (manaQualifies(db, r.only, opts.spell)) pool[r.color] += r.n;
+  for (const r of p.restricted) if (manaQualifies(db, r.only, opts.spell, opts.abilitySource)) pool[r.color] += r.n;
   const used = new Set<string>();
   const rank = (s: (typeof sources)[number]) => s.colors.length + (s.life ? 10 : 0);
   const take = (color: ManaColor): boolean => {
