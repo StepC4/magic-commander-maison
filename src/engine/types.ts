@@ -365,6 +365,10 @@ export interface GameState {
   log: LogEntry[];
   winner: number | null;
   nextId: number;
+  /** Sièges joués par l'ordinateur (IA locale). */
+  ai?: number[];
+  /** Rancune des IA : grudges[victime][coupable] = blessures reçues + permanents perdus à cause de ce joueur. */
+  grudges?: Record<number, Record<number, number>>;
   /** Enregistrement des actions de l'étape en cours, pour détecter une boucle. */
   loopWatch?: LoopWatch;
   /** Boucle détectée que le joueur peut répéter. */
@@ -448,4 +452,6 @@ export interface DeckInput {
 export interface PlayerSetup {
   name: string;
   deck: DeckInput;
+  /** Joueur tenu par l'ordinateur (IA locale). */
+  ai?: boolean;
 }

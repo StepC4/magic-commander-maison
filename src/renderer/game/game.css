@@ -2,6 +2,7 @@
 .setup h2 { margin: 0; }
 .setup-players { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .setup-player { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.setup-ai { display: flex; align-items: center; gap: 6px; font-size: 0.9em; cursor: pointer; }
 button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 
 .board { flex: 1; display: flex; min-height: 0; min-width: 0; position: relative; }
