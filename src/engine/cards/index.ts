@@ -13,3 +13,4 @@ import "./jhoira.ts";
 import "./ageless.ts";
 import "./daretti.ts";
 import "./extra.ts";
+import "./urza.ts";

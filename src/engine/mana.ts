@@ -117,6 +117,8 @@ export interface ManaAbility {
   pain?: boolean;
   /** « X mana in any combination of colors » : le joueur peut répartir le mana entre plusieurs couleurs. */
   combo?: boolean;
+  /** Saprazzan Skerry : retirer un marqueur d'épuisement (sacrifié quand il n'en reste plus). */
+  depletion?: boolean;
 }
 
 const COLOR_WORD: Record<string, ManaColor[]> = {

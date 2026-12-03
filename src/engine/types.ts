@@ -1,3 +1,4 @@
+import type { LoopOffer, LoopWatch } from "./loop.ts";
 // Types du moteur de règles. L'état de partie est un simple objet JSON :
 // on peut le copier, l'enregistrer ou l'envoyer sur le réseau.
 
@@ -90,7 +91,7 @@ export interface CardInstance {
   /** Exilée au lieu de mourir ce tour-ci (Anger of the Gods). */
   exileIfDies?: boolean;
   /** Devenue une créature jusqu'à la fin du tour (terrain animé, Firdoch Core). */
-  animated?: { power: number; toughness: number; type: string; keywords: string[]; colors?: Card["colors"]; lasting?: boolean; artifact?: boolean };
+  animated?: { power: number; toughness: number; type: string; keywords: string[]; colors?: Card["colors"]; lasting?: boolean; artifact?: boolean; untilTurnOf?: number };
   /** Contrôlée tant que ce permanent reste en jeu (Opportunistic Dragon). */
   stolenBy?: string;
   /** A perdu toutes ses capacités. */
@@ -156,6 +157,8 @@ export interface CardInstance {
   enchantmentOnly?: boolean;
   /** Blessures à prévenir ce tour-ci (Cautery Sliver). */
   prevent?: number;
+  /** Arrivée sur le champ de bataille en résolvant un sort lancé (The One Ring : « si vous l'avez lancé »). */
+  wasCast?: boolean;
 }
 
 export interface Playable {
@@ -258,6 +261,10 @@ export interface Player {
   noLegendRuleTurn?: number;
   /** Hullbreacher : tour où ce joueur a fait la première pioche de son étape de pioche. */
   drawStepTurn?: number;
+  /** The One Ring : protection contre tout jusqu'à son prochain tour (sans bloquer son total de points de vie). */
+  ringProtection?: boolean;
+  /** Pact of Negation… : coûts à payer à la prochaine étape d'entretien (sinon le joueur perd). */
+  pactCosts?: { name: string; cost: string }[];
 }
 
 export type Target = { kind: "player"; player: number } | { kind: "card"; iid: string };
@@ -358,6 +365,10 @@ export interface GameState {
   log: LogEntry[];
   winner: number | null;
   nextId: number;
+  /** Enregistrement des actions de l'étape en cours, pour détecter une boucle. */
+  loopWatch?: LoopWatch;
+  /** Boucle détectée que le joueur peut répéter. */
+  loopOffer?: LoopOffer;
   /** Capacités déclenchées en attente d'être mises sur la pile. */
   triggers: StackItem[];
   /** Suite des choix en attente après un "pending" (file de continuations). */
@@ -380,6 +391,10 @@ export interface GameState {
   extraTurns?: number[];
   /** Mindslaver : `by` contrôle `target` pendant le prochain tour de `target` (turn = ce tour, une fois commencé). */
   mindslaver?: { by: number; target: number; turn?: number };
+  /** Mana Drain : mana incolore ajouté au début de la prochaine phase principale de ce joueur. */
+  mainPhaseMana?: { player: number; n: number }[];
+  /** High Tide : tour où il s'applique et nombre d'exemplaires résolus (chaque Île engagée donne {U} de plus par exemplaire). */
+  highTide?: { turn: number; n: number };
 }
 
 export interface LogEntry {
@@ -418,7 +433,11 @@ export type Action =
   /** Outil manuel : donner le contrôle d'un permanent à un joueur. */
   | { type: "manualControl"; player: number; iid: string; to: number }
   /** Outil manuel : retirer les blessures d'un permanent. */
-  | { type: "manualHeal"; player: number; iid: string };
+  | { type: "manualHeal"; player: number; iid: string }
+  /** Outil manuel : ajouter du mana à la réserve de `target`. */
+  | { type: "manualMana"; player: number; target: number; color: ManaColor; amount: number }
+  /** Répéter `times` fois la boucle que le moteur vient de détecter (voir loop.ts). */
+  | { type: "repeatLoop"; player: number; times: number };
 
 export interface DeckInput {
   name: string;

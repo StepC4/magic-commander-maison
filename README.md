@@ -13,7 +13,7 @@ Télécharge `Magic-Commander-Maison-Setup-<version>.exe` depuis la [dernière v
 ## État d'avancement
 
 1. **Deck building** ✅ : recherche de cartes avec filtres, decks sauvegardés, import de listes (Moxfield, Archidekt, mtgtop8 .mwDeck), vérification Commander (100 cartes, singleton, identité couleur, cartes bannies en Duel ou en multijoueur).
-2. **Moteur de règles et table de jeu** ✅ : tours et phases, priorité et pile, mana (engagement automatique), combat avec les mots-clés courants, attaque des joueurs et des planeswalkers, règles Commander (taxe, retour en zone de commandement, 21 blessures de commandant), mulligan, actions basées sur l'état. Toutes les cartes des 11 decks fournis sont programmées.
+2. **Moteur de règles et table de jeu** ✅ : tours et phases, priorité et pile, mana (engagement automatique), combat avec les mots-clés courants, attaque des joueurs et des planeswalkers, règles Commander (taxe, retour en zone de commandement, 21 blessures de commandant), mulligan, actions basées sur l'état. Toutes les cartes des 12 decks fournis sont programmées.
 3. **Jeu en réseau** ✅ : un joueur héberge la partie sur son ordinateur, les autres le rejoignent.
 4. **Installateur Windows** ✅ : avec mises à jour automatiques.
 
@@ -34,6 +34,7 @@ Toutes les cartes de ces decks ont leur effet programmé (`npm run coverage` pou
 | Sai | Sai, Master Thopterist |
 | The First Sliver | The First Sliver |
 | The Ur-Dragon | The Ur-Dragon |
+| Urza | Urza, Lord High Artificer |
 
 D'autres cartes, hors de ces decks, sont aussi programmées et disponibles dans le deck building : la liste est dans `data/extra-cards.txt` (terrains bicolores et tricolores, cartes Animar et Slivers supplémentaires…). Pour en ajouter, il suffit de compléter ce fichier puis de lancer `npm run fetch-cards`.
 
@@ -53,7 +54,8 @@ D'autres cartes, hors de ces decks, sont aussi programmées et disponibles dans 
 - Le mana est engagé automatiquement ; clique sur un terrain pour l'engager toi-même si tu préfères choisir.
 - Les cibles se choisissent toujours à la main, jamais automatiquement.
 - **Combat** : clique sur tes créatures pour attaquer. S'il y a plusieurs adversaires ou un planeswalker adverse, un menu par attaquant permet de choisir qui (ou quel planeswalker) il attaque. Pour bloquer, clique sur ta créature puis sur l'attaquant.
-- **Clic droit** sur une carte ou un joueur, ou **clic gauche** sur une carte sans effet à activer (ou bouton « Outils manuels » du menu de la carte) : outils manuels. Sur une carte : engager/dégager, déplacer, retirer les blessures, marqueurs de toutes sortes (+1/+1, -1/-1, loyauté, charge… ou un autre nom), créer un jeton copie, créer les jetons que la carte sait faire (ou n'importe quel jeton connu), donner le contrôle à un autre joueur. Sur un joueur : points de vie, piocher, mélanger, créer un jeton pour lui. Ils sont notés en orange dans le journal.
+- **Clic droit** sur une carte ou un joueur, ou **clic gauche** sur une carte sans effet à activer (ou bouton « Outils manuels » du menu de la carte) : outils manuels. Sur une carte : engager/dégager, déplacer, retirer les blessures, marqueurs de toutes sortes (+1/+1, -1/-1, loyauté, charge… ou un autre nom), 1, 5, 10 ou N à la fois, ajouter du mana à sa réserve, créer un jeton copie, créer les jetons que la carte sait faire (ou n'importe quel jeton connu), donner le contrôle à un autre joueur. Sur un joueur : points de vie, piocher, mélanger, ajouter du mana (couleur et quantité) à sa réserve, créer un jeton pour lui. Ils sont notés en orange dans le journal.
+- **Boucles** (Kiki-Jiki + Pestermite…) : quand une suite d'actions ramène la table exactement à la même situation (mêmes cartes engagées, même pile vide) en ayant gagné quelque chose (jetons, marqueurs, points de vie retirés…), un bandeau vert propose de répéter la boucle N fois. Le logiciel rejoue alors exactement les mêmes actions et s'arrête de lui-même si un tour de boucle devient impossible.
 
 ### Raccourcis clavier
 

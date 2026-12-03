@@ -96,7 +96,7 @@ defineChoice("surveilYard", (_db, state, player, answer, data) => {
  * Le joueur range les cartes regardées : une par une, de la plus haute à la plus basse.
  * `where` = "top" : elles restent sur le dessus ; "bottom" : elles vont au-dessous, dans l'ordre choisi.
  */
-function orderCards(state: GameState, player: number, cards: string[], where: "top" | "bottom", then: Record<string, unknown> = {}, top: string[] = [], placed: string[] = []) {
+export function orderCards(state: GameState, player: number, cards: string[], where: "top" | "bottom", then: Record<string, unknown> = {}, top: string[] = [], placed: string[] = []) {
   const lib = state.players[player].library;
   const left = cards.filter((i) => lib.includes(i) && !placed.includes(i));
   if (left.length <= 1) {

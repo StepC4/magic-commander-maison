@@ -135,6 +135,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.mutatedNames;
   delete inst.mergedInto;
   delete inst.enchantmentOnly;
+  delete inst.wasCast;
   if (fromZone === "battlefield") delete inst.manaSpent;
   if (to === "battlefield") inst.enteredTurn = state.turn;
   inst.regen = 0;
@@ -363,6 +364,11 @@ export function drawCards(state: GameState, player: number, n = 1) {
   // Quantum Riddler : avec une carte ou moins en main, on pioche une carte de plus.
   if (n > 0 && p.hand.length <= 1) n += state.battlefield.filter((i) => state.cards[i]?.name === "Quantum Riddler" && state.cards[i].controller === player && !state.cards[i].suppressed).length;
   for (let i = 0; i < n; i++) {
+    // Narset, Parter of Veils : chaque adversaire de son contrôleur ne peut pas piocher plus d'une carte par tour.
+    if ((p.drawnThisTurn ?? 0) >= 1 && narsetLocks(state, player)) {
+      log(state, `${p.name} ne peut pas piocher plus d'une carte ce tour-ci (Narset, Parter of Veils).`);
+      break;
+    }
     // La première pioche de l'étape de pioche du joueur actif (Hullbreacher ne la remplace pas).
     const drawStep = state.step === "draw" && state.activePlayer === player && p.drawStepTurn !== state.turn;
     if (drawStep) p.drawStepTurn = state.turn;
@@ -381,6 +387,16 @@ export function drawCards(state: GameState, player: number, n = 1) {
     p.drawnThisTurn = (p.drawnThisTurn ?? 0) + 1;
     state.events.push({ kind: "draw", player, iid: top, amount: p.drawnThisTurn });
   }
+}
+
+/** Narset, Parter of Veils : un adversaire de ce joueur la contrôle (et elle a ses capacités). */
+function narsetLocks(state: GameState, player: number): boolean {
+  return state.battlefield.some((i) => {
+    const c = state.cards[i];
+    if (!c || c.suppressed || c.controller === player) return false;
+    const name = opsDb ? cardData(opsDb, c).name : c.name;
+    return name === "Narset, Parter of Veils";
+  });
 }
 
 export function sacrifice(state: GameState, iid: string) {
@@ -456,7 +472,7 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
 
   if (target.kind === "player") {
     const victim = state.players[target.player];
-    if (victim.protectedUntilNextTurn) return; // protection contre tout : blessures prévenues
+    if (victim.protectedUntilNextTurn || victim.ringProtection) return; // protection contre tout : blessures prévenues
     if (infect) victim.poison += amount;
     else if (!lifeLocked(state, target.player)) victim.life -= amount;
     // Le monarque blessé en combat : le contrôleur de la créature devient le monarque.
