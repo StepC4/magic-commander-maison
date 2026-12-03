@@ -87,7 +87,7 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
     for (const k of safe(() => card.keywords, [] as string[])) v += KEYWORD_VALUE[k] ?? 0;
     if (safe(() => hasKeyword(db, s, inst, "Indestructible"), false) && !card.keywords.includes("Indestructible")) v += 1.5;
   } else if (isPlaneswalker(card)) {
-    v = 3 + 1.2 * (inst.counters.loyalty ?? 0);
+    v = 3 + 1.2 * (inst.counters.loyalty ?? 0) + ultimateThreat(db, s, inst);
   } else {
     v = 1 + 0.6 * card.cmc;
   }
@@ -102,6 +102,25 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
   v += 0.45 * Math.min(inst.counters.ingenuity ?? 0, 10);
   if (inst.isToken && !isCreature(card)) v = Math.min(v, 1.2);
   return v;
+}
+
+/**
+ * Danger d'un planeswalker proche de son ultime (sa capacité de loyauté la plus chère) :
+ * rien tant qu'il en est loin, puis de plus en plus à mesure qu'il s'en approche, et beaucoup s'il peut le lancer.
+ * Ça pousse l'IA à protéger son planeswalker, et à attaquer celui d'un adversaire avant qu'il ne l'utilise.
+ */
+export function ultimateThreat(db: CardDb, s: GameState, inst: CardInstance): number {
+  const loyalty = inst.counters.loyalty ?? 0;
+  let ultimate = 0;
+  for (const { ab } of safe(() => abilityList(db, s, inst), [])) {
+    const c = safe(() => costOf(db, s, ab, inst), undefined);
+    if (c?.loyalty !== undefined && c.loyalty < 0) ultimate = Math.max(ultimate, -c.loyalty);
+  }
+  // Un « ultime » à -3 ou moins n'est qu'une capacité ordinaire.
+  if (ultimate < 5) return 0;
+  if (loyalty >= ultimate) return 8;
+  const gap = ultimate - loyalty;
+  return gap <= 3 ? (4 - gap) * 1.5 : 0;
 }
 
 /** Valeur d'une carte en main (ou à choisir dans une liste). */
@@ -911,34 +930,62 @@ function simulateAttack(db: CardDb, s: GameState, me: number, attacks: Attack[])
   return combatScore(db, end, me);
 }
 
-/** Attaques : on part d'un plan simple et on l'améliore créature par créature, en simulant le combat. */
+/**
+ * Attaques : on part d'un plan simple et on l'améliore créature par créature, en simulant le combat.
+ * Chaque créature peut rester, attaquer un adversaire ou attaquer un de ses planeswalkers.
+ */
 function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: number): Attack[] {
   const attackers = battlefieldOf(s, me).filter((i) => safe(() => canAttack(db, s, i), false));
   const foes = livingOpponents(s, me);
   if (!attackers.length || !foes.length) return [];
-  const options = (inst: CardInstance): (number | null)[] => {
+  // Cible d'une attaque : « p2 » pour le joueur 2, « w<iid> » pour un planeswalker.
+  const walkers = foes.flatMap((q) => battlefieldOf(s, q.id)).filter((i) => safe(() => isPlaneswalker(cardData(db, i)), false));
+  const options = (inst: CardInstance): (string | null)[] => {
     const forced = forcedDefender(s, inst, me);
-    if (forced !== undefined) return [forced];
-    return [null, ...foes.filter((q) => !inst.cantAttack?.includes(q.id)).map((q) => q.id)];
+    if (forced !== undefined) return [`p${forced}`];
+    const players = foes.filter((q) => !inst.cantAttack?.includes(q.id));
+    const pws = walkers.filter((w) => !inst.cantAttack?.includes(w.controller) && inst.goadedBy !== w.controller);
+    return [null, ...players.map((q) => `p${q.id}`), ...pws.map((w) => `w${w.iid}`)];
   };
-  const plan = new Map<string, number | null>();
-  for (const inst of attackers) plan.set(inst.iid, options(inst)[0] === null ? null : options(inst)[0]);
-  const toAttacks = (m: Map<string, number | null>): Attack[] =>
-    [...m].flatMap(([attacker, defender]) => (defender === null ? [] : [{ attacker, defender }]));
-  // Plans de départ : personne, l'attaque rapide, tout le monde sur chaque adversaire.
-  const starts: Map<string, number | null>[] = [new Map(plan)];
+  const toAttack = (attacker: string, target: string): Attack =>
+    target.startsWith("w")
+      ? { attacker, defender: s.cards[target.slice(1)].controller, planeswalker: target.slice(1) }
+      : { attacker, defender: Number(target.slice(1)) };
+  const plan = new Map<string, string | null>();
+  for (const inst of attackers) plan.set(inst.iid, options(inst)[0]);
+  const toAttacks = (m: Map<string, string | null>): Attack[] =>
+    [...m].flatMap(([attacker, target]) => (target === null ? [] : [toAttack(attacker, target)]));
+  // Plans de départ : personne, l'attaque rapide, tout le monde sur chaque adversaire, puis sur chaque planeswalker.
+  const starts: Map<string, string | null>[] = [new Map(plan)];
   const quick = quickAttacks(db, s, me);
   const qm = new Map(plan);
-  for (const a of quick) qm.set(a.attacker, a.defender);
+  for (const a of quick) qm.set(a.attacker, `p${a.defender}`);
   starts.push(qm);
-  for (const q of foes) {
+  for (const target of [...foes.map((q) => `p${q.id}`), ...walkers.map((w) => `w${w.iid}`)]) {
     const all = new Map(plan);
-    for (const inst of attackers) if (options(inst).includes(q.id)) all.set(inst.iid, q.id);
+    for (const inst of attackers) if (options(inst).includes(target)) all.set(inst.iid, target);
     starts.push(all);
+  }
+  // L'attaque rapide, sauf juste assez de créatures pour abattre chaque planeswalker (les plus petites d'abord).
+  for (const w of walkers) {
+    const pwPlan = new Map(qm);
+    let loyalty = w.counters.loyalty ?? 0;
+    const sent = [...attackers]
+      .filter((i) => options(i).includes(`w${w.iid}`))
+      .sort((a, b) => safe(() => power(db, s, a), 0) - safe(() => power(db, s, b), 0));
+    for (const inst of sent) {
+      if (loyalty <= 0) break;
+      const p = safe(() => power(db, s, inst), 0);
+      if (p <= 0) continue;
+      pwPlan.set(inst.iid, `w${w.iid}`);
+      loyalty -= p;
+    }
+    starts.push(pwPlan);
   }
   let best = plan;
   let bestScore = -Infinity;
   for (const st of starts) {
+    if (now() >= deadline && bestScore > -Infinity) break;
     const sc = simulateAttack(db, s, me, toAttacks(st));
     if (sc !== null && sc > bestScore) {
       bestScore = sc;
