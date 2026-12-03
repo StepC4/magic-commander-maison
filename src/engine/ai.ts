@@ -842,7 +842,19 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
         if (cost.sacrifice) options = battlefieldOf(s, me).filter((i) => safe(() => cost.sacrifice!.filter(db, s, i), false)).map((i) => i.iid);
         else if (cost.tapCreatures) options = battlefieldOf(s, me).filter((i) => !i.tapped && !(cost.tap && i.iid === inst.iid) && safe(() => cost.tapCreatures!.filter(db, s, i), false)).map((i) => i.iid);
         else options = p.hand.filter((i) => i !== inst.iid && (!cost.discardFilter || safe(() => cost.discardFilter!(db, s, s.cards[i]), false)));
-        const pick = cheapest(db, s, options, need);
+        const minPower = cost.tapCreatures?.minPower;
+        let pick: string[] | null = null;
+        if (minPower !== undefined) {
+          // Selle : les créatures les plus fortes d'abord, jusqu'à la force demandée.
+          pick = [];
+          let total = 0;
+          for (const i of [...options].sort((a, b) => power(db, s, s.cards[b]) - power(db, s, s.cards[a]))) {
+            if (total >= minPower) break;
+            pick.push(i);
+            total += power(db, s, s.cards[i]);
+          }
+          if (total < minPower) pick = null;
+        } else pick = cheapest(db, s, options, need);
         if (!pick) return;
         costChoices = pick;
       }

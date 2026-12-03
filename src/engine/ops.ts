@@ -179,7 +179,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   else dest.push(iid);
   if (to === "battlefield") {
     // Un planeswalker arrive avec sa loyauté de départ, quelle que soit la façon dont il arrive.
-    if (opsDb && isPlaneswalker(cardData(opsDb, inst))) inst.counters.loyalty = parseInt(cardData(opsDb, inst).loyalty ?? "0", 10) || 0;
+    if (opsDb && isPlaneswalker(cardData(opsDb, inst))) inst.counters.loyalty = vorinclexScale(state, inst.controller, parseInt(cardData(opsDb, inst).loyalty ?? "0", 10) || 0);
     mimicBonus(state, inst);
     state.events.push({ kind: "etb", iid, player: inst.controller, from: fromZone });
   }
@@ -344,6 +344,26 @@ function extraCounters(state: GameState, inst: CardInstance): number {
 }
 
 /**
+ * Vorinclex, Monstrous Raider : son contrôleur pose deux fois plus de marqueurs (permanents et joueurs),
+ * ses adversaires deux fois moins (arrondi à l'inférieur). `who` = le joueur qui pose les marqueurs.
+ */
+export function vorinclexScale(state: GameState, who: number, n: number): number {
+  if (n <= 0 || !opsDb) return n;
+  for (const sid of state.battlefield) {
+    const v = state.cards[sid];
+    if (!v || v.suppressed || cardData(opsDb, v).name !== "Vorinclex, Monstrous Raider") continue;
+    if (v.controller === who) n *= 2;
+    else n = Math.floor(n / 2);
+  }
+  return n;
+}
+
+/** Marqueurs poison donnés à un joueur (`who` = celui qui les pose ; Vorinclex). */
+export function addPoison(state: GameState, player: number, who: number | undefined, n: number) {
+  state.players[player].poison += who === undefined ? n : vorinclexScale(state, who, n);
+}
+
+/**
  * Branching Evolution (marqueurs +1/+1 sur une créature que vous contrôlez) et
  * Dr. Joseph M'Benga (marqueurs de chaque sorte sur une créature que vous contrôlez) : deux fois plus de marqueurs.
  */
@@ -354,8 +374,9 @@ function counterDoublers(state: GameState, inst: CardInstance, kind: string): nu
     const src = state.cards[sid];
     if (!src || src.controller !== inst.controller || src.suppressed) continue;
     const name = cardData(opsDb, src).name;
-    if (name === "Branching Evolution" && kind === "+1/+1") n++;
-    if (name === "Dr. Joseph M'Benga") n++;
+    if ((name === "Branching Evolution" || name === "The Earth Crystal") && kind === "+1/+1") n++;
+    // « If you would put » : le joueur qui pose les marqueurs (celui qui résout l'effet, sinon le contrôleur).
+    if (name === "Dr. Joseph M'Benga" && (resolver ?? inst.controller) === src.controller) n++;
   }
   return n;
 }
@@ -372,9 +393,10 @@ export function addCounters(state: GameState, iid: string, kind: string, n: numb
     }).length;
     n *= 2 ** talents;
     n *= 2 ** counterDoublers(state, inst, kind);
+    n = vorinclexScale(state, resolver ?? inst.controller, n);
   }
   inst.counters[kind] = Math.max(0, (inst.counters[kind] ?? 0) + n);
-  if (n > 0 && inst.zone === "battlefield") state.events.push({ kind: "counters", iid, player: inst.controller, amount: n, from: kind });
+  if (n > 0 && inst.zone === "battlefield") state.events.push({ kind: "counters", iid, player: inst.controller, amount: n, from: kind, controller: resolver ?? inst.controller });
   // Les marqueurs +1/+1 et -1/-1 s'annulent.
   const plus = inst.counters["+1/+1"] ?? 0;
   const minus = inst.counters["-1/-1"] ?? 0;
@@ -501,7 +523,7 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
   if (target.kind === "player") {
     const victim = state.players[target.player];
     if (victim.protectedUntilNextTurn || victim.ringProtection) return; // protection contre tout : blessures prévenues
-    if (infect) victim.poison += amount;
+    if (infect) addPoison(state, target.player, source?.controller, amount);
     else if (!lifeLocked(state, target.player)) victim.life -= amount;
     if (source) addGrudge(state, target.player, source.controller, infect ? amount * 3 : amount);
     // Le monarque blessé en combat : le contrôleur de la créature devient le monarque.
@@ -512,7 +534,7 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
     if (combat && source) state.events.push({ kind: "combatDamagePlayer", iid: source.iid, player: target.player, amount });
     // Joueurs blessés en combat par cette créature ce tour-ci (Steel Hellkite).
     if (combat && source && state.cards[source.iid]) state.cards[source.iid].activations[`hit${target.player}`] = 1;
-    if (combat && source && hasKeyword(db, state, source, "Toxic")) victim.poison += 1;
+    if (combat && source && hasKeyword(db, state, source, "Toxic")) addPoison(state, target.player, source.controller, 1);
   } else {
     const inst = state.cards[target.iid];
     if (!inst || inst.zone !== "battlefield") return;

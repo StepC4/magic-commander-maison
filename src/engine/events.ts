@@ -123,6 +123,10 @@ export function processEvents(db: CardDb, state: GameState) {
       // Capacités perdues « tant que ce permanent reste en jeu » (The Wondrous Wasp, Tishana's Tidebinder).
       for (const iid of state.battlefield) {
         const c = state.cards[iid];
+        if (c?.animatedBy === event.iid) {
+          delete c.animatedBy;
+          delete c.animated;
+        }
         if (c?.suppressedBy !== event.iid) continue;
         delete c.suppressedBy;
         delete c.suppressed;

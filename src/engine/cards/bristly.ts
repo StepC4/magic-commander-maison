@@ -22,7 +22,7 @@ import {
 } from "../characteristics.ts";
 import { ask, landFilter, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo } from "../game.ts";
-import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
+import { addCounters, addPoison, createToken, dealDamage, destroy, drawCards, gainLife, log, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, ManaColor, Target } from "../types.ts";
 import { choose, createTreasures } from "./urdragon.ts";
 
@@ -65,7 +65,7 @@ function doubleAll(db: CardDb, state: GameState, player: number) {
 function proliferate(state: GameState, player: number) {
   for (const o of opponents(state, player)) {
     if (state.players[o].poison > 0) {
-      state.players[o].poison++;
+      addPoison(state, o, player, 1);
       log(state, `${playerName(state, o)} reçoit un marqueur poison de plus.`);
     }
   }

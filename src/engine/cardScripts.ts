@@ -35,7 +35,13 @@ export interface AbilityCost {
   /** Exiler des cartes de son cimetière (les plus anciennes). */
   exileFromGraveyard?: number;
   /** Engager des permanents dégagés que l'on contrôle : créatures (Supportive Parents, convocation) ou artefacts (Urza, improvisation). */
-  tapCreatures?: { n: number; label: string; filter(db: CardDb, state: GameState, inst: CardInstance): boolean };
+  tapCreatures?: {
+    n: number;
+    label: string;
+    filter(db: CardDb, state: GameState, inst: CardInstance): boolean;
+    /** Selle (saddle) : autant de créatures qu'on veut, de force totale au moins minPower (n est alors ignoré). */
+    minPower?: number;
+  };
   /** Les cartes défaussées doivent remplir cette condition (« défaussez une carte de créature »). */
   discardFilter?(db: CardDb, state: GameState, inst: CardInstance): boolean;
 }
@@ -125,7 +131,9 @@ export type EventKind =
   /** Début de l'étape de pioche (player = joueur actif). */
   | "drawStep"
   /** Un joueur joue un terrain (iid = le terrain, player = le joueur). */
-  | "landPlayed";
+  | "landPlayed"
+  /** Début de la première phase principale (player = joueur actif). */
+  | "mainPhase";
 
 export interface GameEvent {
   kind: EventKind;

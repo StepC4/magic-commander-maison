@@ -91,7 +91,7 @@ export interface CardInstance {
   /** Exilée au lieu de mourir ce tour-ci (Anger of the Gods). */
   exileIfDies?: boolean;
   /** Devenue une créature jusqu'à la fin du tour (terrain animé, Firdoch Core). */
-  animated?: { power: number; toughness: number; type: string; keywords: string[]; colors?: Card["colors"]; lasting?: boolean; artifact?: boolean; untilTurnOf?: number };
+  animated?: { power: number; toughness: number; type: string; keywords: string[]; colors?: Card["colors"]; lasting?: boolean; artifact?: boolean; untilTurnOf?: number; onlyCreature?: boolean };
   /** Contrôlée tant que ce permanent reste en jeu (Opportunistic Dragon). */
   stolenBy?: string;
   /** A perdu toutes ses capacités. */
@@ -125,6 +125,8 @@ export interface CardInstance {
   attackedTurn?: number;
   /** A perdu ses capacités tant que ce permanent reste en jeu (The Wondrous Wasp, Tishana's Tidebinder). */
   suppressedBy?: string;
+  /** Permanent dont dépend `animated` (Kenrith's Transformation) : l'effet prend fin quand il part. */
+  animatedBy?: string;
   /** Nom de carte choisi en arrivant (Phyrexian Revoker). */
   chosenName?: string;
   /** Mana dépensé pour lancer ce sort, par couleur (Vibrance). */

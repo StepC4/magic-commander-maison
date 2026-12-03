@@ -15,3 +15,4 @@ import "./daretti.ts";
 import "./extra.ts";
 import "./urza.ts";
 import "./bristly2.ts";
+import "./bristly3.ts";

@@ -9,6 +9,7 @@ import {
   type TriggeredAbility,
 } from "../cardScripts.ts";
 import {
+  abilitiesLost,
   battlefieldOf,
   cardData,
   cardHasType,
@@ -20,7 +21,7 @@ import {
 } from "../characteristics.ts";
 import { landFilter, searchLibrary } from "../effects.ts";
 import { askCreatureType, askYesNo, autoPay, castWithoutPaying, copySpell, counterItem } from "../game.ts";
-import { createToken, dealDamage, destroy, drawCards, gainLife, log, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
+import { addPoison, createToken, dealDamage, destroy, drawCards, gainLife, log, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState } from "../types.ts";
 
 // ───────────────────────── Aides ─────────────────────────
@@ -312,9 +313,9 @@ defineCard("Synapse Sliver", {
 defineCard("Virulent Sliver", {
   complete: true,
   triggered: [
-    sliverHitsPlayer("Toxicité 1 : un marqueur poison", ({ state, event }) => {
+    sliverHitsPlayer("Toxicité 1 : un marqueur poison", ({ state, event, controller }) => {
       if (event.player === undefined) return;
-      state.players[event.player].poison += 1;
+      addPoison(state, event.player, controller, 1);
       log(state, `${playerName(state, event.player)} reçoit un marqueur poison.`);
     }),
   ],
@@ -478,21 +479,28 @@ defineCard("Hibernation Sliver", {
   ],
 });
 
+/** Slivercyclage {3} : {3}, défausser cette carte : chercher une carte de Sliver (révélée, en main). */
+const slivercycling: ActivatedAbility = {
+  label: "Slivercyclage {3}",
+  zone: "hand",
+  cost: { mana: "{3}", discardSelf: true },
+  resolve: ({ db, state, controller }) => searchLibrary(db, state, controller, (c) => isSliverCard(c), { to: "hand", reveal: true, prompt: "Choisis une carte de Sliver." }),
+};
+
 defineCard("Homing Sliver", {
   complete: true,
+  // Slivercyclage imprimé sur la carte : utilisable depuis la main, même sans Homing Sliver en jeu.
+  activated: [slivercycling],
   statics: [
     {
       label: "Slivercyclage {3}",
-      appliesTo: (db, _s, _self, other) => other.zone === "hand" && isSliverCard(cardData(db, other)),
-      activated: [
-        {
-          label: "Slivercyclage {3}",
-          zone: "hand",
-          cost: { mana: "{3}", discardSelf: true },
-          resolve: ({ db, state, controller }) =>
-            searchLibrary(db, state, controller, (c) => isSliverCard(c), { to: "hand", reveal: true, prompt: "Choisis une carte de Sliver." }),
-        },
-      ],
+      // Les autres cartes de Sliver en main (la capacité ne s'ajoute qu'une fois, même avec plusieurs Homing Sliver en jeu).
+      appliesTo: (db, state, self, other) =>
+        other.zone === "hand" &&
+        isSliverCard(cardData(db, other)) &&
+        cardData(db, other).name !== "Homing Sliver" &&
+        state.battlefield.find((i) => state.cards[i] && cardData(db, state.cards[i]).name === "Homing Sliver" && !abilitiesLost(db, state, state.cards[i])) === self.iid,
+      activated: [slivercycling],
     },
   ],
 });
