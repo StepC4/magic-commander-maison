@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
 import { applyAction, createGame, whoMustAct } from "../src/engine/game.ts";
@@ -10,7 +10,7 @@ const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
 const run = (s: GameState, actions: Action[]) => actions.reduce(act, s);
 
-const NAMES = ["Lightning Bolt", "Llanowar Elves", "Scavenging Ooze", "Wurmcoil Engine", "Kalonian Hydra"];
+const NAMES = ["Lightning Bolt", "Llanowar Elves", "Scavenging Ooze", "Wurmcoil Engine", "Kalonian Hydra", "Wayfarer's Bauble"];
 const deck = {
   name: "Deck",
   commanders: ["Daretti, Scrap Savant"],
@@ -224,6 +224,44 @@ describe("IA : boucles", () => {
     s = aiPlay(s, (t) => t.step !== "main1" || t.cards[animar].counters["+1/+1"] >= 20, 300);
     expect(s.cards[animar].counters["+1/+1"]).toBeGreaterThanOrEqual(20);
     expect(s.log.some((l) => l.text.includes("répète la boucle"))).toBe(true);
+  });
+});
+
+describe("IA : Daretti, Scrap Savant", () => {
+  /** Daretti en jeu (loyauté 3) chez Alice, en phase principale. */
+  function withDaretti(): { s: GameState; daretti: string } {
+    const s = ready(0);
+    const daretti = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Daretti, Scrap Savant")!.iid;
+    s.players[0].command = s.players[0].command.filter((i) => i !== daretti);
+    Object.assign(s.cards[daretti], { zone: "battlefield", controller: 0, sick: false, counters: { loyalty: 3 } });
+    s.battlefield.push(daretti);
+    take(s, 0, "Mountain", "battlefield");
+    take(s, 0, "Mountain", "battlefield");
+    s.players[0].landsPlayed = 1;
+    return { s, daretti };
+  }
+
+  it("+2 : défausse son gros artefact (trop cher à lancer) pour le ramener plus tard", () => {
+    const { s: start, daretti } = withDaretti();
+    const wurm = take(start, 0, "Wurmcoil Engine", "hand");
+    take(start, 0, "Llanowar Elves", "hand");
+    const s = aiPlay(start, (t) => t.step !== "main1", 100);
+    expect(s.log.some((l) => l.text.includes("Daretti") || l.text.includes("défausse"))).toBe(true);
+    expect(s.cards[daretti].counters.loyalty).toBe(5);
+    expect(s.cards[wurm].zone).toBe("graveyard");
+  });
+
+  it("−2 : sacrifie un petit artefact pour ramener le gros du cimetière", () => {
+    const { s, daretti } = withDaretti();
+    const bauble = take(s, 0, "Wayfarer's Bauble", "battlefield");
+    const wurm = take(s, 0, "Wurmcoil Engine", "hand");
+    s.players[0].hand = s.players[0].hand.filter((i) => i !== wurm);
+    s.players[0].graveyard.push(wurm);
+    s.cards[wurm].zone = "graveyard";
+    const t = aiPlay(s, (x) => x.step !== "main1", 100);
+    expect(t.cards[wurm].zone).toBe("battlefield");
+    expect(t.cards[bauble].zone).toBe("graveyard");
+    expect(t.cards[daretti].counters.loyalty).toBe(1);
   });
 });
 

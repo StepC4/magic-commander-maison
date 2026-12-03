@@ -121,6 +121,7 @@ function playerValue(db: CardDb, s: GameState, id: number): number {
     const pl = s.cards[iid]?.playable;
     if (pl?.player === id && (pl.until === undefined || pl.until >= s.turn)) v += pl.free ? 0.6 + 0.3 * safe(() => cardData(db, s.cards[iid]).cmc, 0) : 0.8;
   }
+  v += graveyardValue(db, s, id);
   if (q.library.length === 0) v -= 40;
   const lands = battlefieldOf(s, id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length;
   for (const inst of battlefieldOf(s, id)) {
@@ -131,6 +132,33 @@ function playerValue(db: CardDb, s: GameState, id: number): number {
   // Les premiers terrains comptent plus : on a besoin de mana pour jouer.
   v += Math.min(lands, 7) * 0.6;
   return v;
+}
+
+/**
+ * Cartes qui ramènent des artefacts du cimetière sur le champ de bataille.
+ * Avec l'une d'elles, défausser un gros artefact (Daretti +2) prépare un coup gratuit.
+ */
+const ARTIFACT_RECURSION_PERMANENTS = new Set(["Daretti, Scrap Savant", "Feldon of the Third Path"]);
+const ARTIFACT_RECURSION_SPELLS = new Set(["Trash for Treasure", "Scrap Mastery", "Daretti, Scrap Savant"]);
+
+/** Valeur des artefacts chers du cimetière quand le joueur a de quoi les ramener. */
+function graveyardValue(db: CardDb, s: GameState, id: number): number {
+  const q = s.players[id];
+  if (!q.graveyard.length) return 0;
+  const named = (iid: string, set: Set<string>) => set.has(s.cards[iid]?.name ?? "");
+  const engine =
+    q.darettiEmblem ||
+    battlefieldOf(s, id).some((i) => ARTIFACT_RECURSION_PERMANENTS.has(i.name)) ||
+    q.command.some((i) => named(i, ARTIFACT_RECURSION_SPELLS)) ||
+    q.hand.some((i) => named(i, ARTIFACT_RECURSION_SPELLS));
+  if (!engine) return 0;
+  const big = q.graveyard
+    .map((i) => safe(() => cardData(db, s.cards[i]), undefined as Card | undefined))
+    .filter((c): c is Card => !!c && /Artifact/.test(c.typeLine) && !isLand(c))
+    .map((c) => Math.max(0, c.cmc - 2) * 0.35)
+    .sort((a, b) => b - a);
+  // Les échanges se font un par un : seuls les deux meilleurs comptent vraiment.
+  return (big[0] ?? 0) + 0.5 * (big[1] ?? 0);
 }
 
 /**
