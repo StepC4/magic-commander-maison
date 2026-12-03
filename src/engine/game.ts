@@ -186,10 +186,18 @@ export function updatePainter(state: GameState, db?: CardDb) {
   setContinuousGlobals(leylines, gods);
 }
 
-/** Carte double dont la face arrière est un terrain (Hydroelectric Laboratory). */
+/** Carte modale double face dont la face arrière est un terrain (Hydroelectric Laboratory, Boulderloft Pathway). */
 export function landBack(db: CardDb, inst: CardInstance): boolean {
   const card = inst.token ?? lookupCard(db, inst.name);
-  return !!card?.faces?.[1]?.typeLine.includes("Land") && !isLand(card);
+  return !!card && card.layout === "modal_dfc" && !!card.faces?.[1]?.typeLine.includes("Land");
+}
+
+/** Faces jouables comme terrain : false = face avant, true = face arrière (les deux pour les Pathways). */
+export function landFaces(db: CardDb, inst: CardInstance): boolean[] {
+  const out: boolean[] = [];
+  if (isLand(cardData(db, inst))) out.push(false);
+  if (landBack(db, inst)) out.push(true);
+  return out;
 }
 
 /** Le sort ou la capacité ne peut pas être contrecarré(e) (Destiny Spinner, Hexing Squelcher, Spider-Punk, Root Sliver). */
@@ -305,7 +313,7 @@ function applyCore(db: CardDb, prev: GameState, action: Action): GameState {
       settle(db, state);
       return state;
     case "playLand":
-      playLand(db, state, action.player, action.iid);
+      playLand(db, state, action.player, action.iid, action.back);
       break;
     case "tapForMana":
       tapForMana(db, state, action.player, action.iid, action.color, action.mix);
@@ -1011,12 +1019,15 @@ function landSourceOk(db: CardDb, state: GameState, player: number, inst: CardIn
   return false;
 }
 
-function playLand(db: CardDb, state: GameState, player: number, iid: string) {
+function playLand(db: CardDb, state: GameState, player: number, iid: string, wantBack?: boolean) {
   const inst = getCard(state, iid);
   const p = state.players[player];
   if (!landSourceOk(db, state, player, inst)) throw new RuleError("Tu ne peux pas jouer ce terrain d'ici.");
-  const back = landBack(db, inst);
-  if (!isLand(cardData(db, inst)) && !back) throw new RuleError("Ce n'est pas un terrain.");
+  const faces = landFaces(db, inst);
+  if (!faces.length) throw new RuleError("Ce n'est pas un terrain.");
+  // Face demandée ; sans précision, la face avant si c'est un terrain, sinon la face arrière.
+  const back = wantBack === undefined ? !faces.includes(false) : wantBack;
+  if (!faces.includes(back)) throw new RuleError(back ? "La face arrière de cette carte n'est pas un terrain." : "La face avant de cette carte n'est pas un terrain.");
   if (!isSorcerySpeed(state, player)) throw new RuleError("Un terrain se joue pendant ta phase principale, pile vide.");
   if (p.landsPlayed >= landLimit(db, state, player)) throw new RuleError("Tu as déjà joué tous tes terrains ce tour-ci.");
   moveCard(state, iid, "battlefield");
@@ -1033,7 +1044,8 @@ function playLand(db: CardDb, state: GameState, player: number, iid: string) {
     }
     return;
   }
-  log(state, `${p.name} joue ${inst.name}.`);
+  const front = lookupCard(db, inst.name)?.faces?.[0]?.name;
+  log(state, front && landBack(db, inst) ? `${p.name} joue ${front} (face avant de ${inst.name}).` : `${p.name} joue ${inst.name}.`);
   applyEtbRules(db, state, iid, 0);
 }
 
@@ -2372,7 +2384,7 @@ export function playableLands(db: CardDb, state: GameState, player: number): str
   if (state.pending || state.priority !== player || !isSorcerySpeed(state, player) || p.landsPlayed >= landLimit(db, state, player)) return [];
   const exiled = state.players.flatMap((q) => q.exile).filter((iid) => playableBy(state, player, state.cards[iid]));
   const extra = [...p.library.slice(0, 1), ...p.graveyard].filter((iid) => landSourceOk(db, state, player, state.cards[iid]));
-  return [...p.hand, ...exiled, ...extra].filter((iid) => isLand(cardData(db, state.cards[iid])) || landBack(db, state.cards[iid]));
+  return [...p.hand, ...exiled, ...extra].filter((iid) => landFaces(db, state.cards[iid]).length > 0);
 }
 
 /** Cartes en exil que ce joueur peut jouer (aventure, Laelia, complot…). */

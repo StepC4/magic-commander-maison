@@ -20,6 +20,7 @@ import {
   planAutoTap,
   planManaPayment,
   playableExile,
+  landFaces,
   playableLands,
   spellManaCost,
   stackItemSpecs,
@@ -1113,6 +1114,34 @@ function bestLoop(db: CardDb, s: GameState, me: number, deadline: number): Actio
   return best;
 }
 
+/**
+ * Carte double face jouable en terrain des deux côtés (Pathway) : la face jouée vaut plus
+ * si elle apporte une couleur qu'on n'a pas encore et dont le commandant ou la main a besoin.
+ * `after` est la partie où le terrain vient d'être posé sur la face choisie.
+ */
+function faceColorsBonus(db: CardDb, after: GameState, me: number, landIid: string): number {
+  const played = safe(() => cardData(db, after.cards[landIid]), undefined as Card | undefined);
+  if (!played) return 0;
+  // Face avant : seulement son texte (cardData garde le texte des deux faces).
+  const land = played.faces ? { ...played, typeLine: played.faces[0].typeLine, oracleText: played.faces[0].oracleText } : played;
+  const have = new Set<string>();
+  for (const inst of battlefieldOf(after, me)) {
+    if (inst.iid === landIid) continue;
+    const c = safe(() => cardData(db, inst), undefined as Card | undefined);
+    if (c && (isLand(c) || MANA_ABILITY.test(c.oracleText))) for (const col of producedColors(c)) have.add(col);
+  }
+  const colorsOf = (iid: string) => safe(() => cardData(db, after.cards[iid]).manaCost.match(/[WUBRG]/g) ?? [], [] as string[]);
+  const fromCommander = new Set(after.players[me].command.flatMap(colorsOf));
+  const fromHand = new Set(after.players[me].hand.flatMap(colorsOf));
+  let bonus = 0;
+  for (const col of producedColors(land)) {
+    if (have.has(col)) continue;
+    if (fromCommander.has(col)) bonus += 2;
+    else if (fromHand.has(col)) bonus += 0.8;
+  }
+  return bonus;
+}
+
 /** Ce que l'IA fait quand elle a la priorité. */
 function decidePriority(db: CardDb, s: GameState, me: number, deadline: number): Action[] {
   const pass: Action[] = [{ type: "pass", player: me }];
@@ -1135,14 +1164,15 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
     if (lands.length) {
       let bestLand: Action[] | null = null;
       let bestScore = -Infinity;
-      for (const iid of lands) {
-        const actions: Action[] = [{ type: "playLand", player: me, iid }];
+      for (const [iid, back] of lands.flatMap((iid) => safe(() => landFaces(db, s.cards[iid]), [false]).map((b) => [iid, b] as const))) {
+        const actions: Action[] = [{ type: "playLand", player: me, iid, back }];
         const next = tryActions(db, simCopy(s), actions);
         if (!next) continue;
         const end = rollout(db, next, settledAt(0));
         // Un terrain qui arrive dégagé vaut un peu plus (on pourra s'en servir tout de suite).
         const landInst = end.cards[iid];
-        const sc = evaluate(db, end, me) + (landInst && landInst.zone === "battlefield" && !landInst.tapped ? 0.5 : 0);
+        const sc = evaluate(db, end, me) + (landInst && landInst.zone === "battlefield" && !landInst.tapped ? 0.5 : 0)
+          + (back !== undefined && landFaces(db, s.cards[iid]).length > 1 ? faceColorsBonus(db, next, me, iid) : 0);
         if (sc > bestScore) {
           bestScore = sc;
           bestLand = actions;
