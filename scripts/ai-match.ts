@@ -47,6 +47,7 @@ for (let g = 0; g < games; g++) {
     const t = Date.now();
     const acts = aiDecide(db, s, who, { budgetMs: budget });
     slowest = Math.max(slowest, Date.now() - t);
+    if (Date.now() - t > 5000) console.log(`LENT : ${Date.now() - t} ms au tour ${s.turn} (${s.step}, ${s.pending?.kind ?? "priorité"}), ${s.battlefield.length} permanents`);
     if (!acts.length) { console.log("BLOQUÉ", s.pending, s.step); break; }
     if (process.env.HANDS && s.step === "main1" && !s.pending && s.stack.length === 0 && acts[0].type === "pass") {
       const p = s.players[who];

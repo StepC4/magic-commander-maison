@@ -124,6 +124,7 @@ function playerValue(db: CardDb, s: GameState, id: number): number {
     if (pl?.player === id && (pl.until === undefined || pl.until >= s.turn)) v += pl.free ? 0.6 + 0.3 * safe(() => cardData(db, s.cards[iid]).cmc, 0) : 0.8;
   }
   v += graveyardValue(db, s, id);
+  v += comboValue(s, id);
   if (q.library.length === 0) v -= 40;
   const lands = battlefieldOf(s, id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length;
   for (const inst of battlefieldOf(s, id)) {
@@ -134,6 +135,84 @@ function playerValue(db: CardDb, s: GameState, id: number): number {
   // Les premiers terrains comptent plus : on a besoin de mana pour jouer.
   v += Math.min(lands, 7) * 0.6;
   return v;
+}
+
+/**
+ * Combos connus des decks : chaque combo est une liste de pièces, chaque pièce une liste de cartes interchangeables.
+ * L'IA ne sait pas « inventer » un combo : elle apprend ici quelles cartes vont ensemble,
+ * pour les garder en main et aller chercher celle qui manque (Survival of the Fittest, Whir of Invention…).
+ * Une fois les pièces en jeu, c'est la simulation et la détection des boucles qui font le reste.
+ */
+export const COMBOS: string[][][] = [
+  // Animar
+  [["Kiki-Jiki, Mirror Breaker"], ["Pestermite", "Deceiver Exarch", "Zealous Conscripts", "Restoration Angel"]],
+  [["Aluren"], ["Shrieking Drake", "Man-o'-War"]],
+  [["Animar, Soul of Elements"], ["Ancestral Statue"]],
+  // Sai, Jhoira, Urza
+  [["Painter's Servant"], ["Grindstone"]],
+  [["Urza, Lord High Artificer"], ["Paradox Engine"]],
+];
+const COMBO_PIECES = new Map<string, number[]>();
+COMBOS.forEach((combo, k) => {
+  for (const piece of combo) for (const name of piece) COMBO_PIECES.set(name, [...(COMBO_PIECES.get(name) ?? []), k]);
+});
+
+/** Cartes d'un joueur qu'il peut utiliser pour un combo : en jeu, en main, en zone de commandement, sur le dessus de sa bibliothèque. */
+function comboNames(s: GameState, id: number): Set<string> {
+  const q = s.players[id];
+  const names = new Set<string>();
+  const add = (iid: string | undefined) => {
+    const n = iid ? s.cards[iid]?.name : undefined;
+    if (n && COMBO_PIECES.has(n)) names.add(n);
+  };
+  for (const iid of s.battlefield) if (s.cards[iid]?.controller === id) add(iid);
+  for (const iid of q.hand) add(iid);
+  for (const iid of q.command) add(iid);
+  add(q.library[0]);
+  return names;
+}
+
+/** Nombre de pièces manquantes de chaque combo du joueur (seulement ceux dont il a au moins une pièce). */
+function comboMissing(names: Set<string>): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const name of names) for (const k of COMBO_PIECES.get(name) ?? []) {
+    if (out.has(k)) continue;
+    out.set(k, COMBOS[k].filter((piece) => !piece.some((n) => names.has(n))).length);
+  }
+  return out;
+}
+
+/** Valeur des combos assemblés (ou presque) : garder ses pièces, aller chercher celle qui manque. */
+function comboValue(s: GameState, id: number): number {
+  let best = 0;
+  for (const missing of comboMissing(comboNames(s, id)).values()) best = Math.max(best, missing === 0 ? 6 : missing === 1 ? 1.5 : 0);
+  return best;
+}
+
+/** La carte fait partie d'un combo dont le joueur a une autre pièce. */
+function hasComboPartner(s: GameState, id: number, iid: string): boolean {
+  const name = s.cards[iid]?.name ?? "";
+  const ks = COMBO_PIECES.get(name);
+  if (!ks) return false;
+  const names = comboNames(s, id);
+  names.delete(name);
+  return ks.some((k) => COMBOS[k].some((piece) => !piece.includes(name) && piece.some((n) => names.has(n))));
+}
+
+/** Une carte qui complète (ou fait avancer) un combo dont le joueur a déjà des pièces. */
+function comboPieceScore(s: GameState, id: number, name: string): number {
+  const ks = COMBO_PIECES.get(name);
+  if (!ks) return 0;
+  const names = comboNames(s, id);
+  if (names.has(name)) return 0;
+  const before = comboMissing(names);
+  let score = 0.5;
+  for (const k of ks) {
+    const m = before.get(k);
+    if (m === 1) score = Math.max(score, 10);
+    else if (m !== undefined) score = Math.max(score, 3);
+  }
+  return score;
 }
 
 /**
@@ -164,22 +243,45 @@ function graveyardValue(db: CardDb, s: GameState, id: number): number {
 }
 
 /**
- * Poids de chaque adversaire, fixé au début de la décision :
- * en multijoueur, l'IA vise d'abord le joueur le plus faible, et elle est rancunière
- * envers ceux qui l'ont beaucoup blessée ou ont détruit ses permanents.
+ * Menace d'un joueur : la force de ses créatures (son commandant compte double, à cause des 21 blessures),
+ * ses autres permanents (planeswalkers, artefacts, enchantements), sa main, et surtout un combo prêt ou presque.
+ */
+export function threatOf(db: CardDb, s: GameState, id: number): number {
+  let t = 0;
+  for (const inst of battlefieldOf(s, id)) {
+    const card = safe(() => cardData(db, inst), undefined as Card | undefined);
+    if (!card || isLand(card)) continue;
+    if (isCreature(card)) t += Math.max(0, safe(() => power(db, s, inst), 0)) * (inst.isCommander ? 2 : 1) + 0.5;
+    else t += 0.4 * permanentValue(db, s, inst);
+  }
+  t += 0.4 * Math.min(s.players[id].hand.length, 8);
+  for (const missing of comboMissing(comboNames(s, id)).values()) t += missing === 0 ? 20 : missing === 1 ? 4 : 0;
+  return t;
+}
+
+/**
+ * Poids de chaque adversaire, fixé au début de la décision. En multijoueur, l'IA s'acharne
+ * d'abord sur le joueur le plus menaçant (grosse armée, commandant dangereux, combo prêt) ;
+ * viennent ensuite la rancune (ceux qui l'ont beaucoup blessée) et le joueur le plus faible (à achever).
  */
 let focus: { me: number; weights: Record<number, number> } | null = null;
 
-export function opponentWeights(s: GameState, me: number): Record<number, number> {
+export function opponentWeights(s: GameState, me: number, db?: CardDb): Record<number, number> {
   const opps = s.players.filter((q) => q.id !== me && !q.lost);
   const weights: Record<number, number> = {};
   const weakest = Math.min(...opps.map((q) => q.life - q.poison * 4 - Math.max(0, ...Object.values(q.commanderDamage))));
   const grudge = s.grudges?.[me] ?? {};
+  const threats: Record<number, number> = {};
+  if (db && opps.length > 1) for (const q of opps) threats[q.id] = threatOf(db, s, q.id);
+  const top = Math.max(0, ...Object.values(threats));
   for (const q of opps) {
     let w = 1;
-    if (opps.length > 1 && q.life - q.poison * 4 - Math.max(0, ...Object.values(q.commanderDamage)) === weakest) w += 0.6;
-    // Rancune : jusqu'à +1,5 pour un joueur qui nous a fait très mal.
-    w += Math.min(1.5, (grudge[q.id] ?? 0) / 15);
+    // Menace : jusqu'à +2 pour le joueur le plus menaçant, si son avance est nette.
+    if (top >= 4) w += 2 * Math.max(0, (threats[q.id] ?? 0) - top / 3) / (top - top / 3);
+    // Le plus faible : on peut l'achever.
+    if (opps.length > 1 && q.life - q.poison * 4 - Math.max(0, ...Object.values(q.commanderDamage)) === weakest) w += 0.5;
+    // Rancune : jusqu'à +1 pour un joueur qui nous a fait très mal.
+    w += Math.min(1, (grudge[q.id] ?? 0) / 15);
     weights[q.id] = w;
   }
   return weights;
@@ -195,7 +297,7 @@ export function evaluate(db: CardDb, s: GameState, me: number): number {
   if (s.winner !== null) return -100000;
   const opps = s.players.filter((q) => q.id !== me && !q.lost);
   if (!opps.length) return 100000;
-  const weights = focus?.me === me ? focus.weights : opponentWeights(s, me);
+  const weights = focus?.me === me ? focus.weights : opponentWeights(s, me, db);
   const mine = playerValue(db, s, me);
   let total = 0;
   let wsum = 0;
@@ -301,8 +403,8 @@ function worstCards(db: CardDb, s: GameState, me: number, iids: string[], count:
   const score = (iid: string) => {
     const card = cardData(db, s.cards[iid]);
     if (isLand(card)) return lands + inHandLands >= 6 ? 0 : lands + inHandLands <= 3 ? 20 : 6;
-    // On garde les sorts qu'on pourra lancer bientôt.
-    return 10 - Math.max(0, card.cmc - (lands + 1)) * 2;
+    // On garde les pièces de combo dont on a déjà un partenaire, et les sorts qu'on pourra lancer bientôt.
+    return 10 - Math.max(0, card.cmc - (lands + 1)) * 2 + (hasComboPartner(s, me, iid) ? 30 : 0);
   };
   return [...iids].sort((a, b) => score(a) - score(b)).slice(0, count);
 }
@@ -361,7 +463,7 @@ export function fightOutcome(db: CardDb, s: GameState, att: CardInstance, blk: C
 function quickAttacks(db: CardDb, s: GameState, me: number): Attack[] {
   const foes = livingOpponents(s, me);
   if (!foes.length) return [];
-  const weights = focus?.me === me ? focus.weights : opponentWeights(s, me);
+  const weights = focus?.me === me ? focus.weights : opponentWeights(s, me, db);
   const target = [...foes].sort((a, b) => (weights[b.id] ?? 1) - (weights[a.id] ?? 1) || a.life - b.life)[0];
   const blockers = battlefieldOf(s, target.id).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false));
   return battlefieldOf(s, me)
@@ -394,7 +496,9 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
     case "declareBlockers":
       return [{ type: "declareBlockers", player: me, blocks: quickBlocks(db, s, me) }];
     case "search": {
-      const ranked = [...p.options].sort((a, b) => cardValue(db, s, s.cards[b]) - cardValue(db, s, s.cards[a]));
+      // Une pièce de combo qui manque passe avant tout le reste.
+      const score = (iid: string) => cardValue(db, s, s.cards[iid]) + comboPieceScore(s, me, s.cards[iid]?.name ?? "");
+      const ranked = [...p.options].sort((a, b) => score(b) - score(a));
       const n = p.to === "exile" ? p.min : p.max;
       return [{ type: "choose", player: me, iids: ranked.slice(0, Math.max(p.min, Math.min(n, ranked.length))) }];
     }
@@ -535,7 +639,9 @@ interface Candidate {
 /** Choix des cartes à payer en coût supplémentaire : les moins précieuses. */
 function cheapest(db: CardDb, s: GameState, iids: string[], n: number): string[] | null {
   if (iids.length < n) return null;
-  return [...iids].sort((a, b) => valueAnywhere(db, s, a) - valueAnywhere(db, s, b)).slice(0, n);
+  // Jamais une pièce de combo dont on a le partenaire (défausse pour Survival of the Fittest…), sauf s'il le faut.
+  const cost = (iid: string) => valueAnywhere(db, s, iid) + (hasComboPartner(s, s.cards[iid]?.controller ?? s.cards[iid]?.owner ?? 0, iid) ? 20 : 0);
+  return [...iids].sort((a, b) => cost(a) - cost(b)).slice(0, n);
 }
 
 /** Cibles possibles d'un sort ou d'une capacité, élaguées aux plus intéressantes. */
@@ -913,6 +1019,16 @@ function pendingCandidates(db: CardDb, s: GameState, p: Pending): Action[][] {
       }
       // Une seule carte à choisir parmi peu : on les essaie toutes.
       if (p.max === 1 && p.options.length <= 10) for (const o of p.options) out.push(choose({ iids: [o] }));
+      // Recherche dans la bibliothèque : chaque pièce de combo possible (un exemplaire par nom).
+      if (p.kind === "search" && p.max >= 1) {
+        const seen = new Set<string>();
+        for (const o of p.options) {
+          const name = s.cards[o]?.name ?? "";
+          if (seen.has(name) || !comboPieceScore(s, me, name)) continue;
+          seen.add(name);
+          out.push(choose({ iids: [o] }));
+        }
+      }
       break;
     }
     default:
@@ -974,10 +1090,16 @@ function bestLoop(db: CardDb, s: GameState, me: number, deadline: number): Actio
   const base = evaluate(db, s, me);
   let best: Action[] | null = null;
   let bestScore = base + 0.5;
+  // Coût d'une répétition, mesuré sur le premier essai : une boucle chère (des centaines de jetons…)
+  // n'est pas essayée 500 fois, sinon la décision peut durer des minutes.
+  let perRepeat = 0;
   for (const times of [3, 20, 100, MAX_LOOP_REPEAT]) {
     if (best && now() >= deadline) break;
+    if (perRepeat && times * perRepeat > Math.max(deadline - now(), 0) + 1000) break;
     const action: Action = { type: "repeatLoop", player: me, times };
+    const t0 = now();
     const next = tryActions(db, s, [action]);
+    perRepeat = Math.max(perRepeat, (now() - t0) / times);
     if (!next) continue;
     const end = rollout(db, simCopy(next), settledAt(s.stack.length));
     const sc = evaluate(db, end, me);
@@ -1152,7 +1274,7 @@ function bestFollowUp(db: CardDb, s: GameState, me: number, deadline: number): n
 export function aiDecide(db: CardDb, s: GameState, me: number, opts: AiOptions = {}): Action[] {
   if (whoMustAct(s) !== me) return [];
   const deadline = now() + (opts.budgetMs ?? DEFAULT_BUDGET);
-  focus = { me, weights: opponentWeights(s, me) };
+  focus = { me, weights: opponentWeights(s, me, db) };
   let actions: Action[];
   try {
     actions = s.pending ? decidePending(db, s, s.pending, deadline) : decidePriority(db, s, me, deadline);

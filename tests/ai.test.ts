@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
 import { applyAction, createGame, whoMustAct } from "../src/engine/game.ts";
-import { aiDecide, evaluate } from "../src/engine/ai.ts";
+import { aiDecide, evaluate, opponentWeights } from "../src/engine/ai.ts";
 import { starterDecks } from "../src/shared/starterDecks.ts";
 import type { Action, GameState } from "../src/engine/types.ts";
 
@@ -217,6 +217,33 @@ describe("IA : multijoueur", () => {
     s = aiPlay(s, (t) => t.step === "main2");
     expect(s.players[2].life).toBe(6);
     expect(s.players[1].life).toBe(40);
+  });
+
+  it("s'acharne sur le joueur le plus menaçant plutôt que sur le plus faible", () => {
+    let s = ready(0, 3);
+    s.players[2].life = 30;
+    take(s, 0, "Wurmcoil Engine", "battlefield");
+    // Bob a une grosse armée (engagée : elle vient d'attaquer).
+    for (const name of ["Wurmcoil Engine", "Kalonian Hydra", "Scavenging Ooze"]) s.cards[take(s, 1, name, "battlefield")].tapped = true;
+    s = aiPlay(s, (t) => t.step === "main2");
+    expect(s.players[1].life).toBe(34);
+    expect(s.players[2].life).toBe(30);
+  });
+
+  it("vise le joueur qui a un combo prêt", () => {
+    const kikiDeck = { name: "Kiki", commanders: ["Animar, Soul of Elements"], cards: [{ name: "Mountain", count: 30 }, { name: "Kiki-Jiki, Mirror Breaker", count: 1 }, { name: "Pestermite", count: 1 }] };
+    const t = createGame(cards, [{ name: "Alice", deck }, { name: "Bob", deck: kikiDeck }, { name: "Carole", deck }], "multi", 7);
+    t.players[1].hand = [];
+    for (const name of ["Kiki-Jiki, Mirror Breaker", "Pestermite"]) {
+      const iid = Object.values(t.cards).find((c) => c.owner === 1 && c.name === name)!.iid;
+      const lib = t.players[1].library;
+      if (lib.includes(iid)) lib.splice(lib.indexOf(iid), 1);
+      t.players[1].hand.push(iid);
+      t.cards[iid].zone = "hand";
+    }
+    t.players[2].hand = [];
+    const w = opponentWeights(t, 0, cards);
+    expect(w[1]).toBeGreaterThan(w[2] + 1);
   });
 
   it("est rancunière : vise le joueur qui l'a blessée", () => {

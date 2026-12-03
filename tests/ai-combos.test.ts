@@ -86,6 +86,31 @@ describe("IA : Jhoira, Ageless Innovator", () => {
   }, 120_000);
 });
 
+describe("IA : chercher la pièce de combo qui manque", () => {
+  it("Imperial Recruiter va chercher Pestermite quand Kiki-Jiki est en jeu", () => {
+    let s = table("Animar, Soul of Elements", ["Kiki-Jiki, Mirror Breaker", "Imperial Recruiter", "Pestermite", "Glen Elendra Archmage", "Gilded Drake"], "Mountain");
+    put(s, "Kiki-Jiki, Mirror Breaker", "battlefield");
+    const recruiter = put(s, "Imperial Recruiter", "hand");
+    const pestermite = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Pestermite")!.iid;
+    for (let i = 0; i < 3; i++) put(s, "Mountain", "battlefield");
+    s = aiPlay(s, (t) => t.cards[recruiter].zone === "battlefield" && !t.pending && !t.stack.length, 100, 300);
+    expect(s.cards[pestermite].zone).toBe("hand");
+  }, 60_000);
+
+  it("Survival of the Fittest : défausse une autre créature et va chercher la pièce manquante", () => {
+    let s = table("Animar, Soul of Elements", ["Survival of the Fittest", "Kiki-Jiki, Mirror Breaker", "Deceiver Exarch", "Glen Elendra Archmage", "Wood Elves"], "Forest");
+    put(s, "Survival of the Fittest", "battlefield");
+    const kiki = put(s, "Kiki-Jiki, Mirror Breaker", "hand");
+    const elves = put(s, "Wood Elves", "hand");
+    const exarch = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Deceiver Exarch")!.iid;
+    put(s, "Forest", "battlefield");
+    s = aiPlay(s, (t) => t.step !== "main1", 100, 300);
+    expect(s.cards[kiki].zone).toBe("hand");
+    expect(s.cards[elves].zone).toBe("graveyard");
+    expect(s.cards[exarch].zone).toBe("hand");
+  }, 60_000);
+});
+
 describe("IA : combos des decks personnels", () => {
   it("Painter's Servant + Grindstone : meule toute la bibliothèque adverse", () => {
     let s = table("Sai, Master Thopterist", ["Painter's Servant", "Grindstone"]);
