@@ -226,3 +226,52 @@ describe("IA : boucles", () => {
     expect(s.log.some((l) => l.text.includes("répète la boucle"))).toBe(true);
   });
 });
+
+describe("IA : moteurs de mana (Urza + Paradox Engine)", () => {
+  it("engage ses artefacts avec Urza pour payer {5}, joue la carte gratuite et recommence grâce à Paradox Engine", () => {
+    const urzaDeck = {
+      name: "Urza",
+      commanders: ["Urza, Lord High Artificer"],
+      cards: [
+        { name: "Island", count: 2 },
+        ...["Paradox Engine", "Spellskite", "Aetherflux Reservoir"].map((name) => ({ name, count: 1 })),
+        // Bibliothèque pleine de petits artefacts : la carte gratuite d'Urza est presque toujours jouable.
+        ...["Ornithopter", "Memnite", "Myr Retriever", "Etherium Sculptor", "Sol Ring"].map((name) => ({ name, count: 6 })),
+      ],
+    };
+    let s = createGame(cards, [{ name: "Alice", deck: urzaDeck, ai: true }, { name: "Bob", deck, ai: true }], "duel", 9);
+    while (s.pending?.kind === "mulligan") s = act(s, { type: "keep", player: s.pending.player });
+    let guard = 80;
+    while ((s.activePlayer !== 0 || s.step !== "main1") && guard-- > 0) {
+      if (s.pending?.kind === "declareAttackers") s = act(s, { type: "declareAttackers", player: s.pending.player, attacks: [] });
+      else if (s.pending?.kind === "declareBlockers") s = act(s, { type: "declareBlockers", player: s.pending.player, blocks: [] });
+      else if (s.pending?.kind === "discard") s = act(s, { type: "discard", player: s.pending.player, iids: s.players[s.pending.player].hand.slice(0, s.pending.count) });
+      else s = act(s, { type: "pass", player: s.priority });
+    }
+    // Situation de la capture d'écran : Urza, Paradox Engine et des artefacts inutiles, peu de terrains, main vide.
+    const p0 = s.players[0];
+    for (const iid of [...p0.hand]) {
+      s.cards[iid].zone = "library";
+      p0.library.push(iid);
+    }
+    p0.hand = [];
+    for (const iid of [...s.battlefield]) {
+      s.cards[iid].zone = "library";
+      s.players[s.cards[iid].owner].library.push(iid);
+    }
+    s.battlefield = [];
+    const urza = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Urza, Lord High Artificer")!.iid;
+    p0.command = p0.command.filter((i) => i !== urza);
+    Object.assign(s.cards[urza], { zone: "battlefield", controller: 0, sick: false });
+    s.battlefield.push(urza);
+    for (const name of ["Paradox Engine", "Spellskite", "Aetherflux Reservoir", "Ornithopter"]) take(s, 0, name, "battlefield");
+    take(s, 0, "Island", "battlefield");
+    take(s, 0, "Island", "battlefield");
+    s.players[0].landsPlayed = 1;
+    s = aiPlay(s, (t) => t.step !== "main1", 400);
+    const uses = s.log.filter((l) => l.text.includes("exile") && l.text.includes("jouable gratuitement")).length;
+    expect(uses).toBeGreaterThanOrEqual(2);
+    // Avec Aetherflux Reservoir, les sorts gratuits font gagner assez de vie pour tuer Bob.
+    expect(s.winner).toBe(0);
+  });
+});
