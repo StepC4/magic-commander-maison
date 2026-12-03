@@ -1492,9 +1492,12 @@ defineCard("The Ozolith", {
 
 defineCard("Training Grounds", { complete: true });
 // Training Grounds : les capacités activées de tes créatures coûtent {2} de moins (sans descendre sous un mana).
+// Power Artifact : les capacités activées de l'artefact enchanté coûtent {2} de moins (même plancher d'un mana).
 setActivationCostHook((db, state, inst, cost) => {
-  if (!cost.mana || inst.zone !== "battlefield" || !isCreature(cardData(db, inst))) return cost;
-  const n = state.battlefield.filter((i) => state.cards[i]?.name === "Training Grounds" && state.cards[i].controller === inst.controller && !state.cards[i].suppressed).length;
+  if (!cost.mana || inst.zone !== "battlefield") return cost;
+  const grounds = isCreature(cardData(db, inst)) ? state.battlefield.filter((i) => state.cards[i]?.name === "Training Grounds" && state.cards[i].controller === inst.controller && !state.cards[i].suppressed).length : 0;
+  const powers = isArtifact(cardData(db, inst)) ? state.battlefield.filter((i) => state.cards[i]?.attachedTo === inst.iid && cardData(db, state.cards[i]).name === "Power Artifact" && !state.cards[i].suppressed).length : 0;
+  const n = grounds + powers;
   if (!n) return cost;
   const symbols = cost.mana.match(/\{[^}]+\}/g) ?? [];
   const generic = symbols.filter((s) => /^\{\d+\}$/.test(s)).reduce((a, s) => a + parseInt(s.slice(1), 10), 0);

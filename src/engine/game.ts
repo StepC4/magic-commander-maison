@@ -622,8 +622,9 @@ function beginTurn(db: CardDb, state: GameState) {
     state.mindslaver.turn = state.turn;
     log(state, `${state.players[state.mindslaver.by].name} contrôle ${p.name} pendant ce tour (Mindslaver).`);
   }
-  if (p.protectedUntilNextTurn) {
+  if (p.protectedUntilNextTurn || p.ringProtection) {
     p.protectedUntilNextTurn = false;
+    p.ringProtection = false;
     log(state, `La protection de ${p.name} prend fin.`);
   }
   p.landsPlayed = 0;
@@ -634,6 +635,8 @@ function beginTurn(db: CardDb, state: GameState) {
   for (const inst of Object.values(state.cards)) {
     if (inst.goadedBy === p.id) delete inst.goadedBy;
     if (inst.lasting?.until === p.id) delete inst.lasting;
+    // Karn, the Great Creator : l'artefact animé « jusqu'à ton prochain tour » redevient normal.
+    if (inst.animated?.untilTurnOf === p.id) delete inst.animated;
   }
   for (const q of state.players) if (q.noncreatureLock === p.id) delete q.noncreatureLock;
   for (const q of state.players) q.spellsCast = 0;
@@ -665,14 +668,19 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
         state.phased.splice(state.phased.indexOf(iid), 1);
         state.battlefield.push(iid);
       }
-      // Winter Orb (dégagé) : un seul terrain se dégage.
-      const winterOrb = state.battlefield.some((i) => state.cards[i]?.name === "Winter Orb" && !state.cards[i].tapped && !abilitiesLost(db, state, state.cards[i]));
-      let landsUntapped = 0;
+      // Winter Orb (dégagé) : un seul terrain se dégage. Static Orb (dégagé) : deux permanents au plus.
+      const orb = (name: string) => state.battlefield.some((i) => state.cards[i] && cardData(db, state.cards[i]).name === name && !state.cards[i].tapped && !abilitiesLost(db, state, state.cards[i]));
+      const winterOrb = orb("Winter Orb");
+      const staticOrb = orb("Static Orb");
+      // Back to Basics : les terrains non-base ne se dégagent pas pendant l'étape de dégagement de leur contrôleur.
+      const backToBasics = state.battlefield.some((i) => state.cards[i] && cardData(db, state.cards[i]).name === "Back to Basics" && !abilitiesLost(db, state, state.cards[i]));
       const intruderAlarm = state.battlefield.some((i) => state.cards[i]?.name === "Intruder Alarm" && !abilitiesLost(db, state, state.cards[i]));
+      /** Permanents engagés qui se dégageraient (le joueur choisit lesquels si un Orb limite le nombre). */
+      const toUntap: CardInstance[] = [];
       for (const inst of battlefieldOf(state, active.id)) {
         inst.sick = false;
         if (intruderAlarm && isCreature(cardData(db, inst))) continue; // Intruder Alarm : les créatures ne se dégagent pas
-        if (winterOrb && inst.tapped && isLand(cardData(db, inst)) && landsUntapped++ >= 1) continue;
+        if (backToBasics && inst.tapped && isLand(cardData(db, inst)) && !cardData(db, inst).typeLine.includes("Basic")) continue;
         if (/doesn't untap during your untap step/i.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst)) continue;
         if (inst.frozen) {
           delete inst.frozen; // Frostwalk Bastion
@@ -694,8 +702,20 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
           inst.counters.stun--; // marqueur d'étourdissement retiré à la place
           continue;
         }
-        if (inst.tapped) state.events.push({ kind: "untapped", iid: inst.iid, player: active.id });
-        inst.tapped = false;
+        if (inst.tapped) toUntap.push(inst);
+      }
+      const lands = toUntap.filter((i) => isLand(cardData(db, i)));
+      const max = staticOrb ? 2 : Infinity;
+      const maxLands = winterOrb ? 1 : Infinity;
+      if (toUntap.length <= max && lands.length <= maxLands) untapNow(state, toUntap.map((i) => i.iid), active.id);
+      else if (!staticOrb) {
+        // Winter Orb seul : tout se dégage sauf les terrains, dont un seul, choisi par le joueur.
+        untapNow(state, toUntap.filter((i) => !lands.includes(i)).map((i) => i.iid), active.id);
+        askUntap(state, active.id, lands.map((i) => i.iid), 1, 0, "Winter Orb : quel terrain dégager ?");
+      } else {
+        const n = Math.min(max, toUntap.length - Math.max(0, lands.length - maxLands));
+        const why = winterOrb ? "Static Orb et Winter Orb : choisis deux permanents à dégager (un seul terrain au plus)." : "Static Orb : choisis deux permanents à dégager.";
+        askUntap(state, active.id, toUntap.map((i) => i.iid), n, winterOrb ? 1 : n, why);
       }
       // Seedborn Muse : les permanents de son contrôleur se dégagent pendant l'étape de dégagement des autres.
       // Bender's Waterskin : se dégage pendant l'étape de dégagement des autres joueurs.
@@ -730,15 +750,20 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
     case "draw": {
       const skip = state.turn === 1 && state.players.length === 2;
       if (!skip) drawCards(state, active.id, 1);
+      state.events.push({ kind: "drawStep", player: active.id });
       return;
     }
     case "main1":
+      mainPhaseMana(state, active.id);
       // Sagas : un marqueur de savoir après la pioche.
       for (const inst of battlefieldOf(state, active.id)) {
         if (!scriptFor(db, cardData(db, inst)).etb.saga) continue;
         addCounters(state, inst.iid, "lore", 1);
         state.events.push({ kind: "lore", iid: inst.iid, player: active.id, amount: inst.counters.lore });
       }
+      return;
+    case "main2":
+      mainPhaseMana(state, active.id);
       return;
     case "beginCombat":
       state.combat = { attacks: [], blocks: [], blockersDeclared: [], attackersDeclared: false, struckFirst: [] };
@@ -845,6 +870,41 @@ function advanceStep(db: CardDb, state: GameState) {
   enterStep(db, state, STEP_ORDER[i]);
 }
 
+/** Mana Drain : le mana incolore promis arrive au début de la prochaine phase principale du joueur. */
+function mainPhaseMana(state: GameState, player: number) {
+  const due = (state.mainPhaseMana ?? []).filter((m) => m.player === player);
+  if (!due.length) return;
+  state.mainPhaseMana = state.mainPhaseMana!.filter((m) => m.player !== player);
+  const n = due.reduce((a, m) => a + m.n, 0);
+  state.players[player].manaPool.C += n;
+  log(state, `${playerName(state, player)} ajoute ${n} mana incolore (Mana Drain).`);
+}
+
+/** Dégage ces permanents (étape de dégagement). */
+function untapNow(state: GameState, iids: string[], player: number) {
+  for (const iid of iids) {
+    const inst = state.cards[iid];
+    if (!inst?.tapped) continue;
+    inst.tapped = false;
+    state.events.push({ kind: "untapped", iid, player });
+  }
+}
+
+/** Static Orb / Winter Orb : le joueur actif choisit les permanents qui se dégagent. */
+function askUntap(state: GameState, player: number, options: string[], n: number, maxLands: number, prompt: string) {
+  const p: Pending = { kind: "choosePermanents", player, prompt, options, min: n, max: n, key: "orbUntap", data: { maxLands } };
+  if (state.pending) state.queue.push(p);
+  else state.pending = p;
+}
+
+defineChoice("orbUntap", (db, state, player, answer, data) => {
+  const chosen = answer.iids ?? [];
+  const maxLands = data.maxLands as number;
+  if (maxLands && chosen.filter((i) => isLand(cardData(db, state.cards[i]))).length > maxLands) throw new RuleError("Winter Orb : un seul terrain peut se dégager.");
+  untapNow(state, chosen, player);
+  log(state, `${playerName(state, player)} dégage ${chosen.map((i) => state.cards[i].name).join(", ") || "rien"}.`);
+});
+
 function defendersToAsk(state: GameState): number[] {
   const combat = state.combat!;
   const attacked = [...new Set(combat.attacks.map((a) => a.defender))];
@@ -880,6 +940,7 @@ export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: numb
       state.events.push({ kind: "lore", iid, player: inst.controller, amount: 1 });
     }
   }
+  if (rules.withCounters) for (const [k, n] of Object.entries(rules.withCounters)) inst.counters[k] = (inst.counters[k] ?? 0) + n;
   if (rules.counters) {
     const n = rules.counters(db, state, inst, x);
     if (n > 0) addCounters(state, iid, "+1/+1", n);
@@ -948,6 +1009,7 @@ function playLand(db: CardDb, state: GameState, player: number, iid: string) {
   state.cards[iid].sick = false;
   state.cards[iid].controller = player;
   p.landsPlayed++;
+  state.events.push({ kind: "landPlayed", iid, player });
   if (back) {
     state.cards[iid].backFace = true;
     const name = lookupCard(db, inst.name)?.faces?.[1]?.name ?? inst.name;
@@ -1013,6 +1075,14 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
   if (/^\{T\}: Add \{C\}\. This mana can't be spent to cast a nonartifact spell\./m.test(text)) out.splice(0, out.length, { colors: ["C"], amount: 1, only: "powerstone" });
   // Mirrex : un mana de n'importe quelle couleur le tour où il est arrivé.
   if (/^\{T\}: Add one mana of any color\. Activate only if this land entered this turn\./m.test(text) && inst.enteredTurn === state.turn) anyColor(1);
+  // Chrome Mox : un mana de l'une des couleurs de la carte exilée.
+  if (/^\{T\}: Add one mana of any of the exiled card's colors\./m.test(text)) {
+    const colors = new Set<string>();
+    for (const l of inst.linked ?? []) if (state.cards[l]?.zone === "exile") cardData(db, state.cards[l]).colors.forEach((c) => colors.add(c));
+    if (colors.size) out.push({ colors: WUBRG.filter((c) => colors.has(c)), amount: 1 });
+  }
+  // Saprazzan Skerry : {U}{U} en retirant un marqueur d'épuisement.
+  if (/^\{T\}, Remove a depletion counter from this land: Add \{U\}\{U\}\./m.test(text) && (inst.counters.depletion ?? 0) > 0) out.push({ colors: ["U"], amount: 2, depletion: true });
   // Everflowing Chalice : {C} par marqueur de charge.
   if (/^\{T\}: Add \{C\} for each charge counter on this artifact\./m.test(text) && (inst.counters.charge ?? 0) > 0) out.push({ colors: ["C"], amount: inst.counters.charge });
   // Spire of Industry.
@@ -1126,11 +1196,21 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
 
 /** Phyrexian Revoker : les capacités activées des sources du nom choisi ne peuvent pas être activées. */
 export function revoked(db: CardDb, state: GameState, inst: CardInstance, mana = true): boolean {
+  if (karnLocked(db, state, inst)) return true;
   const name = cardData(db, inst).name;
   return state.battlefield.some((i) => {
     const r = state.cards[i];
     if (!r || r.chosenName !== name || abilitiesLost(db, state, r)) return false;
     return r.name === "Phyrexian Revoker" || ((r.name === "Pithing Needle" || r.name === "Sorcerous Spyglass") && !mana);
+  });
+}
+
+/** Karn, the Great Creator : les capacités activées des artefacts de ses adversaires ne peuvent pas être activées. */
+export function karnLocked(db: CardDb, state: GameState, inst: CardInstance): boolean {
+  if (inst.zone !== "battlefield" || !isArtifact(cardData(db, inst))) return false;
+  return state.battlefield.some((i) => {
+    const k = state.cards[i];
+    return !!k && k.controller !== inst.controller && cardData(db, k).name === "Karn, the Great Creator" && !abilitiesLost(db, state, k);
   });
 }
 
@@ -1194,7 +1274,18 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
     if (gauntlets) p.manaPool[color] += gauntlets;
   }
   if (isCreature(card)) badgermole(db, state, player);
+  // High Tide : chaque Île engagée pour du mana donne {U} de plus (par exemplaire résolu ce tour-ci ; ce mana ne vient pas d'une source neige).
+  if (state.highTide?.turn === state.turn && isLand(card) && (card.typeLine.includes("Island") || addedLandTypes(db, state, inst).includes("Island"))) {
+    p.manaPool.U += state.highTide.n;
+  }
   if (ability.pain) dealDamage(state, db, inst, { kind: "player", player }, 1);
+  if (ability.depletion) {
+    addCounters(state, iid, "depletion", -1, true);
+    if (!(inst.counters.depletion > 0)) {
+      log(state, `${inst.name} n'a plus de marqueur d'épuisement : il est sacrifié.`);
+      moveCard(state, iid, "graveyard");
+    }
+  }
   if (ability.sacrifice) {
     if (cardData(db, inst).typeLine.includes("Treasure")) p.treasureMana = (p.treasureMana ?? 0) + ability.amount;
     log(state, `${p.name} sacrifie ${inst.name} pour du mana.`);
@@ -1276,7 +1367,23 @@ export function spellManaCost(db: CardDb, inst: CardInstance, mode?: string): st
 /** Ajustement du mana générique (taxe de commandant, X, réductions). Peut être négatif. */
 export function genericAdjustment(db: CardDb, state: GameState, player: number, inst: CardInstance, x: number, mode?: string): number {
   const cost = parseCost(spellManaCost(db, inst, mode));
-  return commanderTax(state, inst) + cost.x * x - costReduction(db, state, player, inst);
+  const adjust = commanderTax(state, inst) + cost.x * x - costReduction(db, state, player, inst);
+  if (!trinisphere(db, state)) return adjust;
+  // Trinisphere : un sort qui coûterait moins de trois manas coûte trois manas (après les autres modifications).
+  const colored = { ...cost.colored };
+  for (const c of coloredReduction(db, state, player, inst)) if ((colored[c] ?? 0) > 0) colored[c]!--;
+  const fixed = Object.values(colored).reduce((a, b) => a + (b ?? 0), 0) + cost.hybrid.length + cost.phyrexian.length + cost.snow;
+  const generic = Math.max(0, cost.generic + adjust);
+  if (generic + fixed >= 3) return adjust;
+  return generic + (3 - generic - fixed) - cost.generic;
+}
+
+/** Trinisphere dégagé sur le champ de bataille (avec ses capacités). */
+export function trinisphere(db: CardDb, state: GameState): boolean {
+  return state.battlefield.some((i) => {
+    const t = state.cards[i];
+    return !!t && !t.tapped && cardData(db, t).name === "Trinisphere" && !abilitiesLost(db, state, t);
+  });
 }
 
 /** La carte est-elle sur le dessus de la bibliothèque, et peut-on la lancer de là (Realmwalker) ? */
@@ -1550,6 +1657,14 @@ export function castWithoutPaying(db: CardDb, state: GameState, player: number, 
     log(state, `${inst.name} n'a aucune cible possible : il n'est pas lancé.`);
     return false;
   }
+  // Trinisphere : même lancé sans payer son coût de mana, le sort coûte trois manas.
+  if (trinisphere(db, state)) {
+    if (!autoPay(db, state, player, "{3}")) {
+      log(state, `${inst.name} n'est pas lancé : Trinisphere impose de payer {3}.`);
+      return false;
+    }
+    log(state, `${playerName(state, player)} paie {3} (Trinisphere).`);
+  }
   if (!specs.length) {
     putOnStack(db, state, player, inst, 0, [], undefined, " sans payer son coût");
     return true;
@@ -1691,20 +1806,36 @@ function resolveTop(db: CardDb, state: GameState) {
     return;
   }
   if (isPermanentCard(card)) {
-    leaveStack(state, inst, "battlefield");
-    inst.controller = item.controller;
-    inst.sick = true;
-    if (item.x) inst.castX = item.x;
-    if (item.data?.haste) inst.grants.push("Haste");
-    if (isPlaneswalker(card)) inst.counters.loyalty = parseInt(card.loyalty ?? "0", 10) || 0;
-    applyEtbRules(db, state, inst.iid, item.x);
-    if (script.spell) script.spell.resolve(ctxFor(db, state, item));
+    // Mox Diamond : l'arrivée peut être remplacée (le script appelle ensuite finishPermanentSpell).
+    if (script.spell?.enterInstead?.(ctxFor(db, state, item))) return;
+    finishPermanentSpell(db, state, item, true);
   } else {
     if (script.spell) script.spell.resolve(ctxFor(db, state, item));
     else log(state, `Note : l'effet de ${card.name} n'est pas encore programmé : appliquez-le avec les outils manuels.`);
     const after = state.cards[inst.iid];
     if (after && after.zone === "stack") leaveStack(state, after, "graveyard");
   }
+}
+
+/** Fin de la résolution d'un sort de permanent : il arrive sur le champ de bataille, ou va au cimetière (`enter` = false). */
+export function finishPermanentSpell(db: CardDb, state: GameState, item: StackItem, enter: boolean) {
+  const inst = item.iid ? state.cards[item.iid] : undefined;
+  if (!inst || inst.zone !== "stack") return;
+  if (!enter) {
+    leaveStack(state, inst, "graveyard");
+    return;
+  }
+  const card = cardData(db, inst);
+  const script = scriptFor(db, card);
+  leaveStack(state, inst, "battlefield");
+  inst.controller = item.controller;
+  inst.sick = true;
+  inst.wasCast = true;
+  if (item.x) inst.castX = item.x;
+  if (item.data?.haste) inst.grants.push("Haste");
+  if (isPlaneswalker(card)) inst.counters.loyalty = parseInt(card.loyalty ?? "0", 10) || 0;
+  applyEtbRules(db, state, inst.iid, item.x);
+  if (script.spell) script.spell.resolve(ctxFor(db, state, item));
 }
 
 // ───────────────────────── Capacités activées ─────────────────────────
@@ -2239,7 +2370,7 @@ export function playableExile(state: GameState, player: number): string[] {
 
 export function manaSources(db: CardDb, state: GameState, player: number): { iid: string; colors: ManaColor[] }[] {
   return battlefieldOf(state, player)
-    .filter((inst) => !inst.tapped && !(isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")))
+    .filter((inst) => !inst.tapped && !(isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")) && !revoked(db, state, inst))
     .map((inst) => ({ iid: inst.iid, colors: [...new Set(manaOptions(db, state, inst).flatMap((a) => a.colors))] }))
     .filter((s) => s.colors.length > 0);
 }
@@ -2268,7 +2399,7 @@ export function planManaPayment(
   const p = state.players[player];
   // Sources utilisables : mana réservé seulement s'il sert à ce sort ; celles qui coûtent des PV en dernier.
   const sources = battlefieldOf(state, player)
-    .filter((inst) => !inst.tapped && !(isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")))
+    .filter((inst) => !inst.tapped && !(isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")) && !revoked(db, state, inst))
     .map((inst) => {
       const abilities = manaOptions(db, state, inst).filter((a) => (!a.only || manaQualifies(db, a.only, opts.spell)) && !(a.life && lifeLocked(state, player)));
       return { iid: inst.iid, abilities, colors: [...new Set(abilities.flatMap((a) => a.colors))], life: abilities.every((a) => a.life) };

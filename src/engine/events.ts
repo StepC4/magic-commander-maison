@@ -66,6 +66,12 @@ export function processEvents(db: CardDb, state: GameState) {
       state.players[event.player].pacts = 0;
       for (let k = 0; k < n; k++) state.triggers.push(keywordTrigger(state, "pact", event.player, "Summoner's Pact : payer {2}{G}{G} ou perdre la partie", event));
     }
+    // Pact of Negation : payer le coût du pacte à l'entretien, sinon perdre la partie.
+    if (event.kind === "upkeep" && event.player !== undefined && state.players[event.player].pactCosts?.length) {
+      const due = state.players[event.player].pactCosts!;
+      state.players[event.player].pactCosts = [];
+      for (const d of due) state.triggers.push({ ...keywordTrigger(state, "pactCost", event.player, `${d.name} : payer ${d.cost} ou perdre la partie`, event), data: { event, ...d } });
+    }
     if (event.kind === "upkeep" && event.player !== undefined && state.initiative === event.player) {
       state.triggers.push(keywordTrigger(state, "undercity", event.player, "Initiative : s'aventurer dans l'Undercity", event));
     }
