@@ -36,7 +36,11 @@ export type TargetKind =
   /** Un adversaire ou un planeswalker. */
   | "opponentOrPlaneswalker"
   /** Carte de ton cimetière (préciser le type avec where). */
-  | "yourGraveyardCard";
+  | "yourGraveyardCard"
+  /** Un sort ou un permanent non-terrain qu'un adversaire contrôle (Sink into Stupor). */
+  | "spellOrNonlandPermanentOpponent"
+  /** Un artefact ou une créature (Resculpt). */
+  | "artifactOrCreature";
 
 export interface TargetSpec {
   kind: TargetKind;
@@ -50,7 +54,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
   if (t.kind === "player") {
     const p = state.players[t.player];
     if (!p || p.lost) return false;
-    if (p.protectedUntilNextTurn) return false; // protection contre tout
+    if (p.protectedUntilNextTurn || p.ringProtection) return false; // protection contre tout
     // Crystal Barricade : son contrôleur a la défense talismanique.
     if (t.player !== caster && state.battlefield.some((i) => state.cards[i]?.name === "Crystal Barricade" && state.cards[i].controller === t.player && !state.cards[i].suppressed)) return false;
     if (spec.kind === "opponent" || spec.kind === "opponentOrPlaneswalker") return t.player !== caster;
@@ -64,6 +68,10 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
   if (spec.kind === "spell" || spec.kind === "creatureSpell") {
     if (inst.zone !== "stack") return false;
     return spec.kind === "spell" || isCreature(card);
+  }
+  if (spec.kind === "spellOrNonlandPermanentOpponent" && inst.zone === "stack") {
+    const item = state.stack.find((s) => s.iid === t.iid && !s.ability);
+    return !!item && item.controller !== caster;
   }
   if (spec.kind === "graveyardCard") return inst.zone === "graveyard";
   if (spec.kind === "yourGraveyardCard") return inst.zone === "graveyard" && inst.owner === caster;
@@ -92,7 +100,10 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     case "creatureOpponent":
       return isCreature(card) && inst.controller !== caster;
     case "nonlandPermanentOpponent":
+    case "spellOrNonlandPermanentOpponent":
       return !isLand(card) && inst.controller !== caster;
+    case "artifactOrCreature":
+      return isArtifact(card) || isCreature(card);
     case "playerOrPlaneswalker":
     case "opponentOrPlaneswalker":
       return isPlaneswalker(card);
@@ -143,9 +154,12 @@ export function possibleTargets(state: GameState, db: CardDb, spec: TargetSpec, 
     const t: Target = { kind: "player", player: p.id };
     if (isValidTarget(state, db, spec, t, caster, sourceIid)) out.push(t);
   }
+  const spells = state.stack.map((s) => s.iid).filter((x): x is string => !!x);
   const pool =
-    spec.kind === "spell" || spec.kind === "creatureSpell"
-      ? state.stack.map((s) => s.iid).filter((x): x is string => !!x)
+    spec.kind === "spellOrNonlandPermanentOpponent"
+      ? [...spells, ...state.battlefield]
+      : spec.kind === "spell" || spec.kind === "creatureSpell"
+      ? spells
       : spec.kind === "graveyardCard" || spec.kind === "yourGraveyardCard"
         ? state.players.flatMap((p) => p.graveyard)
         : state.battlefield;

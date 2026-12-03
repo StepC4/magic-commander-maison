@@ -121,7 +121,11 @@ export type EventKind =
   /** Une créature fusionne (mutation) : iid = créature résultante. */
   | "mutates"
   /** Une créature attaquante n'est pas bloquée (iid = attaquant), une fois les bloqueurs déclarés. */
-  | "unblocked";
+  | "unblocked"
+  /** Début de l'étape de pioche (player = joueur actif). */
+  | "drawStep"
+  /** Un joueur joue un terrain (iid = le terrain, player = le joueur). */
+  | "landPlayed";
 
 export interface GameEvent {
   kind: EventKind;
@@ -222,6 +226,11 @@ export interface SpellScript {
   additional?: AdditionalCost;
   /** Coût supplémentaire « payer X points de vie » : X est choisi au lancement (Toxic Deluge). */
   lifeX?: boolean;
+  /**
+   * Remplacement de l'arrivée d'un sort de permanent (Mox Diamond) : renvoie true si le script s'en charge
+   * (il appellera ensuite finishPermanentSpell).
+   */
+  enterInstead?(ctx: EffectCtx): boolean;
   summary: string;
   resolve(ctx: EffectCtx): void;
 }
@@ -238,6 +247,8 @@ export interface EtbRules {
   chooseType?: boolean;
   /** Saga : nombre de chapitres. */
   saga?: number;
+  /** Marqueurs (autres que +1/+1) posés à l'arrivée (Saprazzan Skerry : deux marqueurs d'épuisement). */
+  withCounters?: Record<string, number>;
 }
 
 export interface CardScript {

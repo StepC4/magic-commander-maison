@@ -90,7 +90,7 @@ export interface CardInstance {
   /** Exilée au lieu de mourir ce tour-ci (Anger of the Gods). */
   exileIfDies?: boolean;
   /** Devenue une créature jusqu'à la fin du tour (terrain animé, Firdoch Core). */
-  animated?: { power: number; toughness: number; type: string; keywords: string[]; colors?: Card["colors"]; lasting?: boolean; artifact?: boolean };
+  animated?: { power: number; toughness: number; type: string; keywords: string[]; colors?: Card["colors"]; lasting?: boolean; artifact?: boolean; untilTurnOf?: number };
   /** Contrôlée tant que ce permanent reste en jeu (Opportunistic Dragon). */
   stolenBy?: string;
   /** A perdu toutes ses capacités. */
@@ -156,6 +156,8 @@ export interface CardInstance {
   enchantmentOnly?: boolean;
   /** Blessures à prévenir ce tour-ci (Cautery Sliver). */
   prevent?: number;
+  /** Arrivée sur le champ de bataille en résolvant un sort lancé (The One Ring : « si vous l'avez lancé »). */
+  wasCast?: boolean;
 }
 
 export interface Playable {
@@ -258,6 +260,10 @@ export interface Player {
   noLegendRuleTurn?: number;
   /** Hullbreacher : tour où ce joueur a fait la première pioche de son étape de pioche. */
   drawStepTurn?: number;
+  /** The One Ring : protection contre tout jusqu'à son prochain tour (sans bloquer son total de points de vie). */
+  ringProtection?: boolean;
+  /** Pact of Negation… : coûts à payer à la prochaine étape d'entretien (sinon le joueur perd). */
+  pactCosts?: { name: string; cost: string }[];
 }
 
 export type Target = { kind: "player"; player: number } | { kind: "card"; iid: string };
@@ -380,6 +386,10 @@ export interface GameState {
   extraTurns?: number[];
   /** Mindslaver : `by` contrôle `target` pendant le prochain tour de `target` (turn = ce tour, une fois commencé). */
   mindslaver?: { by: number; target: number; turn?: number };
+  /** Mana Drain : mana incolore ajouté au début de la prochaine phase principale de ce joueur. */
+  mainPhaseMana?: { player: number; n: number }[];
+  /** High Tide : tour où il s'applique et nombre d'exemplaires résolus (chaque Île engagée donne {U} de plus par exemplaire). */
+  highTide?: { turn: number; n: number };
 }
 
 export interface LogEntry {

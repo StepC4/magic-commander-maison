@@ -103,7 +103,7 @@ describe("Jhoira, Ageless Innovator", () => {
     expect(s.players[0].life).toBe(life);
   });
 
-  it("Winter Orb : un seul terrain se dégage", () => {
+  it("Winter Orb : un seul terrain se dégage (choisi par le joueur)", () => {
     let s = ready();
     take(s, 1, "Mountain", "battlefield");
     take(s, 1, "Mountain", "battlefield");
@@ -116,7 +116,10 @@ describe("Jhoira, Ageless Innovator", () => {
       else s = act(s, { type: "pass", player: s.priority });
     }
     const mountains = s.battlefield.filter((i) => s.cards[i].name === "Mountain" && s.cards[i].controller === 1);
-    expect(mountains.filter((i) => !s.cards[i].tapped).length).toBe(1);
+    expect(s.pending?.kind).toBe("choosePermanents");
+    expect(() => act(s, { type: "choose", player: 1, iids: mountains.slice(0, 2) })).toThrow();
+    s = act(s, { type: "choose", player: 1, iids: [mountains[1]] });
+    expect(mountains.filter((i) => !s.cards[i].tapped)).toEqual([mountains[1]]);
   });
 
   it("Mindslaver : on décide pour le joueur visé pendant son prochain tour", () => {
