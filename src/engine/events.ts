@@ -47,6 +47,10 @@ export function processEvents(db: CardDb, state: GameState) {
     if (event.kind === "dies" && event.snapshot && !event.snapshot.isToken && isCreature(cardData(db, event.snapshot))) {
       state.diedThisTurn = (state.diedThisTurn ?? 0) + 1;
     }
+    // Une créature (jeton compris) est morte ce tour-ci (Barad-dûr).
+    if (event.kind === "dies" && event.snapshot && isCreature(cardData(db, event.snapshot))) state.creatureDiedTurn = state.turn;
+    // L'Anneau : capacités du porteur selon le niveau de son contrôleur.
+    ringTriggers(db, state, event);
     // Mishra's Bauble, Urza's Bauble : piocher au début du prochain entretien.
     if (event.kind === "upkeep" && state.upkeepDraws?.length) {
       for (const who of state.upkeepDraws) state.triggers.push(keywordTrigger(state, "upkeepDraw", who, "Piocher une carte (bibelot)", event));
@@ -89,6 +93,8 @@ export function processEvents(db: CardDb, state: GameState) {
       const text = cardData(db, t).oracleText;
       const own = /(?:^|, )[Ww]ard \{(\d+)\}/m.exec(text);
       const ownLife = /^Ward—Pay (\d+) life\./m.exec(text);
+      const ownDiscard = /^Ward—Discard a card\./m.test(text);
+      const ownSacrifice = /^Ward—Sacrifice a legendary artifact or legendary creature\./m.test(text);
       const lost = abilitiesLost(db, state, t);
       const grants = grantsFor(db, state, t);
       const ward = Math.max(lost || !own ? 0 : parseInt(own[1], 10), ...grants.map((g) => g.st.ward ?? 0));
@@ -98,6 +104,12 @@ export function processEvents(db: CardDb, state: GameState) {
       }
       if (wardLife > 0 && event.controller !== t.controller) {
         state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward (payer ${wardLife} PV)`, event, t.iid), data: { event, wardLife } });
+      }
+      if (!lost && ownDiscard && event.controller !== t.controller) {
+        state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward (défausser une carte)`, event, t.iid), data: { event, wardDiscard: true } });
+      }
+      if (!lost && ownSacrifice && event.controller !== t.controller) {
+        state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward (sacrifier un artefact ou une créature légendaire)`, event, t.iid), data: { event, wardSacrifice: true } });
       }
     }
     // Legolas's Quick Reflexes : la créature engagée inflige des blessures égales à sa force.
@@ -239,6 +251,18 @@ export function processEvents(db: CardDb, state: GameState) {
       const t = state.cards[event.iid];
       state.triggers.push(keywordTrigger(state, "phantasmal", t.controller, `${t.name} : ciblée, elle est sacrifiée`, event, t.iid));
     }
+    // Auras attachées à la créature qui meurt : « quand la créature enchantée meurt » (Public Enemy), même si l'aura est déjà partie.
+    if (event.kind === "dies" && event.iids?.length) {
+      for (const aid of event.iids) {
+        const aura = state.cards[aid];
+        if (!aura || aura.zone === "battlefield" || seen.has(aid)) continue;
+        const script = scriptFor(db, cardData(db, aura));
+        script.triggered.forEach((ab, i) => {
+          if (ab.event !== "dies" || !ab.fromGraveyard || !ab.condition(db, state, aura, event)) return;
+          state.triggers.push(triggerItem(state, aura, ab, `${aura.name}#t${i}`, event));
+        });
+      }
+    }
     // La carte qui vient de quitter le champ de bataille voit aussi l'événement (« quand cette créature meurt »).
     if ((event.kind === "dies" || event.kind === "leaves") && event.snapshot) {
       const now = state.cards[event.iid!];
@@ -252,6 +276,32 @@ export function processEvents(db: CardDb, state: GameState) {
       });
     }
   }
+}
+
+/**
+ * L'Anneau tente un joueur : capacités de son porteur (niveau 2 : piocher puis défausser en attaquant ;
+ * niveau 3 : la créature qui le bloque est sacrifiée à la fin du combat ; niveau 4 : chaque adversaire perd 3 PV).
+ */
+function ringTriggers(db: CardDb, state: GameState, event: GameEvent) {
+  const bearerOf = (iid: string | undefined) => {
+    const c = iid ? state.cards[iid] : undefined;
+    if (!c || c.zone !== "battlefield") return null;
+    const p = state.players[c.controller];
+    return p?.ringBearer === c.iid ? { c, level: p.ringLevel ?? 0 } : null;
+  };
+  if (event.kind === "attacks") {
+    const b = bearerOf(event.iid);
+    if (b && b.level >= 2) state.triggers.push(keywordTrigger(state, "ringLoot", b.c.controller, `${b.c.name} (porteur de l'Anneau) attaque : piocher puis défausser`, event, b.c.iid));
+  }
+  if (event.kind === "blocks") {
+    const b = bearerOf(event.target);
+    if (b && b.level >= 3 && event.iid) state.triggers.push({ ...keywordTrigger(state, "ringBlocked", b.c.controller, `${b.c.name} (porteur de l'Anneau) est bloqué : le bloqueur sera sacrifié à la fin du combat`, event, b.c.iid), data: { event, blocker: event.iid } });
+  }
+  if (event.kind === "combatDamagePlayer") {
+    const b = bearerOf(event.iid);
+    if (b && b.level >= 4) state.triggers.push(keywordTrigger(state, "ringDrain", b.c.controller, `${b.c.name} (porteur de l'Anneau) : chaque adversaire perd 3 PV`, event, b.c.iid));
+  }
+  void db;
 }
 
 /**

@@ -131,7 +131,7 @@ const persist: TriggeredAbility = {
 };
 
 /** Exhumation {N} : revient du cimetière avec la célérité, exilée à la prochaine étape de fin ou si elle part. */
-function unearth(cost: string): ActivatedAbility {
+export function unearth(cost: string): ActivatedAbility {
   return {
     label: `Exhumation ${cost}`,
     zone: "graveyard",

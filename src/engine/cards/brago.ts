@@ -432,7 +432,7 @@ function enterMineRoom(db: CardDb, state: GameState, player: number, room: numbe
     case 3:
       return choose(state, player, "Storeroom : quelle créature reçoit un marqueur +1/+1 ?", targetOptions(db, state, { kind: "creature", label: "" }, player), 1, 1, "mineCounter");
     case 4:
-      for (const o of opponents(state, player)) state.players[o].life -= 1;
+      for (const o of opponents(state, player)) loseLife(state, o, 1);
       gainLife(state, player, 1);
       log(state, `Chaque adversaire perd 1 PV, ${playerName(state, player)} gagne 1 PV.`);
       return;
@@ -1513,7 +1513,7 @@ defineCard("Gossip's Talent", {
 const twoOtherLands = (db: CardDb, state: GameState, controller: number) => battlefieldOf(state, controller).filter((i) => isLand(cardData(db, i))).length >= 3;
 for (const name of ["Deserted Beach", "Dreamroot Cascade", "Stormcarved Coast", "Rockfall Vale"]) defineCard(name, { complete: true, etb: { tapped: true, untappedIf: twoOtherLands } });
 
-const karoo = (name: string) =>
+export const karoo = (name: string) =>
   defineCard(name, {
     complete: true,
     triggered: [

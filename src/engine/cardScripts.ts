@@ -73,6 +73,8 @@ export interface ActivatedAbility {
   immediate?: boolean;
   /** Coût qui dépend de la carte (encore {X}…) ; remplace `cost`. */
   costFor?(db: CardDb, state: GameState, inst: CardInstance): AbilityCost;
+  /** « N'importe quel joueur peut activer cette capacité » (Xantcha). */
+  anyPlayer?: boolean;
   /** Condition d'activation : renvoie la raison du refus, ou null. */
   restriction?(db: CardDb, state: GameState, inst: CardInstance): string | null;
   resolve(ctx: EffectCtx): void;
@@ -133,7 +135,11 @@ export type EventKind =
   /** Un joueur joue un terrain (iid = le terrain, player = le joueur). */
   | "landPlayed"
   /** Début de la première phase principale (player = joueur actif). */
-  | "mainPhase";
+  | "mainPhase"
+  /** L'Anneau tente un joueur (player). */
+  | "ringTempts"
+  /** Un joueur gagne un affrontement (player). */
+  | "clashWon";
 
 export interface GameEvent {
   kind: EventKind;
@@ -221,7 +227,7 @@ export interface AltCost {
   /** Le mode est-il possible (main seulement, « descendu »…) ? */
   available?(db: CardDb, state: GameState, player: number, inst: CardInstance): boolean;
   additional?: AdditionalCost;
-  /** Points de vie payés en plus (ou à la place) du coût de mana (Snuff Out). */
+  /** Points de vie payés en plus (ou à la place) du coût de mana (Snuff Out, Bolas's Citadel). */
   life?: number;
   /** Suite (aftermath) : ce mode se lance seulement depuis le cimetière, puis la carte est exilée. */
   fromGraveyard?: boolean;
@@ -255,6 +261,8 @@ export interface EtbRules {
   chooseType?: boolean;
   /** Saga : nombre de chapitres. */
   saga?: number;
+  /** « En arrivant, vous pouvez révéler une carte de ce type de votre main, sinon il arrive engagé » (Foreboding Ruins). */
+  reveal?: string[];
   /** Marqueurs (autres que +1/+1) posés à l'arrivée (Saprazzan Skerry : deux marqueurs d'épuisement). */
   withCounters?: Record<string, number>;
 }

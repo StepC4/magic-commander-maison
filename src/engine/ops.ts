@@ -144,11 +144,18 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.mergedInto;
   delete inst.enchantmentOnly;
   delete inst.wasCast;
+  delete inst.enchantedPlayer;
+  delete inst.goadForever;
+  delete inst.noSacrifice;
+  delete inst.eotControl;
+  delete inst.transformed;
   if (fromZone === "battlefield") delete inst.manaSpent;
   if (to === "battlefield") inst.enteredTurn = state.turn;
   inst.regen = 0;
   if (fromZone === "battlefield" && to !== "battlefield") delete inst.castMode;
   if (fromZone === "battlefield") {
+    // Le porteur de l'Anneau qui quitte le champ de bataille n'est plus le porteur.
+    for (const q of state.players) if (q.ringBearer === iid) delete q.ringBearer;
     // Révolte (Fatal Push) : un permanent de ce joueur a quitté le champ de bataille ce tour-ci.
     if (state.players[snapshot.controller]) state.players[snapshot.controller].leftTurn = state.turn;
     // Les équipements et auras attachés se détachent (on garde leur liste pour Skullclamp…).
@@ -413,7 +420,13 @@ export function drawCards(state: GameState, player: number, n = 1) {
   const p = state.players[player];
   // Quantum Riddler : avec une carte ou moins en main, on pioche une carte de plus.
   if (n > 0 && p.hand.length <= 1) n += state.battlefield.filter((i) => state.cards[i]?.name === "Quantum Riddler" && state.cards[i].controller === player && !state.cards[i].suppressed).length;
+  // Teferi's Ageless Insight : chaque pioche (sauf la première de l'étape de pioche) devient deux pioches.
+  // Les pioches ajoutées ainsi ne sont pas remplacées une seconde fois par le même effet.
+  const insights = state.battlefield.filter((i) => state.cards[i]?.name === "Teferi's Ageless Insight" && state.cards[i].controller === player && !state.cards[i].suppressed).length;
+  let originals = n;
   for (let i = 0; i < n; i++) {
+    const original = originals > 0;
+    if (original) originals--;
     // Narset, Parter of Veils : chaque adversaire de son contrôleur ne peut pas piocher plus d'une carte par tour.
     if ((p.drawnThisTurn ?? 0) >= 1 && narsetLocks(state, player)) {
       log(state, `${p.name} ne peut pas piocher plus d'une carte ce tour-ci (Narset, Parter of Veils).`);
@@ -422,6 +435,11 @@ export function drawCards(state: GameState, player: number, n = 1) {
     // La première pioche de l'étape de pioche du joueur actif (Hullbreacher ne la remplace pas).
     const drawStep = state.step === "draw" && state.activePlayer === player && p.drawStepTurn !== state.turn;
     if (drawStep) p.drawStepTurn = state.turn;
+    if (original && !drawStep && insights > 0) {
+      const extra = 2 ** insights - 1;
+      n += extra;
+      log(state, `Teferi's Ageless Insight : ${p.name} pioche ${extra + 1} cartes au lieu d'une.`);
+    }
     const breacher = drawStep ? undefined : state.battlefield.map((b) => state.cards[b]).find((c) => c?.name === "Hullbreacher" && !c.suppressed && c.controller !== player);
     if (breacher) {
       createToken(state, breacher.controller, HULL_TREASURE, 1);
@@ -449,9 +467,18 @@ function narsetLocks(state: GameState, player: number): boolean {
   });
 }
 
+/** Ce permanent peut-il être sacrifié (Jon Irenicus : « ne peut pas être sacrifiée ») ? */
+export function canBeSacrificed(inst: CardInstance | undefined): boolean {
+  return !!inst && !inst.noSacrifice;
+}
+
 export function sacrifice(state: GameState, iid: string) {
   const inst = state.cards[iid];
   if (!inst || inst.zone !== "battlefield") return;
+  if (!canBeSacrificed(inst)) {
+    log(state, `${inst.name} ne peut pas être sacrifié.`);
+    return;
+  }
   log(state, `${playerName(state, inst.controller)} sacrifie ${inst.name}.`);
   moveCard(state, iid, "graveyard");
 }
@@ -469,14 +496,63 @@ export function lifeLocked(state: GameState, player: number): boolean {
   });
 }
 
+/** Grievous Wound : le joueur enchanté ne peut pas gagner de points de vie. */
+export function cantGainLife(state: GameState, player: number): boolean {
+  return state.battlefield.some((i) => {
+    const c = state.cards[i];
+    return !!c && !c.suppressed && c.enchantedPlayer === player && (opsDb ? cardData(opsDb, c).name : c.name) === "Grievous Wound";
+  });
+}
+
 export function gainLife(state: GameState, player: number, amount: number) {
   if (lifeLocked(state, player)) return;
+  if (cantGainLife(state, player)) {
+    log(state, `${state.players[player].name} ne peut pas gagner de points de vie (Grievous Wound).`);
+    return;
+  }
   state.players[player].life += amount;
 }
 
-export function loseLife(state: GameState, player: number, amount: number) {
-  if (lifeLocked(state, player)) return;
+/** Points de vie perdus par ce joueur ce tour-ci. */
+export function lifeLostThisTurn(state: GameState, player: number): number {
+  const l = state.players[player]?.lifeLost;
+  return l && l.turn === state.turn ? l.n : 0;
+}
+
+function recordLoss(state: GameState, player: number, amount: number) {
+  const p = state.players[player];
+  if (amount <= 0 || !p) return;
+  p.lifeLost = { turn: state.turn, n: lifeLostThisTurn(state, player) + amount };
+}
+
+/**
+ * Bloodletter of Aclazotz : pendant le tour de son contrôleur, un adversaire qui perdrait des points de vie
+ * en perd deux fois plus (blessures comprises).
+ */
+function lossMultiplier(state: GameState, player: number): number {
+  let m = 1;
+  for (const i of state.battlefield) {
+    const c = state.cards[i];
+    if (!c || c.suppressed || c.controller === player || c.controller !== state.activePlayer) continue;
+    if ((opsDb ? cardData(opsDb, c).name : c.name) === "Bloodletter of Aclazotz") m *= 2;
+  }
+  return m;
+}
+
+/** Perte de points de vie (effet ou blessures). Renvoie les points de vie réellement perdus. */
+export function loseLife(state: GameState, player: number, amount: number): number {
+  if (amount <= 0 || lifeLocked(state, player)) return 0;
+  amount *= lossMultiplier(state, player);
   state.players[player].life -= amount;
+  recordLoss(state, player, amount);
+  return amount;
+}
+
+/** Paiement de points de vie (coût) : compté comme une perte de vie, sans être modifié. */
+export function payLife(state: GameState, player: number, amount: number) {
+  if (amount <= 0) return;
+  state.players[player].life -= amount;
+  recordLoss(state, player, amount);
 }
 
 /** Utilise un bouclier de régénération : la créature est engagée, ses blessures retirées, elle quitte le combat. */
@@ -524,7 +600,7 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
     const victim = state.players[target.player];
     if (victim.protectedUntilNextTurn || victim.ringProtection) return; // protection contre tout : blessures prévenues
     if (infect) addPoison(state, target.player, source?.controller, amount);
-    else if (!lifeLocked(state, target.player)) victim.life -= amount;
+    else loseLife(state, target.player, amount);
     if (source) addGrudge(state, target.player, source.controller, infect ? amount * 3 : amount);
     // Le monarque blessé en combat : le contrôleur de la créature devient le monarque.
     if (combat && source && state.monarch === target.player && source.controller !== target.player) becomeMonarch(state, source.controller);
