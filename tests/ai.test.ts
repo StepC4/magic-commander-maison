@@ -73,13 +73,55 @@ function aiPlay(s: GameState, until: (s: GameState) => boolean, max = 200): Game
 }
 
 describe("IA : décisions", () => {
-  it("garde une main correcte et refait une main sans terrain", () => {
-    const s = createGame(cards, [{ name: "Alice", deck }, { name: "Bob", deck }], "duel", 3);
-    const p = s.pending!.player;
-    const hand = s.players[p].hand;
-    const lands = hand.filter((i) => s.cards[i].name === "Mountain").length;
-    const [a] = aiDecide(cards, s, p);
-    expect(a.type).toBe(lands >= 2 && lands <= 5 ? "keep" : "mulligan");
+  describe("mulligan", () => {
+    const HAND_CARDS = ["Sol Ring", "Izzet Signet", "Llanowar Elves", "Lightning Bolt", "Wurmcoil Engine", "Sundering Titan", "Steel Hellkite", "Myr Battlesphere", "Memnite"];
+    const handDeck = {
+      name: "Mains",
+      commanders: ["Daretti, Scrap Savant"],
+      cards: [{ name: "Mountain", count: 20 }, { name: "Island", count: 10 }, ...HAND_CARDS.map((name) => ({ name, count: 2 }))],
+    };
+    /** Décision de l'IA (garder ou mulligan) pour une main donnée, après `mulligans` mulligans. */
+    function decide(names: string[], mulligans = 0): string {
+      const s = createGame(cards, [{ name: "Alice", deck: handDeck }, { name: "Bob", deck: handDeck }], "duel", 3);
+      const me = s.pending!.player;
+      const p = s.players[me];
+      for (const iid of p.hand) {
+        s.cards[iid].zone = "library";
+        p.library.push(iid);
+      }
+      p.hand = [];
+      for (const name of names) {
+        const iid = p.library.find((i) => s.cards[i].name === name)!;
+        expect(iid, name).toBeTruthy();
+        p.library.splice(p.library.indexOf(iid), 1);
+        s.cards[iid].zone = "hand";
+        p.hand.push(iid);
+      }
+      p.mulligans = mulligans;
+      return aiDecide(cards, s, me)[0].type;
+    }
+
+    it("garde 3 terrains et des sorts jouables", () => {
+      expect(decide(["Mountain", "Mountain", "Island", "Lightning Bolt", "Memnite", "Wurmcoil Engine", "Steel Hellkite"])).toBe("keep");
+    });
+    it("garde 1 terrain avec Sol Ring et une Signet", () => {
+      expect(decide(["Mountain", "Sol Ring", "Izzet Signet", "Memnite", "Wurmcoil Engine", "Steel Hellkite", "Sundering Titan"])).toBe("keep");
+    });
+    it("refait une main sans terrain, ou avec un seul terrain et rien pour l'aider", () => {
+      expect(decide(["Sol Ring", "Izzet Signet", "Memnite", "Lightning Bolt", "Wurmcoil Engine", "Steel Hellkite", "Sundering Titan"])).toBe("mulligan");
+      expect(decide(["Mountain", "Lightning Bolt", "Memnite", "Wurmcoil Engine", "Steel Hellkite", "Sundering Titan", "Myr Battlesphere"])).toBe("mulligan");
+    });
+    it("refait une main de 2 terrains où tout coûte 6 ou plus", () => {
+      expect(decide(["Mountain", "Island", "Wurmcoil Engine", "Steel Hellkite", "Sundering Titan", "Myr Battlesphere", "Wurmcoil Engine"])).toBe("mulligan");
+    });
+    it("refait une main dont les terrains ne donnent pas la couleur du commandant", () => {
+      expect(decide(["Island", "Island", "Island", "Lightning Bolt", "Memnite", "Wurmcoil Engine", "Steel Hellkite"])).toBe("mulligan");
+      // Après un mulligan, on s'en contente.
+      expect(decide(["Island", "Island", "Island", "Lightning Bolt", "Memnite", "Wurmcoil Engine", "Steel Hellkite"], 1)).toBe("keep");
+    });
+    it("refait une main de 6 terrains", () => {
+      expect(decide(["Mountain", "Mountain", "Mountain", "Island", "Island", "Island", "Memnite"])).toBe("mulligan");
+    });
   });
 
   it("foudroie la créature adverse plutôt que la sienne", () => {

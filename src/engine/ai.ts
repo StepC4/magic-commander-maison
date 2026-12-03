@@ -256,12 +256,42 @@ function quickTargets(db: CardDb, s: GameState, me: number, specs: TargetSpec[],
   return out;
 }
 
-/** Garde la main ? Entre 2 et 5 terrains sur 7 cartes, ou après deux mulligans. */
-function keepHand(db: CardDb, s: GameState, me: number): boolean {
+const MANA_ABILITY = /\{T\}[^.:]*: Add /;
+const COLOR_SYMBOL: Record<string, RegExp> = { W: /\{W\}|Plains/, U: /\{U\}|Island/, B: /\{B\}|Swamp/, R: /\{R\}|Mountain/, G: /\{G\}|Forest/ };
+
+/** Couleurs qu'un terrain (ou une source de mana) peut produire, d'après son texte et ses types. */
+function producedColors(card: Card): string[] {
+  const text = `${card.typeLine}\n${card.oracleText}`;
+  if (/any color|any one color|mana of any|any type/i.test(text)) return ["W", "U", "B", "R", "G"];
+  return Object.keys(COLOR_SYMBOL).filter((c) => COLOR_SYMBOL[c].test(text));
+}
+
+/**
+ * Garde la main ? On compte les sources de mana (terrains, et pour moitié les petits artefacts
+ * ou créatures qui produisent du mana : Sol Ring, Signets, elfes…), on vérifie qu'un terrain
+ * donne une couleur du commandant et qu'il y a quelque chose à jouer dans les premiers tours.
+ * Le premier mulligan est gratuit : on est exigeant ; ensuite on se contente de moins ; après deux, on garde.
+ */
+export function keepHand(db: CardDb, s: GameState, me: number): boolean {
   const p = s.players[me];
   if (p.mulligans >= 2) return true;
-  const lands = p.hand.filter((i) => isLand(cardData(db, s.cards[i]))).length;
-  return lands >= 2 && lands <= 5;
+  const hand = p.hand.map((i) => safe(() => cardData(db, s.cards[i]), undefined as Card | undefined)).filter((c): c is Card => !!c);
+  const lands = hand.filter((c) => isLand(c));
+  const spells = hand.filter((c) => !isLand(c));
+  const rocks = spells.filter((c) => c.cmc <= 2 && MANA_ABILITY.test(c.oracleText));
+  const sources = lands.length + 0.5 * rocks.length + (rocks.some((c) => c.name === "Sol Ring") ? 0.5 : 0);
+  // Couleurs du commandant : au moins un terrain doit en produire une.
+  const identity = new Set(Object.values(s.cards).filter((c) => c.owner === me && c.isCommander).flatMap((c) => safe(() => cardData(db, c).colorIdentity, [] as string[])));
+  const colorOk = !identity.size || lands.length === 0 || lands.some((c) => producedColors(c).some((col) => identity.has(col as never)));
+  // Quelque chose à jouer tôt : un sort qu'on pourra lancer d'ici le tour 3 avec ces sources.
+  const early = spells.filter((c) => c.cmc <= Math.max(2, Math.floor(sources) + 1)).length;
+  const strict = p.mulligans === 0;
+  if (lands.length > (strict ? 5 : 6)) return false;
+  if (lands.length === 0) return false;
+  if (sources < (strict ? 2 : 1.5)) return false;
+  if (!colorOk && strict) return false;
+  if (early === 0 && strict && spells.length > 0) return false;
+  return true;
 }
 
 /** Cartes à mettre de côté (dessous de bibliothèque, défausse) : les moins utiles d'abord. */
