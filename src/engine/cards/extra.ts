@@ -1485,21 +1485,34 @@ defineCard("The Ozolith", {
       },
     },
     {
-      label: "Début du combat : déplacer les marqueurs de The Ozolith sur une créature",
+      label: "Début du combat : tu peux déplacer les marqueurs de The Ozolith sur une créature",
       event: "beginCombat",
       condition: (_db, _s, me, e) => e.player === me.controller && Object.values(me.counters).some((n) => n > 0),
-      targets: [{ kind: "creature", label: "Cible : une créature" }],
-      resolve: ({ state, source, targets }) => {
+      targets: [{ kind: "creature", label: "Cible : une créature (tu pourras encore refuser le déplacement)" }],
+      resolve: ({ state, controller, source, targets }) => {
         const me = alive(state, source?.iid);
         const t = alive(state, targetCard(targets[0]));
-        if (!me || !t) return;
-        const counters = { ...me.counters };
-        me.counters = {};
-        for (const [k, n] of Object.entries(counters)) if (n > 0) addCounters(state, t.iid, k, n);
-        log(state, `Les marqueurs de The Ozolith vont sur ${t.name}.`);
+        // « if The Ozolith has counters on it » : revérifié à la résolution.
+        if (!me || !t || !Object.values(me.counters).some((n) => n > 0)) return;
+        const what = Object.entries(me.counters).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(", ");
+        askYesNo(state, controller, `The Ozolith : déplacer tous ses marqueurs (${what}) sur ${t.name} ? (Non : ils restent sur The Ozolith)`, "ozolithMove", { from: me.iid, to: t.iid });
       },
     },
   ],
+});
+
+defineChoice("ozolithMove", (_db, state, _p, answer, data) => {
+  const me = alive(state, data.from as string);
+  const t = alive(state, data.to as string);
+  if (!me) return;
+  if (!answer.yes || !t) {
+    log(state, "Les marqueurs restent sur The Ozolith.");
+    return;
+  }
+  const counters = { ...me.counters };
+  me.counters = {};
+  for (const [k, n] of Object.entries(counters)) if (n > 0) addCounters(state, t.iid, k, n);
+  log(state, `Les marqueurs de The Ozolith vont sur ${t.name}.`);
 });
 
 defineCard("Training Grounds", { complete: true });
