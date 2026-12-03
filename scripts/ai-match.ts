@@ -16,13 +16,19 @@ const players = Number(process.argv[2] ?? 2);
 const games = Number(process.argv[3] ?? 1);
 const seed0 = Number(process.argv[4] ?? 1);
 const budget = Number(process.env.BUDGET ?? 400);
-const decks = readdirSync("data/decks").sort().map((f) => {
-  const parsed = parseDeckList(readFileSync(`data/decks/${f}`, "utf8"));
-  return deckFromParsed(db, parsed, parsed.commanders[0]?.name ?? f, "duel");
-});
+// DECKS=chemin : utilise les decks enregistrés par l'application (fichier decks.json du dossier de données) au lieu de data/decks.
+const decks: { name: string; commanders: string[]; cards: { name: string; count: number }[] }[] = process.env.DECKS
+  ? JSON.parse(readFileSync(process.env.DECKS, "utf8"))
+  : readdirSync("data/decks").sort().map((f) => {
+      const parsed = parseDeckList(readFileSync(`data/decks/${f}`, "utf8"));
+      return deckFromParsed(db, parsed, parsed.commanders[0]?.name ?? f, "duel");
+    });
 for (let g = 0; g < games; g++) {
   const seed = seed0 + g;
-  const chosen = Array.from({ length: players }, (_, i) => decks[(seed * 7 + i * 5) % decks.length]);
+  // Avec les decks de l'application, l'écart entre les sièges change d'une graine à l'autre pour essayer toutes les paires.
+  const n = decks.length;
+  const step = 1 + (Math.floor(seed / n) % Math.max(1, n - 1));
+  const chosen = Array.from({ length: players }, (_, i) => (process.env.DECKS ? decks[(seed + i * step) % n] : decks[(seed * 7 + i * 5) % n]));
   // FIRST=nom : impose ce deck au premier joueur (ex. FIRST="Animar, Soul").
   if (process.env.FIRST) {
     const forced = decks.find((d) => d.name.includes(process.env.FIRST!) || d.commanders.some((c) => c.includes(process.env.FIRST!)));
@@ -41,6 +47,7 @@ for (let g = 0; g < games; g++) {
     const t = Date.now();
     const acts = aiDecide(db, s, who, { budgetMs: budget });
     slowest = Math.max(slowest, Date.now() - t);
+    if (Date.now() - t > 5000) console.log(`LENT : ${Date.now() - t} ms au tour ${s.turn} (${s.step}, ${s.pending?.kind ?? "priorité"}), ${s.battlefield.length} permanents`);
     if (!acts.length) { console.log("BLOQUÉ", s.pending, s.step); break; }
     if (process.env.HANDS && s.step === "main1" && !s.pending && s.stack.length === 0 && acts[0].type === "pass") {
       const p = s.players[who];

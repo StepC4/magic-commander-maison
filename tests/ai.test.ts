@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
 import { applyAction, createGame, whoMustAct } from "../src/engine/game.ts";
-import { aiDecide, evaluate } from "../src/engine/ai.ts";
+import { aiDecide, evaluate, opponentWeights } from "../src/engine/ai.ts";
 import { starterDecks } from "../src/shared/starterDecks.ts";
 import type { Action, GameState } from "../src/engine/types.ts";
 
@@ -10,7 +10,7 @@ const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
 const run = (s: GameState, actions: Action[]) => actions.reduce(act, s);
 
-const NAMES = ["Lightning Bolt", "Llanowar Elves", "Scavenging Ooze", "Wurmcoil Engine", "Kalonian Hydra"];
+const NAMES = ["Lightning Bolt", "Llanowar Elves", "Scavenging Ooze", "Wurmcoil Engine", "Kalonian Hydra", "Wayfarer's Bauble"];
 const deck = {
   name: "Deck",
   commanders: ["Daretti, Scrap Savant"],
@@ -73,13 +73,55 @@ function aiPlay(s: GameState, until: (s: GameState) => boolean, max = 200): Game
 }
 
 describe("IA : décisions", () => {
-  it("garde une main correcte et refait une main sans terrain", () => {
-    const s = createGame(cards, [{ name: "Alice", deck }, { name: "Bob", deck }], "duel", 3);
-    const p = s.pending!.player;
-    const hand = s.players[p].hand;
-    const lands = hand.filter((i) => s.cards[i].name === "Mountain").length;
-    const [a] = aiDecide(cards, s, p);
-    expect(a.type).toBe(lands >= 2 && lands <= 5 ? "keep" : "mulligan");
+  describe("mulligan", () => {
+    const HAND_CARDS = ["Sol Ring", "Izzet Signet", "Llanowar Elves", "Lightning Bolt", "Wurmcoil Engine", "Sundering Titan", "Steel Hellkite", "Myr Battlesphere", "Memnite"];
+    const handDeck = {
+      name: "Mains",
+      commanders: ["Daretti, Scrap Savant"],
+      cards: [{ name: "Mountain", count: 20 }, { name: "Island", count: 10 }, ...HAND_CARDS.map((name) => ({ name, count: 2 }))],
+    };
+    /** Décision de l'IA (garder ou mulligan) pour une main donnée, après `mulligans` mulligans. */
+    function decide(names: string[], mulligans = 0): string {
+      const s = createGame(cards, [{ name: "Alice", deck: handDeck }, { name: "Bob", deck: handDeck }], "duel", 3);
+      const me = s.pending!.player;
+      const p = s.players[me];
+      for (const iid of p.hand) {
+        s.cards[iid].zone = "library";
+        p.library.push(iid);
+      }
+      p.hand = [];
+      for (const name of names) {
+        const iid = p.library.find((i) => s.cards[i].name === name)!;
+        expect(iid, name).toBeTruthy();
+        p.library.splice(p.library.indexOf(iid), 1);
+        s.cards[iid].zone = "hand";
+        p.hand.push(iid);
+      }
+      p.mulligans = mulligans;
+      return aiDecide(cards, s, me)[0].type;
+    }
+
+    it("garde 3 terrains et des sorts jouables", () => {
+      expect(decide(["Mountain", "Mountain", "Island", "Lightning Bolt", "Memnite", "Wurmcoil Engine", "Steel Hellkite"])).toBe("keep");
+    });
+    it("garde 1 terrain avec Sol Ring et une Signet", () => {
+      expect(decide(["Mountain", "Sol Ring", "Izzet Signet", "Memnite", "Wurmcoil Engine", "Steel Hellkite", "Sundering Titan"])).toBe("keep");
+    });
+    it("refait une main sans terrain, ou avec un seul terrain et rien pour l'aider", () => {
+      expect(decide(["Sol Ring", "Izzet Signet", "Memnite", "Lightning Bolt", "Wurmcoil Engine", "Steel Hellkite", "Sundering Titan"])).toBe("mulligan");
+      expect(decide(["Mountain", "Lightning Bolt", "Memnite", "Wurmcoil Engine", "Steel Hellkite", "Sundering Titan", "Myr Battlesphere"])).toBe("mulligan");
+    });
+    it("refait une main de 2 terrains où tout coûte 6 ou plus", () => {
+      expect(decide(["Mountain", "Island", "Wurmcoil Engine", "Steel Hellkite", "Sundering Titan", "Myr Battlesphere", "Wurmcoil Engine"])).toBe("mulligan");
+    });
+    it("refait une main dont les terrains ne donnent pas la couleur du commandant", () => {
+      expect(decide(["Island", "Island", "Island", "Lightning Bolt", "Memnite", "Wurmcoil Engine", "Steel Hellkite"])).toBe("mulligan");
+      // Après un mulligan, on s'en contente.
+      expect(decide(["Island", "Island", "Island", "Lightning Bolt", "Memnite", "Wurmcoil Engine", "Steel Hellkite"], 1)).toBe("keep");
+    });
+    it("refait une main de 6 terrains", () => {
+      expect(decide(["Mountain", "Mountain", "Mountain", "Island", "Island", "Island", "Memnite"])).toBe("mulligan");
+    });
   });
 
   it("foudroie la créature adverse plutôt que la sienne", () => {
@@ -177,6 +219,33 @@ describe("IA : multijoueur", () => {
     expect(s.players[1].life).toBe(40);
   });
 
+  it("s'acharne sur le joueur le plus menaçant plutôt que sur le plus faible", () => {
+    let s = ready(0, 3);
+    s.players[2].life = 30;
+    take(s, 0, "Wurmcoil Engine", "battlefield");
+    // Bob a une grosse armée (engagée : elle vient d'attaquer).
+    for (const name of ["Wurmcoil Engine", "Kalonian Hydra", "Scavenging Ooze"]) s.cards[take(s, 1, name, "battlefield")].tapped = true;
+    s = aiPlay(s, (t) => t.step === "main2");
+    expect(s.players[1].life).toBe(34);
+    expect(s.players[2].life).toBe(30);
+  });
+
+  it("vise le joueur qui a un combo prêt", () => {
+    const kikiDeck = { name: "Kiki", commanders: ["Animar, Soul of Elements"], cards: [{ name: "Mountain", count: 30 }, { name: "Kiki-Jiki, Mirror Breaker", count: 1 }, { name: "Pestermite", count: 1 }] };
+    const t = createGame(cards, [{ name: "Alice", deck }, { name: "Bob", deck: kikiDeck }, { name: "Carole", deck }], "multi", 7);
+    t.players[1].hand = [];
+    for (const name of ["Kiki-Jiki, Mirror Breaker", "Pestermite"]) {
+      const iid = Object.values(t.cards).find((c) => c.owner === 1 && c.name === name)!.iid;
+      const lib = t.players[1].library;
+      if (lib.includes(iid)) lib.splice(lib.indexOf(iid), 1);
+      t.players[1].hand.push(iid);
+      t.cards[iid].zone = "hand";
+    }
+    t.players[2].hand = [];
+    const w = opponentWeights(t, 0, cards);
+    expect(w[1]).toBeGreaterThan(w[2] + 1);
+  });
+
   it("est rancunière : vise le joueur qui l'a blessée", () => {
     let s = ready(0, 3);
     s.grudges = { 0: { 1: 20 } };
@@ -224,6 +293,44 @@ describe("IA : boucles", () => {
     s = aiPlay(s, (t) => t.step !== "main1" || t.cards[animar].counters["+1/+1"] >= 20, 300);
     expect(s.cards[animar].counters["+1/+1"]).toBeGreaterThanOrEqual(20);
     expect(s.log.some((l) => l.text.includes("répète la boucle"))).toBe(true);
+  });
+});
+
+describe("IA : Daretti, Scrap Savant", () => {
+  /** Daretti en jeu (loyauté 3) chez Alice, en phase principale. */
+  function withDaretti(): { s: GameState; daretti: string } {
+    const s = ready(0);
+    const daretti = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Daretti, Scrap Savant")!.iid;
+    s.players[0].command = s.players[0].command.filter((i) => i !== daretti);
+    Object.assign(s.cards[daretti], { zone: "battlefield", controller: 0, sick: false, counters: { loyalty: 3 } });
+    s.battlefield.push(daretti);
+    take(s, 0, "Mountain", "battlefield");
+    take(s, 0, "Mountain", "battlefield");
+    s.players[0].landsPlayed = 1;
+    return { s, daretti };
+  }
+
+  it("+2 : défausse son gros artefact (trop cher à lancer) pour le ramener plus tard", () => {
+    const { s: start, daretti } = withDaretti();
+    const wurm = take(start, 0, "Wurmcoil Engine", "hand");
+    take(start, 0, "Llanowar Elves", "hand");
+    const s = aiPlay(start, (t) => t.step !== "main1", 100);
+    expect(s.log.some((l) => l.text.includes("Daretti") || l.text.includes("défausse"))).toBe(true);
+    expect(s.cards[daretti].counters.loyalty).toBe(5);
+    expect(s.cards[wurm].zone).toBe("graveyard");
+  });
+
+  it("−2 : sacrifie un petit artefact pour ramener le gros du cimetière", () => {
+    const { s, daretti } = withDaretti();
+    const bauble = take(s, 0, "Wayfarer's Bauble", "battlefield");
+    const wurm = take(s, 0, "Wurmcoil Engine", "hand");
+    s.players[0].hand = s.players[0].hand.filter((i) => i !== wurm);
+    s.players[0].graveyard.push(wurm);
+    s.cards[wurm].zone = "graveyard";
+    const t = aiPlay(s, (x) => x.step !== "main1", 100);
+    expect(t.cards[wurm].zone).toBe("battlefield");
+    expect(t.cards[bauble].zone).toBe("graveyard");
+    expect(t.cards[daretti].counters.loyalty).toBe(1);
   });
 });
 

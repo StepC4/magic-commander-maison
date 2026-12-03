@@ -75,7 +75,11 @@ npm start          # construit puis ouvre l'application
 npm test           # tests automatiques
 npm run typecheck  # vérification des types
 npm run coverage   # cartes programmées, deck par deck (--list pour le détail)
+npm run coverage:mes-decks   # idem pour les decks enregistrés dans l'application installée
 ```
+
+Pour faire jouer l'IA contre elle-même avec les decks enregistrés dans l'application (toutes les paires de decks) :
+`DECKS="$APPDATA/magic-commander-maison/decks.json" node scripts/ai-match.ts 2 21 0` (variables `BUDGET`, `TURNS`, `LOG=1` : voir le haut du script).
 
 Pour tester le réseau sans Electron : `npm run dev:host` dans un terminal, puis `npm run dev`.
 
