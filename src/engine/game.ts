@@ -1280,7 +1280,7 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
   if (state.highTide?.turn === state.turn && isLand(card) && (card.typeLine.includes("Island") || addedLandTypes(db, state, inst).includes("Island"))) {
     p.manaPool.U += state.highTide.n;
   }
-  if (ability.pain) dealDamage(state, db, inst, { kind: "player", player }, 1);
+  if (ability.pain) dealDamage(state, db, inst, { kind: "player", player }, ability.pain);
   if (ability.depletion) {
     addCounters(state, iid, "depletion", -1, true);
     if (!(inst.counters.depletion > 0)) {
@@ -2404,7 +2404,7 @@ export function planManaPayment(
     .filter((inst) => !inst.tapped && !(isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")) && !revoked(db, state, inst))
     .map((inst) => {
       const abilities = manaOptions(db, state, inst).filter((a) => (!a.only || manaQualifies(db, a.only, opts.spell)) && !(a.life && lifeLocked(state, player)));
-      return { iid: inst.iid, abilities, colors: [...new Set(abilities.flatMap((a) => a.colors))], life: abilities.every((a) => a.life) };
+      return { iid: inst.iid, abilities, colors: [...new Set(abilities.flatMap((a) => a.colors))], life: abilities.every((a) => a.life || a.pain) };
     })
     .filter((s) => s.colors.length > 0);
   const plan: { iid: string; color: ManaColor }[] = [];
