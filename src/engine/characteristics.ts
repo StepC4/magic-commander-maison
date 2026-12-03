@@ -37,6 +37,11 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
   // Scuttlemutt : la créature devient de la couleur choisie.
   const colorGrant = inst.grants?.find((g) => g.startsWith("Color:"));
   if (colorGrant) card = { ...card, colors: [colorGrant.slice(6) as never] };
+  // Carte transformable retournée (convertir) : les caractéristiques de sa face arrière (même valeur de mana).
+  if (inst.transformed && card.faces?.[1]) {
+    const back = card.faces[1];
+    card = { ...card, name: back.name, manaCost: "", typeLine: back.typeLine, oracleText: back.oracleText, power: back.power, toughness: back.toughness, loyalty: back.loyalty, faces: undefined, image: back.image ?? card.image, imageSmall: back.image ? back.image.replace("/normal/", "/small/") : card.imageSmall };
+  }
   // Carte double jouée par sa face arrière (terrain).
   if (inst.backFace && card.faces?.[1]) {
     const back = card.faces[1];
@@ -221,9 +226,24 @@ export function power(db: CardDb, state: GameState | null, inst: CardInstance): 
   return (slimed(db, state, inst) ? 2 : basePower(card)) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[0] + (inst.lasting?.boost?.[0] ?? 0) + m.power;
 }
 
+/** Maha, Its Feathers Night : les créatures de ses adversaires ont une endurance de base de 1. */
+function mahaBase(db: CardDb, state: GameState | null, inst: CardInstance): boolean {
+  if (!state || inst.zone !== "battlefield") return false;
+  return state.battlefield.some((i) => {
+    const m = state.cards[i];
+    return !!m && m.controller !== inst.controller && !m.suppressed && m.name === "Maha, Its Feathers Night" && !abilitiesLost(db, state, m);
+  });
+}
+
+/** Le porteur de l'Anneau de son contrôleur (il est légendaire). */
+export function isRingBearer(state: GameState | null, inst: CardInstance): boolean {
+  return !!state && inst.zone === "battlefield" && state.players[inst.controller]?.ringBearer === inst.iid;
+}
+
 export function toughness(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
-  const base = (slimed(db, state, inst) ? 2 : num(card.faces ? card.faces[0].toughness : card.toughness)) - (inst.counters["-0/-1"] ?? 0);
+  const printed = slimed(db, state, inst) ? 2 : num(card.faces ? card.faces[0].toughness : card.toughness);
+  const base = (isCreature(card) && mahaBase(db, state, inst) ? 1 : printed) - (inst.counters["-0/-1"] ?? 0);
   const m = staticMods(db, state, inst);
   return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[1] + (inst.lasting?.boost?.[1] ?? 0) + m.toughness;
 }
@@ -280,7 +300,9 @@ export function rhonasHeld(db: CardDb, state: GameState | null, inst: CardInstan
 }
 
 export function canBlock(db: CardDb, state: GameState | null, blocker: CardInstance, attacker: CardInstance): boolean {
-  if (blocker.tapped || blocker.stolenBy) return false;
+  if (blocker.tapped || blocker.stolenBy || blocker.grants.includes("CantBlock")) return false;
+  // L'Anneau (niveau 1) : le porteur ne peut pas être bloqué par des créatures de force supérieure.
+  if (state && isRingBearer(state, attacker) && (state.players[attacker.controller].ringLevel ?? 0) >= 1 && power(db, state, blocker) > power(db, state, attacker)) return false;
   if (rhonasHeld(db, state, blocker)) return false;
   if (/can't be blocked by creatures with flying\./.test(cardData(db, attacker).oracleText) && !attacker.suppressed && hasKeyword(db, state, blocker, "Flying")) return false;
   if (!isCreature(cardData(db, blocker))) return false;

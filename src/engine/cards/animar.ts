@@ -5,7 +5,7 @@ import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, 
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isEnchantment, isInstant, isLand, isLegendary, isPlaneswalker, isSorcery, power } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
 import { askYesNo, autoPay, counterItem, stackItemSpecs } from "../game.ts";
-import { addCounters, createToken, dealDamage, drawCards, gainLife, log, moveCard, playerName, tokenDef } from "../ops.ts";
+import { addCounters, createToken, dealDamage, drawCards, gainLife, log, moveCard, payLife, playerName, tokenDef } from "../ops.ts";
 import { isValidTarget } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor, StackItem, Target } from "../types.ts";
 import { earthbend } from "./bristly.ts";
@@ -255,7 +255,7 @@ defineChoice("payLifeUntapped", (_db, state, player, answer, data) => {
   if (!inst) return;
   const life = data.life as number;
   if (answer.yes && state.players[player].life >= life) {
-    state.players[player].life -= life;
+    payLife(state, player, life);
     log(state, `${playerName(state, player)} paie ${life} PV : ${inst.name} arrive dégagé.`);
   } else inst.tapped = true;
 });

@@ -124,6 +124,12 @@ defineKeywordAbility("ward", {
     const ev = item.data?.event as { item?: string } | undefined;
     const target = state.stack.find((s) => s.id === ev?.item);
     if (!target) return;
+    // Ward—Défausser une carte (Maha) / sacrifier un artefact ou une créature légendaire (Sauron).
+    if (item.data?.wardDiscard || item.data?.wardSacrifice) {
+      const discard = !!item.data?.wardDiscard;
+      askYesNo(state, target.controller, `Ward : ${discard ? "défausser une carte" : "sacrifier un artefact ou une créature légendaire"} pour que « ${target.label} » ne soit pas contrecarré ?`, "wardOther", { item: target.id, discard });
+      return;
+    }
     const life = item.data?.wardLife as number | undefined;
     if (life) {
       askYesNo(state, target.controller, `Ward : payer ${life} PV pour que « ${target.label} » ne soit pas contrecarré ?`, "payOrCounter", { item: target.id, life });

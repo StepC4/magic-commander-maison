@@ -21,7 +21,7 @@ import {
 } from "../characteristics.ts";
 import { landFilter, searchLibrary } from "../effects.ts";
 import { askCreatureType, askYesNo, autoPay, castWithoutPaying, copySpell, counterItem } from "../game.ts";
-import { addPoison, createToken, dealDamage, destroy, drawCards, gainLife, log, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
+import { addPoison, createToken, dealDamage, destroy, drawCards, gainLife, log, moveCard, opponents, payLife, playerName, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState } from "../types.ts";
 
 // ───────────────────────── Aides ─────────────────────────
@@ -421,7 +421,7 @@ defineChoice("payOrCounter", (db, state, player, answer, data) => {
   if (!item) return;
   const life = data.life as number | undefined;
   if (answer.yes && life && state.players[player].life >= life && !state.players[player].protectedUntilNextTurn) {
-    state.players[player].life -= life;
+    payLife(state, player, life);
     log(state, `${playerName(state, player)} paie ${life} PV.`);
     return;
   }

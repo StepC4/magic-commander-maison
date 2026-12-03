@@ -93,7 +93,15 @@ export function compileCard(card: Card): Partial<CardScript> {
     }
     if (/^This land enters tapped unless you control two or fewer other lands\.$/.test(line)) {
       script.etb!.tapped = true;
-      script.etb!.untappedIf = (db, state, ctrl) => battlefieldOf(state, ctrl).filter((i) => isLand(cardData(db, i))).length <= 2;
+      // Le terrain qui arrive est déjà sur le champ de bataille : « deux autres ou moins » = trois terrains au plus en le comptant.
+      script.etb!.untappedIf = (db, state, ctrl) => battlefieldOf(state, ctrl).filter((i) => isLand(cardData(db, i))).length <= 3;
+      handled++;
+      continue;
+    }
+    if (/^This land enters tapped unless you control two or more other lands\.$/.test(line)) {
+      script.etb!.tapped = true;
+      // Le terrain qui arrive est déjà sur le champ de bataille : « deux autres » = trois terrains en comptant celui-ci.
+      script.etb!.untappedIf = (db, state, ctrl) => battlefieldOf(state, ctrl).filter((i) => isLand(cardData(db, i))).length >= 3;
       handled++;
       continue;
     }
@@ -316,6 +324,12 @@ export function compileCard(card: Card): Partial<CardScript> {
     }
     // ── Verge : « {T}: Add {R}. Activate only if you control a Swamp or a Mountain. » (mana calculé par le moteur) ──
     if (/^\{T\}: Add \{[WUBRG]\}\. Activate only if you control an? \w+ or an? \w+\.$/.test(line)) {
+      handled++;
+      continue;
+    }
+
+    // ── Tainted Isle… : « {T}: Add {U} or {B}. Activate only if you control a Swamp. » (mana calculé par le moteur) ──
+    if (/^\{T\}: Add \{[WUBRG]\} or \{[WUBRG]\}\. Activate only if you control an? (Plains|Island|Swamp|Mountain|Forest)\.$/.test(line)) {
       handled++;
       continue;
     }

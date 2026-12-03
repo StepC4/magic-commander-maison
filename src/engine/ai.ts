@@ -16,6 +16,8 @@ import {
   canAttack,
   canCastNow,
   cannotActivate,
+  cantAttackOwner,
+  requiredDefenders,
   manaOptions,
   planAutoTap,
   planManaPayment,
@@ -512,18 +514,33 @@ function quickAttacks(db: CardDb, s: GameState, me: number): Attack[] {
 
 function forcedDefender(s: GameState, inst: CardInstance, me: number): number | undefined {
   if (inst.mustAttack !== undefined && !s.players[inst.mustAttack]?.lost) return inst.mustAttack;
+  // Public Enemy : il faut attaquer le contrôleur de la créature enchantée.
+  const db = aiDb;
+  if (db) {
+    const req = safe(() => requiredDefenders(db, s, inst), [] as number[]);
+    if (req.length) return req.find((d) => d !== inst.goadedBy) ?? req[0];
+  }
+  // Xantcha : jamais contre son propriétaire.
+  const barred = db && safe(() => cantAttackOwner(db, s, inst), false) ? inst.owner : undefined;
   if (inst.goadedBy !== undefined) {
-    const other = livingOpponents(s, me).find((q) => q.id !== inst.goadedBy && !inst.cantAttack?.includes(q.id));
+    const other = livingOpponents(s, me).find((q) => q.id !== inst.goadedBy && q.id !== barred && !inst.cantAttack?.includes(q.id));
     if (other) return other.id;
   }
+  if (barred !== undefined) return livingOpponents(s, me).find((q) => q.id !== barred && !inst.cantAttack?.includes(q.id))?.id;
   return undefined;
 }
 
+/** Base de cartes de la dernière décision (pour les petites aides qui n'en reçoivent pas). */
+let aiDb: CardDb | null = null;
+
 /** Réponse rapide à un choix en attente (utilisée dans les simulations et en dernier recours). */
 export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
+  aiDb = db;
   const me = p.player;
   const copies = copyTargetChoice(db, s, p);
   if (copies) return copies;
+  const scripted = scriptedChoice(db, s, p);
+  if (scripted) return scripted;
   switch (p.kind) {
     case "mulligan":
       return [{ type: keepHand(db, s, me) ? "keep" : "mulligan", player: me }];
@@ -787,7 +804,8 @@ function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boole
   const p = s.players[me];
   const out: Candidate[] = [];
   const seenNames = new Set<string>();
-  for (const iid of [...p.hand, ...p.command, ...playableExile(s, me)]) {
+  // Dessus de la bibliothèque : seulement s'il peut être lancé de là (Bolas's Citadel, Realmwalker…), vérifié par canCastNow.
+  for (const iid of [...p.hand, ...p.command, ...playableExile(s, me), ...p.library.slice(0, 1)]) {
     const inst = s.cards[iid];
     if (!inst) continue;
     const card = safe(() => cardData(db, inst), undefined as Card | undefined);
@@ -830,7 +848,9 @@ function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boole
 function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: boolean, boosts: ManaBoost[] = [{ pre: [], state: s }]): Candidate[] {
   const p = s.players[me];
   const out: Candidate[] = [];
-  const pool = [...battlefieldOf(s, me), ...p.hand.map((i) => s.cards[i]), ...p.graveyard.map((i) => s.cards[i])].filter(Boolean);
+  // Capacités que n'importe quel joueur peut activer (Xantcha) : aussi sur les permanents des autres.
+  const shared = s.battlefield.map((i) => s.cards[i]).filter((c) => c && c.controller !== me && safe(() => abilityList(db, s, c).some(({ ab }) => ab.anyPlayer), false));
+  const pool = [...battlefieldOf(s, me), ...shared, ...p.hand.map((i) => s.cards[i]), ...p.graveyard.map((i) => s.cards[i])].filter(Boolean);
   for (const inst of pool) {
     const list = safe(() => abilityList(db, s, inst), []);
     list.forEach(({ ab, key }, index) => {
@@ -1121,8 +1141,11 @@ function pendingCandidates(db: CardDb, s: GameState, p: Pending): Action[][] {
 function decidePending(db: CardDb, s: GameState, p: Pending, deadline: number): Action[] {
   const me = p.player;
   if (p.kind === "mulligan" || p.kind === "bottom" || p.kind === "discard") return quickChoice(db, s, p);
+  aiDb = db;
   const copies = copyTargetChoice(db, s, p);
   if (copies) return copies;
+  const scripted = scriptedChoice(db, s, p);
+  if (scripted) return scripted;
   if (p.kind === "declareAttackers") return [{ type: "declareAttackers", player: me, attacks: chooseAttacks(db, s, me, deadline) }];
   if (p.kind === "declareBlockers") return [{ type: "declareBlockers", player: me, blocks: chooseBlocks(db, s, me, deadline) }];
   const depth = s.stack.length;
@@ -1497,6 +1520,25 @@ function plannedDamage(s: GameState, me: number, name: string, skip: Set<string>
     out.set(k, (out.get(k) ?? 0) + d);
   }
   return out;
+}
+
+/**
+ * Choix dont la bonne réponse se voit mal à court terme (la simulation s'arrête trop tôt) :
+ * porteur de l'Anneau (la plus forte créature), Jon Irenicus (donner la créature la moins utile, qui ira attaquer les autres),
+ * Agitator Ant (deux marqueurs sur sa meilleure créature).
+ */
+function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
+  if (p.kind !== "choosePermanents") return null;
+  const me = p.player;
+  const pick = (iids: string[]): Action[] => [{ type: "choose", player: me, iids }];
+  const strongest = (opts: string[]) => [...opts].sort((a, b) => safe(() => power(db, s, s.cards[b]) - power(db, s, s.cards[a]), 0) || valueAnywhere(db, s, b) - valueAnywhere(db, s, a));
+  if (p.key === "ringBearer" || p.key === "agitatorAnt") return p.options.length ? pick(strongest(p.options).slice(0, 1)) : null;
+  if (p.key === "jonGive") {
+    const ok = p.options.filter((i) => !s.cards[i]?.isCommander && s.cards[i]?.name !== "Jon Irenicus, Shattered One");
+    const worst = [...ok].sort((a, b) => valueAnywhere(db, s, a) - valueAnywhere(db, s, b))[0];
+    return pick(worst ? [worst] : []);
+  }
+  return null;
 }
 
 /** Choix des cibles des copies d'un sort de blessures (Grapeshot) : selon le plan de répartition. */

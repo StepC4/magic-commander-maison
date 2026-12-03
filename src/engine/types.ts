@@ -161,6 +161,16 @@ export interface CardInstance {
   prevent?: number;
   /** Arrivée sur le champ de bataille en résolvant un sort lancé (The One Ring : « si vous l'avez lancé »). */
   wasCast?: boolean;
+  /** Aura « Enchant player » (Curse of Opulence, Grievous Wound) : le joueur enchanté. */
+  enchantedPlayer?: number;
+  /** Provoquée pour le reste de la partie (Jon Irenicus) : la provocation ne prend pas fin. */
+  goadForever?: boolean;
+  /** « Cette créature ne peut pas être sacrifiée » (Jon Irenicus). */
+  noSacrifice?: boolean;
+  /** Contrôle pris jusqu'à la fin du tour : le contrôleur à qui elle revient au nettoyage. */
+  eotControl?: number;
+  /** Carte transformable retournée sur sa face arrière (convertir : Blitzwing). */
+  transformed?: boolean;
 }
 
 export interface Playable {
@@ -267,6 +277,14 @@ export interface Player {
   ringProtection?: boolean;
   /** Pact of Negation… : coûts à payer à la prochaine étape d'entretien (sinon le joueur perd). */
   pactCosts?: { name: string; cost: string }[];
+  /** Points de vie perdus ce tour-ci (Blitzwing, Davros). */
+  lifeLost?: { turn: number; n: number };
+  /** L'Anneau : nombre de fois où l'Anneau a tenté ce joueur (niveau de ses capacités, 4 au plus). */
+  ringLevel?: number;
+  /** Le porteur de l'Anneau de ce joueur. */
+  ringBearer?: string;
+  /** Academy Loremaster : les sorts de ce joueur coûtent plus cher ce tour-ci. */
+  spellTax?: { turn: number; n: number };
 }
 
 export type Target = { kind: "player"; player: number } | { kind: "card"; iid: string };
@@ -403,6 +421,10 @@ export interface GameState {
   mainPhaseMana?: { player: number; n: number }[];
   /** High Tide : tour où il s'applique et nombre d'exemplaires résolus (chaque Île engagée donne {U} de plus par exemplaire). */
   highTide?: { turn: number; n: number };
+  /** Dernier tour où une créature (jeton compris) est morte (Barad-dûr). */
+  creatureDiedTurn?: number;
+  /** Cruel Entertainment : contrôles de tour en attente (comme Mindslaver), appliqués au prochain tour du joueur visé. */
+  turnControls?: { by: number; target: number }[];
 }
 
 export interface LogEntry {
