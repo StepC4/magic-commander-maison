@@ -116,6 +116,11 @@ function playerValue(db: CardDb, s: GameState, id: number): number {
   const cmdr = Math.max(0, ...Object.values(q.commanderDamage));
   if (cmdr >= 8) v -= (cmdr - 7) * 1.5;
   v += Math.min(q.hand.length, 8) * 1.1;
+  // Cartes jouables ailleurs que dans la main ce tour-ci (Urza, aventure, présage…) : presque comme en main.
+  for (const z of [q.exile, q.graveyard]) for (const iid of z) {
+    const pl = s.cards[iid]?.playable;
+    if (pl?.player === id && (pl.until === undefined || pl.until >= s.turn)) v += pl.free ? 0.6 + 0.3 * safe(() => cardData(db, s.cards[iid]).cmc, 0) : 0.8;
+  }
   if (q.library.length === 0) v -= 40;
   const lands = battlefieldOf(s, id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length;
   for (const inst of battlefieldOf(s, id)) {
@@ -382,7 +387,8 @@ export function tryActions(db: CardDb, s: GameState, actions: Action[]): GameSta
 
 /** Copie légère pour simuler : sans le journal (inutile et coûteux à recopier). */
 function simCopy(s: GameState): GameState {
-  return { ...s, log: [], loopWatch: undefined, loopOffer: undefined };
+  // Le hasard (mélanges) est tiré autrement que dans la vraie partie : l'IA ne connaît pas l'issue d'un mélange à l'avance.
+  return { ...s, rng: (Math.imul(s.rng ^ 0x5bd1e995, 2654435761) >>> 0) || 1, log: [], loopWatch: undefined, loopOffer: undefined };
 }
 
 /**
@@ -513,7 +519,65 @@ function maxX(db: CardDb, s: GameState, me: number, iid: string, mode?: string):
   return 0;
 }
 
-function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boolean): Candidate[] {
+/**
+ * Mana supplémentaire tiré des capacités de mana qui engagent d'autres permanents
+ * (Urza : « engager un artefact dégagé : ajouter {U} »). Le moteur ne les compte pas dans
+ * le paiement automatique : on prépare des états avec 1, 2, 3… mana de plus dans la réserve.
+ * On engage d'abord les artefacts inutiles (ni mana, ni créature), puis les plus petites créatures.
+ */
+export interface ManaBoost {
+  pre: Action[];
+  state: GameState;
+}
+
+export function manaBoosts(db: CardDb, s: GameState, me: number, limit = 16): ManaBoost[] {
+  const out: ManaBoost[] = [{ pre: [], state: s }];
+  let t = s;
+  let pre: Action[] = [];
+  for (let k = 0; k < limit; k++) {
+    let step: Action | null = null;
+    for (const inst of battlefieldOf(t, me)) {
+      const list = safe(() => abilityList(db, t, inst), []);
+      for (let index = 0; index < list.length && !step; index++) {
+        const ab = list[index].ab;
+        if (!ab.isMana) continue;
+        const cost = safe(() => costOf(db, t, ab, inst), undefined);
+        if (!cost?.tapCreatures || cost.mana || cost.life || cost.sacrifice || cost.sacrificeSelf) continue;
+        if (safe(() => cannotActivate(db, t, me, inst, index), "x") !== null) continue;
+        const options = battlefieldOf(t, me)
+          .filter((i) => !i.tapped && i.iid !== inst.iid && safe(() => cost.tapCreatures!.filter(db, t, i), false))
+          // Les artefacts qui produisent eux-mêmes du mana servent au paiement normal.
+          .filter((i) => !safe(() => manaOptions(db, t, i).length > 0, false))
+          .sort((a, b) => {
+            const ca = safe(() => isCreature(cardData(db, a)), false) ? 1 : 0;
+            const cb = safe(() => isCreature(cardData(db, b)), false) ? 1 : 0;
+            return ca - cb || permanentValue(db, t, a) - permanentValue(db, t, b);
+          });
+        if (options.length < cost.tapCreatures.n) continue;
+        step = { type: "activate", player: me, iid: inst.iid, ability: index, costChoices: options.slice(0, cost.tapCreatures.n).map((i) => i.iid) };
+      }
+      if (step) break;
+    }
+    if (!step) break;
+    const next = tryActions(db, t, [step]);
+    if (!next) break;
+    t = next;
+    pre = [...pre, step];
+    out.push({ pre, state: t });
+  }
+  return out;
+}
+
+/** Paie avec le moins de mana supplémentaire possible : renvoie les actions de mana, ou null. */
+function payWith(boosts: ManaBoost[], plan: (t: GameState) => Action[] | null): Action[] | null {
+  for (const b of boosts) {
+    const taps = safe(() => plan(b.state), null);
+    if (taps) return [...b.pre, ...taps];
+  }
+  return null;
+}
+
+function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boolean, boosts: ManaBoost[] = [{ pre: [], state: s }]): Candidate[] {
   const p = s.players[me];
   const out: Candidate[] = [];
   const seenNames = new Set<string>();
@@ -532,11 +596,10 @@ function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boole
       seenNames.add(key);
       const cost = safe(() => spellManaCost(db, inst, mode), "");
       const hasX = safe(() => parseCost(cost).x > 0, false);
-      const x = hasX ? maxX(db, s, me, iid, mode) : 0;
+      const x = hasX ? Math.max(...boosts.map((b) => maxX(db, b.state, me, iid, mode))) : 0;
       if (hasX && x === 0) continue;
-      const plan = safe(() => planAutoTap(db, s, me, iid, x, mode), null);
-      if (!plan) continue;
-      const taps: Action[] = plan.map((t) => ({ type: "tapForMana", player: me, iid: t.iid, color: t.color }));
+      const taps = payWith(boosts, (t) => planAutoTap(db, t, me, iid, x, mode)?.map((m): Action => ({ type: "tapForMana", player: me, iid: m.iid, color: m.color })) ?? null);
+      if (!taps) continue;
       let costChoices: string[] | undefined;
       const extra = safe(() => additionalCost(db, inst, mode), undefined);
       if (extra) {
@@ -558,7 +621,7 @@ function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boole
   return out;
 }
 
-function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: boolean): Candidate[] {
+function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: boolean, boosts: ManaBoost[] = [{ pre: [], state: s }]): Candidate[] {
   const p = s.players[me];
   const out: Candidate[] = [];
   const pool = [...battlefieldOf(s, me), ...p.hand.map((i) => s.cards[i]), ...p.graveyard.map((i) => s.cards[i])].filter(Boolean);
@@ -567,23 +630,25 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
     list.forEach(({ ab, key }, index) => {
       if (ab.isMana) return;
       if (instantOnly && ab.sorcery) return;
-      if ((inst.activations[key] ?? 0) >= 3) return; // garde-fou : pas plus de 3 fois par tour
+      if ((inst.activations[key] ?? 0) >= 8) return; // garde-fou : pas plus de 8 fois par tour
       if (safe(() => cannotActivate(db, s, me, inst, index), "x") !== null) return;
       const cost = safe(() => costOf(db, s, ab, inst), undefined);
       if (!cost) return;
       // Pas de sacrifice de son commandant ni de soi-même sans raison : la simulation jugera.
       const hasX = !!cost.mana && safe(() => parseCost(cost.mana!).x > 0, false);
       let x = 0;
-      let plan: { iid: string; color: string }[] | null = [];
+      let manaActions: Action[] = [];
       if (cost.mana) {
+        const pay = (n: number) =>
+          payWith(boosts, (t) => planManaPayment(db, t, me, cost.mana!, parseCost(cost.mana!).x * n)?.map((m): Action => ({ type: "tapForMana", player: me, iid: m.iid, color: m.color })) ?? null);
+        let found: Action[] | null = null;
         if (hasX) {
-          for (x = Math.min(10, battlefieldOf(s, me).length); x >= 1; x--) {
-            plan = safe(() => planManaPayment(db, s, me, cost.mana!, parseCost(cost.mana!).x * x), null);
-            if (plan) break;
-          }
-          if (!plan || x < 1) return;
-        } else plan = safe(() => planManaPayment(db, s, me, cost.mana!, 0), null);
-        if (!plan) return;
+          for (x = Math.min(10, battlefieldOf(s, me).length + boosts.length); x >= 1 && !found; x--) found = pay(x);
+          x++;
+          if (!found || x < 1) return;
+        } else found = pay(0);
+        if (!found) return;
+        manaActions = found;
       }
       let costChoices: string[] = [];
       const need = cost.sacrifice?.n ?? cost.tapCreatures?.n ?? cost.discard ?? 0;
@@ -596,7 +661,7 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
         if (!pick) return;
         costChoices = pick;
       }
-      const taps: Action[] = (plan ?? []).map((t) => ({ type: "tapForMana", player: me, iid: t.iid, color: t.color as never }));
+      const taps = manaActions;
       for (const targets of targetOptions(db, s, me, ab.targets ?? [], inst.iid, 6)) {
         out.push({
           label: `${inst.name} : ${ab.label}`,
@@ -892,7 +957,8 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   const instantWindow = opponentOnStack || endOfOpponentTurn || combatTrick;
   if (!main && !instantWindow) return pass;
 
-  const candidates = [...castCandidates(db, s, me, !main), ...abilityCandidates(db, s, me, !main)];
+  const boosts = manaBoosts(db, s, me);
+  const candidates = [...castCandidates(db, s, me, !main, boosts), ...abilityCandidates(db, s, me, !main, boosts)];
   if (!candidates.length) return pass;
 
   // Horizon commun : en phase principale, la pile vidée ; sinon la fin de l'étape (ou du combat).
@@ -925,36 +991,78 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   candidates.length = 0;
   candidates.push(...primary, ...secondary);
 
-  let best: Candidate | null = null;
-  let bestGain = 0;
+  const tried: { c: Candidate; play: Action[]; end: GameState; gain: number }[] = [];
   for (const c of candidates) {
     if (now() >= deadline) break;
-    let next = tryActions(db, simCopy(s), c.actions);
-    let play = c.actions;
-    if (!next) {
-      // Le mana a déclenché une capacité (City of Brass…) qui bloque un sort de rituel :
-      // on engage d'abord, on laisse la capacité se résoudre, puis on lance le sort au coup suivant.
-      const taps = c.actions.filter((a) => a.type === "tapForMana");
-      if (!taps.length) continue;
-      const tapped = tryActions(db, simCopy(s), taps);
-      if (!tapped) continue;
-      const calm = rollout(db, tapped, (t) => settledAt(depth)(t) || t.step !== s.step);
-      if (calm.step !== s.step || calm.priority !== me) continue;
-      next = tryActions(db, calm, [c.actions[c.actions.length - 1]]);
-      if (!next) continue;
-      play = taps;
-    }
-    const end = rollout(db, next, horizon);
-    let gain = evaluate(db, end, me) - baseScore;
+    const r = simulateCandidate(db, s, me, c, depth, horizon);
+    if (!r) continue;
+    let gain = evaluate(db, r.end, me) - baseScore;
     if (c.ability) gain -= ABILITY_MIN_GAIN;
-    // En phase principale, un sort qui n'apporte rien n'est joué que s'il ne coûte rien de visible.
-    if (gain > bestGain + 1e-6) {
-      bestGain = gain;
-      best = { ...c, actions: play };
+    tried.push({ c, play: r.play, end: r.end, gain });
+  }
+
+  // Deuxième coup : en phase principale, un coup sans gain immédiat peut préparer le suivant
+  // (Urza : payer {5} pour une carte gratuite, Paradox Engine qui dégage tout…). On regarde,
+  // pour les coups les plus prometteurs, le meilleur coup qu'ils permettent ensuite.
+  if (main) {
+    const promising = [...tried].sort((a, b) => b.gain - a.gain).slice(0, 6);
+    for (const t of promising) {
+      if (now() >= deadline) break;
+      if (t.end.priority !== me || t.end.activePlayer !== me || t.end.pending || t.end.stack.length || t.end.step !== s.step) continue;
+      const follow = bestFollowUp(db, t.end, me, deadline);
+      if (follow > 0) t.gain += 0.9 * follow;
     }
   }
-  if (best) return best.actions;
+
+  let best: (typeof tried)[number] | null = null;
+  for (const t of tried) if (t.gain > (best?.gain ?? 0) + 1e-6) best = t;
+  if (best) return best.play;
   return pass;
+}
+
+/** Joue un coup candidat sur une copie et laisse la situation se dénouer. */
+function simulateCandidate(db: CardDb, s: GameState, me: number, c: Candidate, depth: number, horizon: (t: GameState) => boolean): { play: Action[]; end: GameState } | null {
+  let next = tryActions(db, simCopy(s), c.actions);
+  let play = c.actions;
+  if (!next) {
+    // Le mana a déclenché une capacité (City of Brass…) qui bloque un sort de rituel :
+    // on engage d'abord, on laisse la capacité se résoudre, puis on lance le sort au coup suivant.
+    const taps = c.actions.slice(0, -1);
+    if (!taps.length) return null;
+    const tapped = tryActions(db, simCopy(s), taps);
+    if (!tapped) return null;
+    const calm = rollout(db, tapped, (t) => settledAt(depth)(t) || t.step !== s.step);
+    if (calm.step !== s.step || calm.priority !== me) return null;
+    next = tryActions(db, calm, [c.actions[c.actions.length - 1]]);
+    if (!next) return null;
+    play = taps;
+  }
+  return { play, end: rollout(db, next, horizon) };
+}
+
+/** Meilleur gain d'un coup joué juste après (sans aller plus loin). */
+function bestFollowUp(db: CardDb, s: GameState, me: number, deadline: number): number {
+  const base = evaluate(db, s, me);
+  const boosts = manaBoosts(db, s, me);
+  const options = [...castCandidates(db, s, me, false, boosts), ...abilityCandidates(db, s, me, false, boosts)];
+  // Une version par sort ou capacité, les plus chers d'abord.
+  const seen = new Set<string>();
+  const list = options.filter((c) => {
+    const last = c.actions[c.actions.length - 1];
+    const key = last.type === "activate" ? `${last.iid}#${last.ability}` : c.label;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  let best = 0;
+  for (const c of list.slice(0, 10)) {
+    if (now() >= deadline) break;
+    const r = simulateCandidate(db, s, me, c, 0, settledAt(0));
+    if (!r) continue;
+    const gain = evaluate(db, r.end, me) - base - (c.ability ? ABILITY_MIN_GAIN : 0);
+    if (gain > best) best = gain;
+  }
+  return best;
 }
 
 /**
