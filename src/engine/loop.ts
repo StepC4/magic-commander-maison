@@ -4,8 +4,8 @@
 // est « au calme » (pile vide, aucun choix en attente) avec la priorité pour ce joueur, on prend une
 // photo de la table. Si une photo plus récente est identique à une plus ancienne pour tout ce qui
 // existait déjà (mêmes zones, mêmes cartes engagées, mêmes contrôleurs, rien de perdu : marqueurs,
-// mana, points de vie) et que quelque chose a été gagné (jetons, marqueurs, vie retirée aux
-// adversaires…), la séquence entre les deux est une boucle : on propose de la répéter.
+// mana, points de vie) et que quelque chose a été gagné (jetons, cartes piochées, marqueurs, mana,
+// vie gagnée ou retirée aux adversaires…), la séquence entre les deux est une boucle : on propose de la répéter.
 //
 // Pour répéter, le moteur rejoue exactement les mêmes actions ; les objets créés pendant la boucle
 // (jetons, sorts sur la pile) reçoivent de nouveaux identifiants à chaque tour de boucle : on décale
@@ -55,11 +55,6 @@ export function isQuiet(s: GameState): boolean {
   return !s.stack.length && !s.pending && !s.queue.length && !s.triggers.length && !s.events.length && s.winner === null;
 }
 
-const idNum = (iid: string): number => {
-  const m = /^[a-z](\d+)$/.exec(iid);
-  return m ? parseInt(m[1], 10) : -1;
-};
-
 export function checkpoint(s: GameState, at: number, player: number): LoopCheckpoint {
   const cards: Record<string, string> = {};
   const counters: Record<string, Record<string, number>> = {};
@@ -84,12 +79,8 @@ export function checkpoint(s: GameState, at: number, player: number): LoopCheckp
 export function loopsBack(old: LoopCheckpoint, now: LoopCheckpoint, s: GameState, player: number): boolean {
   let progress = false;
   for (const [iid, key] of Object.entries(old.cards)) if (now.cards[iid] !== key) return false;
-  for (const iid of Object.keys(now.cards)) {
-    if (iid in old.cards) continue;
-    if (idNum(iid) >= old.nextId) progress = true; // nouvel objet (jeton…)
-    else if (s.cards[iid]?.owner !== player) progress = true; // carte adverse sortie de sa bibliothèque (meule…)
-    else return false; // une de ses propres cartes a quitté la bibliothèque : ce n'est pas la même situation
-  }
+  // Nouvel objet (jeton…) ou carte sortie d'une bibliothèque (pioche avec Jhoira, meule…) : c'est un gain.
+  if (Object.keys(now.cards).some((iid) => !(iid in old.cards))) progress = true;
   for (const [iid, before] of Object.entries(old.counters)) {
     for (const [kind, n] of Object.entries(before)) {
       const after = now.counters[iid]?.[kind] ?? 0;
