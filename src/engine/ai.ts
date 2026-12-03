@@ -1,4 +1,4 @@
-// Intelligence artificielle locale : joue un siège à la place d'un humain.
+﻿// Intelligence artificielle locale : joue un siège à la place d'un humain.
 //
 // Principe : pour chaque décision, l'IA dresse la liste des coups possibles,
 // les essaie « en coulisses » sur une copie de la partie (le moteur refuse les coups illégaux),
@@ -91,6 +91,8 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
     v = 1 + 0.6 * card.cmc;
   }
   if (inst.isCommander) v += 2;
+  // Jhoira, Ageless Innovator : chaque marqueur d'ingéniosité rapproche d'un gros artefact posé gratuitement.
+  v += 0.45 * Math.min(inst.counters.ingenuity ?? 0, 10);
   if (inst.isToken && !isCreature(card)) v = Math.min(v, 1.2);
   return v;
 }
@@ -896,20 +898,42 @@ function decidePending(db: CardDb, s: GameState, p: Pending, deadline: number): 
   if (p.kind === "declareAttackers") return [{ type: "declareAttackers", player: me, attacks: chooseAttacks(db, s, me, deadline) }];
   if (p.kind === "declareBlockers") return [{ type: "declareBlockers", player: me, blocks: chooseBlocks(db, s, me, deadline) }];
   const depth = s.stack.length;
-  let best: Action[] | null = null;
-  let bestScore = -Infinity;
+  const tried: { actions: Action[]; end: GameState; score: number }[] = [];
   for (const actions of pendingCandidates(db, s, p)) {
-    if (best && now() >= deadline) break;
+    if (tried.length && now() >= deadline) break;
     const next = tryActions(db, simCopy(s), actions);
     if (!next) continue;
     const end = rollout(db, next, settledAt(depth));
-    const sc = evaluate(db, end, me);
-    if (sc > bestScore) {
-      bestScore = sc;
-      best = actions;
+    tried.push({ actions, end, score: evaluate(db, end, me) });
+    if (process.env.AIDBG) console.log("cand", JSON.stringify(actions), evaluate(db, end, me), end.priority, end.pending?.kind, end.stack.length, end.step);
+  }
+  if (!tried.length) return quickChoice(db, s, p);
+  // Pendant sa phase principale, un choix peut préparer le coup suivant sans rien rapporter tout de suite
+  // (Pestermite qui dégage Kiki-Jiki, Peregrine Drake qui dégage les terrains…) : on regarde le meilleur coup d'après.
+  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  if (main && tried.length > 1) {
+    // Les choix identiques (même réponse proposée deux fois) ne sont regardés qu'une fois.
+    const seen = new Set<string>();
+    const promising = [...tried]
+      .sort((a, b) => b.score - a.score)
+      .filter((t) => {
+        const k = JSON.stringify(t.actions);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      })
+      .slice(0, 8);
+    for (const t of promising) {
+      if (now() >= deadline) break;
+      const e = t.end;
+      if (e.priority !== me || e.activePlayer !== me || e.pending || e.stack.length || e.step !== s.step || e.winner !== null) continue;
+      const follow = bestFollowUp(db, e, me, deadline);
+      if (follow > 0) t.score += 0.9 * follow;
     }
   }
-  return best ?? quickChoice(db, s, p);
+  let best = tried[0];
+  for (const t of tried) if (t.score > best.score) best = t;
+  return best.actions;
 }
 
 // ───────────────────────── Priorité ─────────────────────────

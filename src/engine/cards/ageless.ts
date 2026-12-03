@@ -260,7 +260,10 @@ defineCard("Daretti, Scrap Savant", {
 });
 defineChoice("darettiLoot", (_db, state, player, answer) => {
   const ids = (answer.iids ?? []).filter((i) => state.cards[i]?.zone === "hand");
-  for (const i of ids) moveCard(state, i, "graveyard");
+  for (const i of ids) {
+    log(state, `${playerName(state, player)} défausse ${state.cards[i].name}.`);
+    moveCard(state, i, "graveyard");
+  }
   if (ids.length) drawCards(state, player, ids.length);
 });
 defineChoice("darettiSwap", (db, state, player, answer, data) => {
