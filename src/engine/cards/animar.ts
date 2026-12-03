@@ -289,7 +289,7 @@ defineChoice("channeler", (db, state, player, answer, data) => {
     log(state, `${playerName(state, player)} crée un Oiseau 1/1 volant.`);
   } else if (mode === 1) {
     const options = state.battlefield.filter((i) => i !== data.iid && !isLand(cardData(db, state.cards[i])) && isValidTarget(state, db, { kind: "nonlandPermanent", label: "" }, { kind: "card", iid: i }, player, data.iid as string));
-    choose(state, player, "Aether Channeler : quel permanent renvoyer dans la main de son propriétaire ?", options, 1, 1, "toHand");
+    choose(state, player, "Aether Channeler : quel permanent renvoyer dans la main de son propriétaire ?", options, 1, 1, "bounceToHand");
   } else drawCards(state, player, 1);
 });
 
@@ -302,7 +302,7 @@ defineCard("Ancestral Statue", {
       condition: self,
       resolve: ({ db, state, controller }) => {
         const options = battlefieldOf(state, controller).filter((i) => !isLand(cardData(db, i))).map((i) => i.iid);
-        choose(state, controller, "Ancestral Statue : quel permanent non-terrain renvoyer dans ta main ?", options, 1, 1, "toHand");
+        choose(state, controller, "Ancestral Statue : quel permanent non-terrain renvoyer dans ta main ?", options, 1, 1, "bounceToHand");
       },
     },
   ],

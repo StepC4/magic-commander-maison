@@ -331,6 +331,9 @@ export type ChoiceHandler = (
 const CHOICES: Record<string, ChoiceHandler> = {};
 
 export function defineChoice(key: string, handler: ChoiceHandler) {
+  // Deux cartes qui réutiliseraient la même clé s'écraseraient sans bruit (Scrap Trawler et Myr Retriever ne
+  // rendaient plus rien en main à cause d'un « toHand » redéfini pour les permanents).
+  if (CHOICES[key]) throw new Error(`Choix « ${key} » défini deux fois.`);
   CHOICES[key] = handler;
 }
 

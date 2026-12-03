@@ -579,7 +579,8 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
     case "chooseMode":
       return [{ type: "choose", player: me, mode: 0 }];
     case "choosePermanents": {
-      const own = p.options.filter((i) => s.cards[i]?.controller === me);
+      // Seuls ses propres permanents en jeu se sacrifient ; une carte de son cimetière à reprendre se choisit au mieux.
+      const own = p.options.filter((i) => s.cards[i]?.controller === me && s.cards[i]?.zone === "battlefield");
       // Choisir ses propres permanents = en général les sacrifier : les moins précieux, le minimum.
       if (own.length >= p.options.length / 2) {
         const ranked = [...p.options].sort((a, b) => valueAnywhere(db, s, a) - valueAnywhere(db, s, b));
