@@ -5,6 +5,7 @@ import {
   activatedAbilities,
   additionalCost,
   landBack,
+  landFaces,
   altModes,
   findAlt,
   applyAction,
@@ -460,7 +461,14 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   /** Ce que le joueur peut faire avec une carte : la lancer (modes compris), son mana, ses capacités. */
   const usesOf = (inst: CardInstance) => {
     const out: { label: string; run(): void }[] = [];
-    if (lands.has(inst.iid)) out.push({ label: landBack(db, inst) ? `Jouer ${cardData(db, inst).faces?.[1]?.name ?? "la face arrière"} (terrain)` : "Jouer ce terrain", run: () => dispatch({ type: "playLand", player: viewer, iid: inst.iid }) });
+    if (lands.has(inst.iid)) {
+      // Carte modale double face : une entrée par face jouable comme terrain (les deux pour les Pathways).
+      const faces = cardData(db, inst).faces;
+      for (const back of landFaces(db, inst)) {
+        const label = landBack(db, inst) ? `Jouer ${faces?.[back ? 1 : 0]?.name ?? (back ? "la face arrière" : "la face avant")} (terrain${back ? ", face arrière" : ", face avant"})` : "Jouer ce terrain";
+        out.push({ label, run: () => dispatch({ type: "playLand", player: viewer, iid: inst.iid, back }) });
+      }
+    }
     if (inst.zone !== "battlefield") {
       if (canCastNow(db, state, viewer, inst)) out.push({ label: inst.playable?.free ? "Lancer sans payer son coût" : "Lancer", run: () => startCast(inst) });
       for (const alt of altModes(db, state, viewer, inst)) if (canCastNow(db, state, viewer, inst, alt.key)) out.push({ label: alt.label, run: () => startCast(inst, undefined, alt.key) });

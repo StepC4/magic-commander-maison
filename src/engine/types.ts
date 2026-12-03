@@ -416,7 +416,7 @@ export type Action =
   | { type: "keep"; player: number }
   | { type: "bottom"; player: number; iids: string[] }
   | { type: "pass"; player: number }
-  | { type: "playLand"; player: number; iid: string }
+  | { type: "playLand"; player: number; iid: string; /** Carte modale double face : jouer la face arrière. */ back?: boolean }
   | { type: "tapForMana"; player: number; iid: string; color: ManaColor; mix?: Partial<Record<ManaColor, number>> }
   | { type: "cast"; player: number; iid: string; x?: number; targets?: Target[]; mode?: string; costChoices?: string[] }
   | { type: "activate"; player: number; iid: string; ability: number; x?: number; targets?: Target[]; costChoices?: string[]; color?: ManaColor }

@@ -40,7 +40,7 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
   // Carte double jouée par sa face arrière (terrain).
   if (inst.backFace && card.faces?.[1]) {
     const back = card.faces[1];
-    card = { ...card, typeLine: back.typeLine, oracleText: back.oracleText, manaCost: "", cmc: 0, colors: [], power: undefined, toughness: undefined, keywords: [], faces: undefined };
+    card = { ...card, typeLine: back.typeLine, oracleText: back.oracleText, manaCost: "", cmc: 0, colors: [], power: undefined, toughness: undefined, keywords: [], faces: undefined, image: back.image ?? card.image, imageSmall: back.image ? back.image.replace("/normal/", "/small/") : card.imageSmall };
   }
   if (painterColor && !card.colors.includes(painterColor as never)) card = { ...card, colors: [...card.colors, painterColor as never] };
   if (inst.zone === "battlefield" && allColorsFor.has(inst.controller) && !card.typeLine.includes("Land")) card = { ...card, colors: ["W", "U", "B", "R", "G"] };

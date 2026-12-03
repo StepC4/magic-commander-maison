@@ -20,6 +20,7 @@ import {
   planAutoTap,
   planManaPayment,
   playableExile,
+  landFaces,
   playableLands,
   spellManaCost,
   stackItemSpecs,
@@ -1134,18 +1135,23 @@ function bestLoop(db: CardDb, s: GameState, me: number, deadline: number): Actio
 /**
  * Terrain qui apporte une couleur qui nous manque : celles du commandant (en zone de commandement)
  * comptent le plus, puis celles des sorts en main. Ex. : Ketria Triome pour lancer Animar ({G}{U}{R}).
+ * `after` est la partie où le terrain vient d'être posé : pour une carte double face (Pathway),
+ * c'est la face réellement jouée qui compte.
  */
-function newColorsBonus(db: CardDb, s: GameState, me: number, landIid: string): number {
-  const land = safe(() => cardData(db, s.cards[landIid]), undefined as Card | undefined);
-  if (!land) return 0;
+function newColorsBonus(db: CardDb, after: GameState, me: number, landIid: string): number {
+  const played = safe(() => cardData(db, after.cards[landIid]), undefined as Card | undefined);
+  if (!played) return 0;
+  // Face avant d'une carte double face : seulement son texte (cardData garde le texte des deux faces).
+  const land = played.faces ? { ...played, typeLine: played.faces[0].typeLine, oracleText: played.faces[0].oracleText } : played;
   const have = new Set<string>();
-  for (const inst of battlefieldOf(s, me)) {
+  for (const inst of battlefieldOf(after, me)) {
+    if (inst.iid === landIid) continue;
     const c = safe(() => cardData(db, inst), undefined as Card | undefined);
     if (c && (isLand(c) || MANA_ABILITY.test(c.oracleText))) for (const col of producedColors(c)) have.add(col);
   }
-  const colorsOf = (iid: string) => safe(() => cardData(db, s.cards[iid]).manaCost.match(/[WUBRG]/g) ?? [], [] as string[]);
-  const fromCommander = new Set(s.players[me].command.flatMap(colorsOf));
-  const fromHand = new Set(s.players[me].hand.filter((i) => i !== landIid).flatMap(colorsOf));
+  const colorsOf = (iid: string) => safe(() => cardData(db, after.cards[iid]).manaCost.match(/[WUBRG]/g) ?? [], [] as string[]);
+  const fromCommander = new Set(after.players[me].command.flatMap(colorsOf));
+  const fromHand = new Set(after.players[me].hand.filter((i) => i !== landIid).flatMap(colorsOf));
   let bonus = 0;
   for (const col of producedColors(land)) {
     if (have.has(col)) continue;
@@ -1178,14 +1184,14 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
       let bestLand: Action[] | null = null;
       let bestScore = -Infinity;
       const distinctLands = new Set(lands.map((i) => s.cards[i]?.name)).size;
-      for (const iid of lands) {
-        const actions: Action[] = [{ type: "playLand", player: me, iid }];
+      for (const [iid, back] of lands.flatMap((iid) => safe(() => landFaces(db, s.cards[iid]), [false]).map((b) => [iid, b] as const))) {
+        const actions: Action[] = [{ type: "playLand", player: me, iid, back }];
         const next = tryActions(db, simCopy(s), actions);
         if (!next) continue;
         const end = rollout(db, next, settledAt(0));
         // Un terrain qui arrive dégagé vaut un peu plus (on pourra s'en servir tout de suite).
         const landInst = end.cards[iid];
-        let sc = evaluate(db, end, me) + (landInst && landInst.zone === "battlefield" && !landInst.tapped ? 0.5 : 0) + newColorsBonus(db, s, me, iid);
+        let sc = evaluate(db, end, me) + (landInst && landInst.zone === "battlefield" && !landInst.tapped ? 0.5 : 0) + newColorsBonus(db, next, me, iid);
         // Ce que le terrain permet de lancer tout de suite (Forêt puis Birds of Paradise au tour 1…).
         if (distinctLands > 1 && now() < deadline && end.priority === me && !end.pending && !end.stack.length) {
           const follow = bestFollowUp(db, end, me, now() + (deadline - now()) / lands.length);
