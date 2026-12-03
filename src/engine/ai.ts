@@ -90,7 +90,13 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
   } else {
     v = 1 + 0.6 * card.cmc;
   }
-  if (inst.isCommander) v += 2;
+  // Le commandant est le moteur du deck : en jeu, il vaut plus que son corps.
+  if (inst.isCommander) v += inst.zone === "battlefield" ? 4 : 2;
+  // Animar : chaque créature en main coûtera moins cher (et le fera grandir).
+  if (inst.zone === "battlefield" && inst.name === "Animar, Soul of Elements") {
+    const creatures = s.players[inst.controller].hand.filter((i) => safe(() => isCreature(cardData(db, s.cards[i])), false)).length;
+    v += 0.8 * Math.min(creatures, 5);
+  }
   // Jhoira, Ageless Innovator : chaque marqueur d'ingéniosité rapproche d'un gros artefact posé gratuitement.
   v += 0.45 * Math.min(inst.counters.ingenuity ?? 0, 10);
   if (inst.isToken && !isCreature(card)) v = Math.min(v, 1.2);
@@ -1113,6 +1119,30 @@ function bestLoop(db: CardDb, s: GameState, me: number, deadline: number): Actio
   return best;
 }
 
+/**
+ * Terrain qui apporte une couleur qui nous manque : celles du commandant (en zone de commandement)
+ * comptent le plus, puis celles des sorts en main. Ex. : Ketria Triome pour lancer Animar ({G}{U}{R}).
+ */
+function newColorsBonus(db: CardDb, s: GameState, me: number, landIid: string): number {
+  const land = safe(() => cardData(db, s.cards[landIid]), undefined as Card | undefined);
+  if (!land) return 0;
+  const have = new Set<string>();
+  for (const inst of battlefieldOf(s, me)) {
+    const c = safe(() => cardData(db, inst), undefined as Card | undefined);
+    if (c && (isLand(c) || MANA_ABILITY.test(c.oracleText))) for (const col of producedColors(c)) have.add(col);
+  }
+  const colorsOf = (iid: string) => safe(() => cardData(db, s.cards[iid]).manaCost.match(/[WUBRG]/g) ?? [], [] as string[]);
+  const fromCommander = new Set(s.players[me].command.flatMap(colorsOf));
+  const fromHand = new Set(s.players[me].hand.filter((i) => i !== landIid).flatMap(colorsOf));
+  let bonus = 0;
+  for (const col of producedColors(land)) {
+    if (have.has(col)) continue;
+    if (fromCommander.has(col)) bonus += 2;
+    else if (fromHand.has(col)) bonus += 0.8;
+  }
+  return bonus;
+}
+
 /** Ce que l'IA fait quand elle a la priorité. */
 function decidePriority(db: CardDb, s: GameState, me: number, deadline: number): Action[] {
   const pass: Action[] = [{ type: "pass", player: me }];
@@ -1142,7 +1172,7 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
         const end = rollout(db, next, settledAt(0));
         // Un terrain qui arrive dégagé vaut un peu plus (on pourra s'en servir tout de suite).
         const landInst = end.cards[iid];
-        const sc = evaluate(db, end, me) + (landInst && landInst.zone === "battlefield" && !landInst.tapped ? 0.5 : 0);
+        const sc = evaluate(db, end, me) + (landInst && landInst.zone === "battlefield" && !landInst.tapped ? 0.5 : 0) + newColorsBonus(db, s, me, iid);
         if (sc > bestScore) {
           bestScore = sc;
           bestLand = actions;

@@ -86,6 +86,30 @@ describe("IA : Jhoira, Ageless Innovator", () => {
   }, 120_000);
 });
 
+describe("IA : Animar", () => {
+  it("lance Animar avant une grosse créature (Animar est le moteur du deck)", () => {
+    // Situation d'une partie contre Bristly Bill : l'IA lançait Ancestral Statue (qui renvoyait Survival of the Fittest) au lieu d'Animar.
+    let s = table("Animar, Soul of Elements", ["Ancestral Statue", "Copperline Gorge", "Taiga", "Hinterland Harbor", "Fyndhorn Elves", "Survival of the Fittest"], "Forest");
+    for (const n of ["Copperline Gorge", "Taiga", "Hinterland Harbor", "Fyndhorn Elves", "Survival of the Fittest"]) put(s, n, "battlefield");
+    put(s, "Ancestral Statue", "hand");
+    const animar = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Animar, Soul of Elements")!.iid;
+    s = aiPlay(s, (t) => t.step !== "main1", 60, 1500);
+    expect(s.cards[animar].zone).toBe("battlefield");
+    expect(s.log.find((l) => l.text.includes(" lance "))?.text).toContain("Animar");
+  }, 60_000);
+
+  it("joue le terrain qui donne la couleur manquante du commandant (Ketria Triome plutôt que Taiga)", () => {
+    const s = table("Animar, Soul of Elements", ["Ketria Triome", "Taiga", "Copperline Gorge", "Fyndhorn Elves"], "Forest");
+    s.players[0].landsPlayed = 0;
+    put(s, "Copperline Gorge", "battlefield");
+    put(s, "Fyndhorn Elves", "battlefield");
+    const triome = put(s, "Ketria Triome", "hand");
+    put(s, "Taiga", "hand");
+    const [a] = aiDecide(cards, s, 0, { budgetMs: 400 });
+    expect(a).toMatchObject({ type: "playLand", iid: triome });
+  }, 60_000);
+});
+
 describe("IA : chercher la pièce de combo qui manque", () => {
   it("Imperial Recruiter va chercher Pestermite quand Kiki-Jiki est en jeu", () => {
     let s = table("Animar, Soul of Elements", ["Kiki-Jiki, Mirror Breaker", "Imperial Recruiter", "Pestermite", "Glen Elendra Archmage", "Gilded Drake"], "Mountain");
