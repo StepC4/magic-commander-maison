@@ -32,6 +32,7 @@ import { costOf, scriptFor } from "../../engine/cardScripts.ts";
 import { abilityOf } from "../../engine/events.ts";
 import { isValidTarget, possibleTargets, type TargetSpec } from "../../engine/targets.ts";
 import { parseCost } from "../../engine/mana.ts";
+import { MAX_LOOP_REPEAT } from "../../engine/loop.ts";
 import type { NetSession } from "../net/session.ts";
 import { describeTarget, knownTokens, tokensForCard } from "../../engine/ops.ts";
 import { STEP_LABELS, type Action, type Attack, type Block, type CardInstance, type GameState, type ManaColor, type ManualZone, type Target } from "../../engine/types.ts";
@@ -128,6 +129,12 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const [tokenQuery, setTokenQuery] = useState("");
   const [tokenCount, setTokenCount] = useState(1);
   const [otherCounter, setOtherCounter] = useState("");
+  /** Outils manuels : nombre de marqueurs ajoutés ou retirés à chaque clic, mana à ajouter. */
+  const [counterQty, setCounterQty] = useState(1);
+  const [manaQty, setManaQty] = useState(1);
+  /** Boucle détectée : nombre de répétitions voulu, et boucle ignorée par le joueur. */
+  const [loopTimes, setLoopTimes] = useState(10);
+  const [loopDismissed, setLoopDismissed] = useState<string | null>(null);
   const [curtainFor, setCurtainFor] = useState<number | null>(null);
   const [useCurtain, setUseCurtain] = useState(true);
   const [autoPass, setAutoPass] = useState(true);
@@ -976,6 +983,36 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     );
   };
 
+  // ───── Boucle détectée : proposer de la répéter ─────
+  const loopBar = () => {
+    const offer = state.loopOffer;
+    if (!offer || offer.player !== viewer || curtainFor !== null) return null;
+    const key = `${state.turn}:${offer.startId}:${offer.actions.length}`;
+    if (loopDismissed === key) return null;
+    const run = () => dispatch({ type: "repeatLoop", player: viewer, times: loopTimes });
+    return (
+      <div className="loop-bar">
+        <span>
+          🔁 Boucle détectée{offer.label ? ` (${offer.label})` : ""} : tu es revenu à la même situation après {offer.actions.length} action{offer.actions.length > 1 ? "s" : ""}. La répéter
+        </span>
+        <input
+          type="number"
+          min={1}
+          max={MAX_LOOP_REPEAT}
+          value={loopTimes}
+          style={{ width: 60 }}
+          onChange={(e) => setLoopTimes(Math.max(1, Math.min(MAX_LOOP_REPEAT, parseInt(e.target.value, 10) || 1)))}
+          onKeyDown={(e) => e.key === "Enter" && run()}
+        />
+        <span>fois</span>
+        <button className="primary" onClick={run}>
+          Répéter
+        </button>
+        <button onClick={() => setLoopDismissed(key)}>Ignorer</button>
+      </div>
+    );
+  };
+
   // ───── Menus contextuels (outils manuels) ─────
   const menuContent = () => {
     if (!menu) return null;
@@ -1062,8 +1099,30 @@ export function GameBoard({ initial, net, onQuit }: Props) {
               <button onClick={() => (dispatch({ type: "manualShuffle", player: viewer }), close())}>Mélanger la bibliothèque</button>
             </>
           )}
+          <button onClick={() => (setManaQty(1), setMenu({ x: 0, y: 0, iid: `addmana:${pid}`, centered: true }))}>Ajouter du mana à la réserve de {state.players[pid].name}…</button>
           <button onClick={() => (setTokenQuery(""), setTokenCount(1), setMenu({ x: 0, y: 0, iid: `tokens:${pid}`, centered: true }))}>Créer un jeton pour {state.players[pid].name}…</button>
           <button onClick={() => dispatch({ type: "concede", player: pid }) && close()}>Abandonner pour {state.players[pid].name}</button>
+          <button onClick={close}>Fermer</button>
+        </div>
+      );
+    }
+    if (menu.iid?.startsWith("addmana:")) {
+      const pid = parseInt(menu.iid.slice(8), 10);
+      const pool = state.players[pid].manaPool;
+      return (
+        <div className="menu centered manual-menu">
+          <div className="menu-title">Ajouter du mana à la réserve de {state.players[pid].name}</div>
+          <div className="row">
+            <span>Quantité</span>
+            <button onClick={() => setManaQty(Math.max(1, manaQty - 1))}>−</button>
+            <input autoFocus type="number" min={1} value={manaQty} style={{ width: 60 }} onChange={(e) => setManaQty(Math.max(1, Math.min(999, parseInt(e.target.value, 10) || 1)))} />
+            <button onClick={() => setManaQty(manaQty + 1)}>+</button>
+          </div>
+          {(Object.keys(COLOR_LABEL) as ManaColor[]).map((c) => (
+            <button key={c} onClick={() => dispatch({ type: "manualMana", player: viewer, target: pid, color: c, amount: manaQty })}>
+              <span className={`pip pip-${c}`} /> +{manaQty} {COLOR_LABEL[c]} <span className="muted">(réserve : {pool[c]})</span>
+            </button>
+          ))}
           <button onClick={close}>Fermer</button>
         </div>
       );
@@ -1095,7 +1154,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     const inst = state.cards[menu.iid!];
     if (!inst) return null;
     const move = (to: ManualZone) => (dispatch({ type: "manualMove", player: viewer, iid: inst.iid, to }), close());
-    const counter = (c: string, d: number) => dispatch({ type: "manualCounter", player: viewer, iid: inst.iid, counter: c, delta: d });
+    const counter = (c: string, d: number) => dispatch({ type: "manualCounter", player: viewer, iid: inst.iid, counter: c, delta: d * counterQty });
     const onField = inst.zone === "battlefield";
     const card = cardData(db, inst);
     const counterKinds = [...new Set([...Object.keys(inst.counters).filter((k) => inst.counters[k] > 0), ...COMMON_COUNTERS.filter((c) => c !== "loyalty" || isPlaneswalker(card)).filter((c) => (c !== "+1/+1" && c !== "-1/-1") || isCreature(card))])];
@@ -1120,20 +1179,31 @@ export function GameBoard({ initial, net, onQuit }: Props) {
         {onField && (
           <div className="counter-grid">
             <div className="menu-sub">Marqueurs</div>
+            <div className="row">
+              <span style={{ minWidth: 110 }}>Par clic</span>
+              {[1, 5, 10].map((n) => (
+                <button key={n} className={counterQty === n ? "primary" : ""} onClick={() => setCounterQty(n)}>
+                  {n}
+                </button>
+              ))}
+              <input type="number" min={1} value={counterQty} style={{ width: 55 }} onChange={(e) => setCounterQty(Math.max(1, Math.min(999, parseInt(e.target.value, 10) || 1)))} />
+            </div>
             {counterKinds.map((c) => (
               <div key={c} className="row">
                 <span style={{ minWidth: 110 }}>{COUNTER_LABEL[c] ?? c}</span>
-                <button onClick={() => counter(c, -1)} disabled={!(inst.counters[c] > 0)}>−</button>
+                <button onClick={() => counter(c, -1)} disabled={!(inst.counters[c] > 0)}>−{counterQty > 1 ? counterQty : ""}</button>
                 <span style={{ minWidth: 20, textAlign: "center" }}>{inst.counters[c] ?? 0}</span>
-                <button onClick={() => counter(c, 1)}>+</button>
+                <button onClick={() => counter(c, 1)}>+{counterQty > 1 ? counterQty : ""}</button>
               </div>
             ))}
             <div className="row">
               <input placeholder="Autre marqueur (ex. poison, oil)" value={otherCounter} onChange={(e) => setOtherCounter(e.target.value)} style={{ width: 150 }} />
-              <button disabled={!otherCounter.trim()} onClick={() => (counter(otherCounter.trim(), 1), setOtherCounter(""))}>Ajouter</button>
+              <button disabled={!otherCounter.trim()} onClick={() => (counter(otherCounter.trim(), 1), setOtherCounter(""))}>Ajouter {counterQty > 1 ? `×${counterQty}` : ""}</button>
             </div>
           </div>
         )}
+        <div className="menu-sub">Mana</div>
+        <button onClick={() => (setManaQty(1), setMenu({ x: 0, y: 0, iid: `addmana:${viewer}`, centered: true }))}>Ajouter du mana à ma réserve…</button>
         <div className="menu-sub">Jetons</div>
         <button onClick={() => (dispatch({ type: "manualCopy", player: viewer, iid: inst.iid, controller: viewer }), close())}>Créer un jeton copie de {inst.name}</button>
         {related.map((t) => (
@@ -1394,6 +1464,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
         </div>
         {bottomOpponent && oppArea(bottomOpponent)}
         </div>
+        {loopBar()}
         {actionBar()}
         {error && (
           <div className="error-toast" onClick={() => setError(null)}>
