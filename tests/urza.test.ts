@@ -246,10 +246,12 @@ describe("deck Urza, Lord High Artificer", () => {
     s = act(s, { type: "pass", player: 0 });
     s = act(s, { type: "pass", player: 1 });
     expect(s.stack.filter((x) => x.copy && x.name === "Flusterstorm").length).toBe(2);
-    // Nouvelle cible pour la première copie : Lightning Bolt ; la seconde garde Shock.
+    // Choix copie par copie : la première vise Lightning Bolt ; la seconde garde Shock.
     expect(s.pending?.kind).toBe("chooseMode");
-    const pend = s.pending as Extract<NonNullable<GameState["pending"]>, { kind: "chooseMode" }>;
-    s = act(s, { type: "choose", player: 0, mode: pend.modes.findIndex((m) => m === "Lightning Bolt") });
+    let pend = s.pending as Extract<NonNullable<GameState["pending"]>, { kind: "chooseMode" }>;
+    s = act(s, { type: "choose", player: 0, mode: pend.modes.indexOf("Choisir la cible de chaque copie") });
+    pend = s.pending as Extract<NonNullable<GameState["pending"]>, { kind: "chooseMode" }>;
+    s = act(s, { type: "choose", player: 0, mode: pend.modes.findIndex((m) => m.startsWith("Lightning Bolt")) });
     s = act(s, { type: "choose", player: 0, mode: 0 });
     const copies = s.stack.filter((x) => x.copy);
     expect(copies.map((c) => (c.targets[0] as { iid: string }).iid).sort()).toEqual([bolt, shock].sort());
@@ -270,7 +272,7 @@ describe("deck Urza, Lord High Artificer", () => {
     expect(s.cards[bolt].zone).toBe("hand");
     // Nouvelle cible : Bob.
     const pend = s.pending as Extract<NonNullable<GameState["pending"]>, { kind: "chooseMode" }>;
-    s = act(s, { type: "choose", player: 0, mode: pend.modes.indexOf("Bob") });
+    s = act(s, { type: "choose", player: 0, mode: pend.modes.findIndex((m) => m.startsWith("Bob")) });
     const life = s.players[1].life;
     s = resolveAll(s);
     expect(s.players[1].life).toBe(life - 3);
@@ -289,7 +291,7 @@ describe("deck Urza, Lord High Artificer", () => {
     s = act(s, { type: "choose", player: 1, iids: [mountain] });
     s = act(s, { type: "choose", player: 1, yes: true });
     const pend = s.pending as Extract<NonNullable<GameState["pending"]>, { kind: "chooseMode" }>;
-    s = act(s, { type: "choose", player: 1, mode: pend.modes.indexOf("Sol Ring") });
+    s = act(s, { type: "choose", player: 1, mode: pend.modes.findIndex((m) => m.startsWith("Sol Ring")) });
     s = resolveAll(s);
     expect(s.cards[mountain].zone).toBe("graveyard");
     expect(s.cards[ring].zone).toBe("hand");

@@ -7,7 +7,8 @@ import { lookupCard, type Card, type CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, scriptFor, type ActivatedAbility, type AltCost, type SpellScript } from "../cardScripts.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, isEnchantment, isInstant, isLand, isSorcery } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
-import { applyEtbRules, autoPay, castWithoutPaying, counterItem, cantBeCountered, finishPermanentSpell, newInstance, RuleError } from "../game.ts";
+import { applyEtbRules, autoPay, castWithoutPaying, counterItem, cantBeCountered, finishPermanentSpell, newInstance, offerNewTargets, RuleError } from "../game.ts";
+export { offerNewTargets };
 import { addCounters, createToken, dealDamage, describeTarget, destroy, drawCards, log, loseLife, moveCard, playerName, shuffle, tokenDef } from "../ops.ts";
 import { possibleTargets, type TargetSpec } from "../targets.ts";
 import type { GameState, StackItem, Target } from "../types.ts";
@@ -103,49 +104,6 @@ function pushCopy(state: GameState, original: { name: string; targets: Target[];
   log(state, `${playerName(state, controller)} copie ${original.name}.`);
   return copy;
 }
-
-/**
- * « Vous pouvez choisir de nouvelles cibles pour la copie » : pour chaque cible de chaque copie,
- * le joueur garde la cible actuelle ou en choisit une autre.
- */
-export function offerNewTargets(db: CardDb, state: GameState, player: number, itemIds: string[]) {
-  for (const id of itemIds) {
-    const item = state.stack.find((s) => s.id === id);
-    if (!item) continue;
-    const card = lookupCard(db, item.name);
-    const specs = card ? (scriptSpecs(db, card) ?? []) : [];
-    specs.forEach((spec, idx) => {
-      const current = item.targets[idx];
-      const options = possibleTargets(state, db, spec, player).filter((t) => !current || JSON.stringify(t) !== JSON.stringify(current));
-      if (!options.length) return;
-      const keep = current ? [`Garder la cible : ${describeTarget(state, current)}`] : [];
-      ask(state, {
-        kind: "chooseMode",
-        player,
-        prompt: `${item.label} : choisir une nouvelle cible (${spec.label.replace(/^Cible : /, "")}) ?`,
-        modes: [...keep, ...options.map((t) => describeTarget(state, t))],
-        key: "newTarget",
-        data: { item: id, idx, options, keep: keep.length },
-      });
-    });
-  }
-}
-function scriptSpecs(db: CardDb, card: Card): TargetSpec[] | undefined {
-  return scriptFor(db, card).spell?.targets;
-}
-
-defineChoice("newTarget", (_db, state, _player, answer, data) => {
-  const item = state.stack.find((s) => s.id === data.item);
-  if (!item) return;
-  const k = (answer.mode ?? 0) - (data.keep as number);
-  if (k < 0) return;
-  const t = (data.options as Target[])[k];
-  if (!t) return;
-  item.targets[data.idx as number] = t;
-  item.label = `Copie de ${item.name} → ${item.targets.map((x) => describeTarget(state, x)).join(", ")}`;
-  state.events.push(t.kind === "card" ? { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id } : { kind: "targeted", player: t.player, controller: item.controller, item: item.id });
-  log(state, `Nouvelle cible pour ${item.name} : ${describeTarget(state, t)}.`);
-});
 
 // ───────────────────────── Contresorts ─────────────────────────
 

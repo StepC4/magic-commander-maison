@@ -18,7 +18,7 @@ import {
   power,
 } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
-import { applyEtbRules, askYesNo, castWithoutPaying, copySpell, manaOptions } from "../game.ts";
+import { applyEtbRules, askYesNo, castWithoutPaying, copySpell, manaOptions, offerNewTargets } from "../game.ts";
 import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, random, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, Target } from "../types.ts";
 
@@ -1001,10 +1001,11 @@ defineCard("Fin Fang Foom", {
         const item = state.stack.find((s) => s.iid === e.iid);
         return !!item?.targets.some((t) => t.kind === "card" && state.cards[t.iid] && (isArtifact(cardData(db, state.cards[t.iid])) || isLand(cardData(db, state.cards[t.iid]))));
       },
-      resolve: ({ state, controller, source, event }) => {
+      resolve: ({ db, state, controller, source, event }) => {
         const item = state.stack.find((s) => s.iid === event.iid);
-        if (item) copySpell(state, item, controller);
         if (source?.zone === "battlefield") addCounters(state, source.iid, "+1/+1", 2);
+        // « Vous pouvez choisir de nouvelles cibles pour la copie. »
+        if (item) offerNewTargets(db, state, controller, [copySpell(state, item, controller).id]);
       },
     },
   ],
