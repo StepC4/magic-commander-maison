@@ -28,7 +28,7 @@ import {
   decider,
   planTapAll,
 } from "../../engine/game.ts";
-import { cardData, isCreature, isLand, isPlaneswalker } from "../../engine/characteristics.ts";
+import { cardData, isCreature, isLand, isPlaneswalker, power } from "../../engine/characteristics.ts";
 import { costOf, scriptFor } from "../../engine/cardScripts.ts";
 import { abilityOf } from "../../engine/events.ts";
 import { isValidTarget, possibleTargets, type TargetSpec } from "../../engine/targets.ts";
@@ -56,7 +56,7 @@ type Purpose = { what: "cast"; castMode?: string; costChoices?: string[] } | { w
 type Mode =
   | { kind: "idle" }
   | { kind: "x"; iid: string; value: number; purpose: Purpose }
-  | { kind: "cost"; iid: string; index: number; n: number; zone: "battlefield" | "hand"; label: string; chosen: string[]; castMode?: string; forCast?: boolean }
+  | { kind: "cost"; iid: string; index: number; n: number; zone: "battlefield" | "hand"; label: string; chosen: string[]; castMode?: string; forCast?: boolean; minPower?: number }
   | { kind: "target"; iid: string; x: number; specs: TargetSpec[]; chosen: Target[]; purpose: Purpose };
 
 interface Menu {
@@ -432,7 +432,9 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       setError(why);
       return;
     }
-    const need = cost.sacrifice?.n ?? cost.tapCreatures?.n ?? cost.discard ?? 0;
+    const minPower = cost.tapCreatures?.minPower;
+    // Selle : autant de créatures qu'on veut (jusqu'à toutes celles qui conviennent).
+    const need = minPower !== undefined ? state.battlefield.filter((i) => state.cards[i].controller === viewer && !state.cards[i].tapped && !(cost.tap && i === inst.iid) && cost.tapCreatures!.filter(db, state, state.cards[i])).length : (cost.sacrifice?.n ?? cost.tapCreatures?.n ?? cost.discard ?? 0);
     if (need > 0 && !step.costChoices) {
       setMode({
         kind: "cost",
@@ -442,6 +444,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
         zone: cost.sacrifice || cost.tapCreatures ? "battlefield" : "hand",
         label: cost.sacrifice ? `Choisis ${cost.sacrifice.label} à sacrifier` : cost.tapCreatures ? `Choisis ${cost.tapCreatures.label} à engager` : `Choisis ${need} carte(s) à défausser`,
         chosen: [],
+        minPower,
       });
       return;
     }
@@ -835,9 +838,14 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       return (
         <div className="action-bar">
           <span>
-            {state.cards[mode.iid].name} : {mode.label} ({mode.chosen.length}/{mode.n})
+            {state.cards[mode.iid].name} : {mode.label} (
+            {mode.minPower !== undefined ? `force ${mode.chosen.reduce((n, i) => n + power(db, state, state.cards[i]), 0)}/${mode.minPower}` : `${mode.chosen.length}/${mode.n}`})
           </span>
-          <button className="primary" disabled={mode.chosen.length !== mode.n} onClick={confirmCost}>
+          <button
+            className="primary"
+            disabled={mode.minPower !== undefined ? mode.chosen.length === 0 || mode.chosen.reduce((n, i) => n + power(db, state, state.cards[i]), 0) < mode.minPower : mode.chosen.length !== mode.n}
+            onClick={confirmCost}
+          >
             Valider
           </button>
           <button onClick={() => setMode({ kind: "idle" })}>Annuler</button>

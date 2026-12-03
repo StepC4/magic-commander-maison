@@ -8787,6 +8787,32 @@
    "duel": true
   }
  },
+ "incubation druid": {
+  "id": "34428f42-03ac-4795-8286-6cbea796df2b",
+  "name": "Incubation Druid",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Elf Druid",
+  "oracleText": "{T}: Add one mana of any type that a land you control could produce. If this creature has a +1/+1 counter on it, add three mana of that type instead.\n{3}{G}{G}: Adapt 3. (If this creature has no +1/+1 counters on it, put three +1/+1 counters on it.)",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "0",
+  "toughness": "2",
+  "keywords": [
+   "Adapt"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/3/b3d8c95e-09b9-46d6-80e9-95adb2c2ea9d.jpg?1783917139",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/3/b3d8c95e-09b9-46d6-80e9-95adb2c2ea9d.jpg?1783917139",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "indatha triome": {
   "id": "ec2b3779-55f7-4169-aa66-6312fb52721f",
   "name": "Indatha Triome",
@@ -8891,6 +8917,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/d/6/d60d2e62-06da-410a-81ed-6cebb2632fb6.jpg?1783909452",
   "imageSmall": "https://cards.scryfall.io/small/front/d/6/d60d2e62-06da-410a-81ed-6cebb2632fb6.jpg?1783909452",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "inspiring call": {
+  "id": "9b9a10ff-5a5d-4df8-88aa-18d84ff9117c",
+  "name": "Inspiring Call",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Instant",
+  "oracleText": "Draw a card for each creature you control with a +1/+1 counter on it. Those creatures gain indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy them.)",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/5/2555ec7b-5cc2-4ffd-9344-6368019feff9.jpg?1783904804",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/5/2555ec7b-5cc2-4ffd-9344-6368019feff9.jpg?1783904804",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -9034,6 +9082,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/d/5/d5e141ad-5cb8-416b-9acf-bce1baeb6b6b.jpg?1789599844",
   "imageSmall": "https://cards.scryfall.io/small/front/d/5/d5e141ad-5cb8-416b-9acf-bce1baeb6b6b.jpg?1789599844",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "jadzia dax, living legacy": {
+  "id": "67601646-f906-4824-9269-3cf89766d25f",
+  "name": "Jadzia Dax, Living Legacy",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Legendary Creature — Trill Scientist",
+  "oracleText": "At the beginning of your first main phase, put a +1/+1 counter on Jadzia Dax, then add an amount of {G} equal to the number of counters on her.\nTransfer Symbiont — {2}{G}, Discard this card: Put two +1/+1 counters on target creature.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "0",
+  "toughness": "1",
+  "keywords": [
+   "Transfer Symbiont"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/d/bd342f8b-9072-487d-8a33-b1bb149f1502.jpg?1793013267",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/d/bd342f8b-9072-487d-8a33-b1bb149f1502.jpg?1793013267",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -9340,6 +9414,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/8/c/8cf33d80-0704-4dc4-8e8d-1dcbcbc35add.jpg?1783910807",
   "imageSmall": "https://cards.scryfall.io/small/front/8/c/8cf33d80-0704-4dc4-8e8d-1dcbcbc35add.jpg?1783910807",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "kenrith's transformation": {
+  "id": "a492a323-df8a-40fd-bff0-50091baa7700",
+  "name": "Kenrith's Transformation",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Enchantment — Aura",
+  "oracleText": "Enchant creature\nWhen this Aura enters, draw a card.\nEnchanted creature loses all abilities and is a green Elk creature with base power and toughness 3/3. (It loses all other card types and creature types.)",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [
+   "Enchant"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/4/44d60a41-3f5e-4559-b18c-22c0fe15235e.jpg?1783926190",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/4/44d60a41-3f5e-4559-b18c-22c0fe15235e.jpg?1783926190",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -10199,6 +10297,26 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/b/1/b1e2b879-b697-4907-9207-fdee78c7d5f0.jpg?1793281410",
   "imageSmall": "https://cards.scryfall.io/small/front/b/1/b1e2b879-b697-4907-9207-fdee78c7d5f0.jpg?1793281410",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "lotus field": {
+  "id": "134d5b82-7940-4b33-a922-7f9d1f403e50",
+  "name": "Lotus Field",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "Hexproof\nThis land enters tapped.\nWhen this land enters, sacrifice two lands.\n{T}: Add three mana of any one color.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [
+   "Hexproof"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/e/ee5ac47c-e8b6-400e-b91e-a7cd0f952cf1.jpg?1783903726",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/e/ee5ac47c-e8b6-400e-b91e-a7cd0f952cf1.jpg?1783903726",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -11345,6 +11463,34 @@
    "duel": true
   }
  },
+ "mossborn hydra": {
+  "id": "84122d81-9634-4d3f-85a5-f6cf4303691a",
+  "name": "Mossborn Hydra",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Creature — Elemental Hydra",
+  "oracleText": "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\nThis creature enters with a +1/+1 counter on it.\nLandfall — Whenever a land you control enters, double the number of +1/+1 counters on this creature.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "0",
+  "toughness": "0",
+  "keywords": [
+   "Trample",
+   "Double",
+   "Landfall"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/0/7054a0d7-396f-40b4-ab24-db591c3b08f0.jpg?1783909097",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/0/7054a0d7-396f-40b4-ab24-db591c3b08f0.jpg?1783909097",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "mountain": {
   "id": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
   "name": "Mountain",
@@ -11805,6 +11951,28 @@
    "duel": true
   }
  },
+ "necklace of girion": {
+  "id": "9f970385-e7c6-40bf-999e-7015693c2250",
+  "name": "Necklace of Girion",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Legendary Artifact",
+  "oracleText": "Whenever you cast a green spell and whenever a Forest you control enters, put a +1/+1 counter on target creature you control.\n{T}: Add {G}.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/7/67c30782-0d28-4ce7-ad5b-ffbffeb97584.jpg?1784377248",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/7/67c30782-0d28-4ce7-ad5b-ffbffeb97584.jpg?1784377248",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "necrotic sliver": {
   "id": "9655569d-bfa5-4665-9371-9f275b8d223e",
   "name": "Necrotic Sliver",
@@ -11891,6 +12059,29 @@
    "duel": true
   }
  },
+ "nissa, who shakes the world": {
+  "id": "5aa3abf1-d56b-4f42-8c84-7e5a2c15ee0f",
+  "name": "Nissa, Who Shakes the World",
+  "manaCost": "{3}{G}{G}",
+  "cmc": 5,
+  "typeLine": "Legendary Planeswalker — Nissa",
+  "oracleText": "Whenever you tap a Forest for mana, add an additional {G}.\n+1: Put three +1/+1 counters on up to one target noncreature land you control. Untap it. It becomes a 0/0 Elemental creature with vigilance and haste that's still a land.\n−8: You get an emblem with \"Lands you control have indestructible.\" Search your library for any number of Forest cards, put them onto the battlefield tapped, then shuffle.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "loyalty": "5",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.jpg?1783933410",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.jpg?1783933410",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "nova hellkite": {
   "id": "9635d79e-62ec-4d80-ae37-2793489cc13b",
   "name": "Nova Hellkite",
@@ -11960,6 +12151,24 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/2/7/2744ac83-a79f-4042-8720-688b5adda382.jpg?1783933066",
   "imageSmall": "https://cards.scryfall.io/small/front/2/7/2744ac83-a79f-4042-8720-688b5adda382.jpg?1783933066",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "nykthos, shrine to nyx": {
+  "id": "84dc18f0-8225-4b40-a165-b10321e41769",
+  "name": "Nykthos, Shrine to Nyx",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Legendary Land",
+  "oracleText": "{T}: Add {C}.\n{2}, {T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color. (Your devotion to a color is the number of mana symbols of that color in the mana costs of permanents you control.)",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/3/834b27a0-dfd7-4f96-8cde-cacac4b24acc.jpg?1783939713",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/3/834b27a0-dfd7-4f96-8cde-cacac4b24acc.jpg?1783939713",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -12138,6 +12347,33 @@
    "duel": true
   }
  },
+ "ornery tumblewagg": {
+  "id": "f8d7bcbd-9a1d-4fc6-abdd-88a7e01b9411",
+  "name": "Ornery Tumblewagg",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Creature — Brushwagg Mount",
+  "oracleText": "At the beginning of combat on your turn, put a +1/+1 counter on target creature.\nWhenever this creature attacks while saddled, double the number of +1/+1 counters on target creature.\nSaddle 2 (Tap any number of other creatures you control with total power 2 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Saddle",
+   "Double"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/0/0020c31b-002a-4121-bc61-2c2c16e9afc8.jpg?1783911806",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/0/0020c31b-002a-4121-bc61-2c2c16e9afc8.jpg?1783911806",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "ornithopter": {
   "id": "a3a98bc9-caa0-49b7-951c-fe4e4f54e4ba",
   "name": "Ornithopter",
@@ -12269,6 +12505,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/a/d/ad7e18e2-c033-4b6c-86e8-d0e5cc824cfd.jpg?1793894789",
   "imageSmall": "https://cards.scryfall.io/small/front/a/d/ad7e18e2-c033-4b6c-86e8-d0e5cc824cfd.jpg?1793894789",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "overwhelming stampede": {
+  "id": "e1e96802-fd0c-41f1-aa21-3287d75a0e88",
+  "name": "Overwhelming Stampede",
+  "manaCost": "{3}{G}{G}",
+  "cmc": 5,
+  "typeLine": "Sorcery",
+  "oracleText": "Until end of turn, creatures you control gain trample and get +X/+X, where X is the greatest power among creatures you control.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/9/6996b9c4-e78c-4970-91c7-9025a0a4f670.jpg?1783903228",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/9/6996b9c4-e78c-4970-91c7-9025a0a4f670.jpg?1783903228",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -13613,6 +13871,30 @@
    "duel": true
   }
  },
+ "ramunap excavator": {
+  "id": "4f819ba4-52ef-4fdd-8e4c-5ae3b2f44db5",
+  "name": "Ramunap Excavator",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Creature — Snake Cleric",
+  "oracleText": "You may play lands from your graveyard.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/f/3f8a0a0e-81f7-40a2-b393-bdc1423549f6.jpg?1783911907",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/f/3f8a0a0e-81f7-40a2-b393-bdc1423549f6.jpg?1783911907",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "raucous theater": {
   "id": "04e5e84f-8fd4-43ab-8f9d-5b24646f7ae5",
   "name": "Raucous Theater",
@@ -14395,6 +14677,24 @@
    "duel": true
   }
  },
+ "riveteers overlook": {
+  "id": "5548ff43-e5f6-4a63-8562-a2b1de06d6f5",
+  "name": "Riveteers Overlook",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "When this land enters, sacrifice it. When you do, search your library for a basic Swamp, Mountain, or Forest card, put it onto the battlefield tapped, then shuffle and you gain 1 life.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/5/65ce9590-87c0-4057-bddb-fadc0de552f6.jpg?1783904521",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/5/65ce9590-87c0-4057-bddb-fadc0de552f6.jpg?1783904521",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "rockfall vale": {
   "id": "185c70c1-8403-4ae5-b45d-3679d4ee092a",
   "name": "Rockfall Vale",
@@ -14410,6 +14710,26 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/e/3/e3c8a8b6-23ba-45ad-80d1-8e2dc79897f7.jpg?1788878243",
   "imageSmall": "https://cards.scryfall.io/small/front/e/3/e3c8a8b6-23ba-45ad-80d1-8e2dc79897f7.jpg?1788878243",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "roiling canopy": {
+  "id": "c6e87760-4cd0-4281-82d4-7a377ea960ad",
+  "name": "Roiling Canopy",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped.\nWhenever a Forest you control enters, if you control at least five other Forests, target creature you control gets +3/+3 until end of turn.\n{T}: Add {G}.",
+  "colors": [],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/b/db61361b-bd12-453e-abc2-bbe09b66e3d9.jpg?1789514074",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/b/db61361b-bd12-453e-abc2-bbe09b66e3d9.jpg?1789514074",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -14982,6 +15302,32 @@
    "duel": true
   }
  },
+ "scute swarm": {
+  "id": "aa854d50-444c-49d9-bfb1-5476b33c1c0b",
+  "name": "Scute Swarm",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Creature — Insect",
+  "oracleText": "Landfall — Whenever a land you control enters, create a 1/1 green Insect creature token. If you control six or more lands, create a token that's a copy of this creature instead.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [
+   "Landfall"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/0/50a6e8fd-180c-40f8-b03b-3b2d5a2c7277.jpg?1793281433",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/0/50a6e8fd-180c-40f8-b03b-3b2d5a2c7277.jpg?1793281433",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "scuttlemutt": {
   "id": "564c785b-c2fb-4857-a5bf-a14ae2cf6c93",
   "name": "Scuttlemutt",
@@ -15114,6 +15460,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/3/a/3a2bb545-87c2-4c09-b56d-8f2a2bf9f9e5.jpg?1793281488",
   "imageSmall": "https://cards.scryfall.io/small/front/3/a/3a2bb545-87c2-4c09-b56d-8f2a2bf9f9e5.jpg?1793281488",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "season of gathering": {
+  "id": "3ea060d8-449c-4a5e-8883-b45bd7707b5b",
+  "name": "Season of Gathering",
+  "manaCost": "{4}{G}{G}",
+  "cmc": 6,
+  "typeLine": "Sorcery",
+  "oracleText": "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Put a +1/+1 counter on a creature you control. It gains vigilance and trample until end of turn.\n{P}{P} — Choose artifact or enchantment. Destroy all permanents of the chosen type.\n{P}{P}{P} — Draw cards equal to the greatest power among creatures you control.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/1/71dd3c27-e0d5-434e-a0f3-4a95245e21c2.jpg?1783910804",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/1/71dd3c27-e0d5-434e-a0f3-4a95245e21c2.jpg?1783910804",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -15433,6 +15801,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/c/1/c1d3b30b-d4c4-4f60-a7b3-e8854bd203d5.jpg?1783915440",
   "imageSmall": "https://cards.scryfall.io/small/front/c/1/c1d3b30b-d4c4-4f60-a7b3-e8854bd203d5.jpg?1783915440",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "shifting woodland": {
+  "id": "7c2a4fe5-43e8-4e20-bef2-0278d18afc4b",
+  "name": "Shifting Woodland",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you control a Forest.\n{T}: Add {G}.\nDelirium — {2}{G}{G}: This land becomes a copy of target permanent card in your graveyard until end of turn. Activate only if there are four or more card types among cards in your graveyard.",
+  "colors": [],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [
+   "Delirium"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/5/059164e1-894d-4586-9800-e60d6fbd6eb6.jpg?1783911237",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/5/059164e1-894d-4586-9800-e60d6fbd6eb6.jpg?1783911237",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -16078,6 +16468,26 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/a/3/a3d2c692-7566-468e-9c86-47a9f768fde2.jpg?1783907335",
   "imageSmall": "https://cards.scryfall.io/small/front/a/3/a3d2c692-7566-468e-9c86-47a9f768fde2.jpg?1783907335",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "snow-covered forest": {
+  "id": "5f0d3be8-e63e-4ade-ae58-6b0c14f2ce6d",
+  "name": "Snow-Covered Forest",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Basic Snow Land — Forest",
+  "oracleText": "({T}: Add {G}.)",
+  "colors": [],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/a/ca17acea-f079-4e53-8176-a2f5c5c408a1.jpg?1783928164",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/a/ca17acea-f079-4e53-8176-a2f5c5c408a1.jpg?1783928164",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -17954,6 +18364,28 @@
    "duel": true
   }
  },
+ "terrasymbiosis": {
+  "id": "4ac94586-3ac7-4ade-af31-ad0d0e3ffc4a",
+  "name": "Terrasymbiosis",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever you put one or more +1/+1 counters on a creature you control, you may draw that many cards. Do this only once each turn.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/6/26008c7d-5dbe-4da2-b475-4dd307e7bc68.jpg?1783905928",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/6/26008c7d-5dbe-4da2-b475-4dd307e7bc68.jpg?1783905928",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "terror of the peaks": {
   "id": "f8e17f4f-080d-4bba-bd05-ca27e94ccecc",
   "name": "Terror of the Peaks",
@@ -18044,6 +18476,28 @@
   "image": "https://cards.scryfall.io/normal/front/b/b/bbda670a-00a7-419c-b4b5-bfdb323f006d.jpg?1789445945",
   "imageSmall": "https://cards.scryfall.io/small/front/b/b/bbda670a-00a7-419c-b4b5-bfdb323f006d.jpg?1789445945",
   "layout": "saga",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "the earth crystal": {
+  "id": "5e7ef7fe-968b-4ada-9fe4-6fda0541aafc",
+  "name": "The Earth Crystal",
+  "manaCost": "{2}{G}{G}",
+  "cmc": 4,
+  "typeLine": "Legendary Artifact",
+  "oracleText": "Green spells you cast cost {1} less to cast.\nIf one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead.\n{4}{G}{G}, {T}: Distribute two +1/+1 counters among one or two target creatures you control.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/5/d585e218-3dc8-4fbd-8ad2-795fbc9b2155.jpg?1783906588",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/5/d585e218-3dc8-4fbd-8ad2-795fbc9b2155.jpg?1783906588",
+  "layout": "normal",
   "legal": {
    "commander": true,
    "duel": true
@@ -19267,6 +19721,28 @@
    "duel": true
   }
  },
+ "tribute to the world tree": {
+  "id": "72deedab-7c17-4505-aeca-4bc8596d80a5",
+  "name": "Tribute to the World Tree",
+  "manaCost": "{G}{G}{G}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever a creature you control enters, draw a card if its power is 3 or greater. Otherwise, put two +1/+1 counters on it.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/0/c0cdeaba-fc21-44e6-bf99-aa1ff379401b.jpg?1783916960",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/0/c0cdeaba-fc21-44e6-bf99-aa1ff379401b.jpg?1783916960",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "trinisphere": {
   "id": "69d994f2-b8f6-425f-9655-977c2144d40c",
   "name": "Trinisphere",
@@ -19868,6 +20344,24 @@
    "duel": true
   }
  },
+ "vibrant cityscape": {
+  "id": "6a7f3e1f-6798-4644-b64c-7765f81f0938",
+  "name": "Vibrant Cityscape",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/5/b5e7cdb4-7b4d-4c6c-b016-d6cd3f9a04f2.jpg?1783904145",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/5/b5e7cdb4-7b4d-4c6c-b016-d6cd3f9a04f2.jpg?1783904145",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "vine trellis": {
   "id": "57de8fe7-3d1b-41cd-8354-38aff3d2d052",
   "name": "Vine Trellis",
@@ -20024,6 +20518,33 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/8/2/82c8cac8-29ce-43cc-bdb4-428c614d8545.jpg?1783913841",
   "imageSmall": "https://cards.scryfall.io/small/front/8/2/82c8cac8-29ce-43cc-bdb4-428c614d8545.jpg?1783913841",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "vorinclex, monstrous raider": {
+  "id": "5a3fdf5a-bff8-4896-b288-3f43f9a72d9b",
+  "name": "Vorinclex, Monstrous Raider",
+  "manaCost": "{4}{G}{G}",
+  "cmc": 6,
+  "typeLine": "Legendary Creature — Phyrexian Praetor",
+  "oracleText": "Trample, haste\nIf you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead.\nIf an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "6",
+  "toughness": "6",
+  "keywords": [
+   "Haste",
+   "Trample"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/2/92613468-205e-488b-930d-11908477e9f8.jpg?1783928202",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/2/92613468-205e-488b-930d-11908477e9f8.jpg?1783928202",
   "layout": "normal",
   "legal": {
    "commander": true,

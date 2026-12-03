@@ -5,7 +5,7 @@ import { STARTING_LIFE, type Format } from "../shared/deckValidation.ts";
 import "./compile.ts";
 import "./cards/index.ts";
 import { rememberDb } from "./cards/urdragon.ts";
-import { setOpsDb, setResolver } from "./ops.ts";
+import { setOpsDb, setResolver, vorinclexScale } from "./ops.ts";
 import { choiceHandler, costOf, defineChoice, emblemAbility, scriptFor, type ActivatedAbility, type AltCost, type EffectCtx, type TriggeredAbility } from "./cardScripts.ts";
 import {
   abilitiesLost,
@@ -777,6 +777,7 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
     }
     case "main1":
       mainPhaseMana(state, active.id);
+      state.events.push({ kind: "mainPhase", player: active.id });
       // Sagas : un marqueur de savoir après la pioche.
       for (const inst of battlefieldOf(state, active.id)) {
         if (!scriptFor(db, cardData(db, inst)).etb.saga) continue;
@@ -855,11 +856,11 @@ function finishCleanup(db: CardDb, state: GameState) {
     inst.damage = 0;
     inst.deathtouched = false;
     inst.boost = [0, 0];
+    // Hall of Echoes, Shifting Woodland : la copie prend fin (avant d'effacer les effets du tour).
+    if (inst.grants.includes("CopyUntilEndOfTurn")) delete inst.copied;
     inst.grants = [];
     inst.regen = 0;
     delete inst.prevent;
-    // Hall of Echoes : la copie prend fin.
-    if (inst.grants.includes("CopyUntilEndOfTurn")) delete inst.copied;
     delete inst.mustAttack;
     if (!inst.animated?.lasting) delete inst.animated;
     delete inst.exileIfDies;
@@ -1088,6 +1089,8 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
   if (/^\{T\}: Add X mana of any one color, where X is this creature's power\./m.test(text) && power(db, state, inst) > 0) anyColor(power(db, state, inst));
   // Somberwald Sage : trois manas d'une couleur, pour des sorts de créature.
   if (/^\{T\}: Add three mana of any one color\. Spend this mana only to cast creature spells\./m.test(text)) anyColor(3, { only: "creature" });
+  // Lotus Field : trois manas d'une même couleur.
+  if (/^\{T\}: Add three mana of any one color\.$/m.test(text)) anyColor(3);
   // Plaza of Heroes.
   if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a legendary spell\./m.test(text)) anyColor(1, { only: "legendary" });
   if (/^\{T\}: Add one mana of any color among legendary permanents you control\./m.test(text)) {
@@ -1211,7 +1214,9 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       for (const a of manaOptions(db, state, o)) a.colors.forEach((c) => colors.add(c));
     }
     const all: ManaColor[] = ["W", "U", "B", "R", "G", "C"];
-    if (colors.size) out.push({ colors: all.filter((c) => colors.has(c)), amount: 1 });
+    // Incubation Druid : trois manas de ce type s'il a un marqueur +1/+1.
+    const three = /If this creature has a \+1\/\+1 counter on it, add three mana of that type instead\./.test(text) && (inst.counters["+1/+1"] ?? 0) > 0;
+    if (colors.size) out.push({ colors: all.filter((c) => colors.has(c)), amount: three ? 3 : 1 });
   }
   // Urborg, Prismatic Omen, Leyline of the Guildpact : types de terrain de base ajoutés, donc leur mana.
   const BASIC_COLOR: Record<string, ManaColor> = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G" };
@@ -1312,6 +1317,11 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
     if (aura.name === "Utopia Sprawl" && aura.chosenColor) p.manaPool[aura.chosenColor]++;
   }
   if (inst.name === "The Great Henge" && !abilitiesLost(db, state, inst)) gainLife(state, player, 2);
+  // Nissa, Who Shakes the World : une Forêt engagée pour du mana donne un {G} de plus.
+  if (isForest(db, state, inst)) {
+    const nissas = battlefieldOf(state, player).filter((i) => cardData(db, i).name === "Nissa, Who Shakes the World" && !abilitiesLost(db, state, i)).length;
+    if (nissas) p.manaPool.G += nissas;
+  }
   // Gauntlet of Power : un terrain de base engagé pour le mana de la couleur choisie en donne un de plus.
   if (card.typeLine.includes("Basic") && isLand(card)) {
     const gauntlets = state.battlefield.filter((i) => state.cards[i]?.name === "Gauntlet of Power" && state.cards[i].chosenColor === color && !abilitiesLost(db, state, state.cards[i])).length;
@@ -1896,7 +1906,7 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
   inst.wasCast = true;
   if (item.x) inst.castX = item.x;
   if (item.data?.haste) inst.grants.push("Haste");
-  if (isPlaneswalker(card)) inst.counters.loyalty = parseInt(card.loyalty ?? "0", 10) || 0;
+  if (isPlaneswalker(card)) inst.counters.loyalty = vorinclexScale(state, inst.controller, parseInt(card.loyalty ?? "0", 10) || 0);
   applyEtbRules(db, state, inst.iid, item.x);
   if (script.spell) script.spell.resolve(ctxFor(db, state, item));
 }
@@ -1976,7 +1986,11 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
     if (opts.length < c.sacrifice.n) return `Il faut sacrifier ${c.sacrifice.label}.`;
   }
   if (c.discard && state.players[player].hand.filter((i) => i !== inst.iid && (!c.discardFilter || c.discardFilter(db, state, state.cards[i]))).length < c.discard) return "Pas assez de cartes à défausser.";
-  if (c.tapCreatures && battlefieldOf(state, player).filter((i) => !i.tapped && i.iid !== (c.tap ? inst.iid : "") && c.tapCreatures!.filter(db, state, i)).length < c.tapCreatures.n) return `Il faut engager ${c.tapCreatures.label}.`;
+  if (c.tapCreatures) {
+    const avail = battlefieldOf(state, player).filter((i) => !i.tapped && i.iid !== (c.tap ? inst.iid : "") && c.tapCreatures!.filter(db, state, i));
+    const short = c.tapCreatures.minPower !== undefined ? avail.reduce((n, i) => n + power(db, state, i), 0) < c.tapCreatures.minPower : avail.length < c.tapCreatures.n;
+    if (short) return `Il faut engager ${c.tapCreatures.label}.`;
+  }
   if (revoked(db, state, inst, !!ab.isMana)) return `Les capacités de ${inst.name} ne peuvent pas être activées (Phyrexian Revoker ou Pithing Needle).`;
   if (c.exileFromGraveyard && state.players[player].graveyard.filter((i) => i !== inst.iid).length < c.exileFromGraveyard) return `Il faut ${c.exileFromGraveyard} cartes dans ton cimetière.`;
   if (ab.restriction) return ab.restriction(db, state, inst);
@@ -2008,8 +2022,11 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     if (!ok) throw new RuleError(`Choisis ${c.discard} carte(s) à défausser.`);
   }
   if (c.tapCreatures) {
+    const minPower = c.tapCreatures.minPower;
     const ok =
-      choices.length === c.tapCreatures.n &&
+      (minPower !== undefined
+        ? choices.length > 0 && choices.reduce((n, i) => n + (state.cards[i] ? power(db, state, state.cards[i]) : 0), 0) >= minPower
+        : choices.length === c.tapCreatures.n) &&
       new Set(choices).size === choices.length &&
       choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && !state.cards[i].tapped && !(c.tap && i === inst.iid) && c.tapCreatures!.filter(db, state, state.cards[i]));
     if (!ok) throw new RuleError(`Choisis ${c.tapCreatures.label} à engager.`);
@@ -2024,7 +2041,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
   }
   if (c.life) state.players[player].life -= c.life;
   if (c.loyalty !== undefined) {
-    inst.counters.loyalty = (inst.counters.loyalty ?? 0) + c.loyalty;
+    inst.counters.loyalty = (inst.counters.loyalty ?? 0) + (c.loyalty > 0 ? vorinclexScale(state, player, c.loyalty) : c.loyalty);
     inst.activations[`loyalty${action.ability}`] = 1;
   }
   if (c.removeCounters) addCounters(state, inst.iid, c.removeCounters.kind, -c.removeCounters.n, true);

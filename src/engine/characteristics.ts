@@ -48,7 +48,10 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
   if (!inst.animated) return card;
   // Permanent devenu créature jusqu'à la fin du tour.
   const a = inst.animated;
-  const front = card.typeLine.split(" // ")[0].split(" — ")[0];
+  // Kenrith's Transformation : la créature perd ses autres types de carte (seuls les supertypes restent).
+  const front = a.onlyCreature
+    ? card.typeLine.split(" // ")[0].split(" — ")[0].split(" ").filter((w) => ["Legendary", "Snow", "Basic", "World"].includes(w)).concat("Creature").join(" ")
+    : card.typeLine.split(" // ")[0].split(" — ")[0];
   const base = `${a.artifact && !front.includes("Artifact") ? "Artifact " : ""}${front}${front.includes("Creature") ? "" : " Creature"}`;
   return {
     ...card,
@@ -245,6 +248,8 @@ export function keywords(db: CardDb, state: GameState | null, inst: CardInstance
   for (const [k, kw] of Object.entries(COUNTER_KEYWORDS)) if ((inst.counters[k] ?? 0) > 0) all.push(kw);
   // Shadowspear : les permanents adverses perdent la défense talismanique et l'indestructible.
   if (inst.grants.includes("NoProtection")) return all.filter((k) => k !== "Hexproof" && k !== "Indestructible");
+  // Emblème de Nissa, Who Shakes the World : les terrains de son propriétaire sont indestructibles.
+  if (inst.zone === "battlefield" && state?.players[inst.controller]?.emblems?.includes("nissa") && card.typeLine.includes("Land")) all.push("Indestructible");
   // Thrun : indestructible pendant le tour de son contrôleur.
   if (inst.name === "Thrun, Breaker of Silence" && state?.activePlayer === inst.controller && !inst.suppressed) all.push("Indestructible");
   return all;
