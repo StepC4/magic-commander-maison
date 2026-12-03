@@ -359,6 +359,10 @@ export interface GameState {
   log: LogEntry[];
   winner: number | null;
   nextId: number;
+  /** Enregistrement des actions de l'étape en cours, pour détecter une boucle. */
+  loopWatch?: LoopWatch;
+  /** Boucle détectée que le joueur peut répéter. */
+  loopOffer?: LoopOffer;
   /** Capacités déclenchées en attente d'être mises sur la pile. */
   triggers: StackItem[];
   /** Suite des choix en attente après un "pending" (file de continuations). */
@@ -381,10 +385,6 @@ export interface GameState {
   extraTurns?: number[];
   /** Mindslaver : `by` contrôle `target` pendant le prochain tour de `target` (turn = ce tour, une fois commencé). */
   mindslaver?: { by: number; target: number; turn?: number };
-  /** Enregistrement des actions de l'étape en cours, pour détecter une boucle. */
-  loopWatch?: LoopWatch;
-  /** Boucle détectée que le joueur peut répéter. */
-  loopOffer?: LoopOffer;
 }
 
 export interface LogEntry {
