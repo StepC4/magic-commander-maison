@@ -23,7 +23,7 @@ import {
   power,
   subtypes,
 } from "../characteristics.ts";
-import { ask, landFilter, pump, searchLibrary } from "../effects.ts";
+import { ask, grantUntilEndOfTurn, landFilter, pump, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askCreatureType, askYesNo, counterItem } from "../game.ts";
 import { addCounters, becomeMonarch, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import { possibleTargets } from "../targets.ts";
@@ -306,6 +306,18 @@ spell("Hive Stirrings", {
 });
 
 // Le coût supplémentaire « payer X PV » est choisi à la résolution (avant que les créatures prennent -X/-X).
+spell("Triumph of the Hordes", {
+  targets: [],
+  summary: "Jusqu'à la fin du tour, tes créatures gagnent +1/+1, le piétinement et l'infection.",
+  resolve: ({ db, state, controller }) => {
+    for (const c of creaturesOf(db, state, controller)) {
+      pump(state, c.iid, 1, 1);
+      grantUntilEndOfTurn(state, c.iid, "Trample", "Infect");
+    }
+    log(state, `Les créatures de ${playerName(state, controller)} gagnent +1/+1, le piétinement et l'infection jusqu'à la fin du tour.`);
+  },
+});
+
 spell("Toxic Deluge", {
   targets: [],
   lifeX: true,

@@ -18809,6 +18809,28 @@
    "duel": true
   }
  },
+ "triumph of the hordes": {
+  "id": "3ded0c0c-40ce-4d14-a9a6-b023bc19ee0e",
+  "name": "Triumph of the Hordes",
+  "manaCost": "{2}{G}{G}",
+  "cmc": 4,
+  "typeLine": "Sorcery",
+  "oracleText": "Until end of turn, creatures you control get +1/+1 and gain trample and infect. (Creatures with infect deal damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/a/0a0f64d3-187c-41ff-a771-3a65da995341.jpg?1783941263",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/a/0a0f64d3-187c-41ff-a771-3a65da995341.jpg?1783941263",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "tropical island": {
   "id": "74b7fe23-5d3a-4092-8d78-7c0eba8f6f73",
   "name": "Tropical Island",

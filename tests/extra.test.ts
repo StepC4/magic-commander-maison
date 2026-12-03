@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
 import { altModes, applyAction, createGame, manaOptions, planManaPayment } from "../src/engine/game.ts";
-import { canBlock, cardData, isCreature, power, toughness } from "../src/engine/characteristics.ts";
+import { canBlock, cardData, hasKeyword, isCreature, power, toughness } from "../src/engine/characteristics.ts";
 import { costOf } from "../src/engine/cardScripts.ts";
 import { activatedAbilities } from "../src/engine/game.ts";
 import "../src/engine/cards/index.ts";
@@ -20,6 +20,7 @@ const NAMES = [
   "Shivan Reef",
   "Ancient Tomb",
   "Mana Confluence",
+  "Triumph of the Hordes",
   "Blazemire Verge",
   "Gaea's Cradle",
   "Reflecting Pool",
@@ -162,6 +163,20 @@ describe("cartes supplémentaires", () => {
     expect(plan).toHaveLength(2);
     for (const m of plan) s = act(s, { type: "tapForMana", player: 0, iid: m.iid, color: m.color });
     expect(s.players[0].life).toBe(before - 2);
+  });
+
+  it("Triumph of the Hordes : +1/+1, piétinement et infection pour mes créatures seulement", () => {
+    let s = ready();
+    const triumph = take(s, 0, "Triumph of the Hordes", "hand");
+    const elf = take(s, 0, "Llanowar Elves", "battlefield");
+    const foeElf = take(s, 1, "Hullbreacher", "battlefield");
+    s.players[0].manaPool.G = 4;
+    s = resolveAll(act(s, { type: "cast", player: 0, iid: triumph }));
+    expect(power(cards, s, s.cards[elf])).toBe(2);
+    expect(toughness(cards, s, s.cards[elf])).toBe(2);
+    expect(hasKeyword(cards, s, s.cards[elf], "Trample")).toBe(true);
+    expect(hasKeyword(cards, s, s.cards[elf], "Infect")).toBe(true);
+    expect(hasKeyword(cards, s, s.cards[foeElf], "Infect")).toBe(false);
   });
 
   it("Verge : la seconde couleur seulement avec le bon type de terrain", () => {

@@ -136,6 +136,7 @@
 1 Thundering Falls
 1 Toxic Deluge
 1 Toxin Sliver
+1 Triumph of the Hordes
 1 Training Grounds
 1 Two-Headed Sliver
 1 Undercity Sewers
