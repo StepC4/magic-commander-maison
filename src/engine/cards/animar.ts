@@ -711,7 +711,7 @@ defineChoice("revokerName", (_db, state, _p, answer, data) => {
   const name = (data.names as string[])[answer.mode ?? 0];
   if (!inst || !name) return;
   inst.chosenName = name;
-  log(state, `Phyrexian Revoker nomme ${name}.`);
+  log(state, `${inst.name} nomme ${name}.`);
 });
 
 const CARD_TYPES = ["Artifact", "Battle", "Creature", "Enchantment", "Instant", "Kindred", "Land", "Planeswalker", "Sorcery"];

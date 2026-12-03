@@ -221,6 +221,8 @@ describe("verrous", () => {
     expect(s.pending?.kind).toBe("chooseMode");
     const modes = (s.pending as { modes: string[] }).modes;
     s = act(s, { type: "choose", player: 0, mode: modes.indexOf("Expedition Map") });
+    expect(s.cards[needle].chosenName).toBe("Expedition Map"); // affiché sur la carte
+    expect(s.log.some((l) => (typeof l === "string" ? l : l.text).includes("Pithing Needle nomme Expedition Map"))).toBe(true);
     s.players[0].manaPool.U = 2;
     expect(() => act(s, { type: "activate", player: 0, iid: map, ability: 0 })).toThrow(/Pithing Needle/);
   });
