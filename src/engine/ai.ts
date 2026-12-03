@@ -522,6 +522,8 @@ function forcedDefender(s: GameState, inst: CardInstance, me: number): number | 
 /** Réponse rapide à un choix en attente (utilisée dans les simulations et en dernier recours). */
 export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
   const me = p.player;
+  const copies = copyTargetChoice(db, s, p);
+  if (copies) return copies;
   switch (p.kind) {
     case "mulligan":
       return [{ type: keepHand(db, s, me) ? "keep" : "mulligan", player: me }];
@@ -1144,6 +1146,8 @@ function pendingCandidates(db: CardDb, s: GameState, p: Pending): Action[][] {
 function decidePending(db: CardDb, s: GameState, p: Pending, deadline: number): Action[] {
   const me = p.player;
   if (p.kind === "mulligan" || p.kind === "bottom" || p.kind === "discard") return quickChoice(db, s, p);
+  const copies = copyTargetChoice(db, s, p);
+  if (copies) return copies;
   if (p.kind === "declareAttackers") return [{ type: "declareAttackers", player: me, attacks: chooseAttacks(db, s, me, deadline) }];
   if (p.kind === "declareBlockers") return [{ type: "declareBlockers", player: me, blocks: chooseBlocks(db, s, me, deadline) }];
   const depth = s.stack.length;
@@ -1435,4 +1439,123 @@ export function aiDecide(db: CardDb, s: GameState, me: number, opts: AiOptions =
 function fallbackActions(db: CardDb, s: GameState, p: Pending): Action[] | null {
   for (const actions of [...pendingCandidates(db, s, p), ...fallbackTries(db, s, p)]) if (tryActions(db, s, actions)) return actions;
   return null;
+}
+
+// ───────────────────────── Cibles des copies (tempête, réplique…) ─────────────────────────
+
+const targetKey = (t: Target) => (t.kind === "player" ? `p${t.player}` : t.iid);
+
+/**
+ * Répartition de `units` copies qui infligent chacune `d` blessures (Grapeshot…) :
+ * d'abord achever les adversaires qu'on peut tuer, puis détruire les meilleurs permanents adverses
+ * (le plus de valeur par copie dépensée), et le reste sur l'adversaire visé.
+ * `assigned` : blessures déjà prévues par les sorts qui sont déjà sur la pile.
+ */
+export function damagePlan(db: CardDb, s: GameState, me: number, candidates: Target[], assigned: Map<string, number>, units: number, d: number): Target[] {
+  const plan: Target[] = [];
+  const got = new Map(assigned);
+  const seen = new Set<string>();
+  const cands = candidates.filter((t) => {
+    const k = targetKey(t);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  const need = (t: Target): number | null => {
+    const already = got.get(targetKey(t)) ?? 0;
+    if (t.kind === "player") {
+      const q = s.players[t.player];
+      if (!q || q.lost) return null;
+      return Math.max(0, Math.ceil((q.life - already) / d));
+    }
+    const inst = s.cards[t.iid];
+    if (!inst || inst.zone !== "battlefield") return null;
+    const card = safe(() => cardData(db, inst), undefined as Card | undefined);
+    if (!card) return null;
+    let hp = Infinity;
+    if (isCreature(card) && !safe(() => hasKeyword(db, s, inst, "Indestructible"), false)) hp = safe(() => toughness(db, s, inst), Infinity) - (inst.damage ?? 0);
+    if (isPlaneswalker(card)) hp = Math.min(hp, inst.counters.loyalty ?? 0);
+    if (!Number.isFinite(hp)) return null;
+    return Math.max(0, Math.ceil((hp - already) / d));
+  };
+  const give = (t: Target, n: number) => {
+    for (let i = 0; i < n; i++) plan.push(t);
+    got.set(targetKey(t), (got.get(targetKey(t)) ?? 0) + n * d);
+  };
+  const left = () => units - plan.length;
+  const foes = cands.filter((t) => t.kind === "player" && t.player !== me);
+  // 1. Les adversaires qu'on peut éliminer, du plus facile au plus difficile.
+  for (const t of [...foes].sort((a, b) => (need(a) ?? 1e9) - (need(b) ?? 1e9))) {
+    const n = need(t);
+    if (n !== null && n > 0 && n <= left()) give(t, n);
+  }
+  // 2. Les permanents adverses qu'on peut détruire : le plus de valeur par copie.
+  const perms = cands
+    .filter((t) => t.kind === "card" && s.cards[t.iid]?.controller !== me)
+    .map((t) => ({ t, n: need(t), v: t.kind === "card" ? permanentValue(db, s, s.cards[t.iid]) : 0 }))
+    .filter((x): x is { t: Target; n: number; v: number } => x.n !== null && x.n > 0 && x.v > 0)
+    .sort((a, b) => b.v / b.n - a.v / a.n);
+  for (const x of perms) {
+    const n = need(x.t);
+    if (n !== null && n > 0 && n <= left()) give(x.t, n);
+  }
+  // 3. Le reste sur l'adversaire visé (menace, rancune, le plus faible).
+  if (left() > 0) {
+    const weights = opponentWeights(s, me, db);
+    const alive = foes.filter((t) => t.kind === "player" && !s.players[t.player].lost && (need(t) ?? 0) > 0);
+    const face = alive.sort((a, b) => {
+      const pa = a.kind === "player" ? a.player : 0;
+      const pb = b.kind === "player" ? b.player : 0;
+      return (weights[pb] ?? 1) - (weights[pa] ?? 1) || s.players[pa].life - s.players[pb].life;
+    })[0];
+    if (face) give(face, left());
+  }
+  return plan;
+}
+
+/** Blessures déjà prévues par les sorts du même nom sur la pile (hors copies encore à décider). */
+function plannedDamage(s: GameState, me: number, name: string, skip: Set<string>, d: number): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const it of s.stack) {
+    if (it.controller !== me || it.name !== name || skip.has(it.id) || !it.targets[0]) continue;
+    const k = targetKey(it.targets[0]);
+    out.set(k, (out.get(k) ?? 0) + d);
+  }
+  return out;
+}
+
+/** Choix des cibles des copies d'un sort de blessures (Grapeshot) : selon le plan de répartition. */
+function copyTargetChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
+  if (p.kind !== "chooseMode" || (p.key !== "copyTargetsAll" && p.key !== "newTarget")) return null;
+  const d = (p.data.hint as { damage?: number } | undefined)?.damage;
+  if (!d) return null;
+  const me = p.player;
+  const ids = p.data.ids as string[];
+  const pos = p.key === "newTarget" ? ((p.data.pos as number) ?? 0) : 0;
+  const options = p.data.options as Target[];
+  const keep = p.data.keep as number;
+  const item = s.stack.find((x) => x.id === ids[pos]);
+  if (!item || (p.key === "newTarget" && ((p.data.idx as number) ?? 0) !== 0)) return null;
+  const current = item.targets[0];
+  const rest = ids.slice(pos);
+  const assigned = plannedDamage(s, me, item.name, new Set(rest), d);
+  const plan = damagePlan(db, s, me, current ? [current, ...options] : options, assigned, rest.length, d);
+  const same = (a: Target | undefined, b: Target | undefined) => !!a && !!b && targetKey(a) === targetKey(b);
+  const choose = (mode: number): Action[] => [{ type: "choose", player: me, mode }];
+  if (p.key === "copyTargetsAll") {
+    if (plan.length === rest.length && plan.every((t) => same(t, plan[0]))) {
+      if (keep && same(plan[0], current)) return choose(0);
+      const k = options.findIndex((t) => same(t, plan[0]));
+      if (k >= 0) return choose(keep + 1 + k);
+    }
+    return choose(keep);
+  }
+  const want = plan[0];
+  if (!want || same(want, current)) {
+    // Toutes les copies restantes gardent la cible : on s'arrête là.
+    if ((p.data.stop as number) && plan.every((t) => same(t, current))) return choose(keep + options.length);
+    return choose(0);
+  }
+  const k = options.findIndex((t) => same(t, want));
+  return choose(k >= 0 ? keep + k : 0);
 }

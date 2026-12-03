@@ -4,7 +4,7 @@ import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, scriptFor, type ActivatedAbility, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, isLand, isLegendary, isPlaneswalker, power, subtypes } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
-import { askYesNo, autoPay } from "../game.ts";
+import { askYesNo, autoPay, offerNewTargets } from "../game.ts";
 import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, moveCard, opponents, playerName, random, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, ManaColor, StackItem, Target } from "../types.ts";
 import { choose, scry } from "./urdragon.ts";
@@ -730,6 +730,8 @@ defineChoice("ringsCopy", (db, state, player, answer, data) => {
   const copy: StackItem = { ...structuredClone(item), id: `s${state.nextId++}`, label: `${item.label} (copie)` };
   state.stack.push(copy);
   log(state, `${playerName(state, player)} copie « ${item.label} ».`);
+  // « Vous pouvez choisir de nouvelles cibles pour la copie. »
+  offerNewTargets(db, state, player, [copy.id]);
 });
 
 defineCard("Aetherflux Reservoir", {

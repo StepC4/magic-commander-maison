@@ -3,7 +3,7 @@ import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, type ActivatedAbility, type AltCost, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, isEnchantment, isInstant, isLand, isLegendary, isSorcery } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn } from "../effects.ts";
-import { copySpell } from "../game.ts";
+import { copySpell, offerNewTargets } from "../game.ts";
 import { addCounters, dealDamage, drawCards, gainLife, log, moveCard, opponents, playerName, random } from "../ops.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
 import { convoke } from "./animar.ts";
@@ -280,7 +280,7 @@ defineCard("Grapeshot", {
   complete: true,
   spell: {
     targets: [{ kind: "any", label: "Cible : n'importe quelle cible" }],
-    summary: "1 blessure à n'importe quelle cible. Tempête (copies sur la même cible).",
+    summary: "1 blessure à n'importe quelle cible. Tempête (nouvelle cible possible pour chaque copie).",
     resolve: ({ db, state, item, targets }) => {
       const t = targets[0];
       if (t) dealDamage(state, db, item.iid ? state.cards[item.iid] : null, t, 1);
@@ -290,14 +290,21 @@ defineCard("Grapeshot", {
     {
       label: "Tempête : une copie par sort lancé avant ce tour-ci",
       event: "cast",
-      condition: (_db, _s, me, e) => e.iid === me.iid,
+      // Le nombre de sorts lancés avant celui-ci est fixé au moment du lancement.
+      condition: (_db, state, me, e) => {
+        if (e.iid !== me.iid) return false;
+        e.amount = state.players.reduce((n, p) => n + p.spellsCast, 0) - 1;
+        return true;
+      },
       fromGraveyard: true,
-      resolve: ({ state, controller, event }) => {
+      resolve: ({ db, state, controller, event }) => {
+        const n = event.amount ?? 0;
         const original = state.stack.find((s) => s.iid === event.iid && !s.ability);
-        const before = state.players.reduce((n, p) => n + p.spellsCast, 0) - 1;
-        if (!original || before <= 0) return;
-        for (let i = 0; i < before; i++) copySpell(state, original, controller);
-        log(state, `Tempête : ${before} copie(s) de Grapeshot.`);
+        if (!original || n <= 0) return;
+        const ids: string[] = [];
+        for (let i = 0; i < n; i++) ids.push(copySpell(state, original, controller).id);
+        log(state, `Tempête : ${n} copie(s) de Grapeshot.`);
+        offerNewTargets(db, state, controller, ids, { damage: 1 });
       },
     },
   ],
