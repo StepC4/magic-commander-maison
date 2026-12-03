@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
 import { applyAction, createGame, whoMustAct } from "../src/engine/game.ts";
-import { aiDecide } from "../src/engine/ai.ts";
+import { aiDecide, keepHand } from "../src/engine/ai.ts";
 import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
@@ -96,6 +96,28 @@ describe("IA : Animar", () => {
     s = aiPlay(s, (t) => t.step !== "main1", 60, 1500);
     expect(s.cards[animar].zone).toBe("battlefield");
     expect(s.log.find((l) => l.text.includes(" lance "))?.text).toContain("Animar");
+  }, 60_000);
+
+  it("mulligan : garde une main qui donne les trois couleurs d'Animar, refait une main sans bleu", () => {
+    const hand = (names: string[]) => {
+      const s = table("Animar, Soul of Elements", ["Volcanic Island", "Taiga", "Llanowar Elves", "Wood Elves", "Coiling Oracle", "Mulldrifter"], "Forest");
+      s.players[0].mulligans = 0;
+      for (const n of names) put(s, n, "hand");
+      return keepHand(cards, s, 0);
+    };
+    expect(hand(["Forest", "Volcanic Island", "Llanowar Elves", "Wood Elves", "Coiling Oracle", "Mulldrifter", "Forest"])).toBe(true);
+    expect(hand(["Forest", "Taiga", "Forest", "Llanowar Elves", "Wood Elves", "Coiling Oracle", "Mulldrifter"])).toBe(false);
+  });
+
+  it("Animar au tour 2 : Forêt et Birds of Paradise au tour 1, puis Volcanic Island et Animar", () => {
+    let s = table("Animar, Soul of Elements", ["Volcanic Island", "Birds of Paradise", "Wood Elves", "Mulldrifter"], "Forest");
+    s.players[0].landsPlayed = 0;
+    for (const n of ["Forest", "Volcanic Island", "Birds of Paradise", "Wood Elves", "Mulldrifter"]) put(s, n, "hand");
+    const animar = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Animar, Soul of Elements")!.iid;
+    const t0 = s.turn;
+    s = aiPlay(s, (t) => t.turn > t0 + 2 || t.cards[animar].zone === "battlefield", 400, 400);
+    expect(s.cards[animar].zone).toBe("battlefield");
+    expect(s.turn).toBe(t0 + 2);
   }, 60_000);
 
   it("joue le terrain qui donne la couleur manquante du commandant (Ketria Triome plutôt que Taiga)", () => {

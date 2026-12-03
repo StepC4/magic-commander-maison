@@ -399,7 +399,19 @@ export function keepHand(db: CardDb, s: GameState, me: number): boolean {
   if (sources < (strict ? 2 : 1.5)) return false;
   if (!colorOk && strict) return false;
   if (early === 0 && strict && spells.length > 0) return false;
+  // Commandant bon marché (Animar, Sai, Bristly Bill…) : c'est le moteur du deck, on veut le lancer
+  // dès le tour 2 ou 3. Au mulligan gratuit, on refait une main qui ne donne pas toutes ses couleurs.
+  if (strict && !commanderColorsCovered(db, s, me, hand)) return false;
   return true;
+}
+
+/** Les terrains et sources de mana de la main donnent-ils toutes les couleurs d'un commandant de valeur 3 ou moins ? */
+function commanderColorsCovered(db: CardDb, s: GameState, me: number, hand: Card[]): boolean {
+  const commanders = s.players[me].command.map((i) => safe(() => cardData(db, s.cards[i]), undefined as Card | undefined)).filter((c): c is Card => !!c && c.cmc <= 3);
+  if (!commanders.length) return true;
+  const colors = new Set<string>();
+  for (const c of hand) if (isLand(c) || (c.cmc <= 2 && MANA_ABILITY.test(c.oracleText))) for (const col of producedColors(c)) colors.add(col);
+  return commanders.some((c) => (c.manaCost.match(/[WUBRG]/g) ?? []).every((col) => colors.has(col)));
 }
 
 /** Cartes à mettre de côté (dessous de bibliothèque, défausse) : les moins utiles d'abord. */
@@ -1137,8 +1149,8 @@ function newColorsBonus(db: CardDb, s: GameState, me: number, landIid: string): 
   let bonus = 0;
   for (const col of producedColors(land)) {
     if (have.has(col)) continue;
-    if (fromCommander.has(col)) bonus += 2;
-    else if (fromHand.has(col)) bonus += 0.8;
+    if (fromCommander.has(col)) bonus += 1.2;
+    else if (fromHand.has(col)) bonus += 0.4;
   }
   return bonus;
 }
@@ -1165,6 +1177,7 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
     if (lands.length) {
       let bestLand: Action[] | null = null;
       let bestScore = -Infinity;
+      const distinctLands = new Set(lands.map((i) => s.cards[i]?.name)).size;
       for (const iid of lands) {
         const actions: Action[] = [{ type: "playLand", player: me, iid }];
         const next = tryActions(db, simCopy(s), actions);
@@ -1172,7 +1185,12 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
         const end = rollout(db, next, settledAt(0));
         // Un terrain qui arrive dégagé vaut un peu plus (on pourra s'en servir tout de suite).
         const landInst = end.cards[iid];
-        const sc = evaluate(db, end, me) + (landInst && landInst.zone === "battlefield" && !landInst.tapped ? 0.5 : 0) + newColorsBonus(db, s, me, iid);
+        let sc = evaluate(db, end, me) + (landInst && landInst.zone === "battlefield" && !landInst.tapped ? 0.5 : 0) + newColorsBonus(db, s, me, iid);
+        // Ce que le terrain permet de lancer tout de suite (Forêt puis Birds of Paradise au tour 1…).
+        if (distinctLands > 1 && now() < deadline && end.priority === me && !end.pending && !end.stack.length) {
+          const follow = bestFollowUp(db, end, me, now() + (deadline - now()) / lands.length);
+          if (follow > 0) sc += 0.9 * follow;
+        }
         if (sc > bestScore) {
           bestScore = sc;
           bestLand = actions;
