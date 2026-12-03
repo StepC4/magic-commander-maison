@@ -340,6 +340,13 @@ function settle(db: CardDb, state: GameState) {
 function manualAction(db: CardDb, state: GameState, action: Action): boolean {
   const p = state.players[action.player];
   switch (action.type) {
+    case "passUntilMyTurn": {
+      const list = (state.passUntilTurn ?? []).filter((x) => x !== p.id);
+      if (action.on) list.push(p.id);
+      state.passUntilTurn = list.length ? list : undefined;
+      log(state, action.on ? `${p.name} passe tout jusqu'à son prochain tour.` : `${p.name} reprend la main.`);
+      return true;
+    }
     case "concede":
       p.lost = true;
       log(state, `${p.name} abandonne.`);
@@ -628,6 +635,11 @@ function beginTurn(db: CardDb, state: GameState) {
     p.protectedUntilNextTurn = false;
     p.ringProtection = false;
     log(state, `La protection de ${p.name} prend fin.`);
+  }
+  if (state.passUntilTurn?.includes(p.id)) {
+    state.passUntilTurn = state.passUntilTurn.filter((x) => x !== p.id);
+    if (!state.passUntilTurn.length) delete state.passUntilTurn;
+    log(state, `${p.name} reprend la main : c'est son tour.`);
   }
   p.landsPlayed = 0;
   p.extraLands = 0;

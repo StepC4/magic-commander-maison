@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
 import { applyAction, createGame } from "../src/engine/game.ts";
-import { shouldAutoPass } from "../src/engine/autoPass.ts";
+import { autoAction, shouldAutoPass } from "../src/engine/autoPass.ts";
 import type { Action, Attack, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
@@ -113,5 +113,87 @@ describe("Priorité pendant le combat", () => {
     s = autoPass(act(s, { type: "pass", player: 0 }));
     expect(s.step).toBe("beginCombat");
     expect(s.priority).toBe(1);
+  });
+});
+
+/** Comme l'interface : arrêts automatiques + « passer jusqu'à mon prochain tour ». */
+function autoAll(s: GameState, autoStops = true): GameState {
+  let guard = 400;
+  for (let a = autoAction(cards, s, autoStops); a && guard-- > 0; a = autoAction(cards, s, autoStops)) s = act(s, a);
+  return s;
+}
+
+describe("Passer jusqu'à mon prochain tour", () => {
+  it("Bob, qui a un éphémère, ne s'arrête plus pendant le tour d'Alice", () => {
+    let s = ready();
+    take(s, 0, "Wurmcoil Engine", "battlefield");
+    take(s, 1, "Lightning Bolt", "hand");
+    take(s, 1, "Mountain", "battlefield");
+    s = autoAll(act(s, { type: "passUntilMyTurn", player: 1, on: true }));
+    expect(s.passUntilTurn).toEqual([1]);
+    // Alice avance : Bob ne prend plus la priorité au début du combat ni en fin de tour.
+    s = autoAll(act(s, { type: "pass", player: 0 }));
+    expect(s.pending?.kind).toBe("declareAttackers");
+    s = autoAll(act(s, { type: "declareAttackers", player: 0, attacks: [] }));
+    expect(s.step).toBe("main2");
+    expect(s.activePlayer).toBe(0);
+    s = autoAll(act(s, { type: "pass", player: 0 }));
+    // Début du tour de Bob : l'option s'arrête toute seule.
+    expect(s.activePlayer).toBe(1);
+    expect(s.passUntilTurn).toBeUndefined();
+    expect(s.step).toBe("main1");
+    expect(s.priority).toBe(1);
+  });
+
+  it("marche aussi sans arrêts automatiques, et Bob choisit encore ses bloqueurs", () => {
+    let s = ready();
+    const wurm = take(s, 0, "Wurmcoil Engine", "battlefield");
+    take(s, 1, "Lightning Bolt", "hand");
+    take(s, 1, "Mountain", "battlefield");
+    s = act(s, { type: "passUntilMyTurn", player: 1, on: true });
+    // Alice passe à la main, sans arrêts automatiques.
+    for (let guard = 10; s.pending?.kind !== "declareAttackers" && guard-- > 0; ) s = autoAll(act(s, { type: "pass", player: 0 }), false);
+    s = autoAll(act(s, { type: "declareAttackers", player: 0, attacks: [{ attacker: wurm, defender: 1 }] }), false);
+    // Alice garde la priorité à chaque étape, mais Bob ne s'arrête qu'aux bloqueurs.
+    for (let guard = 10; !s.pending && guard-- > 0; ) {
+      expect(s.priority).toBe(0);
+      s = autoAll(act(s, { type: "pass", player: 0 }), false);
+    }
+    expect(s.pending).toEqual({ kind: "declareBlockers", player: 1 });
+    s = autoAll(act(s, { type: "declareBlockers", player: 1, blocks: [] }), false);
+    expect(s.passUntilTurn).toEqual([1]);
+  });
+
+  it("pris pendant son propre tour : on n'attaque pas et on passe jusqu'au tour suivant", () => {
+    let s = ready();
+    take(s, 0, "Wurmcoil Engine", "battlefield");
+    s = autoAll(act(s, { type: "passUntilMyTurn", player: 0, on: true }));
+    // Duel : Bob n'a rien à faire, son tour arrive en phase principale.
+    expect(s.activePlayer).toBe(1);
+    expect(s.priority).toBe(1);
+    expect(s.players[1].life).toBe(20);
+    // Alice passe aussi le tour de Bob, puis retrouve la main au début du sien.
+    for (let guard = 10; s.activePlayer === 1 && guard-- > 0; ) {
+      expect(s.priority === 1 || s.pending?.player === 1).toBe(true);
+      const p = s.pending;
+      const a: Action =
+        p?.kind === "declareAttackers"
+          ? { type: "declareAttackers", player: 1, attacks: [] }
+          : p?.kind === "discard"
+            ? { type: "discard", player: 1, iids: s.players[1].hand.slice(0, p.count) }
+            : { type: "pass", player: 1 };
+      s = autoAll(act(s, a));
+    }
+    expect(s.activePlayer).toBe(0);
+    expect(s.passUntilTurn).toBeUndefined();
+    expect(s.step).toBe("main1");
+  });
+
+  it("on peut annuler en cours de route", () => {
+    let s = ready();
+    s = act(s, { type: "passUntilMyTurn", player: 1, on: true });
+    s = act(s, { type: "passUntilMyTurn", player: 1, on: false });
+    expect(s.passUntilTurn).toBeUndefined();
+    expect(shouldAutoPass(cards, s)).toBe(false);
   });
 });

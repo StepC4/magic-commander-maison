@@ -37,7 +37,7 @@ import type { NetSession } from "../net/session.ts";
 import { describeTarget, knownTokens, tokensForCard } from "../../engine/ops.ts";
 import { STEP_LABELS, type Action, type Attack, type Block, type CardInstance, type GameState, type ManaColor, type ManualZone, type Target } from "../../engine/types.ts";
 import { CardView } from "./CardView.tsx";
-import { shouldAutoPass } from "../../engine/autoPass.ts";
+import { autoAction, passesUntilTurn } from "../../engine/autoPass.ts";
 import { askAi } from "./aiClient.ts";
 
 interface Props {
@@ -165,9 +165,9 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     try {
       let s = latest.current;
       for (const a of actions) s = applyAction(db, s, a);
-      // Arrêts automatiques : on passe à la place des joueurs qui n'ont rien à faire.
-      let guard = 200;
-      while (autoPassRef.current && guard-- > 0 && shouldAutoPass(db, s)) s = applyAction(db, s, { type: "pass", player: s.priority });
+      // Arrêts automatiques et « passer jusqu'à mon prochain tour » : on passe à la place des joueurs.
+      let guard = 400;
+      for (let a = autoAction(db, s, autoPassRef.current); a && guard-- > 0; a = autoAction(db, s, autoPassRef.current)) s = applyAction(db, s, a);
       latest.current = s;
       setHistory((h) => [...h.slice(-50), s]);
       return null;
@@ -704,6 +704,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
         <div className="pname">
           {p.name} {state.activePlayer === pid && <span className="turn-dot" title="Joueur actif">●</span>}
           {p.lost && " (éliminé)"}
+          {passesUntilTurn(state, pid) && <span title="Passe tout jusqu'à son prochain tour"> ⏭</span>}
         </div>
         <div className="life">{p.life}</div>
         <div className="pstats">
@@ -1530,6 +1531,19 @@ export function GameBoard({ initial, net, onQuit }: Props) {
               title={net ? "Annule la dernière action, pour tous les joueurs" : "Revenir à l'action précédente"}
             >
               ↶ Revenir en arrière (Ctrl+Z)
+            </button>
+          )}
+          {state.winner === null && !isAi(seatView) && !state.players[seatView]?.lost && (
+            <button
+              className={passesUntilTurn(state, seatView) ? "primary" : undefined}
+              onClick={() => dispatch({ type: "passUntilMyTurn", player: seatView, on: !passesUntilTurn(state, seatView) })}
+              title={
+                passesUntilTurn(state, seatView)
+                  ? "Annule : tu retrouves la priorité dès maintenant"
+                  : "Passe toutes tes priorités jusqu'au début de ton prochain tour (tu n'attaques pas si c'est ton tour). Tu choisis encore tes bloqueurs si on t'attaque, et les choix obligatoires."
+              }
+            >
+              {passesUntilTurn(state, seatView) ? "✋ Reprendre la main" : "⏭ Passer jusqu'à mon prochain tour"}
             </button>
           )}
           <label className="check" title="Décoché : engage toi-même tes terrains (clic) avant de lancer le sort">

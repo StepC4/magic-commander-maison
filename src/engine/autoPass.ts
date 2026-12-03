@@ -1,7 +1,7 @@
 import type { CardDb } from "../shared/cards.ts";
 import { cardData, isLand } from "./characteristics.ts";
 import { activatedAbilities, canCastNow, cannotActivate, planAutoTap, playableExile } from "./game.ts";
-import type { GameState } from "./types.ts";
+import type { Action, GameState } from "./types.ts";
 
 /** Le joueur qui a la priorité peut-il lancer un sort maintenant (mana compris) ? */
 export function hasPlayableSpell(db: CardDb, s: GameState, player: number, instantOnly: boolean): boolean {
@@ -54,4 +54,27 @@ export function shouldAutoPass(db: CardDb, s: GameState): boolean {
   if (s.step === "beginCombat" || s.step === "declareBlockers" || s.step === "end") return !canRespond();
   if (s.step === "declareAttackers" && attacking) return !canRespond();
   return true;
+}
+
+/** Ce joueur a-t-il choisi de tout passer jusqu'à son prochain tour ? */
+export function passesUntilTurn(s: GameState, player: number): boolean {
+  return !!s.passUntilTurn?.includes(player);
+}
+
+/**
+ * Action à jouer automatiquement à la place d'un joueur, ou null s'il doit agir lui-même.
+ * - « Passer jusqu'à mon prochain tour » : on passe toutes ses priorités, et s'il est le joueur actif
+ *   (option prise pendant son propre tour) il n'attaque pas. Il garde la main pour les choix
+ *   obligatoires : bloqueurs quand on l'attaque, sacrifices, défausses, cibles de ses déclenchements…
+ * - Arrêts automatiques (`autoStops`) : voir shouldAutoPass.
+ */
+export function autoAction(db: CardDb, s: GameState, autoStops: boolean): Action | null {
+  if (s.winner !== null) return null;
+  if (s.pending) {
+    const p = s.pending;
+    if (p.kind === "declareAttackers" && passesUntilTurn(s, p.player)) return { type: "declareAttackers", player: p.player, attacks: [] };
+    return null;
+  }
+  if (passesUntilTurn(s, s.priority)) return { type: "pass", player: s.priority };
+  return autoStops && shouldAutoPass(db, s) ? { type: "pass", player: s.priority } : null;
 }
