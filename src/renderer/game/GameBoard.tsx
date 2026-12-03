@@ -36,6 +36,7 @@ import type { NetSession } from "../net/session.ts";
 import { describeTarget, knownTokens, tokensForCard } from "../../engine/ops.ts";
 import { STEP_LABELS, type Action, type Attack, type Block, type CardInstance, type GameState, type ManaColor, type ManualZone, type Target } from "../../engine/types.ts";
 import { CardView } from "./CardView.tsx";
+import { shouldAutoPass } from "../../engine/autoPass.ts";
 
 interface Props {
   initial: GameState;
@@ -69,49 +70,6 @@ const COMMON_COUNTERS = ["+1/+1", "-1/-1", "loyalty", "charge", "lore", "shield"
 const COUNTER_LABEL: Record<string, string> = { loyalty: "loyauté", charge: "charge", lore: "histoire", shield: "bouclier", stun: "étourdissement", time: "temps" };
 
 const COLOR_LABEL: Record<ManaColor, string> = { W: "Blanc", U: "Bleu", B: "Noir", R: "Rouge", G: "Vert", C: "Incolore" };
-
-/** Le joueur qui a la priorité peut-il lancer un sort maintenant (mana compris) ? */
-function hasPlayableSpell(s: GameState, player: number, instantOnly: boolean): boolean {
-  const p = s.players[player];
-  return [...p.hand, ...p.command, ...playableExile(s, player)].some((iid) => {
-    const inst = s.cards[iid];
-    if (!canCastNow(db, s, player, inst)) return false;
-    const card = cardData(db, inst);
-    if (instantOnly && !(card.typeLine.includes("Instant") || card.keywords.includes("Flash"))) return false;
-    return planAutoTap(db, s, player, iid) !== null;
-  }) || hasInstantAbility(s, player);
-}
-
-/** Une capacité activable maintenant, hors mana et hors terrains (pour ne pas s'arrêter à chaque fetchland). */
-function hasInstantAbility(s: GameState, player: number): boolean {
-  return s.battlefield.some((iid) => {
-    const inst = s.cards[iid];
-    if (inst.controller !== player || isLand(cardData(db, inst))) return false;
-    return activatedAbilities(db, s, inst).some((ab, i) => !ab.isMana && !ab.sorcery && cannotActivate(db, s, player, inst, i) === null);
-  });
-}
-
-/**
- * Faut-il passer automatiquement pour le joueur qui a la priorité ?
- * Le joueur actif s'arrête en phases principales ; les autres seulement s'ils peuvent répondre.
- */
-function shouldAutoPass(s: GameState): boolean {
-  if (s.pending || s.winner !== null) return false;
-  const player = s.priority;
-  const active = player === s.activePlayer;
-  if (s.stack.length) {
-    const top = s.stack[s.stack.length - 1];
-    if (top.controller === player) return true; // on laisse les adversaires répondre
-    return !hasPlayableSpell(s, player, true);
-  }
-  if (active) {
-    if (s.step === "main1" || s.step === "main2") return false;
-    if (s.step === "declareBlockers" || s.step === "declareAttackers") return !hasPlayableSpell(s, player, true);
-    return true;
-  }
-  if (s.step === "end" || s.step === "declareBlockers") return !hasPlayableSpell(s, player, true);
-  return true;
-}
 
 export function GameBoard({ initial, net, onQuit }: Props) {
   const [history, setHistory] = useState<GameState[]>([initial]);
@@ -190,7 +148,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       for (const a of actions) s = applyAction(db, s, a);
       // Arrêts automatiques : on passe à la place des joueurs qui n'ont rien à faire.
       let guard = 200;
-      while (autoPassRef.current && guard-- > 0 && shouldAutoPass(s)) s = applyAction(db, s, { type: "pass", player: s.priority });
+      while (autoPassRef.current && guard-- > 0 && shouldAutoPass(db, s)) s = applyAction(db, s, { type: "pass", player: s.priority });
       latest.current = s;
       setHistory((h) => [...h.slice(-50), s]);
       return null;
