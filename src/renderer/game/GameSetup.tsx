@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isAiName, pickAiName } from "../../shared/aiNames.ts";
 import { db } from "../db.ts";
 import { validateDeck, FORMAT_LABELS, type Deck, type Format } from "../../shared/deckValidation.ts";
 import type { GameState, PlayerSetup } from "../../engine/types.ts";
@@ -27,8 +28,8 @@ export function GameSetup({ decks, onStart, onNetStart }: Props) {
   const toggleAi = (i: number) => {
     const on = !ai[i];
     setAi((a) => a.map((x, j) => (j === i ? on : x)));
-    // Nom par défaut adapté (« IA 2 » / « Joueur 2 ») si le joueur ne l'a pas changé.
-    setNames((n) => n.map((x, j) => (j === i && (x === DEFAULT_NAMES[i] || x === `IA ${i + 1}`) ? (on ? `IA ${i + 1}` : DEFAULT_NAMES[i]) : x)));
+    // Nom par défaut adapté (nom d'ordinateur libre / « Joueur 2 ») si le joueur ne l'a pas changé.
+    setNames((n) => n.map((x, j) => (j === i && (x === DEFAULT_NAMES[i] || isAiName(x)) ? (on ? pickAiName(n.filter((_, k) => k !== i)) : DEFAULT_NAMES[i]) : x)));
   };
 
   const changeCount = (n: number) => {

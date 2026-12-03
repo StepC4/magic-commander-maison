@@ -403,7 +403,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       const ab = inst && activatedAbilities(db, sim, inst)[index];
       if (!ab || (k > 0 && (sim.pending || cannotActivate(db, sim, viewer, inst, index)))) break;
       const manaCost = costOf(db, sim, ab, inst).mana ?? "";
-      const plan = manaCost && autoMana ? planManaPayment(db, sim, viewer, manaCost, parseCost(manaCost).x * x) : [];
+      const plan = manaCost && autoMana ? planManaPayment(db, sim, viewer, manaCost, parseCost(manaCost).x * x, { abilitySource: inst }) : [];
       if (k > 0 && plan === null) break;
       const taps: Action[] = (plan ?? []).map((t) => ({ type: "tapForMana", player: viewer, iid: t.iid, color: t.color }));
       const batch: Action[] = [...taps, { type: "activate", player: viewer, iid, ability: index, targets, x, costChoices }];

@@ -1,13 +1,17 @@
 // Cartes supplémentaires (hors decks fournis), disponibles dans le deck building.
 // Ajoutées le 2026-12-02 à la demande de Stéphane.
+// Ajout du 2026-12-03 : cartes de la liste Bristly Bill de Stéphane.
 1 Abrupt Decay
 1 Acidic Sliver
 1 Aluren
 1 Amoeboid Changeling
+1 Ancient Greenwarden
 1 Ancient Ziggurat
 1 And They Shall Know No Fear
 1 Artisan of Kozilek
 1 Assassin's Trophy
+1 Avenger of Zendikar
+1 Azusa, Lost but Seeking
 1 Basal Sliver
 1 Battering Sliver
 1 Battlefield Forge
@@ -17,12 +21,17 @@
 1 Blade Sliver
 1 Blazemire Verge
 1 Bleachbone Verge
+1 Blizzard Brawl
 1 Bloodbraid Elf
 1 Blooming Marsh
 1 Blur Sliver
 1 Bonesplitter Sliver
+1 Branching Evolution
+1 Brokers Hideout
 1 Brushland
+1 Bushwhack
 1 Capricious Sliver
+1 Castle Garenbrig
 1 Cautery Sliver
 1 Caves of Koilos
 1 Changeling Outcast
@@ -37,16 +46,23 @@
 1 Darkheart Sliver
 1 Darkslick Shores
 1 Deceiver Exarch
+1 Defiler of Vigor
+1 Disciple of Freyalise
 1 Distant Melody
 1 Door of Destinies
 1 Dormant Sliver
+1 Dr. Joseph M'Benga
 1 Dream Stalker
 1 Dregscape Sliver
 1 Earthcraft
 1 Eladamri's Call
 1 Elegant Parlor
 1 Elvish Visionary
+1 Evendo, Waking Haven
+1 Evolution Witness
+1 Exploration
 1 Farhaven Elf
+1 Finale of Devastation
 1 Firewake Sliver
 1 Flametongue Kavu
 1 Floodfarm Verge
@@ -58,8 +74,10 @@
 1 Glen Elendra Archmage
 1 Gloomlake Verge
 1 Godless Shrine
+1 Gyre Sage
 1 Hall of Echoes
 1 Harmonized Crescendo
+1 Hexhaven Invigorator
 1 Hive Stirrings
 1 Hollowhead Sliver
 1 Horizon Canopy
@@ -88,6 +106,7 @@
 1 Metallic Sliver
 1 Meticulous Archive
 1 Might Sliver
+1 Mightform Harmonizer
 1 Mnemonic Sliver
 1 Mortify
 1 Mutavault
@@ -97,6 +116,7 @@
 1 Opaline Sliver
 1 Orcish Lumberjack
 1 Patchwork Banner
+1 Pelt Collector
 1 Pestermite
 1 Phantasmal Image
 1 Plague Sliver
@@ -116,6 +136,7 @@
 1 Reflex Sliver
 1 Regal Sliver
 1 Return of the Wildspeaker
+1 Rishkar, Peema Renegade
 1 Savai Triome
 1 Screeching Sliver
 1 Sedge Sliver
@@ -134,10 +155,11 @@
 1 The World Tree
 1 Three Tree City
 1 Thundering Falls
+1 Tireless Provisioner
 1 Toxic Deluge
 1 Toxin Sliver
-1 Triumph of the Hordes
 1 Training Grounds
+1 Triumph of the Hordes
 1 Two-Headed Sliver
 1 Undercity Sewers
 1 Underground Mortuary
