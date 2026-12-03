@@ -22,6 +22,14 @@ export function GameSetup({ decks, onStart, onNetStart }: Props) {
   const [names, setNames] = useState(DEFAULT_NAMES);
   const [deckIds, setDeckIds] = useState(() => [0, 1, 2, 3].map((i) => playable[i % Math.max(1, playable.length)]?.id ?? ""));
   const [format, setFormat] = useState<Format>("duel");
+  /** Joueurs tenus par l'ordinateur. */
+  const [ai, setAi] = useState([false, false, false, false]);
+  const toggleAi = (i: number) => {
+    const on = !ai[i];
+    setAi((a) => a.map((x, j) => (j === i ? on : x)));
+    // Nom par défaut adapté (« IA 2 » / « Joueur 2 ») si le joueur ne l'a pas changé.
+    setNames((n) => n.map((x, j) => (j === i && (x === DEFAULT_NAMES[i] || x === `IA ${i + 1}`) ? (on ? `IA ${i + 1}` : DEFAULT_NAMES[i]) : x)));
+  };
 
   const changeCount = (n: number) => {
     setCount(n);
@@ -37,6 +45,7 @@ export function GameSetup({ decks, onStart, onNetStart }: Props) {
       chosen.map((d, i) => ({
         name: names[i].trim() || DEFAULT_NAMES[i],
         deck: { name: d!.name, commanders: d!.commanders, cards: d!.cards },
+        ai: ai[i],
       })),
       format,
     );
@@ -76,6 +85,7 @@ export function GameSetup({ decks, onStart, onNetStart }: Props) {
         <>
           <p className="hint">
             Tout le monde joue sur le même ordinateur, chacun son tour. Un rideau cache la main du joueur précédent quand on change de joueur.
+            Coche « Ordinateur » pour qu'une IA joue ce siège : tu peux jouer seul, hors ligne, contre une à trois IA.
           </p>
           <div className="row">
             <span>Nombre de joueurs :</span>
@@ -96,6 +106,9 @@ export function GameSetup({ decks, onStart, onNetStart }: Props) {
             {Array.from({ length: count }, (_, i) => (
               <div key={i} className="setup-player">
                 <input value={names[i]} onChange={(e) => setNames((n) => n.map((x, j) => (j === i ? e.target.value : x)))} />
+                <label className="setup-ai" title="Ce joueur est joué par l'ordinateur">
+                  <input type="checkbox" checked={ai[i]} onChange={() => toggleAi(i)} /> 🤖 Ordinateur
+                </label>
                 <select value={deckIds[i]} onChange={(e) => setDeckIds((d) => d.map((x, j) => (j === i ? e.target.value : x)))}>
                   {playable.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -107,6 +120,7 @@ export function GameSetup({ decks, onStart, onNetStart }: Props) {
               </div>
             ))}
           </div>
+          {ai.slice(0, count).every(Boolean) && <div className="warn">Tous les joueurs sont des IA : tu regarderas la partie sans jouer.</div>}
           <button className="primary big" disabled={!ready} onClick={start}>
             Lancer la partie
           </button>

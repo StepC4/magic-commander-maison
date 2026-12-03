@@ -58,6 +58,14 @@ export function setResolver(player: number | undefined) {
   resolver = player;
 }
 
+/** Rancune (IA) : `culprit` vient de faire du tort à `victim`. Seulement dans les parties avec des IA. */
+export function addGrudge(state: GameState, victim: number, culprit: number | undefined, amount: number) {
+  if (!state.ai?.length || culprit === undefined || culprit === victim || amount <= 0) return;
+  const grudges = (state.grudges ??= {});
+  const row = (grudges[victim] ??= {});
+  row[culprit] = (row[culprit] ?? 0) + amount;
+}
+
 export function moveCard(state: GameState, iid: string, to: ZoneName, position: "top" | "bottom" = "top") {
   const inst = state.cards[iid];
   const fromZone = inst.zone;
@@ -147,6 +155,8 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     const attached = state.battlefield.filter((o) => state.cards[o]?.attachedTo === iid);
     for (const other of attached) delete state.cards[other].attachedTo;
     state.events.push({ kind: "leaves", iid, snapshot, player: snapshot.controller, iids: attached, from: to, controller: resolver });
+    // Un adversaire a détruit, exilé ou renvoyé ce permanent : l'IA s'en souvient.
+    addGrudge(state, snapshot.controller, resolver, snapshot.isToken ? 1 : 4);
     if (to === "graveyard" || (snapshot.isCommander && to === "command")) state.events.push({ kind: "dies", iid, snapshot, player: snapshot.controller, iids: attached });
     // Mutation : les cartes fusionnées dessous suivent la créature.
     for (const u of snapshot.mutatedUnder ?? []) {
@@ -475,6 +485,7 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
     if (victim.protectedUntilNextTurn || victim.ringProtection) return; // protection contre tout : blessures prévenues
     if (infect) victim.poison += amount;
     else if (!lifeLocked(state, target.player)) victim.life -= amount;
+    if (source) addGrudge(state, target.player, source.controller, infect ? amount * 3 : amount);
     // Le monarque blessé en combat : le contrôleur de la créature devient le monarque.
     if (combat && source && state.monarch === target.player && source.controller !== target.player) becomeMonarch(state, source.controller);
     if (combat && source?.isCommander) {

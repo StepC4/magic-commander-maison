@@ -38,6 +38,7 @@ import { describeTarget, knownTokens, tokensForCard } from "../../engine/ops.ts"
 import { STEP_LABELS, type Action, type Attack, type Block, type CardInstance, type GameState, type ManaColor, type ManualZone, type Target } from "../../engine/types.ts";
 import { CardView } from "./CardView.tsx";
 import { shouldAutoPass } from "../../engine/autoPass.ts";
+import { askAi } from "./aiClient.ts";
 
 interface Props {
   initial: GameState;
@@ -97,7 +98,15 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const [useCurtain, setUseCurtain] = useState(true);
   const [autoPass, setAutoPass] = useState(true);
   const [autoMana, setAutoMana] = useState(true);
-  const [seatView, setViewer] = useState<number>(net ? net.seat : (whoMustAct(initial) ?? 0));
+  /** Sièges joués par l'ordinateur (parties locales seulement). */
+  const aiSeats = net ? [] : (initial.ai ?? []);
+  const isAi = (p: number | null) => p !== null && aiSeats.includes(p);
+  const humans = initial.players.filter((p) => !aiSeats.includes(p.id)).map((p) => p.id);
+  const [seatView, setViewer] = useState<number>(() => {
+    if (net) return net.seat;
+    const first = whoMustAct(initial) ?? 0;
+    return isAi(first) ? (humans[0] ?? first) : first;
+  });
   // Mindslaver : pendant le tour contrôlé, on voit et on joue à la place du joueur visé.
   const viewer = net && state.mindslaver?.turn === state.turn && state.mindslaver.by === seatView ? state.mindslaver.target : seatView;
   const [notice, setNotice] = useState<string | null>(null);
@@ -115,7 +124,9 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   // Changement de joueur : on affiche le rideau pour cacher la main.
   useEffect(() => {
     if (net || actor === null || actor === viewer) return;
-    if (useCurtain) setCurtainFor(actor);
+    // L'IA joue sans prendre l'écran ; avec un seul humain, pas besoin de rideau.
+    if (isAi(actor)) return;
+    if (useCurtain && humans.length > 1) setCurtainFor(actor);
     setViewer(actor);
     setMode({ kind: "idle" });
   }, [actor]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -180,6 +191,32 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     return err === null;
   };
 
+  // IA locale : quand c'est à un siège de l'ordinateur d'agir, on lui demande son coup.
+  /** Garde-fou : nombre d'actions de l'IA pendant le tour en cours. */
+  const aiCount = useRef({ turn: -1, n: 0 });
+  useEffect(() => {
+    if (!aiSeats.length || state.winner !== null || actor === null || !isAi(actor)) return;
+    const asked = state;
+    const player = actor;
+    let cancelled = false;
+    // Petite pause pour qu'on puisse suivre ce que fait l'ordinateur.
+    const timer = setTimeout(async () => {
+      const count = aiCount.current;
+      if (count.turn !== asked.turn) aiCount.current = { turn: asked.turn, n: 0 };
+      const tooMany = aiCount.current.n++ > 250;
+      const { actions } = tooMany && !asked.pending ? { actions: [{ type: "pass", player } as Action] } : await askAi(asked, player, 1500);
+      if (cancelled || latest.current !== asked) return;
+      let err = actions.length ? play(actions) : "aucun coup trouvé";
+      // L'IA s'est trompée : elle passe, pour ne jamais bloquer la partie.
+      if (err && !asked.pending) err = play([{ type: "pass", player }]);
+      if (err) setError(`${asked.players[player].name} (IA) : ${err}`);
+    }, 450);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Réseau, côté hôte : actions des invités, et envoi de chaque nouvel état.
   useEffect(() => {
     if (net?.role !== "host") return;
@@ -221,7 +258,13 @@ export function GameBoard({ initial, net, onQuit }: Props) {
 
   const undo = () => {
     if (guest) return;
-    if (history.length > 1) setHistory((h) => h.slice(0, -1));
+    if (history.length > 1)
+      setHistory((h) => {
+        // Contre l'IA : on revient au dernier moment où c'était à un humain d'agir.
+        let n = h.length - 1;
+        while (n > 1 && isAi(whoMustAct(h[n - 1]))) n--;
+        return h.slice(0, n);
+      });
     setMode({ kind: "idle" });
     setMenu(null);
   };
@@ -744,7 +787,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
         </div>
       );
     }
-    if (actor !== viewer) return <div className="action-bar">En attente de {state.players[actor!].name}…</div>;
+    if (actor !== viewer)
+      return <div className="action-bar">{isAi(actor) ? `🤖 ${state.players[actor!].name} réfléchit…` : `En attente de ${state.players[actor!].name}…`}</div>;
     if (mode.kind === "x") {
       return (
         <div className="action-bar">

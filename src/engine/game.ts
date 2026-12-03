@@ -148,6 +148,8 @@ export function createGame(db: CardDb, setups: PlayerSetup[], format: Format, se
     for (const e of setup.deck.cards) for (let i = 0; i < e.count; i++) add(e.name, false);
   });
 
+  const ai = setups.flatMap((setup, id) => (setup.ai ? [id] : []));
+  if (ai.length) state.ai = ai;
   state.activePlayer = Math.floor(random(state) * state.players.length);
   for (const p of state.players) {
     shuffle(state, p.library);

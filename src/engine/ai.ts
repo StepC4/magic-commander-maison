@@ -1,0 +1,990 @@
+// Intelligence artificielle locale : joue un siège à la place d'un humain.
+//
+// Principe : pour chaque décision, l'IA dresse la liste des coups possibles,
+// les essaie « en coulisses » sur une copie de la partie (le moteur refuse les coups illégaux),
+// laisse la situation se dénouer (résolution de la pile, fin du combat…) avec des choix rapides,
+// puis note la position obtenue. Elle joue le coup qui donne la meilleure note.
+// Rien ne sort de l'ordinateur : tout est calculé ici.
+
+import type { CardDb, Card } from "../shared/cards.ts";
+import { battlefieldOf, cardData, hasKeyword, isCreature, isLand, isPlaneswalker, power, toughness, canBlock } from "./characteristics.ts";
+import {
+  abilityList,
+  additionalCost,
+  altModes,
+  applyAction,
+  canAttack,
+  canCastNow,
+  cannotActivate,
+  manaOptions,
+  planAutoTap,
+  planManaPayment,
+  playableExile,
+  playableLands,
+  spellManaCost,
+  stackItemSpecs,
+  whoMustAct,
+} from "./game.ts";
+import { costOf } from "./cardScripts.ts";
+import { parseCost } from "./mana.ts";
+import { possibleTargets, type TargetSpec } from "./targets.ts";
+import { MAX_LOOP_REPEAT } from "./loop.ts";
+import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
+
+// ───────────────────────── Réglages ─────────────────────────
+
+export interface AiOptions {
+  /** Temps de réflexion maximal par décision (millisecondes). */
+  budgetMs?: number;
+}
+
+const DEFAULT_BUDGET = 1500;
+/** Nombre maximal d'actions jouées pendant une simulation (garde-fou contre les boucles). */
+const ROLLOUT_STEPS = 120;
+/** Gain minimal pour qu'une capacité activée vaille la peine (évite les activations inutiles). */
+const ABILITY_MIN_GAIN = 0.2;
+
+/** Horloge simple (tests et navigateur). */
+const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+// ───────────────────────── Évaluation d'une position ─────────────────────────
+
+const KEYWORD_VALUE: Record<string, number> = {
+  Flying: 0.8,
+  Deathtouch: 0.8,
+  Lifelink: 0.5,
+  Trample: 0.4,
+  "First strike": 0.6,
+  "Double strike": 1.5,
+  Hexproof: 0.6,
+  Shroud: 0.4,
+  Indestructible: 1.5,
+  Vigilance: 0.3,
+  Menace: 0.4,
+  Reach: 0.2,
+  Ward: 0.4,
+};
+
+function safe<T>(f: () => T, fallback: T): T {
+  try {
+    return f();
+  } catch {
+    return fallback;
+  }
+}
+
+/** Valeur d'un permanent pour son contrôleur. */
+export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): number {
+  const card = safe(() => cardData(db, inst), undefined as Card | undefined);
+  if (!card) return 0;
+  if (isLand(card) && !isCreature(card)) return 1 + (safe(() => manaOptions(db, s, inst).length > 0, false) ? 1.5 : 0);
+  let v = 0;
+  if (isCreature(card)) {
+    const p = Math.max(0, safe(() => power(db, s, inst), 0));
+    const t = Math.max(0, safe(() => toughness(db, s, inst), 0));
+    v = 1 + 0.35 * card.cmc + 1.2 * p + 0.8 * t;
+    for (const k of safe(() => card.keywords, [] as string[])) v += KEYWORD_VALUE[k] ?? 0;
+    if (safe(() => hasKeyword(db, s, inst, "Indestructible"), false) && !card.keywords.includes("Indestructible")) v += 1.5;
+  } else if (isPlaneswalker(card)) {
+    v = 3 + 1.2 * (inst.counters.loyalty ?? 0);
+  } else {
+    v = 1 + 0.6 * card.cmc;
+  }
+  if (inst.isCommander) v += 2;
+  if (inst.isToken && !isCreature(card)) v = Math.min(v, 1.2);
+  return v;
+}
+
+/** Valeur d'une carte en main (ou à choisir dans une liste). */
+export function cardValue(db: CardDb, s: GameState, inst: CardInstance): number {
+  const card = safe(() => cardData(db, inst), undefined as Card | undefined);
+  if (!card) return 0;
+  if (isLand(card)) return 1.5;
+  return 1 + 0.5 * card.cmc;
+}
+
+function lifeScore(life: number): number {
+  if (life <= 0) return -60;
+  // Chaque point de vie compte davantage quand on en a peu.
+  return life + (life < 15 ? (life - 15) * 0.8 : 0);
+}
+
+function playerValue(db: CardDb, s: GameState, id: number): number {
+  const q = s.players[id];
+  if (q.lost) return -1000;
+  let v = lifeScore(q.life) - q.poison * 3;
+  const cmdr = Math.max(0, ...Object.values(q.commanderDamage));
+  if (cmdr >= 8) v -= (cmdr - 7) * 1.5;
+  v += Math.min(q.hand.length, 8) * 1.1;
+  if (q.library.length === 0) v -= 40;
+  const lands = battlefieldOf(s, id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length;
+  for (const inst of battlefieldOf(s, id)) {
+    const val = permanentValue(db, s, inst);
+    // Une aura ou un équipement posé chez l'adversaire (Pacifism…) n'aide pas sa créature : on le compte quand même pour son contrôleur.
+    v += val;
+  }
+  // Les premiers terrains comptent plus : on a besoin de mana pour jouer.
+  v += Math.min(lands, 7) * 0.6;
+  return v;
+}
+
+/**
+ * Poids de chaque adversaire, fixé au début de la décision :
+ * en multijoueur, l'IA vise d'abord le joueur le plus faible, et elle est rancunière
+ * envers ceux qui l'ont beaucoup blessée ou ont détruit ses permanents.
+ */
+let focus: { me: number; weights: Record<number, number> } | null = null;
+
+export function opponentWeights(s: GameState, me: number): Record<number, number> {
+  const opps = s.players.filter((q) => q.id !== me && !q.lost);
+  const weights: Record<number, number> = {};
+  const weakest = Math.min(...opps.map((q) => q.life - q.poison * 4 - Math.max(0, ...Object.values(q.commanderDamage))));
+  const grudge = s.grudges?.[me] ?? {};
+  for (const q of opps) {
+    let w = 1;
+    if (opps.length > 1 && q.life - q.poison * 4 - Math.max(0, ...Object.values(q.commanderDamage)) === weakest) w += 0.6;
+    // Rancune : jusqu'à +1,5 pour un joueur qui nous a fait très mal.
+    w += Math.min(1.5, (grudge[q.id] ?? 0) / 15);
+    weights[q.id] = w;
+  }
+  return weights;
+}
+
+/**
+ * Note de la position du point de vue de `me` : sa valeur moins la moyenne (pondérée) de celle de ses adversaires.
+ * Une partie gagnée vaut énormément, une partie perdue l'inverse.
+ */
+export function evaluate(db: CardDb, s: GameState, me: number): number {
+  if (s.players[me].lost) return -100000;
+  if (s.winner === me) return 100000;
+  if (s.winner !== null) return -100000;
+  const opps = s.players.filter((q) => q.id !== me && !q.lost);
+  if (!opps.length) return 100000;
+  const weights = focus?.me === me ? focus.weights : opponentWeights(s, me);
+  const mine = playerValue(db, s, me);
+  let total = 0;
+  let wsum = 0;
+  let top = -Infinity;
+  for (const q of opps) {
+    const v = playerValue(db, s, q.id);
+    const w = weights[q.id] ?? 1;
+    total += v * w;
+    wsum += w;
+    top = Math.max(top, v);
+  }
+  // Les adversaires éliminés comptent beaucoup (plus encore celui qu'on visait).
+  let dead = 0;
+  for (const q of s.players) if (q.id !== me && q.lost) dead += 60 * (weights[q.id] ?? 1);
+  return mine - 0.8 * (total / wsum) - 0.2 * top + dead;
+}
+
+// ───────────────────────── Choix rapides (sans simulation) ─────────────────────────
+
+const HARMFUL = /destroy|exile|damage|deals? \d|-\d+\/-\d+|gets? -|return target [^.]*to (its|their) owner's hand|tap target|counter target|sacrifice|can't (attack|block)|loses? all abilities|gain control/i;
+
+function sourceText(db: CardDb, s: GameState, iid: string | undefined): string {
+  if (!iid || !s.cards[iid]) return "";
+  return safe(() => cardData(db, s.cards[iid]).oracleText, "");
+}
+
+function livingOpponents(s: GameState, me: number) {
+  return s.players.filter((q) => q.id !== me && !q.lost);
+}
+
+/** Note rapide d'une cible : plus c'est haut, mieux c'est (selon que l'effet est nuisible ou bénéfique). */
+function quickTargetScore(db: CardDb, s: GameState, me: number, t: Target, harmful: boolean): number {
+  if (t.kind === "player") {
+    const mine = t.player === me;
+    if (harmful) return mine ? -50 : 20 - s.players[t.player].life * 0.2;
+    return mine ? 20 : -50;
+  }
+  const inst = s.cards[t.iid];
+  if (!inst) return -100;
+  const mine = inst.controller === me;
+  const value = inst.zone === "battlefield" ? permanentValue(db, s, inst) : cardValue(db, s, inst);
+  if (inst.zone === "stack") return mine ? -50 : 10 + value;
+  if (inst.zone === "graveyard") return mine ? value : value * 0.5; // la plupart des effets ciblant un cimetière profitent au lanceur
+  return harmful === mine ? -value : value;
+}
+
+function quickTargets(db: CardDb, s: GameState, me: number, specs: TargetSpec[], sourceIid: string | undefined, harmful: boolean): Target[] | null {
+  const out: Target[] = [];
+  for (const spec of specs) {
+    const options = safe(() => possibleTargets(s, db, spec, me, sourceIid), [] as Target[]).filter(
+      (t) => !out.some((o) => o.kind === t.kind && (o.kind === "player" ? t.kind === "player" && o.player === t.player : t.kind === "card" && o.iid === t.iid)),
+    );
+    const all = options.length ? options : safe(() => possibleTargets(s, db, spec, me, sourceIid), [] as Target[]);
+    if (!all.length) return null;
+    all.sort((a, b) => quickTargetScore(db, s, me, b, harmful) - quickTargetScore(db, s, me, a, harmful));
+    out.push(all[0]);
+  }
+  return out;
+}
+
+/** Garde la main ? Entre 2 et 5 terrains sur 7 cartes, ou après deux mulligans. */
+function keepHand(db: CardDb, s: GameState, me: number): boolean {
+  const p = s.players[me];
+  if (p.mulligans >= 2) return true;
+  const lands = p.hand.filter((i) => isLand(cardData(db, s.cards[i]))).length;
+  return lands >= 2 && lands <= 5;
+}
+
+/** Cartes à mettre de côté (dessous de bibliothèque, défausse) : les moins utiles d'abord. */
+function worstCards(db: CardDb, s: GameState, me: number, iids: string[], count: number): string[] {
+  const lands = battlefieldOf(s, me).filter((i) => isLand(cardData(db, i))).length;
+  const inHandLands = iids.filter((i) => isLand(cardData(db, s.cards[i]))).length;
+  const score = (iid: string) => {
+    const card = cardData(db, s.cards[iid]);
+    if (isLand(card)) return lands + inHandLands >= 6 ? 0 : lands + inHandLands <= 3 ? 20 : 6;
+    // On garde les sorts qu'on pourra lancer bientôt.
+    return 10 - Math.max(0, card.cmc - (lands + 1)) * 2;
+  };
+  return [...iids].sort((a, b) => score(a) - score(b)).slice(0, count);
+}
+
+function quickBlocks(db: CardDb, s: GameState, me: number): Block[] {
+  const combat = s.combat;
+  if (!combat) return [];
+  const incoming = combat.attacks.filter((a) => a.defender === me && !a.planeswalker);
+  const blockers = battlefieldOf(s, me).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false));
+  const used = new Set<string>();
+  const blocks: Block[] = [];
+  let damage = incoming.reduce((n, a) => n + Math.max(0, safe(() => power(db, s, s.cards[a.attacker]), 0)), 0);
+  const life = s.players[me].life;
+  const sorted = [...incoming].sort((a, b) => safe(() => power(db, s, s.cards[b.attacker]), 0) - safe(() => power(db, s, s.cards[a.attacker]), 0));
+  for (const a of sorted) {
+    const att = s.cards[a.attacker];
+    if (!att || safe(() => hasKeyword(db, s, att, "Menace"), false)) continue;
+    const options = blockers.filter((b) => !used.has(b.iid) && safe(() => canBlock(db, s, b, att), false));
+    if (!options.length) continue;
+    const outcome = (b: CardInstance) => fightOutcome(db, s, att, b);
+    const good = options.filter((b) => outcome(b).blockerSurvives).sort((x, y) => Number(outcome(y).attackerDies) - Number(outcome(x).attackerDies) || permanentValue(db, s, x) - permanentValue(db, s, y))[0];
+    let pick = good;
+    if (!pick) {
+      const trade = options.filter((b) => outcome(b).attackerDies && permanentValue(db, s, b) <= permanentValue(db, s, att)).sort((x, y) => permanentValue(db, s, x) - permanentValue(db, s, y))[0];
+      pick = trade;
+    }
+    if (!pick && damage >= life) pick = [...options].sort((x, y) => permanentValue(db, s, x) - permanentValue(db, s, y))[0];
+    if (pick) {
+      used.add(pick.iid);
+      blocks.push({ blocker: pick.iid, attacker: a.attacker });
+      if (!safe(() => hasKeyword(db, s, att, "Trample"), false)) damage -= Math.max(0, safe(() => power(db, s, att), 0));
+    }
+  }
+  return blocks;
+}
+
+/** Issue d'un duel entre un attaquant et un bloqueur (sans tours de magie). */
+export function fightOutcome(db: CardDb, s: GameState, att: CardInstance, blk: CardInstance) {
+  const ap = Math.max(0, safe(() => power(db, s, att), 0));
+  const at = safe(() => toughness(db, s, att), 1) - att.damage;
+  const bp = Math.max(0, safe(() => power(db, s, blk), 0));
+  const bt = safe(() => toughness(db, s, blk), 1) - blk.damage;
+  const kw = (i: CardInstance, k: string) => safe(() => hasKeyword(db, s, i, k), false);
+  const indA = kw(att, "Indestructible");
+  const indB = kw(blk, "Indestructible");
+  const firstA = kw(att, "First strike") || kw(att, "Double strike");
+  const firstB = kw(blk, "First strike") || kw(blk, "Double strike");
+  const aKills = !indB && (ap >= bt || (ap > 0 && kw(att, "Deathtouch")));
+  const bKills = !indA && (bp >= at || (bp > 0 && kw(blk, "Deathtouch")));
+  if (firstA && !firstB && aKills) return { attackerDies: false, blockerSurvives: false };
+  if (firstB && !firstA && bKills) return { attackerDies: true, blockerSurvives: true };
+  return { attackerDies: bKills, blockerSurvives: !aKills };
+}
+
+/** Attaque rapide (pour les simulations) : les créatures qui ne risquent rien, vers l'adversaire le plus faible. */
+function quickAttacks(db: CardDb, s: GameState, me: number): Attack[] {
+  const foes = livingOpponents(s, me);
+  if (!foes.length) return [];
+  const weights = focus?.me === me ? focus.weights : opponentWeights(s, me);
+  const target = [...foes].sort((a, b) => (weights[b.id] ?? 1) - (weights[a.id] ?? 1) || a.life - b.life)[0];
+  const blockers = battlefieldOf(s, target.id).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false));
+  return battlefieldOf(s, me)
+    .filter((i) => safe(() => canAttack(db, s, i), false))
+    .filter((i) => blockers.every((b) => !safe(() => canBlock(db, s, b, i), false) || !fightOutcome(db, s, i, b).attackerDies || !fightOutcome(db, s, i, b).blockerSurvives))
+    .map((i) => ({ attacker: i.iid, defender: forcedDefender(s, i, me) ?? target.id }));
+}
+
+function forcedDefender(s: GameState, inst: CardInstance, me: number): number | undefined {
+  if (inst.mustAttack !== undefined && !s.players[inst.mustAttack]?.lost) return inst.mustAttack;
+  if (inst.goadedBy !== undefined) {
+    const other = livingOpponents(s, me).find((q) => q.id !== inst.goadedBy && !inst.cantAttack?.includes(q.id));
+    if (other) return other.id;
+  }
+  return undefined;
+}
+
+/** Réponse rapide à un choix en attente (utilisée dans les simulations et en dernier recours). */
+export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
+  const me = p.player;
+  switch (p.kind) {
+    case "mulligan":
+      return [{ type: keepHand(db, s, me) ? "keep" : "mulligan", player: me }];
+    case "bottom":
+      return [{ type: "bottom", player: me, iids: worstCards(db, s, me, s.players[me].hand, p.count) }];
+    case "discard":
+      return [{ type: "discard", player: me, iids: worstCards(db, s, me, s.players[me].hand, p.count) }];
+    case "declareAttackers":
+      return [{ type: "declareAttackers", player: me, attacks: quickAttacks(db, s, me) }];
+    case "declareBlockers":
+      return [{ type: "declareBlockers", player: me, blocks: quickBlocks(db, s, me) }];
+    case "search": {
+      const ranked = [...p.options].sort((a, b) => cardValue(db, s, s.cards[b]) - cardValue(db, s, s.cards[a]));
+      const n = p.to === "exile" ? p.min : p.max;
+      return [{ type: "choose", player: me, iids: ranked.slice(0, Math.max(p.min, Math.min(n, ranked.length))) }];
+    }
+    case "spellTargets": {
+      const specs = safe(() => stackItemSpecs(db, s, { id: "", iid: p.iid, name: "", controller: me, targets: [], x: 0, label: "" }), [] as TargetSpec[]);
+      const t = quickTargets(db, s, me, specs, p.iid, HARMFUL.test(sourceText(db, s, p.iid)));
+      return [{ type: "choose", player: me, targets: t ?? [] }];
+    }
+    case "triggerTargets": {
+      const specs = safe(() => stackItemSpecs(db, s, p.item), [] as TargetSpec[]);
+      const text = sourceText(db, s, p.item.source) || p.item.label;
+      const t = quickTargets(db, s, me, specs, p.item.source, HARMFUL.test(text));
+      return [{ type: "choose", player: me, targets: t ?? [] }];
+    }
+    case "yesNo":
+      return [{ type: "choose", player: me, yes: true }];
+    case "chooseMode":
+      return [{ type: "choose", player: me, mode: 0 }];
+    case "choosePermanents": {
+      const own = p.options.filter((i) => s.cards[i]?.controller === me);
+      // Choisir ses propres permanents = en général les sacrifier : les moins précieux, le minimum.
+      if (own.length >= p.options.length / 2) {
+        const ranked = [...p.options].sort((a, b) => valueAnywhere(db, s, a) - valueAnywhere(db, s, b));
+        return [{ type: "choose", player: me, iids: ranked.slice(0, p.min) }];
+      }
+      const ranked = [...p.options].sort((a, b) => valueAnywhere(db, s, b) - valueAnywhere(db, s, a));
+      return [{ type: "choose", player: me, iids: ranked.slice(0, p.max) }];
+    }
+  }
+}
+
+function valueAnywhere(db: CardDb, s: GameState, iid: string): number {
+  const inst = s.cards[iid];
+  if (!inst) return 0;
+  return inst.zone === "battlefield" ? permanentValue(db, s, inst) : cardValue(db, s, inst);
+}
+
+// ───────────────────────── Simulation ─────────────────────────
+
+/** Applique des actions ; renvoie null si le moteur les refuse. */
+export function tryActions(db: CardDb, s: GameState, actions: Action[]): GameState | null {
+  try {
+    let t = s;
+    for (const a of actions) t = applyAction(db, t, a);
+    return t;
+  } catch {
+    return null;
+  }
+}
+
+/** Copie légère pour simuler : sans le journal (inutile et coûteux à recopier). */
+function simCopy(s: GameState): GameState {
+  return { ...s, log: [], loopWatch: undefined, loopOffer: undefined };
+}
+
+/**
+ * Laisse la partie avancer avec des choix rapides (tout le monde passe, choix par défaut)
+ * jusqu'à ce que `done` soit vrai, ou que la partie se termine.
+ */
+export function rollout(db: CardDb, start: GameState, done: (s: GameState) => boolean, steps = ROLLOUT_STEPS): GameState {
+  let s = start;
+  for (let k = 0; k < steps; k++) {
+    if (s.winner !== null || done(s)) return s;
+    const who = whoMustAct(s);
+    if (who === null) return s;
+    const actions: Action[] = s.pending ? quickChoice(db, s, s.pending) : [{ type: "pass", player: s.priority }];
+    let next = tryActions(db, s, actions);
+    if (!next && s.pending) next = fallbackChoice(db, s, s.pending);
+    if (!next) return s;
+    s = next;
+  }
+  return s;
+}
+
+/** Réponses simples à essayer quand le choix rapide est refusé. */
+function fallbackTries(db: CardDb, s: GameState, p: Pending): Action[][] {
+  const me = p.player;
+  const tries: Action[][] = [];
+  if (p.kind === "declareAttackers") {
+    tries.push([{ type: "declareAttackers", player: me, attacks: [] }]);
+    // Attaques obligatoires : toutes les créatures forcées, vers chaque adversaire possible.
+    const able = battlefieldOf(s, me).filter((i) => safe(() => canAttack(db, s, i), false));
+    for (const subset of [able.filter((i) => i.goadedBy !== undefined || i.mustAttack !== undefined), able]) {
+      for (const foe of livingOpponents(s, me)) {
+        tries.push([{ type: "declareAttackers", player: me, attacks: subset.map((i) => ({ attacker: i.iid, defender: forcedDefender(s, i, me) ?? foe.id })) }]);
+      }
+    }
+  }
+  if (p.kind === "declareBlockers") tries.push([{ type: "declareBlockers", player: me, blocks: [] }]);
+  if (p.kind === "yesNo") tries.push([{ type: "choose", player: me, yes: false }]);
+  if (p.kind === "chooseMode") for (let m = 1; m < p.modes.length; m++) tries.push([{ type: "choose", player: me, mode: m }]);
+  if (p.kind === "search" || p.kind === "choosePermanents") {
+    tries.push([{ type: "choose", player: me, iids: p.options.slice(0, p.min) }]);
+    tries.push([{ type: "choose", player: me, iids: p.options.slice(0, p.max) }]);
+  }
+  if (p.kind === "spellTargets" || p.kind === "triggerTargets") tries.push([{ type: "choose", player: me, targets: [] }], [{ type: "choose", player: me, yes: false }]);
+  if (p.kind === "discard" || p.kind === "bottom") tries.push([{ type: p.kind, player: me, iids: s.players[me].hand.slice(0, p.count) }]);
+  if (p.kind === "mulligan") tries.push([{ type: "keep", player: me }]);
+  return tries;
+}
+
+function fallbackChoice(db: CardDb, s: GameState, p: Pending): GameState | null {
+  for (const t of fallbackTries(db, s, p)) {
+    const next = tryActions(db, s, t);
+    if (next) return next;
+  }
+  return null;
+}
+
+/** Point d'arrêt : plus de pile au-delà de `depth`, aucun choix en attente. */
+function settledAt(depth: number) {
+  return (s: GameState) => !s.pending && s.stack.length <= depth && !s.triggers.length;
+}
+
+/** Point d'arrêt : on a quitté l'étape (ou la phase de combat) en cours, pile vide. */
+function pastStep(start: GameState) {
+  const combat = ["beginCombat", "declareAttackers", "declareBlockers", "firstStrikeDamage", "combatDamage"];
+  const inCombat = combat.includes(start.step);
+  const turn = start.turn;
+  return (s: GameState) => {
+    if (s.pending || s.stack.length) return false;
+    if (s.turn !== turn) return true;
+    if (inCombat) return !combat.includes(s.step);
+    return s.step !== start.step;
+  };
+}
+
+// ───────────────────────── Coups candidats ─────────────────────────
+
+interface Candidate {
+  label: string;
+  actions: Action[];
+  /** Capacité activée : il faut un gain net pour la jouer. */
+  ability?: boolean;
+}
+
+/** Choix des cartes à payer en coût supplémentaire : les moins précieuses. */
+function cheapest(db: CardDb, s: GameState, iids: string[], n: number): string[] | null {
+  if (iids.length < n) return null;
+  return [...iids].sort((a, b) => valueAnywhere(db, s, a) - valueAnywhere(db, s, b)).slice(0, n);
+}
+
+/** Cibles possibles d'un sort ou d'une capacité, élaguées aux plus intéressantes. */
+function targetOptions(db: CardDb, s: GameState, me: number, specs: TargetSpec[], sourceIid: string | undefined, limit = 10): Target[][] {
+  if (!specs.length) return [[]];
+  const text = sourceText(db, s, sourceIid);
+  const harmful = HARMFUL.test(text);
+  const perSpec = specs.map((spec) => {
+    const all = safe(() => possibleTargets(s, db, spec, me, sourceIid), [] as Target[]);
+    // On garde les meilleures dans les deux sens (nuisible / bénéfique) : la simulation tranchera.
+    const a = [...all].sort((x, y) => quickTargetScore(db, s, me, y, harmful) - quickTargetScore(db, s, me, x, harmful)).slice(0, 5);
+    const b = [...all].sort((x, y) => quickTargetScore(db, s, me, y, !harmful) - quickTargetScore(db, s, me, x, !harmful)).slice(0, 2);
+    const seen = new Set<string>();
+    return [...a, ...b].filter((t) => {
+      const k = t.kind === "player" ? `p${t.player}` : t.iid;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  });
+  if (perSpec.some((o) => !o.length)) return [];
+  // Produit cartésien limité, sans cibler deux fois la même chose.
+  let combos: Target[][] = [[]];
+  for (const opts of perSpec) {
+    const next: Target[][] = [];
+    for (const c of combos) for (const t of opts) {
+      const k = t.kind === "player" ? `p${t.player}` : t.iid;
+      if (c.some((o) => (o.kind === "player" ? `p${o.player}` : o.iid) === k) && opts.length > 1) continue;
+      next.push([...c, t]);
+      if (next.length >= limit) break;
+    }
+    combos = next.slice(0, limit);
+  }
+  return combos;
+}
+
+/** Plus grande valeur de X qu'on peut payer. */
+function maxX(db: CardDb, s: GameState, me: number, iid: string, mode?: string): number {
+  const sources = battlefieldOf(s, me).filter((i) => !i.tapped).length + Object.values(s.players[me].manaPool).reduce((a, b) => a + b, 0);
+  for (let x = Math.min(sources, 20); x >= 1; x--) if (planAutoTap(db, s, me, iid, x, mode)) return x;
+  return 0;
+}
+
+function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boolean): Candidate[] {
+  const p = s.players[me];
+  const out: Candidate[] = [];
+  const seenNames = new Set<string>();
+  for (const iid of [...p.hand, ...p.command, ...playableExile(s, me)]) {
+    const inst = s.cards[iid];
+    if (!inst) continue;
+    const card = safe(() => cardData(db, inst), undefined as Card | undefined);
+    if (!card || (isLand(card) && !card.faces)) continue;
+    const modes: (string | undefined)[] = [undefined, ...safe(() => altModes(db, s, me, inst).map((a) => a.key), [] as string[])];
+    for (const mode of modes) {
+      if (!safe(() => canCastNow(db, s, me, inst, mode), false)) continue;
+      if (instantOnly && !/Instant/.test(card.typeLine) && !safe(() => hasKeyword(db, s, inst, "Flash"), false) && !card.keywords.includes("Flash")) continue;
+      // Deux exemplaires identiques : on n'en essaie qu'un.
+      const key = `${inst.name}|${mode ?? ""}|${inst.zone}`;
+      if (seenNames.has(key)) continue;
+      seenNames.add(key);
+      const cost = safe(() => spellManaCost(db, inst, mode), "");
+      const hasX = safe(() => parseCost(cost).x > 0, false);
+      const x = hasX ? maxX(db, s, me, iid, mode) : 0;
+      if (hasX && x === 0) continue;
+      const plan = safe(() => planAutoTap(db, s, me, iid, x, mode), null);
+      if (!plan) continue;
+      const taps: Action[] = plan.map((t) => ({ type: "tapForMana", player: me, iid: t.iid, color: t.color }));
+      let costChoices: string[] | undefined;
+      const extra = safe(() => additionalCost(db, inst, mode), undefined);
+      if (extra) {
+        const pool = extra.zone === "hand" ? p.hand : battlefieldOf(s, me).map((i) => i.iid);
+        const ok = pool.filter((c) => c !== iid && safe(() => extra.filter(db, s, s.cards[c], inst), false));
+        const pick = cheapest(db, s, ok, extra.count ?? 1);
+        if (!pick) continue;
+        costChoices = pick;
+      }
+      const script = safe(() => stackItemSpecs(db, { ...s, cards: { ...s.cards, [iid]: { ...inst, castMode: mode } } }, { id: "", iid, name: "", controller: me, targets: [], x, label: "" }), [] as TargetSpec[]);
+      for (const targets of targetOptions(db, s, me, script, iid)) {
+        out.push({
+          label: `${inst.name}${mode ? ` (${mode})` : ""}`,
+          actions: [...taps, { type: "cast", player: me, iid, x, targets, mode, costChoices }],
+        });
+      }
+    }
+  }
+  return out;
+}
+
+function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: boolean): Candidate[] {
+  const p = s.players[me];
+  const out: Candidate[] = [];
+  const pool = [...battlefieldOf(s, me), ...p.hand.map((i) => s.cards[i]), ...p.graveyard.map((i) => s.cards[i])].filter(Boolean);
+  for (const inst of pool) {
+    const list = safe(() => abilityList(db, s, inst), []);
+    list.forEach(({ ab, key }, index) => {
+      if (ab.isMana) return;
+      if (instantOnly && ab.sorcery) return;
+      if ((inst.activations[key] ?? 0) >= 3) return; // garde-fou : pas plus de 3 fois par tour
+      if (safe(() => cannotActivate(db, s, me, inst, index), "x") !== null) return;
+      const cost = safe(() => costOf(db, s, ab, inst), undefined);
+      if (!cost) return;
+      // Pas de sacrifice de son commandant ni de soi-même sans raison : la simulation jugera.
+      const hasX = !!cost.mana && safe(() => parseCost(cost.mana!).x > 0, false);
+      let x = 0;
+      let plan: { iid: string; color: string }[] | null = [];
+      if (cost.mana) {
+        if (hasX) {
+          for (x = Math.min(10, battlefieldOf(s, me).length); x >= 1; x--) {
+            plan = safe(() => planManaPayment(db, s, me, cost.mana!, parseCost(cost.mana!).x * x), null);
+            if (plan) break;
+          }
+          if (!plan || x < 1) return;
+        } else plan = safe(() => planManaPayment(db, s, me, cost.mana!, 0), null);
+        if (!plan) return;
+      }
+      let costChoices: string[] = [];
+      const need = cost.sacrifice?.n ?? cost.tapCreatures?.n ?? cost.discard ?? 0;
+      if (need > 0) {
+        let options: string[];
+        if (cost.sacrifice) options = battlefieldOf(s, me).filter((i) => safe(() => cost.sacrifice!.filter(db, s, i), false)).map((i) => i.iid);
+        else if (cost.tapCreatures) options = battlefieldOf(s, me).filter((i) => !i.tapped && !(cost.tap && i.iid === inst.iid) && safe(() => cost.tapCreatures!.filter(db, s, i), false)).map((i) => i.iid);
+        else options = p.hand.filter((i) => i !== inst.iid && (!cost.discardFilter || safe(() => cost.discardFilter!(db, s, s.cards[i]), false)));
+        const pick = cheapest(db, s, options, need);
+        if (!pick) return;
+        costChoices = pick;
+      }
+      const taps: Action[] = (plan ?? []).map((t) => ({ type: "tapForMana", player: me, iid: t.iid, color: t.color as never }));
+      for (const targets of targetOptions(db, s, me, ab.targets ?? [], inst.iid, 6)) {
+        out.push({
+          label: `${inst.name} : ${ab.label}`,
+          actions: [...taps, { type: "activate", player: me, iid: inst.iid, ability: index, x, targets, costChoices }],
+          ability: true,
+        });
+      }
+    });
+  }
+  return out;
+}
+
+// ───────────────────────── Combat ─────────────────────────
+
+/**
+ * Estimation des dégâts que les adversaires peuvent nous infliger avant notre prochain tour.
+ * Chaque adversaire attaque pendant son propre tour : nos créatures dégagées peuvent bloquer à chaque fois.
+ * En multijoueur, on compte surtout l'adversaire le plus dangereux (les autres ne nous visent pas forcément).
+ */
+function crackBack(db: CardDb, s: GameState, me: number): number {
+  const guards = battlefieldOf(s, me).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false)).length;
+  const threats = livingOpponents(s, me).map((q) => {
+    const attackers = battlefieldOf(s, q.id)
+      .filter((i) => safe(() => isCreature(cardData(db, i)), false) && !safe(() => hasKeyword(db, s, i, "Defender"), false))
+      .map((i) => Math.max(0, safe(() => power(db, s, i), 0)))
+      .sort((a, b) => b - a);
+    // Chaque bloqueur arrête une attaque (la plus grosse).
+    return attackers.slice(guards).reduce((a, b) => a + b, 0);
+  });
+  if (!threats.length) return 0;
+  threats.sort((a, b) => b - a);
+  return threats[0] + threats.slice(1).reduce((a, b) => a + b, 0) * 0.25;
+}
+
+function combatScore(db: CardDb, s: GameState, me: number): number {
+  let v = evaluate(db, s, me);
+  if (s.players[me].lost || s.winner !== null) return v;
+  const danger = crackBack(db, s, me);
+  const life = s.players[me].life;
+  // Une contre-attaque mortelle est très grave ; sinon on compte une partie des dégâts attendus.
+  if (danger >= life) v -= 40 + (danger - life);
+  else v -= danger * 0.35;
+  return v;
+}
+
+function simulateAttack(db: CardDb, s: GameState, me: number, attacks: Attack[]): number | null {
+  const next = tryActions(db, simCopy(s), [{ type: "declareAttackers", player: me, attacks }]);
+  if (!next) return null;
+  const end = rollout(db, next, pastStep({ ...next, step: "declareAttackers" }), 200);
+  return combatScore(db, end, me);
+}
+
+/** Attaques : on part d'un plan simple et on l'améliore créature par créature, en simulant le combat. */
+function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: number): Attack[] {
+  const attackers = battlefieldOf(s, me).filter((i) => safe(() => canAttack(db, s, i), false));
+  const foes = livingOpponents(s, me);
+  if (!attackers.length || !foes.length) return [];
+  const options = (inst: CardInstance): (number | null)[] => {
+    const forced = forcedDefender(s, inst, me);
+    if (forced !== undefined) return [forced];
+    return [null, ...foes.filter((q) => !inst.cantAttack?.includes(q.id)).map((q) => q.id)];
+  };
+  const plan = new Map<string, number | null>();
+  for (const inst of attackers) plan.set(inst.iid, options(inst)[0] === null ? null : options(inst)[0]);
+  const toAttacks = (m: Map<string, number | null>): Attack[] =>
+    [...m].flatMap(([attacker, defender]) => (defender === null ? [] : [{ attacker, defender }]));
+  // Plans de départ : personne, l'attaque rapide, tout le monde sur chaque adversaire.
+  const starts: Map<string, number | null>[] = [new Map(plan)];
+  const quick = quickAttacks(db, s, me);
+  const qm = new Map(plan);
+  for (const a of quick) qm.set(a.attacker, a.defender);
+  starts.push(qm);
+  for (const q of foes) {
+    const all = new Map(plan);
+    for (const inst of attackers) if (options(inst).includes(q.id)) all.set(inst.iid, q.id);
+    starts.push(all);
+  }
+  let best = plan;
+  let bestScore = -Infinity;
+  for (const st of starts) {
+    const sc = simulateAttack(db, s, me, toAttacks(st));
+    if (sc !== null && sc > bestScore) {
+      bestScore = sc;
+      best = st;
+    }
+  }
+  // Amélioration locale : changer l'affectation d'une créature à la fois.
+  let improved = true;
+  let rounds = 0;
+  while (improved && rounds++ < 3 && now() < deadline) {
+    improved = false;
+    for (const inst of attackers) {
+      if (now() >= deadline) break;
+      for (const d of options(inst)) {
+        if (best.get(inst.iid) === d) continue;
+        const trial = new Map(best);
+        trial.set(inst.iid, d);
+        const sc = simulateAttack(db, s, me, toAttacks(trial));
+        if (sc !== null && sc > bestScore + 0.01) {
+          bestScore = sc;
+          best = trial;
+          improved = true;
+        }
+      }
+    }
+  }
+  return bestScore === -Infinity ? quick : toAttacks(best);
+}
+
+function simulateBlocks(db: CardDb, s: GameState, me: number, blocks: Block[]): number | null {
+  const next = tryActions(db, simCopy(s), [{ type: "declareBlockers", player: me, blocks }]);
+  if (!next) return null;
+  const end = rollout(db, next, pastStep({ ...next, step: "declareBlockers" }), 200);
+  return evaluate(db, end, me);
+}
+
+/** Blocages : plan rapide puis améliorations (ajouter, changer ou retirer un bloqueur), en simulant les dégâts. */
+function chooseBlocks(db: CardDb, s: GameState, me: number, deadline: number): Block[] {
+  const combat = s.combat;
+  if (!combat) return [];
+  const incoming = combat.attacks.filter((a) => a.defender === me);
+  const blockers = battlefieldOf(s, me).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false));
+  if (!incoming.length || !blockers.length) return [];
+  const can = new Map<string, string[]>();
+  for (const b of blockers) can.set(b.iid, incoming.filter((a) => safe(() => canBlock(db, s, b, s.cards[a.attacker]), false)).map((a) => a.attacker));
+  let best: Block[] = [];
+  let bestScore = -Infinity;
+  for (const start of [[], quickBlocks(db, s, me)]) {
+    const sc = simulateBlocks(db, s, me, start);
+    if (sc !== null && sc > bestScore) {
+      bestScore = sc;
+      best = start;
+    }
+  }
+  let improved = true;
+  let rounds = 0;
+  while (improved && rounds++ < 3 && now() < deadline) {
+    improved = false;
+    for (const b of blockers) {
+      if (now() >= deadline) break;
+      const current = best.find((x) => x.blocker === b.iid)?.attacker ?? null;
+      for (const target of [null, ...(can.get(b.iid) ?? [])]) {
+        if (target === current) continue;
+        const trial = best.filter((x) => x.blocker !== b.iid);
+        if (target) trial.push({ blocker: b.iid, attacker: target });
+        const sc = simulateBlocks(db, s, me, trial);
+        if (sc !== null && sc > bestScore + 0.01) {
+          bestScore = sc;
+          best = trial;
+          improved = true;
+        }
+      }
+    }
+  }
+  return best;
+}
+
+// ───────────────────────── Choix en attente (simulés) ─────────────────────────
+
+function pendingCandidates(db: CardDb, s: GameState, p: Pending): Action[][] {
+  const me = p.player;
+  const quick = quickChoice(db, s, p);
+  const out: Action[][] = [quick];
+  const choose = (extra: Partial<Extract<Action, { type: "choose" }>>): Action[] => [{ type: "choose", player: me, ...extra }];
+  switch (p.kind) {
+    case "yesNo":
+      out.push(choose({ yes: false }));
+      break;
+    case "chooseMode":
+      for (let m = 1; m < p.modes.length && m < 12; m++) out.push(choose({ mode: m }));
+      break;
+    case "spellTargets":
+    case "triggerTargets": {
+      const specs = p.kind === "spellTargets"
+        ? safe(() => stackItemSpecs(db, s, { id: "", iid: p.iid, name: "", controller: me, targets: [], x: 0, label: "" }), [] as TargetSpec[])
+        : safe(() => stackItemSpecs(db, s, p.item), [] as TargetSpec[]);
+      const source = p.kind === "spellTargets" ? p.iid : p.item.source;
+      for (const t of targetOptions(db, s, me, specs, source, 8)) out.push(choose({ targets: t }));
+      break;
+    }
+    case "search":
+    case "choosePermanents": {
+      const byValue = [...p.options].sort((a, b) => valueAnywhere(db, s, b) - valueAnywhere(db, s, a));
+      const low = [...byValue].reverse();
+      const sizes = [...new Set([p.min, p.max, Math.min(p.max, Math.max(p.min, 1))])].filter((n) => n <= p.options.length);
+      for (const n of sizes) {
+        out.push(choose({ iids: byValue.slice(0, n) }));
+        out.push(choose({ iids: low.slice(0, n) }));
+      }
+      // Une seule carte à choisir parmi peu : on les essaie toutes.
+      if (p.max === 1 && p.options.length <= 10) for (const o of p.options) out.push(choose({ iids: [o] }));
+      break;
+    }
+    default:
+      break;
+  }
+  return out;
+}
+
+/** Choix en attente pour lequel on simule les réponses possibles. */
+function decidePending(db: CardDb, s: GameState, p: Pending, deadline: number): Action[] {
+  const me = p.player;
+  if (p.kind === "mulligan" || p.kind === "bottom" || p.kind === "discard") return quickChoice(db, s, p);
+  if (p.kind === "declareAttackers") return [{ type: "declareAttackers", player: me, attacks: chooseAttacks(db, s, me, deadline) }];
+  if (p.kind === "declareBlockers") return [{ type: "declareBlockers", player: me, blocks: chooseBlocks(db, s, me, deadline) }];
+  const depth = s.stack.length;
+  let best: Action[] | null = null;
+  let bestScore = -Infinity;
+  for (const actions of pendingCandidates(db, s, p)) {
+    if (best && now() >= deadline) break;
+    const next = tryActions(db, simCopy(s), actions);
+    if (!next) continue;
+    const end = rollout(db, next, settledAt(depth));
+    const sc = evaluate(db, end, me);
+    if (sc > bestScore) {
+      bestScore = sc;
+      best = actions;
+    }
+  }
+  return best ?? quickChoice(db, s, p);
+}
+
+// ───────────────────────── Priorité ─────────────────────────
+
+/**
+ * Répéter la boucle détectée par le moteur : on essaie plusieurs nombres de répétitions
+ * et on garde le meilleur (une boucle qui gagne la partie est jouée jusqu'au bout).
+ */
+function bestLoop(db: CardDb, s: GameState, me: number, deadline: number): Action[] | null {
+  const base = evaluate(db, s, me);
+  let best: Action[] | null = null;
+  let bestScore = base + 0.5;
+  for (const times of [3, 20, 100, MAX_LOOP_REPEAT]) {
+    if (best && now() >= deadline) break;
+    const action: Action = { type: "repeatLoop", player: me, times };
+    const next = tryActions(db, s, [action]);
+    if (!next) continue;
+    const end = rollout(db, simCopy(next), settledAt(s.stack.length));
+    const sc = evaluate(db, end, me);
+    // Plus de répétitions seulement si cela rapporte vraiment plus.
+    if (sc > bestScore + 0.5) {
+      bestScore = sc;
+      best = [action];
+    }
+    if (sc >= 100000) break;
+  }
+  return best;
+}
+
+/** Ce que l'IA fait quand elle a la priorité. */
+function decidePriority(db: CardDb, s: GameState, me: number, deadline: number): Action[] {
+  const pass: Action[] = [{ type: "pass", player: me }];
+  const active = s.activePlayer === me;
+  const main = active && (s.step === "main1" || s.step === "main2") && s.stack.length === 0;
+  const topIsMine = s.stack.length > 0 && s.stack[s.stack.length - 1].controller === me;
+  if (topIsMine) return pass;
+
+  // 0. Une boucle vient d'être détectée (Animar + Ancestral Statue…) : la répéter si elle rapporte.
+  const name = s.players[me].name;
+  const repeats = s.log.filter((l) => l.turn === s.turn && l.text.startsWith(`${name} répète la boucle`)).length;
+  if (s.loopOffer?.player === me && !s.pending && repeats < 2) {
+    const loop = bestLoop(db, s, me, deadline);
+    if (loop) return loop;
+  }
+
+  // 1. Phase principale : un terrain d'abord.
+  if (main) {
+    const lands = safe(() => playableLands(db, s, me), [] as string[]);
+    if (lands.length) {
+      let bestLand: Action[] | null = null;
+      let bestScore = -Infinity;
+      for (const iid of lands) {
+        const actions: Action[] = [{ type: "playLand", player: me, iid }];
+        const next = tryActions(db, simCopy(s), actions);
+        if (!next) continue;
+        const end = rollout(db, next, settledAt(0));
+        // Un terrain qui arrive dégagé vaut un peu plus (on pourra s'en servir tout de suite).
+        const landInst = end.cards[iid];
+        const sc = evaluate(db, end, me) + (landInst && landInst.zone === "battlefield" && !landInst.tapped ? 0.5 : 0);
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestLand = actions;
+        }
+      }
+      if (bestLand) return bestLand;
+    }
+  }
+
+  // 2. Quand agir à vitesse d'éphémère ?
+  const opponentOnStack = s.stack.length > 0 && !topIsMine;
+  const endOfOpponentTurn = !active && s.step === "end" && s.stack.length === 0;
+  const combatTrick = s.step === "declareBlockers" && s.stack.length === 0 && !!s.combat?.attacks.length;
+  const instantWindow = opponentOnStack || endOfOpponentTurn || combatTrick;
+  if (!main && !instantWindow) return pass;
+
+  const candidates = [...castCandidates(db, s, me, !main), ...abilityCandidates(db, s, me, !main)];
+  if (!candidates.length) return pass;
+
+  // Horizon commun : en phase principale, la pile vidée ; sinon la fin de l'étape (ou du combat).
+  const depth = s.stack.length;
+  const horizon = main ? settledAt(0) : opponentOnStack ? settledAt(depth - 1) : pastStep(s);
+  const base = rollout(db, simCopy(s), horizon);
+  const baseScore = main ? evaluate(db, s, me) : evaluate(db, base, me);
+
+  // Les sorts les plus chers d'abord : ils utilisent mieux le mana si le temps manque.
+  const costOfCandidate = (c: Candidate) => {
+    const last = c.actions[c.actions.length - 1];
+    const iid = last.type === "cast" || last.type === "activate" ? last.iid : "";
+    return safe(() => cardData(db, s.cards[iid]).cmc, 0);
+  };
+  // Premier passage : une seule version (meilleures cibles rapides) de chaque sort ou capacité ;
+  // les autres choix de cibles viennent ensuite, s'il reste du temps.
+  const firstOf = new Set<string>();
+  const primary: Candidate[] = [];
+  const secondary: Candidate[] = [];
+  for (const c of candidates) {
+    const last = c.actions[c.actions.length - 1];
+    const key = last.type === "activate" ? `${last.iid}#${last.ability}` : `${c.label}`;
+    if (firstOf.has(key)) secondary.push(c);
+    else {
+      firstOf.add(key);
+      primary.push(c);
+    }
+  }
+  primary.sort((a, b) => costOfCandidate(b) - costOfCandidate(a));
+  candidates.length = 0;
+  candidates.push(...primary, ...secondary);
+
+  let best: Candidate | null = null;
+  let bestGain = 0;
+  for (const c of candidates) {
+    if (now() >= deadline) break;
+    let next = tryActions(db, simCopy(s), c.actions);
+    let play = c.actions;
+    if (!next) {
+      // Le mana a déclenché une capacité (City of Brass…) qui bloque un sort de rituel :
+      // on engage d'abord, on laisse la capacité se résoudre, puis on lance le sort au coup suivant.
+      const taps = c.actions.filter((a) => a.type === "tapForMana");
+      if (!taps.length) continue;
+      const tapped = tryActions(db, simCopy(s), taps);
+      if (!tapped) continue;
+      const calm = rollout(db, tapped, (t) => settledAt(depth)(t) || t.step !== s.step);
+      if (calm.step !== s.step || calm.priority !== me) continue;
+      next = tryActions(db, calm, [c.actions[c.actions.length - 1]]);
+      if (!next) continue;
+      play = taps;
+    }
+    const end = rollout(db, next, horizon);
+    let gain = evaluate(db, end, me) - baseScore;
+    if (c.ability) gain -= ABILITY_MIN_GAIN;
+    // En phase principale, un sort qui n'apporte rien n'est joué que s'il ne coûte rien de visible.
+    if (gain > bestGain + 1e-6) {
+      bestGain = gain;
+      best = { ...c, actions: play };
+    }
+  }
+  if (best) return best.actions;
+  return pass;
+}
+
+/**
+ * Décision de l'IA pour le joueur `me` : la liste d'actions à appliquer (souvent une seule,
+ * ou les engagements de mana suivis du sort). Renvoie [] si ce n'est pas à `me` d'agir.
+ */
+export function aiDecide(db: CardDb, s: GameState, me: number, opts: AiOptions = {}): Action[] {
+  if (whoMustAct(s) !== me) return [];
+  const deadline = now() + (opts.budgetMs ?? DEFAULT_BUDGET);
+  focus = { me, weights: opponentWeights(s, me) };
+  let actions: Action[];
+  try {
+    actions = s.pending ? decidePending(db, s, s.pending, deadline) : decidePriority(db, s, me, deadline);
+  } finally {
+    focus = null;
+  }
+  // Dernière vérification : si le moteur refuse, on se rabat sur un coup sûr.
+  if (tryActions(db, s, actions)) return actions;
+  if (s.pending) {
+    const quick = quickChoice(db, s, s.pending);
+    if (tryActions(db, s, quick)) return quick;
+    const fb = fallbackActions(db, s, s.pending);
+    if (fb) return fb;
+    return [];
+  }
+  return [{ type: "pass", player: me }];
+}
+
+/** Variante de fallbackChoice qui renvoie les actions plutôt que l'état. */
+function fallbackActions(db: CardDb, s: GameState, p: Pending): Action[] | null {
+  for (const actions of [...pendingCandidates(db, s, p), ...fallbackTries(db, s, p)]) if (tryActions(db, s, actions)) return actions;
+  return null;
+}
