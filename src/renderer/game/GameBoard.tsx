@@ -98,10 +98,11 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const [useCurtain, setUseCurtain] = useState(true);
   const [autoPass, setAutoPass] = useState(true);
   const [autoMana, setAutoMana] = useState(true);
-  /** Sièges joués par l'ordinateur (parties locales seulement). */
-  const aiSeats = net ? [] : (initial.ai ?? []);
-  const isAi = (p: number | null) => p !== null && aiSeats.includes(p);
-  const humans = initial.players.filter((p) => !aiSeats.includes(p.id)).map((p) => p.id);
+  /** Sièges joués par l'ordinateur. En réseau, c'est l'ordinateur de l'hôte qui les fait jouer. */
+  const aiShown = initial.ai ?? [];
+  const aiSeats = net?.role === "guest" ? [] : aiShown;
+  const isAi = (p: number | null) => p !== null && aiShown.includes(p);
+  const humans = initial.players.filter((p) => !aiShown.includes(p.id)).map((p) => p.id);
   const [seatView, setViewer] = useState<number>(() => {
     if (net) return net.seat;
     const first = whoMustAct(initial) ?? 0;

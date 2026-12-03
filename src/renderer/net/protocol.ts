@@ -10,6 +10,8 @@ export interface LobbyPlayer {
   name: string;
   deckName: string;
   connected: boolean;
+  /** Place jouée par l'ordinateur de l'hôte. */
+  ai?: boolean;
 }
 
 export type ToHost =

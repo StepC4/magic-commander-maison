@@ -1,0 +1,112 @@
+// Places IA dans une partie en réseau : l'ordinateur de l'hôte joue ces sièges.
+import { describe, expect, it } from "vitest";
+import db from "../data/cards.json";
+import type { CardDb } from "../src/shared/cards.ts";
+import { applyAction, createGame, whoMustAct } from "../src/engine/game.ts";
+import { aiDecide } from "../src/engine/ai.ts";
+import { HostSession } from "../src/renderer/net/session.ts";
+import { APP_VERSION, type ToGuest } from "../src/renderer/net/protocol.ts";
+import type { HostTransport, TransportEvent } from "../src/renderer/net/transport.ts";
+import type { Action, DeckInput } from "../src/engine/types.ts";
+
+const cards = db as unknown as CardDb;
+const deck = (commander: string): DeckInput => ({ name: commander, commanders: [commander], cards: [{ name: "Forest", count: 40 }, { name: "Llanowar Elves", count: 2 }] });
+
+/** Transport factice : on simule les messages des invités et on lit ce que l'hôte leur envoie. */
+function fakeTransport() {
+  let listener: ((e: TransportEvent) => void) | null = null;
+  const sent: { id: number | null; msg: ToGuest }[] = [];
+  const dropped: number[] = [];
+  const transport: HostTransport = {
+    start: async (port) => ({ port, addresses: [] }),
+    send: (id, data) => sent.push({ id, msg: JSON.parse(data) }),
+    drop: (id) => dropped.push(id),
+    stop: () => {},
+    onEvent: (cb) => {
+      listener = cb;
+      return () => (listener = null);
+    },
+  };
+  const join = (id: number, name: string) => listener!({ t: "message", id, data: JSON.stringify({ t: "join", name, deck: deck("Bristly Bill, Spine Sower"), version: APP_VERSION }) });
+  const say = (id: number, msg: unknown) => listener!({ t: "message", id, data: JSON.stringify(msg) });
+  const leave = (id: number) => listener!({ t: "closed", id });
+  return { transport, sent, dropped, join, say, leave };
+}
+
+describe("places IA en réseau", () => {
+  it("l'hôte ajoute une IA : elle apparaît dans le salon et joue dans la partie", async () => {
+    const net = fakeTransport();
+    const host = new HostSession("Stéphane", deck("Bristly Bill, Spine Sower"), net.transport);
+    await host.open();
+    expect(host.addAi(deck("The Ur-Dragon"))).toBeNull();
+    net.join(1, "Paul");
+    const players = host.players();
+    expect(players.map((p) => p.name)).toEqual(["Stéphane", "IA 2", "Paul"]);
+    expect(players[1]).toMatchObject({ ai: true, connected: true, deckName: "The Ur-Dragon" });
+    // L'invité voit l'IA dans son salon.
+    const lobby = net.sent.filter((m) => m.id === 1 && m.msg.t === "lobby").pop()!.msg as Extract<ToGuest, { t: "lobby" }>;
+    expect(lobby.players[1].ai).toBe(true);
+
+    const setups = host.start();
+    expect(setups.map((s) => !!s.ai)).toEqual([false, true, false]);
+    const state = createGame(cards, setups, "multi", 3);
+    expect(state.ai).toEqual([1]);
+  });
+
+  it("un invité ne peut ni jouer pour l'IA ni prendre sa place", async () => {
+    const net = fakeTransport();
+    const host = new HostSession("Stéphane", deck("Bristly Bill, Spine Sower"), net.transport);
+    await host.open();
+    host.addAi(deck("The Ur-Dragon"));
+    net.join(1, "Paul");
+    const played: number[] = [];
+    host.setActionHandler((seat) => {
+      played.push(seat);
+      return null;
+    });
+    host.start();
+    // Paul (siège 2) essaie de passer pour l'IA (joueur 1).
+    net.say(1, { t: "actions", actions: [{ type: "pass", player: 1 }] });
+    expect(played).toEqual([]);
+    expect(net.sent.some((m) => m.id === 1 && m.msg.t === "error")).toBe(true);
+    // Un nouvel arrivant nommé « IA 2 » ne récupère pas la place de l'ordinateur.
+    net.join(2, "IA 2");
+    expect(net.sent.some((m) => m.id === 2 && m.msg.t === "refused")).toBe(true);
+  });
+
+  it("on peut retirer une IA du salon, et pas plus de 4 joueurs", async () => {
+    const net = fakeTransport();
+    const host = new HostSession("Stéphane", deck("Bristly Bill, Spine Sower"), net.transport);
+    await host.open();
+    host.addAi(deck("The Ur-Dragon"));
+    host.addAi(deck("The Ur-Dragon"));
+    host.addAi(deck("The Ur-Dragon"));
+    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", "IA 2", "IA 3", "IA 4"]);
+    expect(host.addAi(deck("The Ur-Dragon"))).toContain("complète");
+    host.kick(2);
+    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", "IA 2", "IA 4"]);
+    expect(host.addAi(deck("The Ur-Dragon"))).toBeNull();
+    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", "IA 2", "IA 4", "IA 5"]);
+  });
+
+  it("dans la partie, l'IA de l'hôte décide pour son siège et les invités voient qui est une IA", async () => {
+    const net = fakeTransport();
+    const host = new HostSession("Stéphane", deck("Bristly Bill, Spine Sower"), net.transport);
+    await host.open();
+    host.addAi(deck("The Ur-Dragon"));
+    net.join(1, "Paul");
+    let s = createGame(cards, host.start(), "multi", 5);
+    // Les humains gardent leur main ; l'IA décide elle-même (mulligan, cartes à mettre dessous…).
+    for (let k = 0; k < 20 && (s.pending?.kind === "mulligan" || s.pending?.kind === "bottom"); k++) {
+      const who = whoMustAct(s)!;
+      const actions: Action[] = who === 1 ? aiDecide(cards, s, 1, { budgetMs: 100 }) : [{ type: "keep", player: who }];
+      expect(actions.length).toBeGreaterThan(0);
+      for (const a of actions) s = applyAction(cards, s, a);
+      host.publish(s);
+    }
+    expect(s.players.every((p) => p.kept)).toBe(true);
+    // L'état envoyé aux invités indique quels sièges sont des IA.
+    const last = net.sent.filter((m) => m.msg.t === "state").pop()?.msg as Extract<ToGuest, { t: "state" }> | undefined;
+    expect(last?.state.ai).toEqual([1]);
+  });
+});
