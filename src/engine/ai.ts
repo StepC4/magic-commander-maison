@@ -548,10 +548,14 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
     case "triggerTargets": {
       const specs = safe(() => stackItemSpecs(db, s, p.item), [] as TargetSpec[]);
       const text = sourceText(db, s, p.item.source) || p.item.label;
-      const t = quickTargets(db, s, me, specs, p.item.source, HARMFUL.test(text));
+      const src = p.item.source ? s.cards[p.item.source] : undefined;
+      // The Ozolith : des marqueurs -1/-1 se donnent à un adversaire, des +1/+1 à soi.
+      const harmful = src?.name === "The Ozolith" ? counterBalance(src) < 0 : HARMFUL.test(text);
+      const t = quickTargets(db, s, me, specs, p.item.source, harmful);
       return [{ type: "choose", player: me, targets: t ?? [] }];
     }
     case "yesNo":
+      if (p.key === "ozolithMove") return [{ type: "choose", player: me, yes: ozolithWantsMove(s, me, p.data) }];
       return [{ type: "choose", player: me, yes: true }];
     case "chooseMode":
       return [{ type: "choose", player: me, mode: 0 }];
@@ -566,6 +570,27 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
       return [{ type: "choose", player: me, iids: ranked.slice(0, p.max) }];
     }
   }
+}
+
+/** Bilan des marqueurs d'un permanent : positif s'ils aident la créature qui les porte (+1/+1, vol...), négatif sinon (-1/-1, étourdissement). */
+function counterBalance(inst: CardInstance | undefined): number {
+  let n = 0;
+  for (const [k, v] of Object.entries(inst?.counters ?? {})) {
+    if (v <= 0) continue;
+    if (k === "-1/-1" || /stun|étourdissement/i.test(k)) n -= v;
+    else if (k === "+1/+1") n += v;
+    else n += 0.5 * v;
+  }
+  return n;
+}
+
+/** The Ozolith : déplacer ses marqueurs seulement si ça aide (bons marqueurs sur sa créature, mauvais sur celle d'un adversaire). */
+function ozolithWantsMove(s: GameState, me: number, data: Record<string, unknown>): boolean {
+  const target = s.cards[data.to as string];
+  if (!target || target.zone !== "battlefield") return false;
+  const balance = counterBalance(s.cards[data.from as string]);
+  const mine = target.controller === me;
+  return balance > 0 ? mine : balance < 0 ? !mine : false;
 }
 
 function valueAnywhere(db: CardDb, s: GameState, iid: string): number {
