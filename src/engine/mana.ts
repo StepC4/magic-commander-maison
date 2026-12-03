@@ -113,8 +113,8 @@ export interface ManaAbility {
   sacrifice?: boolean;
   /** Ajoute exactement ces manas (karoo : {U}{R}), quelle que soit la couleur demandée parmi eux. */
   all?: ManaColor[];
-  /** Terrain à douleur : « This land deals 1 damage to you. » */
-  pain?: boolean;
+  /** Blessures infligées à son contrôleur : terrains à douleur (1), Talismans (1), Ancient Tomb (2). */
+  pain?: number;
   /** « X mana in any combination of colors » : le joueur peut répartir le mana entre plusieurs couleurs. */
   combo?: boolean;
   /** Saprazzan Skerry : retirer un marqueur d'épuisement (sacrifié quand il n'en reste plus). */
@@ -142,7 +142,8 @@ export function manaAbilities(card: Card): ManaAbility[] {
     // "{R} or {G}", "{W}, {U}, or {B}", "{C}{C}"
     const symbols = [...what.matchAll(/\{([WUBRGC])\}/g)].map((x) => x[1] as ManaColor);
     if (!symbols.length) continue;
-    const pain = /This land deals 1 damage to you$/.test(what) ? { pain: true } : {};
+    const hurt = /This (?:land|artifact|creature) deals (\d+) damage to you$/.exec(what);
+    const pain = hurt ? { pain: Number(hurt[1]) } : {};
     if (/\bor\b/.test(what)) out.push({ colors: [...new Set(symbols)], amount: 1, ...pain });
     else if (new Set(symbols).size > 1) out.push({ colors: [...new Set(symbols)], amount: 1, all: symbols });
     else out.push({ colors: [symbols[0]], amount: symbols.length, ...pain });

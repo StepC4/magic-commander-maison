@@ -1080,7 +1080,9 @@ defineCard("Utopia Sprawl", {
 
 defineChoice("sprawlColor", (_db, state, _p, answer, data) => {
   const inst = state.cards[data.iid as string];
-  if (inst) inst.chosenColor = COLORS[answer.mode ?? 4];
+  if (!inst) return;
+  inst.chosenColor = COLORS[answer.mode ?? 4];
+  log(state, `${inst.name} : couleur choisie ${["blanc", "bleu", "noir", "rouge", "vert"][COLORS.indexOf(inst.chosenColor)]}.`);
 });
 
 // ───────────────────────── Terrains ─────────────────────────

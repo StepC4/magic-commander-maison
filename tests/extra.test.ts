@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
-import { altModes, applyAction, createGame, manaOptions } from "../src/engine/game.ts";
-import { canBlock, cardData, isCreature, power, toughness } from "../src/engine/characteristics.ts";
+import { altModes, applyAction, createGame, manaOptions, planManaPayment } from "../src/engine/game.ts";
+import { canBlock, cardData, hasKeyword, isCreature, power, toughness } from "../src/engine/characteristics.ts";
 import { costOf } from "../src/engine/cardScripts.ts";
 import { activatedAbilities } from "../src/engine/game.ts";
 import "../src/engine/cards/index.ts";
@@ -18,6 +18,9 @@ const NAMES = [
   "Aluren",
   "Coiling Oracle",
   "Shivan Reef",
+  "Ancient Tomb",
+  "Mana Confluence",
+  "Triumph of the Hordes",
   "Blazemire Verge",
   "Gaea's Cradle",
   "Reflecting Pool",
@@ -130,6 +133,50 @@ describe("cartes supplémentaires", () => {
     const life = s.players[0].life;
     s = act(s, { type: "tapForMana", player: 0, iid: reef, color: "R" });
     expect(s.players[0].life).toBe(life - 1);
+  });
+
+  it("Ancient Tomb : {C}{C} et 2 blessures, à la main comme en paiement automatique", () => {
+    let s = ready();
+    const tomb = take(s, 0, "Ancient Tomb", "battlefield");
+    const life = s.players[0].life;
+    s = act(s, { type: "tapForMana", player: 0, iid: tomb, color: "C" });
+    expect(s.players[0].manaPool.C).toBe(2);
+    expect(s.players[0].life).toBe(life - 2);
+    // Paiement automatique (utilisé aussi par l'ordinateur) : mêmes blessures.
+    s = ready();
+    const tomb2 = take(s, 0, "Ancient Tomb", "battlefield");
+    for (const iid of s.players[0].hand.filter((i) => s.cards[i].name === "Swamp" || s.cards[i].name === "Forest")) s.players[0].hand.splice(s.players[0].hand.indexOf(iid), 1);
+    const plan = planManaPayment(cards, s, 0, "{2}", 0)!;
+    expect(plan.map((m) => m.iid)).toContain(tomb2);
+    const before = s.players[0].life;
+    for (const m of plan) s = act(s, { type: "tapForMana", player: 0, iid: m.iid, color: m.color });
+    expect(s.players[0].life).toBe(before - 2);
+  });
+
+  it("Terrain à douleur et Mana Confluence en paiement automatique", () => {
+    let s = ready();
+    for (const iid of [...s.battlefield]) if (s.cards[iid].controller === 0 && s.cards[iid].name !== "The First Sliver") s.battlefield.splice(s.battlefield.indexOf(iid), 1);
+    take(s, 0, "Shivan Reef", "battlefield");
+    take(s, 0, "Mana Confluence", "battlefield");
+    const before = s.players[0].life;
+    const plan = planManaPayment(cards, s, 0, "{R}{G}", 0)!;
+    expect(plan).toHaveLength(2);
+    for (const m of plan) s = act(s, { type: "tapForMana", player: 0, iid: m.iid, color: m.color });
+    expect(s.players[0].life).toBe(before - 2);
+  });
+
+  it("Triumph of the Hordes : +1/+1, piétinement et infection pour mes créatures seulement", () => {
+    let s = ready();
+    const triumph = take(s, 0, "Triumph of the Hordes", "hand");
+    const elf = take(s, 0, "Llanowar Elves", "battlefield");
+    const foeElf = take(s, 1, "Hullbreacher", "battlefield");
+    s.players[0].manaPool.G = 4;
+    s = resolveAll(act(s, { type: "cast", player: 0, iid: triumph }));
+    expect(power(cards, s, s.cards[elf])).toBe(2);
+    expect(toughness(cards, s, s.cards[elf])).toBe(2);
+    expect(hasKeyword(cards, s, s.cards[elf], "Trample")).toBe(true);
+    expect(hasKeyword(cards, s, s.cards[elf], "Infect")).toBe(true);
+    expect(hasKeyword(cards, s, s.cards[foeElf], "Infect")).toBe(false);
   });
 
   it("Verge : la seconde couleur seulement avec le bon type de terrain", () => {

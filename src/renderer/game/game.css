@@ -59,6 +59,8 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .gcard .pt.damaged { color: #ff8a80; }
 .gcard .pt.loyalty { background: #333a; border: 1px solid var(--accent); }
 .gcard .counters { position: absolute; left: 2px; top: 16px; font-size: 10px; background: rgba(15, 15, 20, 0.92); border-radius: 4px; padding: 0 3px; display: flex; flex-direction: column; }
+.gcard .chosen { position: absolute; left: 2px; right: 2px; bottom: 14px; font-size: 9px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(15, 15, 20, 0.9); border: 1px solid var(--border); border-radius: 4px; padding: 0 2px; }
+.gcard .chosen.c-W { color: #f5ecc8; } .gcard .chosen.c-U { color: #6fb6ff; } .gcard .chosen.c-B { color: #c9a6e8; } .gcard .chosen.c-R { color: #ff7b6b; } .gcard .chosen.c-G { color: #7fd17f; }
 .gcard .sick { position: absolute; left: 2px; bottom: 2px; font-size: 9px; background: rgba(15, 15, 20, 0.8); border-radius: 3px; padding: 0 2px; color: var(--muted); }
 .gcard .gbadge { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); font-size: 9px; white-space: nowrap; background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 0 4px; }
 .hl-playable { box-shadow: 0 0 0 3px #4caf50; }

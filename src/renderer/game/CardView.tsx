@@ -2,6 +2,8 @@ import { db } from "../db.ts";
 import type { CardInstance, GameState } from "../../engine/types.ts";
 import { cardData, isCreature, isPlaneswalker, power, toughness } from "../../engine/characteristics.ts";
 
+const COLOR_LABEL: Record<string, string> = { W: "Blanc", U: "Bleu", B: "Noir", R: "Rouge", G: "Vert", C: "Incolore" };
+
 interface Props {
   inst: CardInstance;
   state: GameState;
@@ -22,6 +24,8 @@ export function CardView({ inst, state, faceDown, size = "small", highlight, onC
   const creature = card && onField && isCreature(card);
   const pw = card && onField && isPlaneswalker(card);
   const counters = Object.entries(inst.counters).filter(([k, v]) => v > 0 && k !== "loyalty");
+  // Choix faits en arrivant (Painter's Servant, Utopia Sprawl, Cloud Key, Phyrexian Revoker…).
+  const chosen = onField && !faceDown ? [inst.chosenColor && COLOR_LABEL[inst.chosenColor], inst.chosenType, inst.chosenName].filter(Boolean).join(" · ") : "";
 
   return (
     <div
@@ -50,6 +54,11 @@ export function CardView({ inst, state, faceDown, size = "small", highlight, onC
               {v}× {k}
             </span>
           ))}
+        </span>
+      )}
+      {chosen && (
+        <span className={`chosen ${inst.chosenColor ? `c-${inst.chosenColor}` : ""}`} title={`Choisi : ${chosen}`}>
+          {chosen}
         </span>
       )}
       {onField && inst.sick && creature && <span className="sick" title="Mal d'invocation">zZ</span>}
