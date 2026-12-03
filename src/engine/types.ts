@@ -1,3 +1,4 @@
+import type { LoopOffer, LoopWatch } from "./loop.ts";
 // Types du moteur de règles. L'état de partie est un simple objet JSON :
 // on peut le copier, l'enregistrer ou l'envoyer sur le réseau.
 
@@ -358,6 +359,10 @@ export interface GameState {
   log: LogEntry[];
   winner: number | null;
   nextId: number;
+  /** Enregistrement des actions de l'étape en cours, pour détecter une boucle. */
+  loopWatch?: LoopWatch;
+  /** Boucle détectée que le joueur peut répéter. */
+  loopOffer?: LoopOffer;
   /** Capacités déclenchées en attente d'être mises sur la pile. */
   triggers: StackItem[];
   /** Suite des choix en attente après un "pending" (file de continuations). */
@@ -418,7 +423,11 @@ export type Action =
   /** Outil manuel : donner le contrôle d'un permanent à un joueur. */
   | { type: "manualControl"; player: number; iid: string; to: number }
   /** Outil manuel : retirer les blessures d'un permanent. */
-  | { type: "manualHeal"; player: number; iid: string };
+  | { type: "manualHeal"; player: number; iid: string }
+  /** Outil manuel : ajouter du mana à la réserve de `target`. */
+  | { type: "manualMana"; player: number; target: number; color: ManaColor; amount: number }
+  /** Répéter `times` fois la boucle que le moteur vient de détecter (voir loop.ts). */
+  | { type: "repeatLoop"; player: number; times: number };
 
 export interface DeckInput {
   name: string;

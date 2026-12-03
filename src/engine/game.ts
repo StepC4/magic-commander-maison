@@ -38,12 +38,15 @@ import {
   addedLandTypes,
 } from "./characteristics.ts";
 import { finishSearch } from "./effects.ts";
+import { isQuiet, MAX_LOOP_REPEAT, shiftIds, trackLoop } from "./loop.ts";
 import { abilityByKey, abilityOf, emit, flushTriggers, processEvents, pushTrigger } from "./events.ts";
 import { emptyPool, manaAbilities, parseCost, payCost, poolTotal, type ManaAbility, type ParsedCost } from "./mana.ts";
 import { addCounters, createToken, dealDamage, gainLife, knownTokens, lifeLocked, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
 import { isValidTarget, possibleTargets } from "./targets.ts";
 import type { TargetSpec } from "./targets.ts";
 import type { Action, Attack, CardInstance, GameState, ManaColor, Pending, PlayerSetup, RestrictedMana, StackItem, Step, Target } from "./types.ts";
+
+const MANA_NAMES: Record<ManaColor, string> = { W: "blanc", U: "bleu", B: "noir", R: "rouge", G: "vert", C: "incolore" };
 
 export class RuleError extends Error {}
 
@@ -217,6 +220,46 @@ export function counterItem(db: CardDb, state: GameState, item: StackItem): bool
 }
 
 export function applyAction(db: CardDb, prev: GameState, action: Action): GameState {
+  if (action.type === "repeatLoop") return repeatLoop(db, prev, action.player, action.times);
+  const next = applyCore(db, prev, action);
+  trackLoop(prev, next, action, (iid) => next.cards[iid]?.name ?? prev.cards[iid]?.name);
+  return next;
+}
+
+/** Rejoue `times` fois la boucle détectée ; s'arrête proprement dès qu'un tour de boucle échoue. */
+function repeatLoop(db: CardDb, prev: GameState, player: number, times: number): GameState {
+  const offer = prev.loopOffer;
+  if (!offer || offer.player !== player) throw new RuleError("Aucune boucle à répéter.");
+  const n = Math.max(1, Math.min(MAX_LOOP_REPEAT, Math.floor(times) || 1));
+  let s = prev;
+  let done = 0;
+  let stop: string | undefined;
+  for (let k = 0; k < n; k++) {
+    const offset = s.nextId - offer.startId;
+    try {
+      let t = s;
+      for (const a of offer.actions) t = applyCore(db, t, shiftIds(a, offer.startId, offset));
+      if (!isQuiet(t) || t.priority !== player) throw new RuleError("la boucle ne revient plus à la même situation");
+      s = t;
+      done++;
+    } catch (e) {
+      stop = e instanceof Error ? e.message : String(e);
+      break;
+    }
+    if (s.winner !== null) break;
+  }
+  if (!done) throw new RuleError(`Impossible de répéter la boucle : ${stop}`);
+  const out = s === prev ? structuredClone(prev) : s;
+  // Le journal garde un seul tour de boucle détaillé (le premier joué à la main) et un résumé.
+  out.log = out.log.slice(0, prev.log.length);
+  log(out, `${playerName(out, player)} répète la boucle ${done} fois${offer.label ? ` (${offer.label})` : ""}${stop ? ` : arrêt après ${done} fois (${stop})` : ""}.`);
+  // On reste au même point de la boucle : on peut la répéter encore.
+  out.loopWatch = undefined;
+  out.loopOffer = out.winner === null ? offer : undefined;
+  return out;
+}
+
+function applyCore(db: CardDb, prev: GameState, action: Action): GameState {
   const state: GameState = structuredClone(prev);
   rememberDb(db);
   setOpsDb(db);
@@ -332,8 +375,11 @@ function manualAction(db: CardDb, state: GameState, action: Action): boolean {
     }
     case "manualCounter": {
       const inst = getCard(state, action.iid);
-      addCounters(state, inst.iid, action.counter, action.delta, true);
-      log(state, `${p.name} ${action.delta > 0 ? "ajoute" : "retire"} un marqueur ${action.counter} sur ${inst.name}.`, true);
+      if (!Number.isFinite(action.delta) || action.delta === 0) throw new RuleError("Nombre de marqueurs invalide.");
+      const before = inst.counters[action.counter] ?? 0;
+      addCounters(state, inst.iid, action.counter, Math.trunc(action.delta), true);
+      const moved = Math.abs((state.cards[inst.iid]?.counters[action.counter] ?? 0) - before) || Math.abs(Math.trunc(action.delta));
+      log(state, `${p.name} ${action.delta > 0 ? "ajoute" : "retire"} ${moved > 1 ? `${moved} marqueurs` : "un marqueur"} ${action.counter} ${action.delta > 0 ? "sur" : "de"} ${inst.name}.`, true);
       return true;
     }
     case "manualTap": {
@@ -375,6 +421,15 @@ function manualAction(db: CardDb, state: GameState, action: Action): boolean {
       inst.controller = action.to;
       inst.sick = true;
       log(state, `${p.name} donne le contrôle de ${inst.name} à ${playerName(state, action.to)}.`, true);
+      return true;
+    }
+    case "manualMana": {
+      const amount = Math.trunc(action.amount);
+      if (!(amount > 0) || amount > 1000) throw new RuleError("Quantité de mana invalide.");
+      const target = state.players[action.target];
+      if (!target || target.lost) throw new RuleError("Joueur introuvable.");
+      target.manaPool[action.color] += amount;
+      log(state, `${p.name} ajoute ${amount} mana ${MANA_NAMES[action.color]} à la réserve${action.target !== p.id ? ` de ${target.name}` : ""}.`, true);
       return true;
     }
     case "manualHeal": {
