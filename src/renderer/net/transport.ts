@@ -24,7 +24,7 @@ interface NetApi {
   onEvent(cb: (e: TransportEvent) => void): () => void;
 }
 
-const api = (window as unknown as { api?: { net?: NetApi } }).api?.net;
+const api = typeof window === "undefined" ? undefined : (window as unknown as { api?: { net?: NetApi } }).api?.net;
 
 export function canHost(): boolean {
   return !!api || import.meta.env.DEV;

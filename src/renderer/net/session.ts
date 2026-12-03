@@ -18,7 +18,9 @@ class Emitter<T> {
 interface Seat {
   name: string;
   deck: DeckInput;
-  clientId: number | null; // null : l'hôte lui-même, ou un invité déconnecté
+  clientId: number | null; // null : l'hôte lui-même, une IA, ou un invité déconnecté
+  /** Place jouée par l'ordinateur de l'hôte. */
+  ai?: boolean;
 }
 
 /** Renvoie un message d'erreur, ou null si les actions ont été jouées. */
@@ -32,13 +34,14 @@ export class HostSession {
   started = false;
   readonly lobby = new Emitter<LobbyPlayer[]>();
   readonly notice = new Emitter<string>();
-  private transport: HostTransport = hostTransport();
+  private transport: HostTransport;
   private game: GameState | null = null;
   private handler: ActionHandler | null = null;
   private unsubscribe: (() => void) | null = null;
 
-  constructor(name: string, deck: DeckInput) {
+  constructor(name: string, deck: DeckInput, transport: HostTransport = hostTransport()) {
     this.seats = [{ name, deck, clientId: null }];
+    this.transport = transport;
   }
 
   async open(port = DEFAULT_PORT) {
@@ -48,7 +51,19 @@ export class HostSession {
   }
 
   players(): LobbyPlayer[] {
-    return this.seats.map((s, i) => ({ name: s.name, deckName: s.deck.name, connected: i === 0 || s.clientId !== null }));
+    return this.seats.map((s, i) => ({ name: s.name, deckName: s.deck.name, connected: i === 0 || !!s.ai || s.clientId !== null, ...(s.ai ? { ai: true } : {}) }));
+  }
+
+  /** Ajoute une place jouée par l'ordinateur de l'hôte ; renvoie un message d'erreur ou null. */
+  addAi(deck: DeckInput): string | null {
+    if (this.started) return "La partie a déjà commencé.";
+    if (this.seats.length >= MAX_PLAYERS) return "La partie est complète (4 joueurs au maximum).";
+    let n = this.seats.length + 1;
+    while (this.seats.some((s) => s.name.toLowerCase() === `ia ${n}`)) n++;
+    this.seats.push({ name: `IA ${n}`, deck, clientId: null, ai: true });
+    this.notice.emit(`IA ${n} (${deck.name}) a rejoint la partie.`);
+    this.sendLobby();
+    return null;
   }
 
   /** L'hôte change son propre deck ou son nom dans le salon. */
@@ -71,7 +86,7 @@ export class HostSession {
   /** Lance la partie : les places deviennent définitives. */
   start() {
     this.started = true;
-    return this.seats.map((s) => ({ name: s.name, deck: s.deck }));
+    return this.seats.map((s) => ({ name: s.name, deck: s.deck, ...(s.ai ? { ai: true } : {}) }));
   }
 
   /** Ce siège peut-il agir pour ce joueur (Mindslaver) ? */
@@ -130,7 +145,7 @@ export class HostSession {
         return this.refuse(id, `Versions différentes : l'hôte a la version ${APP_VERSION}, toi la ${msg.version}. Installez la même version.`);
       if (this.started) {
         // Retour d'un joueur après une coupure : il retrouve sa place grâce à son nom.
-        const seat = this.seats.findIndex((s, i) => i > 0 && s.clientId === null && s.name.toLowerCase() === name.toLowerCase());
+        const seat = this.seats.findIndex((s, i) => i > 0 && !s.ai && s.clientId === null && s.name.toLowerCase() === name.toLowerCase());
         if (seat < 0) return this.refuse(id, "La partie a déjà commencé. Pour revenir après une coupure, reprends exactement le même nom.");
         this.seats[seat].clientId = id;
         this.notice.emit(`${this.seats[seat].name} est revenu dans la partie.`);

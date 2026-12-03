@@ -44,7 +44,9 @@ function PlayerList({ players, onKick }: { players: LobbyPlayer[]; onKick?: (sea
     <ul className="net-players">
       {players.map((p, i) => (
         <li key={i}>
-          <b>{p.name}</b> {i === 0 && <span className="muted">(hôte)</span>} · {p.deckName}
+          {p.ai && "🤖 "}
+          <b>{p.name}</b> {i === 0 && <span className="muted">(hôte)</span>}
+          {p.ai && <span className="muted">(ordinateur)</span>} · {p.deckName}
           {!p.connected && <span className="warn"> déconnecté</span>}
           {onKick && i > 0 && (
             <button className="small" onClick={() => onKick(i)}>
@@ -71,8 +73,11 @@ export function NetHost({ decks, onStart }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [format, setFormat] = useState<Format>("duel");
   const [formatTouched, setFormatTouched] = useState(false);
+  /** Deck de la prochaine IA ajoutée à la table. */
+  const [aiDeckId, setAiDeckId] = useState(decks[1]?.id ?? decks[0]?.id ?? "");
   const started = useRef(false);
   const deck = decks.find((d) => d.id === deckId);
+  const aiDeck = decks.find((d) => d.id === aiDeckId);
 
   // Fermer le salon si on quitte l'écran sans lancer la partie.
   useEffect(() => () => void (!started.current && session?.close()), [session]);
@@ -151,6 +156,21 @@ export function NetHost({ decks, onStart }: Props) {
           </div>
           <h3>Joueurs</h3>
           <PlayerList players={players} onKick={(i) => session.kick(i)} />
+          {players.length < MAX_PLAYERS && (
+            <div className="row">
+              <select value={aiDeckId} onChange={(e) => setAiDeckId(e.target.value)}>
+                {decks.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+              <button disabled={!aiDeck} onClick={() => aiDeck && setError(session.addAi(deckInput(aiDeck)))}>
+                🤖 Ajouter un ordinateur
+              </button>
+              <span className="muted small-text">L'IA joue sur ton ordinateur : garde l'application ouverte pendant la partie.</span>
+            </div>
+          )}
           {notices.length > 0 && <div className="muted small-text">{notices[notices.length - 1]}</div>}
           <div className="row">
             <select
