@@ -170,6 +170,44 @@ describe("boucle Animar + Ancestral Statue", () => {
   });
 });
 
+describe("boucle Emry + Lotus Petal + Paradox Engine (cimetière)", () => {
+  it("Emry rend la Petal jouable, Paradox Engine dégage Emry, la Petal retourne au cimetière en donnant un mana", () => {
+    const deck = { name: "Sai", commanders: ["Sai, Master Thopterist"], cards: [{ name: "Island", count: 40 }, { name: "Emry, Lurker of the Loch", count: 1 }, { name: "Lotus Petal", count: 1 }, { name: "Paradox Engine", count: 1 }] };
+    let s = createGame(cards, [{ name: "Alice", deck }, { name: "Bob", deck: foe }], "duel", 5);
+    s = act(s, { type: "keep", player: s.pending!.player });
+    s = act(s, { type: "keep", player: s.pending!.player });
+    let guard = 60;
+    while ((s.activePlayer !== 0 || s.step !== "main1") && guard-- > 0) {
+      if (s.pending?.kind === "declareAttackers") s = act(s, { type: "declareAttackers", player: s.pending.player, attacks: [] });
+      else s = act(s, { type: "pass", player: s.priority });
+    }
+    const emry = take(s, 0, "Emry, Lurker of the Loch");
+    take(s, 0, "Paradox Engine");
+    const petal = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Lotus Petal")!.iid;
+    const p0 = s.players[0];
+    for (const z of [p0.library, p0.hand]) if (z.includes(petal)) z.splice(z.indexOf(petal), 1);
+    p0.graveyard.push(petal);
+    s.cards[petal].zone = "graveyard";
+
+    // Un tour à la main.
+    s = act(s, { type: "activate", player: 0, iid: emry, ability: 0, targets: [{ kind: "card", iid: petal }] });
+    s = passAll(s);
+    s = act(s, { type: "cast", player: 0, iid: petal });
+    s = passAll(s);
+    expect(s.cards[emry].tapped).toBe(false);
+    expect(s.cards[petal].zone).toBe("battlefield");
+    s = act(s, { type: "tapForMana", player: 0, iid: petal, color: "U" });
+    expect(s.cards[petal].zone).toBe("graveyard");
+    expect(s.players[0].manaPool.U).toBe(1);
+    expect(s.loopOffer?.label).toContain("Emry");
+
+    s = act(s, { type: "repeatLoop", player: 0, times: 20 });
+    expect(s.players[0].manaPool.U).toBe(21);
+    expect(s.cards[petal].zone).toBe("graveyard");
+    expect(s.cards[emry].tapped).toBe(false);
+  });
+});
+
 describe("outils manuels", () => {
   it("ajoute ou retire plusieurs marqueurs d'un coup", () => {
     let s = ready();
