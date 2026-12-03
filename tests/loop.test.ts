@@ -131,6 +131,45 @@ describe("boucles", () => {
   });
 });
 
+describe("boucle Animar + Ancestral Statue", () => {
+  it("la Statue gratuite se renvoie elle-même en main : marqueurs à volonté sur Animar", () => {
+    const deck = { name: "Animar", commanders: ["Animar, Soul of Elements"], cards: [{ name: "Forest", count: 40 }, { name: "Ancestral Statue", count: 1 }] };
+    let s = createGame(cards, [{ name: "Alice", deck }, { name: "Bob", deck: foe }], "duel", 5);
+    s = act(s, { type: "keep", player: s.pending!.player });
+    s = act(s, { type: "keep", player: s.pending!.player });
+    let guard = 60;
+    while ((s.activePlayer !== 0 || s.step !== "main1") && guard-- > 0) {
+      if (s.pending?.kind === "declareAttackers") s = act(s, { type: "declareAttackers", player: s.pending.player, attacks: [] });
+      else s = act(s, { type: "pass", player: s.priority });
+    }
+    const animar = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Animar, Soul of Elements")!.iid;
+    s.players[0].command = s.players[0].command.filter((i) => i !== animar);
+    Object.assign(s.cards[animar], { zone: "battlefield", controller: 0, sick: false, counters: { "+1/+1": 4 } });
+    s.battlefield.push(animar);
+    const statue = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Ancestral Statue")!.iid;
+    const p0 = s.players[0];
+    if (p0.library.includes(statue)) p0.library.splice(p0.library.indexOf(statue), 1);
+    if (!p0.hand.includes(statue)) p0.hand.push(statue);
+    s.cards[statue].zone = "hand";
+
+    // Un tour à la main : lancer la Statue (gratuite), la renvoyer elle-même en main.
+    s = act(s, { type: "cast", player: 0, iid: statue });
+    guard = 20;
+    while (guard-- > 0 && (s.stack.length || s.pending)) {
+      if (s.pending?.kind === "choosePermanents") s = act(s, { type: "choose", player: 0, iids: [statue] });
+      else s = act(s, { type: "pass", player: s.priority });
+    }
+    expect(s.cards[statue].zone).toBe("hand");
+    expect(s.cards[animar].counters["+1/+1"]).toBe(5);
+    expect(s.loopOffer?.label).toContain("Ancestral Statue");
+
+    s = act(s, { type: "repeatLoop", player: 0, times: 50 });
+    expect(s.cards[animar].counters["+1/+1"]).toBe(55);
+    expect(s.cards[statue].zone).toBe("hand");
+    expect(s.stack.length).toBe(0);
+  });
+});
+
 describe("outils manuels", () => {
   it("ajoute ou retire plusieurs marqueurs d'un coup", () => {
     let s = ready();
