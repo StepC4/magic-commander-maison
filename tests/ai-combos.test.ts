@@ -1,4 +1,4 @@
-﻿// L'IA trouve les combos des decks de Stéphane (decks personnels de l'application).
+// L'IA trouve les combos des decks de Stéphane (decks personnels de l'application).
 import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";

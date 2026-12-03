@@ -1,4 +1,4 @@
-﻿// Intelligence artificielle locale : joue un siège à la place d'un humain.
+// Intelligence artificielle locale : joue un siège à la place d'un humain.
 //
 // Principe : pour chaque décision, l'IA dresse la liste des coups possibles,
 // les essaie « en coulisses » sur une copie de la partie (le moteur refuse les coups illégaux),
@@ -904,9 +904,7 @@ function decidePending(db: CardDb, s: GameState, p: Pending, deadline: number): 
     const next = tryActions(db, simCopy(s), actions);
     if (!next) continue;
     const end = rollout(db, next, settledAt(depth));
-    tried.push({ actions, end, score: evaluate(db, end, me) });
-    if (process.env.AIDBG) console.log("cand", JSON.stringify(actions), evaluate(db, end, me), end.priority, end.pending?.kind, end.stack.length, end.step);
-  }
+    tried.push({ actions, end, score: evaluate(db, end, me) });  }
   if (!tried.length) return quickChoice(db, s, p);
   // Pendant sa phase principale, un choix peut préparer le coup suivant sans rien rapporter tout de suite
   // (Pestermite qui dégage Kiki-Jiki, Peregrine Drake qui dégage les terrains…) : on regarde le meilleur coup d'après.
