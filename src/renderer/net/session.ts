@@ -1,5 +1,6 @@
 // Sessions réseau : l'hôte garde la partie et applique les règles ; les invités envoient
 // leurs actions et reçoivent l'état de la partie à chaque changement.
+import { pickAiName } from "../../shared/aiNames.ts";
 import type { Action, DeckInput, GameState } from "../../engine/types.ts";
 import { APP_VERSION, DEFAULT_PORT, MAX_PLAYERS, type LobbyPlayer, type ToGuest, type ToHost } from "./protocol.ts";
 import { hostTransport, type HostInfo, type HostTransport } from "./transport.ts";
@@ -58,10 +59,9 @@ export class HostSession {
   addAi(deck: DeckInput): string | null {
     if (this.started) return "La partie a déjà commencé.";
     if (this.seats.length >= MAX_PLAYERS) return "La partie est complète (4 joueurs au maximum).";
-    let n = this.seats.length + 1;
-    while (this.seats.some((s) => s.name.toLowerCase() === `ia ${n}`)) n++;
-    this.seats.push({ name: `IA ${n}`, deck, clientId: null, ai: true });
-    this.notice.emit(`IA ${n} (${deck.name}) a rejoint la partie.`);
+    const name = pickAiName(this.seats.map((s) => s.name));
+    this.seats.push({ name, deck, clientId: null, ai: true });
+    this.notice.emit(`${name} (${deck.name}) a rejoint la partie.`);
     this.sendLobby();
     return null;
   }
