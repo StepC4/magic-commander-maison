@@ -208,6 +208,47 @@ describe("boucle Emry + Lotus Petal + Paradox Engine (cimetière)", () => {
   });
 });
 
+describe("boucle avec pioche, jetons et PV à chaque tour (partie de Stéphane)", () => {
+  it("Emry + Lotus Petal + Paradox Engine, avec Jhoira, Mirrodin Besieged et Aetherflux Reservoir", () => {
+    const names = ["Emry, Lurker of the Loch", "Lotus Petal", "Paradox Engine", "Jhoira, Weatherlight Captain", "Mirrodin Besieged", "Aetherflux Reservoir"];
+    const deck = { name: "Sai", commanders: ["Sai, Master Thopterist"], cards: [{ name: "Island", count: 40 }, ...names.map((name) => ({ name, count: 1 }))] };
+    let s = createGame(cards, [{ name: "Alice", deck }, { name: "Bob", deck: foe }], "duel", 5);
+    s = act(s, { type: "keep", player: s.pending!.player });
+    s = act(s, { type: "keep", player: s.pending!.player });
+    let guard = 60;
+    while ((s.activePlayer !== 0 || s.step !== "main1") && guard-- > 0) {
+      if (s.pending?.kind === "declareAttackers") s = act(s, { type: "declareAttackers", player: s.pending.player, attacks: [] });
+      else s = act(s, { type: "pass", player: s.priority });
+    }
+    const emry = take(s, 0, "Emry, Lurker of the Loch");
+    take(s, 0, "Paradox Engine");
+    take(s, 0, "Jhoira, Weatherlight Captain");
+    take(s, 0, "Aetherflux Reservoir");
+    s.cards[take(s, 0, "Mirrodin Besieged")].chosenName = "Mirran";
+    const petal = take(s, 0, "Lotus Petal");
+
+    const hand0 = s.players[0].hand.length;
+    const life0 = s.players[0].life;
+    // Un tour à la main, dans l'ordre de la partie : sacrifier la Petal, Emry, relancer la Petal.
+    s = act(s, { type: "tapForMana", player: 0, iid: petal, color: "R" });
+    s = act(s, { type: "activate", player: 0, iid: emry, ability: 0, targets: [{ kind: "card", iid: petal }] });
+    s = passAll(s);
+    s = act(s, { type: "cast", player: 0, iid: petal });
+    s = passAll(s);
+    expect(s.pending).toBeNull();
+    expect(s.cards[petal].zone).toBe("battlefield");
+    expect(s.players[0].hand.length).toBe(hand0 + 1); // Jhoira
+    expect(s.loopOffer).toBeDefined();
+
+    s = act(s, { type: "repeatLoop", player: 0, times: 10 });
+    expect(s.players[0].hand.length).toBe(hand0 + 11);
+    expect(s.players[0].manaPool.R).toBe(11);
+    expect(Object.values(s.cards).filter((c) => c.isToken && c.name === "Myr" && c.zone === "battlefield").length).toBe(11);
+    expect(s.players[0].life).toBeGreaterThan(life0);
+    expect(s.cards[petal].zone).toBe("battlefield");
+  });
+});
+
 describe("outils manuels", () => {
   it("ajoute ou retire plusieurs marqueurs d'un coup", () => {
     let s = ready();
