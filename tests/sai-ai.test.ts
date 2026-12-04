@@ -137,6 +137,31 @@ describe("IA Sai : chercher la pièce qui manque", () => {
   }, 120_000);
 });
 
+describe("IA Sai : Inventors' Fair va chercher Grindstone", () => {
+  it("avec Painter's Servant en jeu et Urza pour le mana, cherche Grindstone, la lance et vide une bibliothèque dans le tour", () => {
+    const s0 = table(["Painter's Servant", "Grindstone", "Inventors' Fair", "Urza, Lord High Artificer", "Sai, Master Thopterist", "Skullclamp", "Meekstone", "Chromatic Star", "Sword of Fire and Ice"]);
+    const painter = put(s0, "Painter's Servant", "battlefield");
+    s0.cards[painter].chosenColor = "W";
+    for (const n of ["Inventors' Fair", "Urza, Lord High Artificer", "Sai, Master Thopterist", "Skullclamp", "Meekstone", "Chromatic Star", "Sword of Fire and Ice"]) put(s0, n, "battlefield");
+    for (let i = 0; i < 4; i++) put(s0, "Island", "battlefield");
+    const grind = Object.values(s0.cards).find((c) => c.owner === 0 && c.name === "Grindstone")!.iid;
+    const s = aiPlay(s0, (t) => t.players.some((q) => q.id !== 0 && q.library.length === 0) || t.activePlayer !== 0, 200, 300);
+    expect(s.cards[grind].zone).toBe("battlefield");
+    expect(s.players.some((q) => q.id !== 0 && q.library.length === 0)).toBe(true);
+  }, 120_000);
+
+  it("sans assez de mana pour finir dans le tour, garde Inventors' Fair", () => {
+    const s0 = table(["Painter's Servant", "Grindstone", "Inventors' Fair", "Skullclamp", "Meekstone", "Chromatic Star"]);
+    const painter = put(s0, "Painter's Servant", "battlefield");
+    s0.cards[painter].chosenColor = "W";
+    const fair = put(s0, "Inventors' Fair", "battlefield");
+    for (const n of ["Skullclamp", "Meekstone", "Chromatic Star"]) put(s0, n, "battlefield");
+    for (let i = 0; i < 4; i++) put(s0, "Island", "battlefield");
+    const s = aiPlay(s0, (t) => t.activePlayer !== 0, 200, 300);
+    expect(s.cards[fair].zone).toBe("battlefield");
+  }, 120_000);
+});
+
 describe("IA Sai : Basalt Monolith déjà engagé", () => {
   it("paie {3} pour le dégager et lance quand même la boucle", () => {
     const s0 = table(["Basalt Monolith", "Rings of Brighthearth", "Walking Ballista"]);

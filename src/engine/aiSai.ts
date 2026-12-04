@@ -31,6 +31,7 @@ export const PARADOX = "Paradox Engine";
 export const PETAL = "Lotus Petal";
 export const URZA = "Urza, Lord High Artificer";
 export const AETHERFLUX = "Aetherflux Reservoir";
+export const FAIR = "Inventors' Fair";
 
 /** Combos du deck Sai (même format que COMBOS dans ai.ts). */
 export const SAI_COMBOS: string[][][] = [
@@ -319,17 +320,76 @@ function grindstoneStep(db: CardDb, s: GameState, me: number): Action[] | null {
   if (idx < 0) return null;
   const targets = opponentsInTurnOrder(s, me).filter((id) => s.players[id].library.length > 0);
   if (!targets.length) return null;
-  let taps: Action[] = [];
-  if (poolTotal(s, me) < 3) {
-    const plan = safePlan(db, s, me, "{3}");
-    if (!plan) return null;
-    taps = plan;
-  }
+  const taps = payGeneric(db, s, me, 3);
+  if (!taps) return null;
   for (const target of targets) {
     const acts: Action[] = [...taps, { type: "activate", player: me, iid: grind.iid, ability: idx, targets: [{ kind: "player", player: target }] }];
     if (tryActions(db, s, acts)) return acts;
   }
   return null;
+}
+
+/**
+ * Mana générique pour `n` : terrains et pierres d'abord, puis Urza engage des artefacts pour {U}
+ * (jamais les pièces de combo ni Painter's Servant). `reserved` : permanents à ne pas engager (Inventors' Fair…).
+ */
+function payGeneric(db: CardDb, s: GameState, me: number, n: number, reserved: string[] = []): Action[] | null {
+  if (n <= 0) return [];
+  let view = s;
+  if (reserved.length) {
+    view = structuredClone(s);
+    for (const iid of reserved) if (view.cards[iid]) view.cards[iid].tapped = true;
+  }
+  const direct = safePlan(db, view, me, `{${n}}`);
+  if (direct) return direct;
+  const urza = mine(s, me, URZA);
+  const mana = urza ? abilityIndex(db, s, urza, /ajouter \{U\}/, true) : -1;
+  if (!urza || mana < 0) return null;
+  const artifacts = battlefieldOf(view, me).filter((i) => !i.tapped && !KEEP_UNTAPPED.has(i.name) && i.name !== PAINTER && isArtifactInst(db, view, i));
+  const taps: Action[] = [];
+  for (const art of artifacts) {
+    const a: Action = { type: "activate", player: me, iid: urza.iid, ability: mana, costChoices: [art.iid] };
+    try {
+      view = applyAction(db, view, a);
+    } catch {
+      continue;
+    }
+    taps.push(a);
+    const rest = safePlan(db, view, me, `{${n}}`);
+    if (rest) return [...taps, ...rest];
+  }
+  return null;
+}
+
+/**
+ * Painter's Servant en jeu sans Grindstone : la lancer depuis la main, ou aller la chercher avec Inventors' Fair,
+ * quand le mana du tour suffit pour la lancer et l'activer aussitôt (la bibliothèque visée est vidée sur-le-champ).
+ */
+function grindstoneTutorStep(db: CardDb, s: GameState, me: number): Action[] | null {
+  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  if (!main || !quiet(s) || s.priority !== me || !painterActive(s, me) || mine(s, me, GRINDSTONE)) return null;
+  if (!opponentsInTurnOrder(s, me).some((id) => s.players[id].library.length > 0)) return null;
+  const q = s.players[me];
+  const inHand = q.hand.find((i) => s.cards[i]?.name === GRINDSTONE);
+  if (inHand) {
+    // {1} pour la lancer, {3} pour l'activer.
+    if (!payGeneric(db, s, me, 4)) return null;
+    const pay = payGeneric(db, s, me, 1);
+    if (!pay) return null;
+    const acts: Action[] = [...pay, { type: "cast", player: me, iid: inHand }];
+    return tryActions(db, s, acts) ? acts : null;
+  }
+  if (!q.library.some((i) => s.cards[i]?.name === GRINDSTONE)) return null;
+  const fair = mine(s, me, FAIR);
+  if (!fair || fair.tapped) return null;
+  const idx = abilityIndex(db, s, fair, /chercher un artefact/);
+  if (idx < 0) return null;
+  // {4} pour Inventors' Fair, puis {1} + {3} pour Grindstone.
+  if (!payGeneric(db, s, me, 8, [fair.iid])) return null;
+  const pay = payGeneric(db, s, me, 4, [fair.iid]);
+  if (!pay) return null;
+  const acts: Action[] = [...pay, { type: "activate", player: me, iid: fair.iid, ability: idx }];
+  return tryActions(db, s, acts) ? acts : null;
 }
 
 /** Points de vie à atteindre pour tuer tous les adversaires avec Aetherflux Reservoir (50 PV par activation, en gardant 1 PV). */
@@ -471,7 +531,7 @@ export function saiHandlesLoop(s: GameState): boolean {
 /** Coup imposé par un combo du deck Sai quand `me` a la priorité (null : décision ordinaire). */
 export function saiComboPriority(db: CardDb, s: GameState, me: number): Action[] | null {
   if (s.pending || s.winner !== null) return null;
-  return aetherfluxStep(db, s, me) ?? grindstoneStep(db, s, me) ?? emryStep(db, s, me) ?? urzaStep(db, s, me) ?? monolithStep(db, s, me);
+  return aetherfluxStep(db, s, me) ?? grindstoneStep(db, s, me) ?? grindstoneTutorStep(db, s, me) ?? emryStep(db, s, me) ?? urzaStep(db, s, me) ?? monolithStep(db, s, me);
 }
 
 /** Réponses imposées pendant un combo : copier (ou non) avec Rings of Brighthearth, cible de la copie de Grindstone. */
@@ -491,6 +551,11 @@ export function saiComboPending(db: CardDb, s: GameState, p: Pending): Action[] 
       return [{ type: "choose", player: me, yes: others.length > 0 }];
     }
     return null;
+  }
+  // Recherche avec Painter's Servant en jeu : Grindstone d'abord.
+  if (p.kind === "search" && p.max >= 1 && painterActive(s, me) && !mine(s, me, GRINDSTONE)) {
+    const grind = p.options.find((i) => s.cards[i]?.name === GRINDSTONE);
+    if (grind) return [{ type: "choose", player: me, iids: [grind] }];
   }
   if (p.kind === "chooseMode" && p.key === "newTarget") {
     const ids = p.data.ids as string[];
