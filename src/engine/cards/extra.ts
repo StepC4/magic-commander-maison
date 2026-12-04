@@ -525,11 +525,11 @@ defineCard("Dream Stalker", {
       label: "Renvoyer un de tes permanents dans ta main",
       event: "etb",
       condition: self,
-      resolve: ({ state, controller }) => choose(state, controller, "Dream Stalker : quel permanent renvoyer dans ta main ?", battlefieldOf(state, controller).map((i) => i.iid), 1, 1, "toHand"),
+      resolve: ({ state, controller }) => choose(state, controller, "Dream Stalker : quel permanent renvoyer dans ta main ?", battlefieldOf(state, controller).map((i) => i.iid), 1, 1, "bounceToHand"),
     },
   ],
 });
-defineChoice("toHand", (_db, state, _p, answer) => {
+defineChoice("bounceToHand", (_db, state, _p, answer) => {
   for (const iid of answer.iids ?? []) {
     if (state.cards[iid]?.zone !== "battlefield") continue;
     const name = state.cards[iid].name;
@@ -1464,7 +1464,7 @@ defineCard("Cloudstone Curio", {
         const options = battlefieldOf(state, controller)
           .filter((o) => o.iid !== c.iid && permanentTypes(cardData(db, o)).some((t) => types.includes(t)))
           .map((o) => o.iid);
-        choose(state, controller, `Cloudstone Curio : renvoyer un autre permanent qui partage un type avec ${c.name} ? (facultatif)`, options, 0, 1, "toHand");
+        choose(state, controller, `Cloudstone Curio : renvoyer un autre permanent qui partage un type avec ${c.name} ? (facultatif)`, options, 0, 1, "bounceToHand");
       },
     },
   ],
