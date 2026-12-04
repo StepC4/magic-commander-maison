@@ -5,6 +5,7 @@ import type { CardDb } from "../src/shared/cards.ts";
 import { applyAction, createGame, whoMustAct } from "../src/engine/game.ts";
 import { aiDecide } from "../src/engine/ai.ts";
 import { saiComboValue } from "../src/engine/aiSai.ts";
+import { autoAction } from "../src/engine/autoPass.ts";
 import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
@@ -293,4 +294,54 @@ describe("IA Sai : valeur des pièces de combo", () => {
     expect(alone).toBeGreaterThan(0);
     expect(saiComboValue(s, 0)).toBeGreaterThan(alone + 3);
   });
+});
+
+describe("IA Sai : situation de Stéphane (Monolith + Rings, Ballista dans la bibliothèque)", () => {
+  it("fait du mana, lance Citanul Flute, va chercher Walking Ballista et tue la table", () => {
+    const s0 = table(["Basalt Monolith", "Rings of Brighthearth", "Walking Ballista", "Citanul Flute", "Paradox Engine", "Spellskite", "Chief Engineer", "Mycosynth Wellspring", "Inventors' Fair"]);
+    for (const n of ["Sai, Master Thopterist", "Basalt Monolith", "Rings of Brighthearth", "Spellskite", "Chief Engineer", "Mycosynth Wellspring", "Inventors' Fair"]) put(s0, n, "battlefield");
+    put(s0, "Citanul Flute", "hand");
+    put(s0, "Paradox Engine", "hand");
+    for (let i = 0; i < 6; i++) put(s0, "Island", "battlefield");
+    for (const p of s0.players.slice(1)) p.life = 10;
+    const t0 = s0.turn;
+    const s = aiPlay(s0, (t) => t.turn > t0);
+    expect(s.winner).toBe(0);
+  }, 120_000);
+});
+
+describe("IA Sai : comme dans l'application (arrêts automatiques activés)", () => {
+  /** Comme GameBoard : après chaque coup de l'IA, les passes automatiques des arrêts automatiques. */
+  function appPlay(s: GameState, until: (s: GameState) => boolean, isAi: (p: number) => boolean): GameState {
+    for (let k = 0; k < 600 && !until(s) && s.winner === null; k++) {
+      s = run(s, aiDecide(cards, s, whoMustAct(s)!, { budgetMs: 200 }));
+      let guard = 400;
+      for (let a = autoAction(cards, s, true, isAi); a && guard-- > 0; a = autoAction(cards, s, true, isAi)) s = act(s, a);
+    }
+    return s;
+  }
+  const setup = () => {
+    const s0 = table(["Basalt Monolith", "Rings of Brighthearth", "Walking Ballista"]);
+    put(s0, "Basalt Monolith", "battlefield");
+    put(s0, "Rings of Brighthearth", "battlefield");
+    const ballista = put(s0, "Walking Ballista", "battlefield");
+    s0.cards[ballista].counters["+1/+1"] = 1;
+    for (let i = 0; i < 2; i++) put(s0, "Island", "battlefield");
+    for (const p of s0.players.slice(1)) p.life = 5;
+    return s0;
+  };
+
+  it("l'ordinateur engage lui-même le Monolith en réponse à son dégagement (pas de passe automatique)", () => {
+    const s0 = setup();
+    const t0 = s0.turn;
+    const s = appPlay(s0, (t) => t.turn > t0, () => true);
+    expect(s.winner).toBe(0);
+  }, 120_000);
+
+  it("(témoin) avec la passe automatique à sa place, la boucle échoue", () => {
+    const s0 = setup();
+    const t0 = s0.turn;
+    const s = appPlay(s0, (t) => t.turn > t0, () => false);
+    expect(s.winner).toBe(null);
+  }, 120_000);
 });
