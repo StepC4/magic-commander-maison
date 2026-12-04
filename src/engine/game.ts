@@ -2628,6 +2628,8 @@ function combatDamage(db: CardDb, state: GameState, firstStrikeStep: boolean) {
     let dmg = combatAmount(db, state, attacker);
     if (dmg <= 0) continue;
     const trample = hasKeyword(db, state, attacker, "Trample");
+    // 702.19b/c : le piétinement ordinaire attribue tout l'excédent au planeswalker attaqué ; seul « trample over planeswalkers » peut blesser son contrôleur.
+    const overPw = hasKeyword(db, state, attacker, "Trample over planeswalkers");
     // Planeswalker attaqué : s'il a quitté le champ de bataille, seul le piétinement blesse encore son contrôleur.
     const pw = attack.planeswalker ? state.cards[attack.planeswalker] : undefined;
     const pwAlive = !!pw && pw.zone === "battlefield" && pw.controller === attack.defender && isPlaneswalker(cardData(db, pw));
@@ -2639,12 +2641,11 @@ function combatDamage(db: CardDb, state: GameState, firstStrikeStep: boolean) {
       }
       let rest = amount;
       if (pwAlive) {
-        // Avec le piétinement, l'excédent au-delà de la loyauté peut aller au joueur.
-        const toPw = trample ? Math.min(rest, Math.max(0, pw!.counters.loyalty ?? 0)) : rest;
+        const toPw = overPw ? Math.min(rest, Math.max(0, pw!.counters.loyalty ?? 0)) : rest;
         rest -= toPw;
         if (toPw > 0) events.push(() => dealDamage(state, db, attacker, { kind: "card", iid: pw!.iid }, toPw, true));
-      } else if (!trample) rest = 0;
-      if (rest > 0 && trample) events.push(() => dealDamage(state, db, attacker, { kind: "player", player: attack.defender }, rest, true));
+      } else if (!overPw) rest = 0;
+      if (rest > 0 && overPw) events.push(() => dealDamage(state, db, attacker, { kind: "player", player: attack.defender }, rest, true));
     };
     if (!wasBlocked) {
       hitDefender(dmg);

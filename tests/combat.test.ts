@@ -100,14 +100,14 @@ describe("Attaquer un planeswalker", () => {
     expect(s.players[1].life).toBe(life + 6); // seulement le lien de vie du bloqueur
   });
 
-  it("piétinement : l'excédent au-delà de la loyauté va au joueur", () => {
+  it("piétinement ordinaire : l'excédent au-delà de la loyauté ne va PAS au joueur (702.19b)", () => {
     let s = ready();
     const koth = kothFor(s, 2);
     const bosh = take(s, 0, "Bosh, Iron Golem", "battlefield");
     const life = s.players[1].life;
     s = fight(s, [{ attacker: bosh, defender: 1, planeswalker: koth }]);
     expect(s.cards[koth].zone).toBe("graveyard");
-    expect(s.players[1].life).toBe(life - 4);
+    expect(s.players[1].life).toBe(life);
   });
 
   it("on ne peut pas attaquer son propre planeswalker", () => {
