@@ -3,6 +3,7 @@
 // Ajout du 2026-12-03 : cartes de la liste Bristly Bill de Stéphane.
 // Ajout du 2026-12-03 (soir) : reste de la liste Bristly Bill complète de Stéphane.
 // Ajout du 2026-12-03 (nuit) : cartes de la liste Davros, Dalek Creator de Stéphane.
+// Ajout du 2026-12-04 : cartes du deck Kenrith, the Returned King de Stéphane (liste en attente de ses 100 cartes).
 1 Abrupt Decay
 1 Academy Loremaster
 1 Acidic Sliver
@@ -13,6 +14,7 @@
 1 Ancient Greenwarden
 1 Ancient Ziggurat
 1 And They Shall Know No Fear
+1 Approach of the Second Sun
 1 Artisan of Kozilek
 1 Assassin's Trophy
 1 Avatar of Slaughter
@@ -26,8 +28,10 @@
 1 Beastcaller Savant
 1 Belligerent Sliver
 1 Bilbo, Retired Burglar
+1 Biomancer's Familiar
 1 Blade Sliver
 1 Blazemire Verge
+1 Blazing Archon
 1 Bleachbone Verge
 1 Blitzwing, Cruel Tormentor
 1 Blizzard Brawl
@@ -44,6 +48,7 @@
 1 Bushwhack
 1 Canyon Slough
 1 Capricious Sliver
+1 Cascading Cataracts
 1 Cast into the Fire
 1 Castle Garenbrig
 1 Cautery Sliver
@@ -67,6 +72,7 @@
 1 Davros, Dalek Creator
 1 Deceiver Exarch
 1 Defiler of Vigor
+1 Dictate of Kruphix
 1 Dimir Signet
 1 Disciple of Freyalise
 1 Distant Melody
@@ -83,6 +89,7 @@
 1 Evendo, Waking Haven
 1 Evolution Witness
 1 Exploration
+1 Faeburrow Elder
 1 Farhaven Elf
 1 Fateful Handoff
 1 Feed the Swarm
@@ -91,12 +98,15 @@
 1 Firewake Sliver
 1 Flametongue Kavu
 1 Floodfarm Verge
+1 Folio of Fancies
 1 Forced Fruition
 1 Foreboding Ruins
+1 Fractured Identity
 1 Frenzy Sliver
 1 Fungus Sliver
 1 Fury Sliver
 1 Gaea's Cradle
+1 Ghostly Prison
 1 Gilded Drake
 1 Gix, Yawgmoth Praetor
 1 Glen Elendra Archmage
@@ -106,13 +116,17 @@
 1 Grievous Wound
 1 Gyre Sage
 1 Hall of Echoes
+1 Happily Ever After
 1 Harmonized Crescendo
 1 Haunted Ridge
+1 Heartbeat of Spring
 1 Hexhaven Invigorator
 1 Hive Mind
 1 Hive Stirrings
 1 Hollowhead Sliver
 1 Horizon Canopy
+1 Horn of Greed
+1 Howling Mine
 1 Hullbreacher
 1 Humble Defector
 1 Hushwood Verge
@@ -122,17 +136,20 @@
 1 Indatha Triome
 1 Inspiring Call
 1 Inspiring Vantage
+1 Insurrection
 1 Intruder Alarm
 1 Jadzia Dax, Living Legacy
 1 Jetmir's Garden
 1 Jon Irenicus, Shattered One
 1 Joraga Visionary
+1 Kenrith, the Returned King
 1 Kenrith's Transformation
 1 Ketria Triome
 1 Kiki-Jiki, Mirror Breaker
 1 Killing Wave
 1 Kindred Summons
 1 Kozilek, Butcher of Truth
+1 Laboratory Maniac
 1 Lazotep Sliver
 1 Leeching Sliver
 1 Leyline of the Guildpact
@@ -145,6 +162,7 @@
 1 Maha, Its Feathers Night
 1 Man-o'-War
 1 Mana Echoes
+1 Mana Flare
 1 Marchesa, the Black Rose
 1 Marvo, Deep Operative
 1 Mass Hysteria
@@ -161,13 +179,16 @@
 1 Mossborn Hydra
 1 Mutavault
 1 Myr Scrapling
+1 Mystic Monastery
 1 Necklace of Girion
 1 Nightscape Familiar
 1 Nissa, Who Shakes the World
+1 Nomad Outpost
 1 Nulldrifter
 1 Nurturing Peatland
 1 Nykthos, Shrine to Nyx
 1 Opaline Sliver
+1 Opulent Palace
 1 Orcish Lumberjack
 1 Ornery Tumblewagg
 1 Overwhelming Stampede
@@ -202,11 +223,15 @@
 1 Regal Sliver
 1 Return of the Wildspeaker
 1 Return the Favor
+1 Revel in Riches
 1 Ringsight
 1 Rishkar, Peema Renegade
+1 Rites of Flourishing
 1 Riveteers Overlook
 1 Roiling Canopy
+1 Sandsteppe Citadel
 1 Sauron, the Dark Lord
+1 Savage Lands
 1 Savai Triome
 1 Scheming Symmetry
 1 Scrawling Crawler
@@ -226,7 +251,9 @@
 1 Silent Clearing
 1 Slaughter Pact
 1 Smoldering Marsh
+1 Smothering Tithe
 1 Snow-Covered Forest
+1 Sphere of Safety
 1 Spinneret Sliver
 1 Spitting Sliver
 1 Sunbaked Canyon
@@ -246,6 +273,8 @@
 1 The World Tree
 1 This Is How It Ends
 1 Three Tree City
+1 Thriving Bluff
+1 Thriving Grove
 1 Thundering Falls
 1 Tireless Provisioner
 1 Toxic Deluge
@@ -274,3 +303,4 @@
 1 Xantcha, Sleeper Agent
 1 Zagoth Triome
 1 Ziatora's Proving Ground
+1 Zirda, the Dawnwaker

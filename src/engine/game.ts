@@ -26,6 +26,7 @@ import {
   isCreature,
   isInstant,
   isArtifact,
+  isEnchantment,
   isLand,
   isLegendary,
   isPermanentCard,
@@ -38,7 +39,7 @@ import {
   rhonasHeld,
   addedLandTypes,
 } from "./characteristics.ts";
-import { finishSearch } from "./effects.ts";
+import { ask as askChoice, finishSearch } from "./effects.ts";
 import { isQuiet, MAX_LOOP_REPEAT, shiftIds, trackLoop } from "./loop.ts";
 import { abilityByKey, abilityOf, emit, flushTriggers, processEvents, pushTrigger } from "./events.ts";
 import { emptyPool, manaAbilities, parseCost, payCost, poolTotal, type ManaAbility, type ParsedCost } from "./mana.ts";
@@ -869,7 +870,10 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       }
       return;
     case "cleanup": {
-      const noMax = battlefieldOf(state, active.id).some((i) => /^You have no maximum hand size\.$/m.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i));
+      const noMax =
+        battlefieldOf(state, active.id).some((i) => /^You have no maximum hand size\.$/m.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i)) ||
+        // Folio of Fancies : les joueurs n'ont pas de taille maximale de main.
+        state.battlefield.some((iid) => state.cards[iid] && /^Players have no maximum hand size\.$/m.test(cardData(db, state.cards[iid]).oracleText) && !abilitiesLost(db, state, state.cards[iid]));
       const excess = noMax ? 0 : active.hand.length - 7;
       if (excess > 0) {
         state.pending = { kind: "discard", player: active.id, count: excess };
@@ -1073,6 +1077,11 @@ export function landLimit(db: CardDb, state: GameState, player: number): number 
     const text = cardData(db, i).oracleText;
     if (/You may play an additional land on each of your turns/.test(text)) extra += 1;
     if (/You may play two additional lands on each of your turns/.test(text)) extra += 2;
+  }
+  // Rites of Flourishing : chaque joueur peut jouer un terrain supplémentaire pendant chacun de ses tours.
+  for (const iid of state.battlefield) {
+    const i = state.cards[iid];
+    if (i && !abilitiesLost(db, state, i) && /^Each player may play an additional land on each of their turns\.$/m.test(cardData(db, i).oracleText)) extra += 1;
   }
   return 1 + state.players[player].extraLands + extra;
 }
@@ -1387,6 +1396,11 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
     if (aura.name === "Utopia Sprawl" && aura.chosenColor) p.manaPool[aura.chosenColor]++;
   }
   if (inst.name === "The Great Henge" && !abilitiesLost(db, state, inst)) gainLife(state, player, 2);
+  // Mana Flare, Heartbeat of Spring : un mana de plus d'un type produit par le terrain (celui que le joueur a demandé).
+  if (isLand(card)) {
+    const mixed = mix ? (Object.entries(mix) as [ManaColor, number][]).filter(([, k]) => k > 0).map(([c]) => c) : [];
+    landManaBonus(db, state, player, mixed.includes(color) || !mixed.length ? color : mixed[0]);
+  }
   // Nissa, Who Shakes the World : une Forêt engagée pour du mana donne un {G} de plus.
   if (isForest(db, state, inst)) {
     const nissas = battlefieldOf(state, player).filter((i) => cardData(db, i).name === "Nissa, Who Shakes the World" && !abilitiesLost(db, state, i)).length;
@@ -1416,6 +1430,33 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
     moveCard(state, iid, "graveyard");
   }
 }
+
+/** Nombre de Mana Flare / Heartbeat of Spring en jeu (« Whenever a player taps a land for mana… »). */
+export function landManaDoublers(db: CardDb, state: GameState): number {
+  return state.battlefield.filter((i) => {
+    const c = state.cards[i];
+    return !!c && !abilitiesLost(db, state, c) && /^Whenever a player taps a land for mana, that player adds one mana of any type that land produced\.$/m.test(cardData(db, c).oracleText);
+  }).length;
+}
+
+/** Mana Flare, Heartbeat of Spring : le joueur ajoute un mana de ce type par exemplaire. */
+export function landManaBonus(db: CardDb, state: GameState, player: number, type: ManaColor) {
+  const n = landManaDoublers(db, state);
+  if (!n) return;
+  state.players[player].manaPool[type] += n;
+}
+
+/** Mana Flare avec un terrain qui a produit plusieurs types : le joueur choisit le type du mana ajouté. */
+export function askLandManaBonus(db: CardDb, state: GameState, player: number, types: ManaColor[]) {
+  if (!types.length || !landManaDoublers(db, state)) return;
+  if (types.length === 1) return landManaBonus(db, state, player, types[0]);
+  const names: Record<ManaColor, string> = { W: "Blanc", U: "Bleu", B: "Noir", R: "Rouge", G: "Vert", C: "Incolore" };
+  askChoice(state, { kind: "chooseMode", player, prompt: "Mana Flare / Heartbeat of Spring : quel type de mana ajouter (un type produit par le terrain) ?", modes: types.map((t) => names[t]), key: "landManaBonus", data: { types } });
+}
+defineChoice("landManaBonus", (db, state, player, answer, data) => {
+  const types = data.types as ManaColor[];
+  landManaBonus(db, state, player, types[answer.mode ?? 0] ?? types[0]);
+});
 
 // ───────────────────────── Sorts et pile ─────────────────────────
 
@@ -1779,6 +1820,9 @@ function putOnStack(db: CardDb, state: GameState, player: number, inst: CardInst
   const o = state.players[inst.owner];
   const from = inst.zone === "command" ? o.command : inst.zone === "library" ? o.library : inst.zone === "exile" ? o.exile : inst.zone === "graveyard" ? o.graveyard : o.hand;
   delete inst.playable;
+  const fromHand = inst.zone === "hand";
+  // Approach of the Second Sun : sorts lancés pendant la partie, par nom.
+  (p.castNames ??= {})[inst.name] = (p.castNames[inst.name] ?? 0) + 1;
   const i = from.indexOf(inst.iid);
   if (i >= 0) from.splice(i, 1);
   inst.zone = "stack";
@@ -1793,6 +1837,7 @@ function putOnStack(db: CardDb, state: GameState, player: number, inst: CardInst
     targets,
     x,
     label: inst.name + (mode ? ` (${findAlt(db, cardData(db, inst), mode)?.label ?? mode})` : "") + (x ? ` (X=${x})` : "") + (targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""),
+    ...(fromHand ? { data: { fromHand: true } } : {}),
   };
   state.stack.push(item);
   log(state, `${p.name} lance ${item.label}${note}.`);
@@ -2174,7 +2219,13 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
 
   if (ab.isMana || ab.immediate) {
     if (ab.immediate) log(state, `${playerName(state, player)} : ${ab.label}.`);
+    const poolMid = { ...state.players[player].manaPool };
     ab.resolve(ctxFor(db, state, item));
+    // Mana Flare, Heartbeat of Spring : terrain engagé pour du mana par une capacité de mana écrite à la main.
+    if (ab.isMana && c.tap && isLand(cardData(db, inst))) {
+      const after = state.players[player].manaPool;
+      askLandManaBonus(db, state, player, (Object.keys(poolMid) as ManaColor[]).filter((k) => after[k] > poolMid[k]));
+    }
     return;
   }
   state.stack.push(item);
@@ -2211,6 +2262,27 @@ function sentinelsMayAttack(db: CardDb, state: GameState, inst: CardInstance): n
   return state.players.filter((q) => !q.lost && q.id !== inst.controller && q.attackedLastTurn?.includes(inst.controller)).map((q) => q.id);
 }
 
+/** Blazing Archon : « Creatures can't attack you. » (le joueur ; ses planeswalkers peuvent être attaqués). */
+export function cantBeAttacked(db: CardDb, state: GameState, defender: number): boolean {
+  return battlefieldOf(state, defender).some((i) => /^Creatures can't attack you\.$/m.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i));
+}
+
+/**
+ * Coût à payer pour qu'une créature attaque ce joueur (ou l'un de ses planeswalkers) :
+ * Ghostly Prison ({2}, le joueur seulement), Sphere of Safety ({X}, X = enchantements de son contrôleur, joueur et planeswalkers).
+ */
+export function attackTaxFor(db: CardDb, state: GameState, defender: number, planeswalker?: string): number {
+  let n = 0;
+  for (const i of battlefieldOf(state, defender)) {
+    if (abilitiesLost(db, state, i)) continue;
+    const text = cardData(db, i).oracleText;
+    if (!planeswalker && /^Creatures can't attack you unless their controller pays \{2\} for each creature they control that's attacking you\.$/m.test(text)) n += 2;
+    if (/^Creatures can't attack you or planeswalkers you control unless their controller pays \{X\} for each of those creatures, where X is the number of enchantments you control\.$/m.test(text))
+      n += battlefieldOf(state, defender).filter((e) => isEnchantment(cardData(db, e))).length;
+  }
+  return n;
+}
+
 /** Xantcha : ne peut pas attaquer son propriétaire ni les planeswalkers qu'il contrôle. */
 export function cantAttackOwner(db: CardDb, state: GameState, inst: CardInstance): boolean {
   return /can't attack its owner/.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst);
@@ -2230,7 +2302,9 @@ export function publicEnemies(db: CardDb, state: GameState): number[] {
 
 /** Joueurs que cette créature doit attaquer si elle le peut (Public Enemy), en tenant compte de ses interdits. */
 export function requiredDefenders(db: CardDb, state: GameState, inst: CardInstance): number[] {
-  return publicEnemies(db, state).filter((d) => d !== inst.controller && !inst.cantAttack?.includes(d) && !(cantAttackOwner(db, state, inst) && d === inst.owner));
+  return publicEnemies(db, state).filter(
+    (d) => d !== inst.controller && !inst.cantAttack?.includes(d) && !(cantAttackOwner(db, state, inst) && d === inst.owner) && !cantBeAttacked(db, state, d) && attackTaxFor(db, state, d) === 0,
+  );
 }
 
 function declareAttackers(db: CardDb, state: GameState, player: number, attacks: Attack[]) {
@@ -2252,6 +2326,7 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
     if (!def || def.lost || a.defender === player) throw new RuleError("Joueur attaqué invalide.");
     if (inst.cantAttack?.includes(a.defender)) throw new RuleError(`${inst.name} ne peut pas attaquer ${def.name} ce combat-ci.`);
     if (cantAttackOwner(db, state, inst) && a.defender === inst.owner) throw new RuleError(`${inst.name} ne peut pas attaquer son propriétaire ni ses planeswalkers.`);
+    if (!a.planeswalker && cantBeAttacked(db, state, a.defender)) throw new RuleError(`Les créatures ne peuvent pas attaquer ${def.name} (Blazing Archon).`);
     if (hasKeyword(db, state, inst, "Defender") && !ignoresDefender(db, state, inst) && !sentinelsMayAttack(db, state, inst).includes(a.defender)) {
       throw new RuleError(`${inst.name} ne peut attaquer que les joueurs qui t'ont attaqué pendant leur dernier tour.`);
     }
@@ -2267,7 +2342,10 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
       requiredDefenders(db, state, inst).length > 0 ||
       hasKeyword(db, state, inst, "Attacks each combat if able") ||
       (/attacks each combat if able(?:\.| and)/.test(cardData(db, inst).oracleText.replace(/\([^)]*\)/g, "")) && !/^Delirium/m.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst));
-    const foes = livingPlayers(state).filter((q) => q.id !== player && !inst.cantAttack?.includes(q.id) && !(cantAttackOwner(db, state, inst) && q.id === inst.owner));
+    // Une attaque qui demande de payer un coût (Ghostly Prison) n'est jamais obligatoire.
+    const foes = livingPlayers(state).filter(
+      (q) => q.id !== player && !inst.cantAttack?.includes(q.id) && !(cantAttackOwner(db, state, inst) && q.id === inst.owner) && !cantBeAttacked(db, state, q.id) && attackTaxFor(db, state, q.id) === 0,
+    );
     if (must && foes.length) throw new RuleError(`${inst.name} doit attaquer ce combat-ci.`);
   }
   // Public Enemy : les créatures qui attaquent doivent attaquer le contrôleur de la créature enchantée si elles le peuvent.
@@ -2277,6 +2355,7 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
   }
   for (const inst of battlefieldOf(state, player)) {
     if (inst.mustAttack === undefined || state.players[inst.mustAttack]?.lost || !canAttack(db, state, inst)) continue;
+    if (cantBeAttacked(db, state, inst.mustAttack) || attackTaxFor(db, state, inst.mustAttack) > 0) continue;
     if (!attacks.some((a) => a.attacker === inst.iid && a.defender === inst.mustAttack)) {
       throw new RuleError(`${inst.name} doit attaquer ${playerName(state, inst.mustAttack)} ce tour-ci.`);
     }
@@ -2293,6 +2372,12 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
       state.events.push({ kind: "tapped", iid: a.attacker, player });
     }
     state.events.push({ kind: "attacks", iid: a.attacker, player, defender: a.defender, ...(a.planeswalker ? { target: a.planeswalker } : {}) });
+  }
+  // Ghostly Prison, Sphere of Safety : le coût des attaques est payé une fois les attaquants engagés.
+  const tax = attacks.reduce((n, a) => n + attackTaxFor(db, state, a.defender, a.planeswalker), 0);
+  if (tax > 0) {
+    if (!autoPay(db, state, player, `{${tax}}`)) throw new RuleError(`Pour attaquer ainsi, il faut payer {${tax}} (Ghostly Prison / Sphere of Safety).`);
+    log(state, `${playerName(state, player)} paie {${tax}} pour attaquer (Ghostly Prison / Sphere of Safety).`);
   }
   if (attacks.length) state.events.push({ kind: "attackersDeclared", player, iids: attacks.map((a) => a.attacker) });
   if (attacks.length) {

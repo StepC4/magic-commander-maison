@@ -1586,7 +1586,7 @@ defineChoice("vinestalk33", (db, state, _p, answer) => {
   log(state, `${t.name} a une force et une endurance de base de 3/3 jusqu'à la fin du tour.`);
 });
 
-const thriving = (name: string, own: ManaColor) =>
+export const thriving = (name: string, own: ManaColor) =>
   defineCard(name, {
     complete: true,
     etb: { tapped: true },

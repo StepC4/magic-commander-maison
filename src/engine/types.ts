@@ -171,6 +171,8 @@ export interface CardInstance {
   eotControl?: number;
   /** Carte transformable retournée sur sa face arrière (convertir : Blitzwing). */
   transformed?: boolean;
+  /** Biomancer's Familiar : tour pendant lequel sa prochaine adaptation ignore ses marqueurs +1/+1. */
+  adaptFresh?: number;
 }
 
 export interface Playable {
@@ -285,6 +287,8 @@ export interface Player {
   ringBearer?: string;
   /** Academy Loremaster : les sorts de ce joueur coûtent plus cher ce tour-ci. */
   spellTax?: { turn: number; n: number };
+  /** Sorts lancés pendant la partie, par nom (Approach of the Second Sun). */
+  castNames?: Record<string, number>;
 }
 
 export type Target = { kind: "player"; player: number } | { kind: "card"; iid: string };

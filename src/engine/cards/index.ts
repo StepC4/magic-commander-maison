@@ -17,3 +17,4 @@ import "./urza.ts";
 import "./bristly2.ts";
 import "./bristly3.ts";
 import "./davros.ts";
+import "./kenrith.ts";
