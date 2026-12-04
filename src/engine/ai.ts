@@ -16,6 +16,7 @@ import {
   applyAction,
   canAttack,
   canCastNow,
+  activatedAbilities,
   cannotActivate,
   decider,
   cantAttackOwner,
@@ -891,7 +892,7 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
       if (p.key === "ozolithMove") return [{ type: "choose", player: me, yes: ozolithWantsMove(s, me, p.data) }];
       return [{ type: "choose", player: me, yes: true }];
     case "chooseMode":
-      return safe(() => sliverTypeChoice(db, s, p), null) ?? [{ type: "choose", player: me, mode: 0 }];
+      return safe(() => sliverTypeChoice(db, s, p), null) ?? safe(() => revokerChoice(db, s, p), null) ?? [{ type: "choose", player: me, mode: 0 }];
     case "choosePermanents": {
       // Défausse depuis sa main : les cartes les moins utiles (gros artefacts à ramener, terrains en trop), jamais les meilleurs sorts.
       if (isHandDiscard(s, p)) return [{ type: "choose", player: me, iids: handDiscardChoice(db, s, me, p.options, p.min, p.min > 0 ? p.min : p.max, LOOT_KEYS.has(p.key)) }];
@@ -1963,6 +1964,8 @@ function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
   }
   const hug = safe(() => hugChoice(db, s, p), null);
   if (hug) return hug;
+  const named = safe(() => revokerChoice(db, s, p), null);
+  if (named) return named;
   if (p.kind !== "choosePermanents") return null;
   const me = p.player;
   const pick = (iids: string[]): Action[] => [{ type: "choose", player: me, iids }];
@@ -2005,6 +2008,46 @@ function hugChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
     return [{ type: "choose", player: me, mode: who === top && clearTop && hasTarget ? 1 : 0 }];
   }
   return null;
+}
+
+const NAMERS = new Set(["Pithing Needle", "Phyrexian Revoker", "Sorcerous Spyglass"]);
+
+/**
+ * Nom choisi par Pithing Needle, Phyrexian Revoker ou Sorcerous Spyglass : la carte adverse dont les capacités activées
+ * menacent le plus (pièce de combo, planeswalker, commandant, capacités nombreuses), jamais une de ses propres cartes.
+ * La simulation ne voit pas la différence (rien ne change tout de suite) : sans ce choix, l'IA prenait le premier nom de la liste.
+ */
+export function revokerChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
+  if (p.kind !== "chooseMode" || p.key !== "revokerName" || !p.modes.length) return null;
+  const source = s.cards[p.data.iid as string];
+  if (!source || !NAMERS.has(source.name)) return null;
+  const me = p.player;
+  const mana = source.name === "Phyrexian Revoker";
+  const weights = focus?.me === me ? focus.weights : opponentWeights(s, me, db);
+  const scores = new Map<string, number>(p.modes.map((n) => [n, 0]));
+  for (const inst of Object.values(s.cards)) {
+    if (inst.zone !== "battlefield" && inst.zone !== "command") continue;
+    const card = safe(() => cardData(db, inst), null);
+    if (!card || !scores.has(card.name)) continue;
+    const abilities = safe(() => activatedAbilities(db, s, inst), []);
+    const manaAbilities = mana && !isLand(card) ? safe(() => manaOptions(db, s, inst).length, 0) : 0;
+    let v = abilities.filter((a) => !a.isMana).length * 3 + Math.min(2, manaAbilities) * 1.5;
+    if (isPlaneswalker(card)) v += 5;
+    if (!v) continue;
+    const owner = inst.controller ?? inst.owner;
+    if (COMBO_PIECES.has(card.name)) v += 4 + (hasComboPartner(s, owner, inst.iid) ? 6 : 0);
+    if (inst.isCommander) v += 3;
+    if (inst.zone === "command") v *= 0.4;
+    const sign = owner === me ? -1.5 : s.players[owner]?.lost ? 0 : (weights[owner] ?? 1);
+    scores.set(card.name, (scores.get(card.name) ?? 0) + sign * v);
+  }
+  let best = 0;
+  p.modes.forEach((n, k) => {
+    if ((scores.get(n) ?? 0) > (scores.get(p.modes[best]) ?? 0)) best = k;
+  });
+  // Rien d'adverse à bloquer : un nom que personne n'a en jeu plutôt qu'une de ses propres cartes.
+  if ((scores.get(p.modes[best]) ?? 0) < 0) best = Math.max(0, p.modes.findIndex((n) => (scores.get(n) ?? 0) === 0));
+  return [{ type: "choose", player: me, mode: best }];
 }
 
 /** Choix des cibles des copies d'un sort de blessures (Grapeshot) : selon le plan de répartition. */
