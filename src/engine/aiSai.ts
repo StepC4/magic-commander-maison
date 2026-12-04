@@ -244,6 +244,25 @@ function monolithStep(db: CardDb, s: GameState, me: number): Action[] | null {
     return mini();
   }
 
+  // Walking Ballista au cimetière : Emry permet de la relancer depuis le cimetière.
+  const ballistaYard = s.players[me].graveyard.find((i) => s.cards[i]?.name === BALLISTA);
+  const emry = mine(s, me, EMRY);
+  if (!ballistaInHand && ballistaYard && (emry || s.cards[ballistaYard].playable?.player === me)) {
+    const pl = s.cards[ballistaYard].playable;
+    if (pl?.player === me && (pl.until === undefined || pl.until >= s.turn)) {
+      if (pool >= 4) {
+        const cast: Action = { type: "cast", player: me, iid: ballistaYard, x: 1 };
+        if (tryActions(db, s, [cast])) return [cast];
+      }
+      return mini();
+    }
+    if (emry && !emry.tapped) {
+      const idx = abilityIndex(db, s, emry, /cimetière/);
+      const a: Action = { type: "activate", player: me, iid: emry.iid, ability: idx, targets: [{ kind: "card", iid: ballistaYard }] };
+      if (idx >= 0 && tryActions(db, s, [a])) return [a];
+    }
+  }
+
   if (ballistaInHand) {
     // Walking Ballista en main : on la lance avec un marqueur (en gardant {2} pour Rings).
     if (pool >= 4) {
@@ -448,7 +467,7 @@ export function saiComboPending(db: CardDb, s: GameState, p: Pending): Action[] 
     if (source === MONOLITH && mine(s, me, MONOLITH)) return [{ type: "choose", player: me, yes: true }];
     if (source === BALLISTA && mine(s, me, MONOLITH)) return [{ type: "choose", player: me, yes: false }];
     // Boucles d'Emry et d'Urza : pas de copie (elle coûterait {2} à chaque tour de boucle).
-    if (source === EMRY && mine(s, me, PARADOX)) return [{ type: "choose", player: me, yes: false }];
+    if (source === EMRY && (mine(s, me, PARADOX) || mine(s, me, MONOLITH))) return [{ type: "choose", player: me, yes: false }];
     if (source === URZA && (mine(s, me, PARADOX) || poolTotal(s, me) >= 5)) return [{ type: "choose", player: me, yes: false }];
     if (source === GRINDSTONE && painterActive(s, me)) {
       const first = item?.targets[0];

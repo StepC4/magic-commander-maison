@@ -236,3 +236,16 @@ describe("IA Sai : Urza + mana infini", () => {
     expect(plays).toBeGreaterThanOrEqual(6);
   }, 120_000);
 });
+
+describe("IA Sai : Walking Ballista au cimetière", () => {
+  it("Emry la relance depuis le cimetière, puis Monolith + Rings tuent la table", () => {
+    const s0 = table(["Basalt Monolith", "Rings of Brighthearth", "Walking Ballista", "Emry, Lurker of the Loch"]);
+    for (const n of ["Basalt Monolith", "Rings of Brighthearth", "Emry, Lurker of the Loch"]) put(s0, n, "battlefield");
+    toGraveyard(s0, "Walking Ballista");
+    for (let i = 0; i < 2; i++) put(s0, "Island", "battlefield");
+    for (const p of s0.players.slice(1)) p.life = 8;
+    const t0 = s0.turn;
+    const s = aiPlay(s0, (t) => t.turn > t0);
+    expect(s.winner).toBe(0);
+  }, 120_000);
+});
