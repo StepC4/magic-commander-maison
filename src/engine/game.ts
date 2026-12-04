@@ -2778,11 +2778,38 @@ export function checkStateBased(db: CardDb, state: GameState) {
 }
 
 function removePlayerCards(state: GameState, player: number) {
+  // Créatures contrôlées par le joueur qui part : elles quittent le combat (changement de contrôle).
+  const leavingCtrl = (iid: string) => state.cards[iid]?.controller === player;
+  if (state.combat) {
+    state.combat.attacks = state.combat.attacks.filter((a) => a.defender !== player && state.cards[a.attacker]?.owner !== player && !leavingCtrl(a.attacker));
+    const attackers = new Set(state.combat.attacks.map((a) => a.attacker));
+    state.combat.blocks = state.combat.blocks.filter((b) => attackers.has(b.attacker) && state.cards[b.blocker]?.owner !== player && !leavingCtrl(b.blocker));
+  }
+  // Ses cartes quittent la partie (règle 800.4a).
   state.battlefield = state.battlefield.filter((iid) => state.cards[iid]?.owner !== player);
   state.stack = state.stack.filter((s) => s.controller !== player);
   state.triggers = state.triggers.filter((s) => s.controller !== player);
-  if (state.combat) {
-    state.combat.attacks = state.combat.attacks.filter((a) => a.defender !== player && state.cards[a.attacker]?.owner !== player);
+  const present = new Set(state.battlefield);
+  for (const iid of state.battlefield) {
+    const inst = state.cards[iid];
+    if (!inst) continue;
+    // Équipements et auras attachés à un permanent qui a quitté la partie.
+    if (inst.attachedTo && !present.has(inst.attachedTo)) delete inst.attachedTo;
+    if (inst.controller === inst.owner) {
+      delete inst.eotControl;
+      continue;
+    }
+    // Les effets de contrôle qu'il a créés prennent fin : le permanent revient à son propriétaire.
+    const sourceGone = (src?: string) => !!src && (!present.has(src) || state.cards[src]?.owner === player);
+    const back = inst.controller === player || inst.eotControl === player || sourceGone(inst.heldBy) || sourceGone(inst.stolenBy);
+    if (!back) continue;
+    if (inst.stolenBy) delete inst.suppressed;
+    delete inst.stolenBy;
+    delete inst.heldBy;
+    delete inst.eotControl;
+    inst.controller = inst.owner;
+    inst.sick = true;
+    log(state, `${inst.name} revient sous le contrôle de ${state.players[inst.owner].name}.`);
   }
 }
 
