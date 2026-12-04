@@ -1,0 +1,167 @@
+// IA : les combos du deck Sai, Master Thopterist, en partie à quatre.
+import { describe, expect, it } from "vitest";
+import db from "../data/cards.json";
+import type { CardDb } from "../src/shared/cards.ts";
+import { applyAction, createGame, whoMustAct } from "../src/engine/game.ts";
+import { aiDecide } from "../src/engine/ai.ts";
+import type { Action, GameState } from "../src/engine/types.ts";
+
+const cards = db as unknown as CardDb;
+const act = (s: GameState, a: Action) => applyAction(cards, s, a);
+const run = (s: GameState, actions: Action[]) => actions.reduce(act, s);
+
+const foe = (name: string) => ({ name, commanders: ["Bristly Bill, Spine Sower"], cards: [{ name: "Forest", count: 60 }] });
+
+/** Partie à quatre, phase principale d'Alice (Sai), mains et champ de bataille vidés. */
+function table(extra: string[], seed = 7): GameState {
+  const deck = { name: "Sai", commanders: ["Sai, Master Thopterist"], cards: [{ name: "Island", count: 30 }, ...extra.map((name) => ({ name, count: 1 }))] };
+  let s = createGame(cards, [{ name: "Alice", deck, ai: true }, { name: "Bob", deck: foe("Bob"), ai: true }, { name: "Carl", deck: foe("Carl"), ai: true }, { name: "Dana", deck: foe("Dana"), ai: true }], "multi", seed);
+  while (s.pending?.kind === "mulligan") s = act(s, { type: "keep", player: s.pending.player });
+  let guard = 200;
+  while ((s.activePlayer !== 0 || s.step !== "main1") && guard-- > 0) {
+    if (s.pending?.kind === "declareAttackers") s = act(s, { type: "declareAttackers", player: s.pending.player, attacks: [] });
+    else if (s.pending?.kind === "declareBlockers") s = act(s, { type: "declareBlockers", player: s.pending.player, blocks: [] });
+    else if (s.pending?.kind === "discard") s = act(s, { type: "discard", player: s.pending.player, iids: s.players[s.pending.player].hand.slice(0, s.pending.count) });
+    else s = act(s, { type: "pass", player: s.priority });
+  }
+  for (const p of s.players) {
+    for (const iid of p.hand) {
+      s.cards[iid].zone = "library";
+      p.library.push(iid);
+    }
+    p.hand = [];
+  }
+  for (const iid of [...s.battlefield]) {
+    s.cards[iid].zone = "library";
+    s.players[s.cards[iid].owner].library.push(iid);
+  }
+  s.battlefield = [];
+  s.players[0].landsPlayed = 1;
+  return s;
+}
+
+function put(s: GameState, name: string, to: "hand" | "battlefield"): string {
+  const inst = Object.values(s.cards).find((c) => c.owner === 0 && c.name === name && c.zone !== "battlefield" && c.zone !== to)!;
+  expect(inst, name).toBeTruthy();
+  const p = s.players[0];
+  for (const z of [p.library, p.hand, p.graveyard, p.exile, p.command]) if (z.includes(inst.iid)) z.splice(z.indexOf(inst.iid), 1);
+  inst.zone = to;
+  inst.controller = 0;
+  inst.tapped = false;
+  if (to === "hand") p.hand.push(inst.iid);
+  else {
+    inst.sick = false;
+    s.battlefield.push(inst.iid);
+  }
+  return inst.iid;
+}
+
+function aiPlay(s: GameState, until: (s: GameState) => boolean, max = 600, budgetMs = 200): GameState {
+  for (let k = 0; k < max && !until(s) && s.winner === null; k++) {
+    const who = whoMustAct(s)!;
+    const actions = aiDecide(cards, s, who, { budgetMs });
+    expect(actions.length).toBeGreaterThan(0);
+    s = run(s, actions);
+  }
+  if (process.env.DEBUG_LOG) console.log(s.log.map((l) => `[${l.turn}] ${l.text}`).join("\n"));
+  return s;
+}
+
+describe("IA Sai : Basalt Monolith + Rings of Brighthearth + Walking Ballista", () => {
+  it("fait du mana infini et tue les trois adversaires avec Walking Ballista pendant son tour", () => {
+    const s0 = table(["Basalt Monolith", "Rings of Brighthearth", "Walking Ballista"]);
+    put(s0, "Basalt Monolith", "battlefield");
+    put(s0, "Rings of Brighthearth", "battlefield");
+    const ballista = put(s0, "Walking Ballista", "battlefield");
+    s0.cards[ballista].counters["+1/+1"] = 1;
+    for (let i = 0; i < 2; i++) put(s0, "Island", "battlefield");
+    // Moins de PV que d'habitude : le test reste rapide (la boucle est la même).
+    for (const p of s0.players.slice(1)) p.life = 15;
+    const t0 = s0.turn;
+    const s = aiPlay(s0, (t) => t.turn > t0);
+    expect(s.winner).toBe(0);
+    expect(s.turn).toBe(t0);
+    expect(s.log.some((l) => l.text.includes("répète la boucle") && l.text.includes("Walking Ballista"))).toBe(true);
+  }, 120_000);
+
+  it("lance Walking Ballista depuis sa main quand Monolith et Rings sont en jeu", () => {
+    const s0 = table(["Basalt Monolith", "Rings of Brighthearth", "Walking Ballista"]);
+    put(s0, "Basalt Monolith", "battlefield");
+    put(s0, "Rings of Brighthearth", "battlefield");
+    put(s0, "Walking Ballista", "hand");
+    for (let i = 0; i < 2; i++) put(s0, "Island", "battlefield");
+    for (const p of s0.players.slice(1)) p.life = 10;
+    const t0 = s0.turn;
+    const s = aiPlay(s0, (t) => t.turn > t0);
+    expect(s.winner).toBe(0);
+  }, 120_000);
+});
+
+describe("IA Sai : Painter's Servant + Grindstone", () => {
+  it("vide la bibliothèque d'un adversaire (et d'un deuxième avec la copie de Rings)", () => {
+    const s0 = table(["Painter's Servant", "Grindstone", "Rings of Brighthearth"]);
+    const painter = put(s0, "Painter's Servant", "battlefield");
+    s0.cards[painter].chosenColor = "U";
+    put(s0, "Grindstone", "battlefield");
+    put(s0, "Rings of Brighthearth", "battlefield");
+    for (let i = 0; i < 6; i++) put(s0, "Island", "battlefield");
+    const s = aiPlay(s0, (t) => t.step !== "main1");
+    const empty = s.players.filter((p) => p.id !== 0 && p.library.length === 0).length;
+    expect(empty).toBe(2);
+  }, 120_000);
+});
+
+describe("IA Sai : chercher la pièce qui manque", () => {
+  it("Whir of Invention va chercher Rings of Brighthearth quand Basalt Monolith est en jeu et Walking Ballista en main", () => {
+    const s0 = table(["Basalt Monolith", "Rings of Brighthearth", "Walking Ballista", "Whir of Invention", "Sword of Fire and Ice", "Shimmer Dragon", "Steel Overseer"]);
+    put(s0, "Basalt Monolith", "battlefield");
+    put(s0, "Walking Ballista", "hand");
+    const whir = put(s0, "Whir of Invention", "hand");
+    const rings = Object.values(s0.cards).find((c) => c.owner === 0 && c.name === "Rings of Brighthearth")!.iid;
+    for (let i = 0; i < 7; i++) put(s0, "Island", "battlefield");
+    const s = aiPlay(s0, (t) => t.cards[whir].zone === "graveyard" && !t.pending && !t.stack.length, 200, 400);
+    expect(s.cards[rings].zone).toBe("battlefield");
+  }, 120_000);
+
+  it("Trinket Mage va chercher Grindstone quand Painter's Servant est en jeu", () => {
+    const s0 = table(["Painter's Servant", "Grindstone", "Trinket Mage", "Mox Opal", "Chromatic Star", "Mishra's Bauble", "Walking Ballista"]);
+    const painter = put(s0, "Painter's Servant", "battlefield");
+    s0.cards[painter].chosenColor = "U";
+    const mage = put(s0, "Trinket Mage", "hand");
+    const grind = Object.values(s0.cards).find((c) => c.owner === 0 && c.name === "Grindstone")!.iid;
+    for (let i = 0; i < 3; i++) put(s0, "Island", "battlefield");
+    const s = aiPlay(s0, (t) => t.cards[mage].zone === "battlefield" && !t.pending && !t.stack.length, 200, 400);
+    expect(s.cards[grind].zone).toBe("hand");
+  }, 120_000);
+});
+
+describe("IA Sai : Basalt Monolith déjà engagé", () => {
+  it("paie {3} pour le dégager et lance quand même la boucle", () => {
+    const s0 = table(["Basalt Monolith", "Rings of Brighthearth", "Walking Ballista"]);
+    const mono = put(s0, "Basalt Monolith", "battlefield");
+    s0.cards[mono].tapped = true;
+    put(s0, "Rings of Brighthearth", "battlefield");
+    const ballista = put(s0, "Walking Ballista", "battlefield");
+    s0.cards[ballista].counters["+1/+1"] = 1;
+    for (let i = 0; i < 5; i++) put(s0, "Island", "battlefield");
+    for (const p of s0.players.slice(1)) p.life = 5;
+    const t0 = s0.turn;
+    const s = aiPlay(s0, (t) => t.turn > t0);
+    expect(s.winner).toBe(0);
+  }, 120_000);
+});
+
+describe("IA Sai : mana infini sans Walking Ballista", () => {
+  it("fait assez de mana avec Monolith et Rings pour lancer toute sa main", () => {
+    const s0 = table(["Basalt Monolith", "Rings of Brighthearth", "Ugin, the Ineffable", "Paradox Engine"]);
+    put(s0, "Basalt Monolith", "battlefield");
+    put(s0, "Rings of Brighthearth", "battlefield");
+    const ugin = put(s0, "Ugin, the Ineffable", "hand");
+    const engine = put(s0, "Paradox Engine", "hand");
+    for (let i = 0; i < 2; i++) put(s0, "Island", "battlefield");
+    const t0 = s0.turn;
+    const s = aiPlay(s0, (t) => t.turn > t0, 600, 400);
+    expect(s.cards[ugin].zone).toBe("battlefield");
+    expect(s.cards[engine].zone).toBe("battlefield");
+  }, 120_000);
+});

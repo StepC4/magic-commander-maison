@@ -1,0 +1,311 @@
+// IA : les combos du deck Sai, Master Thopterist (et de tout deck qui en a les pièces).
+//
+// La simulation de l'IA voit un coup à l'avance : elle ne trouve pas seule une boucle qui demande
+// de répondre à sa propre capacité (engager Basalt Monolith pendant que son dégagement est sur la pile).
+// Ce module joue ces combos pas à pas, puis laisse la détection des boucles (loop.ts) les répéter :
+//
+// - Basalt Monolith + Rings of Brighthearth : mana incolore infini. Un tour de boucle :
+//   engager le Monolith (3), payer {3} pour le dégager, payer {2} pour copier le dégagement (Rings),
+//   la copie le dégage, on le réengage en réponse, puis le dégagement d'origine le dégage : +1 mana.
+// - avec Walking Ballista : quatre tours de boucle, un marqueur +1/+1, une blessure à un adversaire.
+//   Ce « grand tour » revient à la même situation avec un point de vie en moins chez l'adversaire :
+//   le moteur le reconnaît comme une boucle et l'IA le répète autant de fois que l'adversaire a de PV.
+// - Painter's Servant + Grindstone : toutes les cartes partagent une couleur, Grindstone meule
+//   toute la bibliothèque d'un adversaire (et la copie de Rings, celle d'un deuxième).
+//
+// Les pièces sont connues de l'IA (COMBOS dans ai.ts) : elle les garde en main et les cherche
+// avec ses tuteurs (Whir of Invention, Tezzeret, Arcum Dagsson, Trinket Mage, Tolaria West…).
+import type { CardDb } from "../shared/cards.ts";
+import { battlefieldOf } from "./characteristics.ts";
+import { abilityList, applyAction, planManaPayment } from "./game.ts";
+import { MAX_LOOP_REPEAT } from "./loop.ts";
+import type { Action, CardInstance, GameState, ManaColor, Pending } from "./types.ts";
+
+export const MONOLITH = "Basalt Monolith";
+export const RINGS = "Rings of Brighthearth";
+export const BALLISTA = "Walking Ballista";
+export const PAINTER = "Painter's Servant";
+export const GRINDSTONE = "Grindstone";
+
+/** Combos du deck Sai (même format que COMBOS dans ai.ts). */
+export const SAI_COMBOS: string[][][] = [
+  [[MONOLITH], [RINGS], [BALLISTA]],
+  [[PAINTER], [GRINDSTONE]],
+];
+
+/** Nombre maximal de répétitions de la boucle de Walking Ballista par tour (garde-fou). */
+const MAX_BALLISTA_REPEATS = 12;
+/** Mana visé avec la boucle du Monolith quand il n'y a pas de Walking Ballista. */
+const PUMP_TARGET = 30;
+
+const COLORS: ManaColor[] = ["C", "U", "W", "B", "R", "G"];
+
+function tryActions(db: CardDb, s: GameState, actions: Action[]): GameState | null {
+  try {
+    let t = s;
+    for (const a of actions) t = applyAction(db, t, a);
+    return t;
+  } catch {
+    return null;
+  }
+}
+
+/** Engagements pour payer `cost` avec ses terrains et artefacts (null : impossible). */
+function safePlan(db: CardDb, s: GameState, me: number, cost: string): Action[] | null {
+  try {
+    const plan = planManaPayment(db, s, me, cost, 0);
+    return plan ? plan.map((m): Action => ({ type: "tapForMana", player: me, iid: m.iid, color: m.color })) : null;
+  } catch {
+    return null;
+  }
+}
+
+function mine(s: GameState, me: number, name: string): CardInstance | undefined {
+  return battlefieldOf(s, me).find((i) => i.name === name && !i.suppressed);
+}
+
+function abilityIndex(db: CardDb, s: GameState, inst: CardInstance, label: RegExp): number {
+  try {
+    return abilityList(db, s, inst).findIndex(({ ab }) => !ab.isMana && label.test(ab.label));
+  } catch {
+    return -1;
+  }
+}
+
+function poolTotal(s: GameState, me: number): number {
+  return Object.values(s.players[me].manaPool).reduce((a, b) => a + b, 0);
+}
+
+function quiet(s: GameState): boolean {
+  return !s.stack.length && !s.pending && !s.queue.length && !s.triggers.length && !s.events.length && s.winner === null;
+}
+
+function livingOpponents(s: GameState, me: number): number[] {
+  return s.players.filter((q) => q.id !== me && !q.lost).map((q) => q.id);
+}
+
+/** Adversaires dans l'ordre où ils jouent après `me`. */
+function opponentsInTurnOrder(s: GameState, me: number): number[] {
+  const n = s.players.length;
+  const out: number[] = [];
+  for (let k = 1; k < n; k++) {
+    const id = (me + k) % n;
+    if (!s.players[id].lost) out.push(id);
+  }
+  return out;
+}
+
+/** Painter's Servant (couleur choisie) et Grindstone : chaque activation vide une bibliothèque. */
+function painterActive(s: GameState, me: number): boolean {
+  const painter = mine(s, me, PAINTER);
+  return !!painter?.chosenColor;
+}
+
+function ballistaCounters(inst: CardInstance | undefined): number {
+  return inst?.counters["+1/+1"] ?? 0;
+}
+
+/**
+ * Valeur des combos du deck pour l'évaluation : les pièces posées valent plus que celles en main,
+ * un combo prêt à partir vaut beaucoup (l'IA les pose en priorité et les protège).
+ */
+export function saiComboValue(s: GameState, id: number): number {
+  let v = 0;
+  const field = (name: string) => !!mine(s, id, name);
+  const q = s.players[id];
+  const inHand = (name: string) => q.hand.some((i) => s.cards[i]?.name === name);
+  const monolith = field(MONOLITH);
+  const rings = field(RINGS);
+  if (monolith && rings) {
+    v += 4;
+    if (field(BALLISTA) && ballistaCounters(mine(s, id, BALLISTA)) > 0) v += 12;
+    else if (inHand(BALLISTA)) v += 8;
+  } else if ((monolith || rings) && (monolith || inHand(MONOLITH)) && (rings || inHand(RINGS))) v += 1.5;
+  if (painterActive(s, id) && field(GRINDSTONE)) v += 5;
+  else if ((field(PAINTER) || inHand(PAINTER)) && (field(GRINDSTONE) || inHand(GRINDSTONE)) && (field(PAINTER) || field(GRINDSTONE))) v += 1.5;
+  return v;
+}
+
+/** Engager un terrain ou un artefact (pas le Monolith) pour avoir de quoi payer Rings of Brighthearth. */
+function tapSomething(db: CardDb, s: GameState, me: number, avoid: Set<string>): Action[] | null {
+  for (const inst of battlefieldOf(s, me)) {
+    if (inst.tapped || avoid.has(inst.iid)) continue;
+    for (const color of COLORS) {
+      const a: Action = { type: "tapForMana", player: me, iid: inst.iid, color };
+      const t = tryActions(db, s, [a]);
+      if (t && poolTotal(t, me) > poolTotal(s, me)) return [a];
+    }
+  }
+  return null;
+}
+
+/** Nombre de fois que `me` a déjà répété une boucle contenant `label` ce tour-ci. */
+function repeatsThisTurn(s: GameState, me: number, label: string): number {
+  const name = s.players[me].name;
+  return s.log.filter((l) => l.turn === s.turn && l.text.startsWith(`${name} répète la boucle`) && l.text.includes(label)).length;
+}
+
+/** Adversaire visé par Walking Ballista : le plus près de la mort (un éliminé de plus à chaque fois). */
+function ballistaTarget(s: GameState, me: number): number | undefined {
+  const opps = livingOpponents(s, me).filter((id) => s.players[id].life > 0);
+  opps.sort((a, b) => s.players[a].life - s.players[b].life);
+  return opps[0];
+}
+
+/** Boucle Monolith + Rings (+ Walking Ballista) pendant sa phase principale. */
+function monolithStep(db: CardDb, s: GameState, me: number): Action[] | null {
+  const mono = mine(s, me, MONOLITH);
+  const rings = mine(s, me, RINGS);
+  if (!mono || !rings) return null;
+  const untapIdx = abilityIndex(db, s, mono, /dégager Basalt Monolith/);
+  if (untapIdx < 0) return null;
+  const top = s.stack[s.stack.length - 1];
+  // Le dégagement d'origine est encore sur la pile et la copie a déjà dégagé le Monolith : on le réengage.
+  if (top && top.controller === me && top.source === mono.iid && !mono.tapped && !s.pending) {
+    const tap: Action = { type: "tapForMana", player: me, iid: mono.iid, color: "C" };
+    return tryActions(db, s, [tap]) ? [tap] : null;
+  }
+  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  if (!main || !quiet(s) || s.priority !== me) return null;
+  if (!livingOpponents(s, me).length) return null;
+
+  const pool = poolTotal(s, me);
+  const ballista = mine(s, me, BALLISTA);
+  const ballistaInHand = s.players[me].hand.find((i) => s.cards[i]?.name === BALLISTA);
+  const mini = (): Action[] | null => {
+    if (mono.tapped) {
+      // Engagé plus tôt (il ne se dégage pas tout seul) : on paie {3} pour le dégager, Rings le copie, et la boucle démarre.
+      const activate: Action = { type: "activate", player: me, iid: mono.iid, ability: untapIdx };
+      if (pool >= 3) return tryActions(db, s, [activate]) ? [activate] : null;
+      const plan = safePlan(db, s, me, "{3}");
+      if (!plan) return null;
+      const acts: Action[] = [...plan, activate];
+      return tryActions(db, s, acts) ? acts : null;
+    }
+    if (pool < 2) return tapSomething(db, s, me, new Set([mono.iid]));
+    const acts: Action[] = [
+      { type: "tapForMana", player: me, iid: mono.iid, color: "C" },
+      { type: "activate", player: me, iid: mono.iid, ability: untapIdx },
+    ];
+    return tryActions(db, s, acts) ? acts : null;
+  };
+
+  if (ballista && ballistaCounters(ballista) > 0) {
+    const addIdx = abilityIndex(db, s, ballista, /marqueur \+1\/\+1/);
+    const pingIdx = abilityIndex(db, s, ballista, /blessure/);
+    if (addIdx < 0 || pingIdx < 0) return null;
+    // Le grand tour (mana, marqueur, blessure) a été reconnu comme une boucle : on le répète jusqu'à la mort de la cible.
+    const offer = s.loopOffer;
+    if (offer?.player === me && offer.label.includes(BALLISTA) && offer.label.includes(MONOLITH)) {
+      const ping = offer.actions.find((a) => a.type === "activate" && a.iid === ballista.iid && a.ability === pingIdx);
+      const target = ping?.type === "activate" ? ping.targets?.[0] : undefined;
+      const victim = target?.kind === "player" ? s.players[target.player] : undefined;
+      if (victim && !victim.lost && victim.life > 0 && repeatsThisTurn(s, me, BALLISTA) < MAX_BALLISTA_REPEATS) {
+        // (aiDecide vérifie le coup avant de le jouer : pas de deuxième essai ici, la répétition coûte cher.)
+        return [{ type: "repeatLoop", player: me, times: Math.min(MAX_LOOP_REPEAT, victim.life) }];
+      }
+    }
+    const target = ballistaTarget(s, me);
+    if (target === undefined) return null;
+    // Walking Ballista garde toujours un marqueur (sinon elle meurt) : on tire avec les autres.
+    if (ballistaCounters(ballista) >= 2) {
+      const ping: Action = { type: "activate", player: me, iid: ballista.iid, ability: pingIdx, targets: [{ kind: "player", player: target }] };
+      return tryActions(db, s, [ping]) ? [ping] : null;
+    }
+    if (pool >= 6) {
+      const add: Action = { type: "activate", player: me, iid: ballista.iid, ability: addIdx };
+      return tryActions(db, s, [add]) ? [add] : null;
+    }
+    return mini();
+  }
+
+  if (ballistaInHand) {
+    // Walking Ballista en main : on la lance avec un marqueur (en gardant {2} pour Rings).
+    if (pool >= 4) {
+      const cast: Action = { type: "cast", player: me, iid: ballistaInHand, x: 1 };
+      if (tryActions(db, s, [cast])) return [cast];
+    }
+    return mini();
+  }
+
+  // Pas de Walking Ballista : on se fait une bonne réserve de mana pour le reste de la main
+  // (deux fois par tour au plus, pour ne pas tourner en rond).
+  const pumps = repeatsThisTurn(s, me, MONOLITH);
+  if (pumps >= 2 || pool >= PUMP_TARGET) return null;
+  if (!s.players[me].hand.length) return null;
+  const offer = s.loopOffer;
+  if (offer?.player === me && offer.label === MONOLITH) {
+    const repeat: Action = { type: "repeatLoop", player: me, times: PUMP_TARGET - pool };
+    if (tryActions(db, s, [repeat])) return [repeat];
+  }
+  // Deux tours de boucle au plus à la main avant que le moteur la reconnaisse (puis on la répète).
+  const manual = s.log.filter((l) => l.turn === s.turn && l.text.startsWith(`${s.players[me].name} copie « ${MONOLITH}`)).length;
+  if (pumps > 0 || manual >= 3) return null;
+  return mini();
+}
+
+/** Painter's Servant + Grindstone : vider la bibliothèque d'un adversaire. */
+function grindstoneStep(db: CardDb, s: GameState, me: number): Action[] | null {
+  if (!quiet(s) || s.priority !== me) return null;
+  const grind = mine(s, me, GRINDSTONE);
+  if (!grind || grind.tapped || !painterActive(s, me)) return null;
+  // Pendant sa phase principale, ou à la fin du tour de l'adversaire qui joue juste avant nous (Grindstone se dégage aussitôt).
+  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  const lastEnd = s.activePlayer !== me && s.step === "end" && opponentsInTurnOrder(s, s.activePlayer)[0] === me;
+  if (!main && !lastEnd) return null;
+  const idx = abilityIndex(db, s, grind, /meule/);
+  if (idx < 0) return null;
+  const targets = opponentsInTurnOrder(s, me).filter((id) => s.players[id].library.length > 0);
+  if (!targets.length) return null;
+  let taps: Action[] = [];
+  if (poolTotal(s, me) < 3) {
+    const plan = safePlan(db, s, me, "{3}");
+    if (!plan) return null;
+    taps = plan;
+  }
+  for (const target of targets) {
+    const acts: Action[] = [...taps, { type: "activate", player: me, iid: grind.iid, ability: idx, targets: [{ kind: "player", player: target }] }];
+    if (tryActions(db, s, acts)) return acts;
+  }
+  return null;
+}
+
+/** Boucle du Monolith : c'est ce module qui décide combien de fois la répéter (ai.ts ne l'essaie pas lui-même). */
+export function saiHandlesLoop(s: GameState): boolean {
+  return !!s.loopOffer?.label.includes(MONOLITH);
+}
+
+/** Coup imposé par un combo du deck Sai quand `me` a la priorité (null : décision ordinaire). */
+export function saiComboPriority(db: CardDb, s: GameState, me: number): Action[] | null {
+  if (s.pending || s.winner !== null) return null;
+  return grindstoneStep(db, s, me) ?? monolithStep(db, s, me);
+}
+
+/** Réponses imposées pendant un combo : copier (ou non) avec Rings of Brighthearth, cible de la copie de Grindstone. */
+export function saiComboPending(db: CardDb, s: GameState, p: Pending): Action[] | null {
+  const me = p.player;
+  if (p.kind === "yesNo" && p.key === "ringsCopy") {
+    const item = s.stack.find((x) => x.id === (p.data?.item as string | undefined));
+    const source = item?.source ? s.cards[item.source]?.name : undefined;
+    if (source === MONOLITH && mine(s, me, MONOLITH)) return [{ type: "choose", player: me, yes: true }];
+    if (source === BALLISTA && mine(s, me, MONOLITH)) return [{ type: "choose", player: me, yes: false }];
+    if (source === GRINDSTONE && painterActive(s, me)) {
+      const first = item?.targets[0];
+      const others = opponentsInTurnOrder(s, me).filter((id) => s.players[id].library.length > 0 && !(first?.kind === "player" && first.player === id));
+      return [{ type: "choose", player: me, yes: others.length > 0 }];
+    }
+    return null;
+  }
+  if (p.kind === "chooseMode" && p.key === "newTarget") {
+    const ids = p.data.ids as string[];
+    const item = s.stack.find((x) => x.id === ids[(p.data.pos as number) ?? 0]);
+    if (!item?.source || s.cards[item.source]?.name !== GRINDSTONE) return null;
+    const options = p.data.options as { kind: string; player?: number }[];
+    const keep = p.data.keep as number;
+    const milled = new Set(s.stack.filter((x) => x.source === item.source && x.id !== item.id).flatMap((x) => x.targets.map((t) => (t.kind === "player" ? t.player : -1))));
+    const want = opponentsInTurnOrder(s, me).find((id) => s.players[id].library.length > 0 && !milled.has(id));
+    const k = options.findIndex((t) => t.kind === "player" && t.player === want);
+    return [{ type: "choose", player: me, mode: k >= 0 ? keep + k : 0 }];
+  }
+  return null;
+}

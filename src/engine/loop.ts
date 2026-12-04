@@ -45,7 +45,8 @@ export interface LoopOffer {
 }
 
 const MAX_ACTIONS = 400;
-const MAX_CHECKPOINTS = 8;
+// Assez de photos pour une boucle en plusieurs étapes (Basalt Monolith ×4 puis Walking Ballista : 11 photos).
+const MAX_CHECKPOINTS = 16;
 export const MAX_LOOP_REPEAT = 500;
 
 /** Actions qui peuvent faire partie d'une boucle. */

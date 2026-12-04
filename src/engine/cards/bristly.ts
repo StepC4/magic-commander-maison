@@ -301,7 +301,7 @@ defineCard("Bramblewood Paragon", {
 function sacModes(mana: string, third: ActivatedAbility["resolve"], thirdLabel: string): ActivatedAbility[] {
   const destroyIt: ActivatedAbility["resolve"] = ({ db, state, targets }) => {
     const iid = targetCard(targets[0]);
-    if (iid && destroy(state, db, iid)) log(state, `${state.cards[iid].name} est détruit.`);
+    if (iid && destroy(state, db, iid)) log(state, `${state.cards[iid]?.name ?? "Le jeton"} est détruit.`);
   };
   return [
     { label: `${mana}, sacrifier : détruire un artefact`, cost: { mana, sacrificeSelf: true }, targets: [{ kind: "artifact", label: "Cible : un artefact" }], resolve: destroyIt },
@@ -827,7 +827,7 @@ spell("Origin of Metalbending", {
   summary: "Détruit un artefact ou un enchantement (ou : marqueur +1/+1 et indestructible).",
   resolve: ({ db, state, targets }) => {
     const iid = targetCard(targets[0]);
-    if (iid && destroy(state, db, iid)) log(state, `${state.cards[iid].name} est détruit.`);
+    if (iid && destroy(state, db, iid)) log(state, `${state.cards[iid]?.name ?? "Le jeton"} est détruit.`);
   },
 });
 
