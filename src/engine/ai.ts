@@ -23,6 +23,7 @@ import {
   attackBanned,
   attackTaxFor,
   requiredDefenders,
+  keepsRedMana,
   manaOptions,
   planAutoTap,
   planManaPayment,
@@ -34,6 +35,7 @@ import {
   whoMustAct,
 } from "./game.ts";
 import { costOf } from "./cardScripts.ts";
+import { nextPlayer } from "./ops.ts";
 import { parseCost } from "./mana.ts";
 import { possibleTargets, type TargetSpec } from "./targets.ts";
 import { MAX_LOOP_REPEAT } from "./loop.ts";
@@ -85,11 +87,15 @@ function safe<T>(f: () => T, fallback: T): T {
 export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): number {
   const card = safe(() => cardData(db, inst), undefined as Card | undefined);
   if (!card) return 0;
-  if (isLand(card) && !isCreature(card)) return 1 + (safe(() => manaOptions(db, s, inst).length > 0, false) ? 1.5 : 0);
+  // Terrain animé jusqu'à la fin du tour (Den of the Bugbear…) : il redeviendra un simple terrain.
+  const tempAnimated = !!inst.animated && !inst.animated.lasting && inst.animated.untilTurnOf === undefined;
+  if (isLand(card) && (!isCreature(card) || tempAnimated)) return 1 + (safe(() => manaOptions(db, s, inst).length > 0, false) ? 1.5 : 0);
   let v = 0;
   if (isCreature(card)) {
-    const p = Math.max(0, safe(() => power(db, s, inst), 0));
-    const t = Math.max(0, safe(() => toughness(db, s, inst), 0));
+    // Les bonus « jusqu'à la fin du tour » (boost) ne comptent pas dans la valeur durable : ils comptent
+    // seulement par ce qu'ils font en combat (blessures infligées, créature qui survit).
+    const p = Math.max(0, safe(() => power(db, s, inst), 0) - (inst.boost?.[0] ?? 0));
+    const t = Math.max(0, safe(() => toughness(db, s, inst), 0) - (inst.boost?.[1] ?? 0));
     v = 1 + 0.35 * card.cmc + 1.2 * p + 0.8 * t;
     for (const k of safe(() => card.keywords, [] as string[])) v += KEYWORD_VALUE[k] ?? 0;
     if (safe(() => hasKeyword(db, s, inst, "Indestructible"), false) && !card.keywords.includes("Indestructible")) v += 1.5;
@@ -172,7 +178,38 @@ function playerValue(db: CardDb, s: GameState, id: number): number {
   // Les premiers terrains comptent plus : on a besoin de mana pour jouer.
   v += Math.min(lands, 7) * 0.6;
   v += burdens(db, s, id);
+  v += storedRedValue(db, s, id);
   return v;
+}
+
+/** Electro, Ashling : le mana rouge gardé dans la réserve est une ressource (sorts X, rituels, déclenchement d'Electro). */
+const STORED_RED_VALUE = 0.3;
+function storedRedValue(db: CardDb, s: GameState, id: number): number {
+  const q = s.players[id];
+  const red = q.manaPool.R + q.restricted.filter((r) => r.color === "R").reduce((n, r) => n + r.n, 0);
+  if (!red || !safe(() => keepsRedMana(db, s, id), false)) return 0;
+  return STORED_RED_VALUE * Math.min(red, 30);
+}
+
+/**
+ * Sources que l'on peut engager pour stocker du mana rouge (Electro, Ashling) sans rien perdre :
+ * terrains et artefacts non-créatures dégagés qui produisent {R} sans restriction ni coût,
+ * et dont aucune autre capacité ne demande de les engager (Spinerock Knoll, Mines of Moria…).
+ */
+export function redStorageTaps(db: CardDb, s: GameState, me: number): Action[] {
+  if (!safe(() => keepsRedMana(db, s, me), false)) return [];
+  const out: Action[] = [];
+  for (const inst of battlefieldOf(s, me)) {
+    if (inst.tapped) continue;
+    const card = safe(() => cardData(db, inst), null);
+    if (!card || isCreature(card) || (!isLand(card) && !card.typeLine.includes("Artifact"))) continue;
+    const opts = safe(() => manaOptions(db, s, inst), []);
+    if (!opts.some((a) => a.colors.includes("R") && !a.only && !a.life && !a.pain && !a.sacrifice && !a.depletion)) continue;
+    const list = safe(() => abilityList(db, s, inst), []);
+    if (list.some(({ ab }) => !ab.isMana && safe(() => !!costOf(db, s, ab, inst)?.tap, true))) continue;
+    out.push({ type: "tapForMana", player: me, iid: inst.iid, color: "R" });
+  }
+  return out;
 }
 
 /**
@@ -1438,6 +1475,17 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
     }
   }
 
+  // 1 bis. Electro, Ashling : à l'étape de fin, on engage les sources de mana rouge restées inutilisées.
+  // Le mana reste dans la réserve (sorts X, éphémères, déclenchement d'Electro s'il meurt pendant le tour adverse)
+  // et les terrains se dégagent à notre prochain tour : le mana d'un tour n'est jamais perdu.
+  if (s.step === "end" && s.stack.length === 0 && !s.pending && (active || nextPlayer(s, s.activePlayer) === me)) {
+    const taps = redStorageTaps(db, s, me);
+    if (taps.length) {
+      const stored = tryActions(db, simCopy(s), taps);
+      if (stored) return taps;
+    }
+  }
+
   // 2. Quand agir à vitesse d'éphémère ?
   const opponentOnStack = s.stack.length > 0 && !topIsMine;
   const endOfOpponentTurn = !active && s.step === "end" && s.stack.length === 0;
@@ -1678,6 +1726,8 @@ function plannedDamage(s: GameState, me: number, name: string, skip: Set<string>
  * Agitator Ant (deux marqueurs sur sa meilleure créature).
  */
 function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
+  // Electro quitte le champ de bataille : tout le mana disponible part en blessures (sinon il serait perdu).
+  if (p.kind === "chooseMode" && p.key === "electroPay") return [{ type: "choose", player: p.player, mode: p.modes.length - 1 }];
   if (p.kind !== "choosePermanents") return null;
   const me = p.player;
   const pick = (iids: string[]): Action[] => [{ type: "choose", player: me, iids }];

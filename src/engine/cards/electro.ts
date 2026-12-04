@@ -304,7 +304,7 @@ defineChoice("electroPay", (db, state, player, answer, data) => {
     return;
   }
   log(state, `${playerName(state, player)} paie {${x}} (Electro).`);
-  state.triggers.push({ id: `s${state.nextId++}`, name: "Electro", controller: player, targets: [], x, label: `Electro : ${x} blessure(s) au joueur ciblé`, ability: "@electroShock", data: { event: { kind: "leaves" }, src: data.iid } });
+  state.triggers.push({ id: `s${state.nextId++}`, name: "Electro", controller: player, source: data.iid as string, targets: [], x, label: `Electro : ${x} blessure(s) au joueur ciblé`, ability: "@electroShock", data: { event: { kind: "leaves" }, src: data.iid } });
 });
 defineKeywordAbility("electroShock", {
   label: "Electro : X blessures au joueur ciblé",
@@ -799,7 +799,7 @@ defineChoice("floodgates", (_db, state, player, answer, data) => {
   const ctrl = me.controller;
   moveCard(state, me.iid, "graveyard");
   log(state, `${playerName(state, ctrl)} sacrifie Lavabrink Floodgates.`);
-  state.triggers.push({ id: `s${state.nextId++}`, name: "Lavabrink Floodgates", controller: ctrl, targets: [], x: 0, label: "Lavabrink Floodgates : 6 blessures à chaque créature", ability: "@floodgatesBlast", data: { event: { kind: "upkeep" }, src: me.iid } });
+  state.triggers.push({ id: `s${state.nextId++}`, name: "Lavabrink Floodgates", controller: ctrl, source: me.iid, targets: [], x: 0, label: "Lavabrink Floodgates : 6 blessures à chaque créature", ability: "@floodgatesBlast", data: { event: { kind: "upkeep" }, src: me.iid } });
 });
 defineKeywordAbility("floodgatesBlast", {
   label: "Lavabrink Floodgates : 6 blessures à chaque créature",
