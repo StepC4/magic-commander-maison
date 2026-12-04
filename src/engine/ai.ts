@@ -87,11 +87,15 @@ function safe<T>(f: () => T, fallback: T): T {
 export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): number {
   const card = safe(() => cardData(db, inst), undefined as Card | undefined);
   if (!card) return 0;
-  if (isLand(card) && !isCreature(card)) return 1 + (safe(() => manaOptions(db, s, inst).length > 0, false) ? 1.5 : 0);
+  // Terrain animé jusqu'à la fin du tour (Den of the Bugbear…) : il redeviendra un simple terrain.
+  const tempAnimated = !!inst.animated && !inst.animated.lasting && inst.animated.untilTurnOf === undefined;
+  if (isLand(card) && (!isCreature(card) || tempAnimated)) return 1 + (safe(() => manaOptions(db, s, inst).length > 0, false) ? 1.5 : 0);
   let v = 0;
   if (isCreature(card)) {
-    const p = Math.max(0, safe(() => power(db, s, inst), 0));
-    const t = Math.max(0, safe(() => toughness(db, s, inst), 0));
+    // Les bonus « jusqu'à la fin du tour » (boost) ne comptent pas dans la valeur durable : ils comptent
+    // seulement par ce qu'ils font en combat (blessures infligées, créature qui survit).
+    const p = Math.max(0, safe(() => power(db, s, inst), 0) - (inst.boost?.[0] ?? 0));
+    const t = Math.max(0, safe(() => toughness(db, s, inst), 0) - (inst.boost?.[1] ?? 0));
     v = 1 + 0.35 * card.cmc + 1.2 * p + 0.8 * t;
     for (const k of safe(() => card.keywords, [] as string[])) v += KEYWORD_VALUE[k] ?? 0;
     if (safe(() => hasKeyword(db, s, inst, "Indestructible"), false) && !card.keywords.includes("Indestructible")) v += 1.5;
