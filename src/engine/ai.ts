@@ -751,11 +751,13 @@ function worstCards(db: CardDb, s: GameState, me: number, iids: string[], count:
 function quickBlocks(db: CardDb, s: GameState, me: number): Block[] {
   const combat = s.combat;
   if (!combat) return [];
-  const incoming = combat.attacks.filter((a) => a.defender === me && !a.planeswalker);
+  // Les attaques sur nos planeswalkers se bloquent aussi (bon blocage ou échange), sans compter dans les dégâts au joueur.
+  // Sans ça, les simulations d'attaque croyaient qu'un planeswalker n'est jamais défendu, et l'IA y envoyait ses créatures se faire tuer.
+  const incoming = combat.attacks.filter((a) => a.defender === me);
   const blockers = battlefieldOf(s, me).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false));
   const used = new Set<string>();
   const blocks: Block[] = [];
-  let damage = incoming.reduce((n, a) => n + Math.max(0, safe(() => power(db, s, s.cards[a.attacker]), 0)), 0);
+  let damage = incoming.filter((a) => !a.planeswalker).reduce((n, a) => n + Math.max(0, safe(() => power(db, s, s.cards[a.attacker]), 0)), 0);
   const life = s.players[me].life;
   const sorted = [...incoming].sort((a, b) => safe(() => power(db, s, s.cards[b.attacker]), 0) - safe(() => power(db, s, s.cards[a.attacker]), 0));
   for (const a of sorted) {
@@ -770,11 +772,11 @@ function quickBlocks(db: CardDb, s: GameState, me: number): Block[] {
       const trade = options.filter((b) => outcome(b).attackerDies && permanentValue(db, s, b) <= permanentValue(db, s, att)).sort((x, y) => permanentValue(db, s, x) - permanentValue(db, s, y))[0];
       pick = trade;
     }
-    if (!pick && damage >= life) pick = [...options].sort((x, y) => permanentValue(db, s, x) - permanentValue(db, s, y))[0];
+    if (!pick && damage >= life && !a.planeswalker) pick = [...options].sort((x, y) => permanentValue(db, s, x) - permanentValue(db, s, y))[0];
     if (pick) {
       used.add(pick.iid);
       blocks.push({ blocker: pick.iid, attacker: a.attacker });
-      if (!safe(() => hasKeyword(db, s, att, "Trample"), false)) damage -= Math.max(0, safe(() => power(db, s, att), 0));
+      if (!a.planeswalker && !safe(() => hasKeyword(db, s, att, "Trample"), false)) damage -= Math.max(0, safe(() => power(db, s, att), 0));
     }
   }
   return blocks;
