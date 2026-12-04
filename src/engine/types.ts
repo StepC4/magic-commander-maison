@@ -173,6 +173,8 @@ export interface CardInstance {
   transformed?: boolean;
   /** Biomancer's Familiar : tour pendant lequel sa prochaine adaptation ignore ses marqueurs +1/+1. */
   adaptFresh?: number;
+  /** Tour où la carte a été mise dans un cimetière depuis le champ de bataille (Thrilling Encore). */
+  diedTurn?: number;
 }
 
 export interface Playable {
@@ -429,6 +431,8 @@ export interface GameState {
   creatureDiedTurn?: number;
   /** Cruel Entertainment : contrôles de tour en attente (comme Mindslaver), appliqués au prochain tour du joueur visé. */
   turnControls?: { by: number; target: number }[];
+  /** Orzhov Advokist : les créatures de `attacker` ne peuvent pas attaquer `defender` (ni ses planeswalkers) jusqu'à son prochain tour. */
+  attackBans?: { attacker: number; defender: number }[];
 }
 
 export interface LogEntry {

@@ -681,6 +681,11 @@ function beginTurn(db: CardDb, state: GameState) {
     if (inst.animated?.untilTurnOf === p.id) delete inst.animated;
   }
   for (const q of state.players) if (q.noncreatureLock === p.id) delete q.noncreatureLock;
+  // Orzhov Advokist : l'interdiction d'attaquer prend fin au prochain tour de son contrôleur.
+  if (state.attackBans) {
+    state.attackBans = state.attackBans.filter((b) => b.defender !== p.id);
+    if (!state.attackBans.length) delete state.attackBans;
+  }
   for (const q of state.players) q.spellsCast = 0;
   for (const q of state.players) q.drawnThisTurn = 0;
   for (const inst of Object.values(state.cards)) inst.activations = {};
@@ -768,7 +773,9 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
         const muse = battlefieldOf(state, q.id).some((i) => i.name === "Seedborn Muse" && !abilitiesLost(db, state, i));
         for (const inst of battlefieldOf(state, q.id)) {
           if (!inst.tapped) continue;
-          if (muse || (inst.name === "Bender's Waterskin" && !abilitiesLost(db, state, inst))) {
+          // Victory Chimes : « Untap this artifact during each other player's untap step. »
+          const own = (inst.name === "Bender's Waterskin" || /^Untap this artifact during each other player's untap step\.$/m.test(cardData(db, inst).oracleText)) && !abilitiesLost(db, state, inst);
+          if (muse || own) {
             inst.tapped = false;
             state.events.push({ kind: "untapped", iid: inst.iid, player: q.id });
           }
@@ -1629,6 +1636,7 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   const card = cardData(db, inst);
   if (isLand(card)) return false;
   if (state.players[player].noncreatureLock !== undefined && !isCreature(card)) return false;
+  if (barracudaLocked(db, state, player)) return false;
   if (fromExile && inst.playable?.sorcery) return isSorcerySpeed(state, player);
   if (mode) {
     const alt = altModes(db, state, player, inst).find((a) => a.key === mode);
@@ -1637,7 +1645,19 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
     if (instant) return true;
   }
   if (aftermath) return isSorcerySpeed(state, player);
-  return isInstant(card) || hasFlash(db, state, inst) || state.players[player].flashTurn === state.turn || isSorcerySpeed(state, player);
+  return isInstant(card) || hasFlash(db, state, inst) || state.players[player].flashTurn === state.turn || isSorcerySpeed(state, player) || anyPlayerFlash(db, state);
+}
+
+const barracudaFlash = /^Any player may cast spells as though they had flash\.$/m;
+const barracudaLock = /^Your opponents can't cast spells during your turn\.$/m;
+/** Tidal Barracuda : tout joueur peut lancer ses sorts comme s'ils avaient le flash. */
+function anyPlayerFlash(db: CardDb, state: GameState): boolean {
+  return state.battlefield.some((i) => state.cards[i] && barracudaFlash.test(cardData(db, state.cards[i]).oracleText) && !abilitiesLost(db, state, state.cards[i]));
+}
+/** Tidal Barracuda : les adversaires de son contrôleur ne peuvent pas lancer de sorts pendant son tour. */
+export function barracudaLocked(db: CardDb, state: GameState, player: number): boolean {
+  if (player === state.activePlayer) return false;
+  return battlefieldOf(state, state.activePlayer).some((i) => barracudaLock.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i));
 }
 
 /** Applique les réductions (générique négatif, mana coloré retiré) à un coût. */
@@ -1855,6 +1875,10 @@ export function castWithoutPaying(db: CardDb, state: GameState, player: number, 
   const inst = state.cards[iid];
   const card = cardData(db, inst);
   if (isLand(card)) return false;
+  if (barracudaLocked(db, state, player)) {
+    log(state, `${inst.name} n'est pas lancé : Tidal Barracuda empêche ${playerName(state, player)} de lancer des sorts pendant ce tour.`);
+    return false;
+  }
   const specs = scriptFor(db, card).spell?.targets ?? [];
   if (specs.some((spec) => !possibleTargets(state, db, spec, player, iid).length)) {
     log(state, `${inst.name} n'a aucune cible possible : il n'est pas lancé.`);
@@ -2262,6 +2286,11 @@ function sentinelsMayAttack(db: CardDb, state: GameState, inst: CardInstance): n
   return state.players.filter((q) => !q.lost && q.id !== inst.controller && q.attackedLastTurn?.includes(inst.controller)).map((q) => q.id);
 }
 
+/** Orzhov Advokist : les créatures de `attacker` ne peuvent pas attaquer `defender` ni ses planeswalkers. */
+export function attackBanned(state: GameState, attacker: number, defender: number): boolean {
+  return !!state.attackBans?.some((b) => b.attacker === attacker && b.defender === defender);
+}
+
 /** Blazing Archon : « Creatures can't attack you. » (le joueur ; ses planeswalkers peuvent être attaqués). */
 export function cantBeAttacked(db: CardDb, state: GameState, defender: number): boolean {
   return battlefieldOf(state, defender).some((i) => /^Creatures can't attack you\.$/m.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i));
@@ -2303,7 +2332,7 @@ export function publicEnemies(db: CardDb, state: GameState): number[] {
 /** Joueurs que cette créature doit attaquer si elle le peut (Public Enemy), en tenant compte de ses interdits. */
 export function requiredDefenders(db: CardDb, state: GameState, inst: CardInstance): number[] {
   return publicEnemies(db, state).filter(
-    (d) => d !== inst.controller && !inst.cantAttack?.includes(d) && !(cantAttackOwner(db, state, inst) && d === inst.owner) && !cantBeAttacked(db, state, d) && attackTaxFor(db, state, d) === 0,
+    (d) => d !== inst.controller && !inst.cantAttack?.includes(d) && !(cantAttackOwner(db, state, inst) && d === inst.owner) && !cantBeAttacked(db, state, d) && attackTaxFor(db, state, d) === 0 && !attackBanned(state, inst.controller, d),
   );
 }
 
@@ -2326,6 +2355,7 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
     if (!def || def.lost || a.defender === player) throw new RuleError("Joueur attaqué invalide.");
     if (inst.cantAttack?.includes(a.defender)) throw new RuleError(`${inst.name} ne peut pas attaquer ${def.name} ce combat-ci.`);
     if (cantAttackOwner(db, state, inst) && a.defender === inst.owner) throw new RuleError(`${inst.name} ne peut pas attaquer son propriétaire ni ses planeswalkers.`);
+    if (attackBanned(state, player, a.defender)) throw new RuleError(`Tes créatures ne peuvent pas attaquer ${def.name} ni ses planeswalkers jusqu'à son prochain tour (Orzhov Advokist).`);
     if (!a.planeswalker && cantBeAttacked(db, state, a.defender)) throw new RuleError(`Les créatures ne peuvent pas attaquer ${def.name} (Blazing Archon).`);
     if (hasKeyword(db, state, inst, "Defender") && !ignoresDefender(db, state, inst) && !sentinelsMayAttack(db, state, inst).includes(a.defender)) {
       throw new RuleError(`${inst.name} ne peut attaquer que les joueurs qui t'ont attaqué pendant leur dernier tour.`);
@@ -2344,7 +2374,7 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
       (/attacks each combat if able(?:\.| and)/.test(cardData(db, inst).oracleText.replace(/\([^)]*\)/g, "")) && !/^Delirium/m.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst));
     // Une attaque qui demande de payer un coût (Ghostly Prison) n'est jamais obligatoire.
     const foes = livingPlayers(state).filter(
-      (q) => q.id !== player && !inst.cantAttack?.includes(q.id) && !(cantAttackOwner(db, state, inst) && q.id === inst.owner) && !cantBeAttacked(db, state, q.id) && attackTaxFor(db, state, q.id) === 0,
+      (q) => q.id !== player && !inst.cantAttack?.includes(q.id) && !(cantAttackOwner(db, state, inst) && q.id === inst.owner) && !cantBeAttacked(db, state, q.id) && attackTaxFor(db, state, q.id) === 0 && !attackBanned(state, player, q.id),
     );
     if (must && foes.length) throw new RuleError(`${inst.name} doit attaquer ce combat-ci.`);
   }
@@ -2355,7 +2385,7 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
   }
   for (const inst of battlefieldOf(state, player)) {
     if (inst.mustAttack === undefined || state.players[inst.mustAttack]?.lost || !canAttack(db, state, inst)) continue;
-    if (cantBeAttacked(db, state, inst.mustAttack) || attackTaxFor(db, state, inst.mustAttack) > 0) continue;
+    if (cantBeAttacked(db, state, inst.mustAttack) || attackTaxFor(db, state, inst.mustAttack) > 0 || attackBanned(state, player, inst.mustAttack)) continue;
     if (!attacks.some((a) => a.attacker === inst.iid && a.defender === inst.mustAttack)) {
       throw new RuleError(`${inst.name} doit attaquer ${playerName(state, inst.mustAttack)} ce tour-ci.`);
     }

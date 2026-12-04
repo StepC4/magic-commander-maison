@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import { lookupCard, type CardDb } from "../src/shared/cards.ts";
 import { parseDeckList } from "../src/shared/deckParser.ts";
-import { activatedAbilities, applyAction, createGame, landLimit } from "../src/engine/game.ts";
+import { activatedAbilities, applyAction, canCastNow, createGame, landLimit } from "../src/engine/game.ts";
 import { costOf, scriptFor } from "../src/engine/cardScripts.ts";
 import { power } from "../src/engine/characteristics.ts";
 import "../src/engine/cards/index.ts";
-import { drawCards } from "../src/engine/ops.ts";
+import { drawCards, moveCard } from "../src/engine/ops.ts";
 import type { Action, GameState, Step } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
@@ -38,6 +38,25 @@ const NAMES = [
   "Zirda, the Dawnwaker",
   "Evolution Witness",
   "Llanowar Elves",
+  "Akroan Horse",
+  "Awakening",
+  "Benevolent Offering",
+  "Braids, Conjurer Adept",
+  "Collective Voyage",
+  "Merciless Eviction",
+  "Minds Aglow",
+  "Orzhov Advokist",
+  "Pir's Whim",
+  "Propaganda",
+  "Tempt with Discovery",
+  "Thrilling Encore",
+  "Tidal Barracuda",
+  "Victory Chimes",
+  "Well of Ideas",
+  "Kynaios and Tiro of Meletis",
+  "Heartstone",
+  "Nekusar, the Mindrazer",
+  "Veteran Explorer",
 ];
 const me = { name: "Me", commanders: ["Kenrith, the Returned King"], cards: [{ name: "Forest", count: 25 }, { name: "Plains", count: 25 }, ...NAMES.map((name) => ({ name, count: 1 }))] };
 const foe = {
@@ -102,7 +121,7 @@ const abilityIndex = (s: GameState, iid: string, start: string) => activatedAbil
 
 describe("deck Kenrith : couverture", () => {
   it("le deck est lu et toutes ses cartes ont leur texte entièrement géré", () => {
-    const deck = parseDeckList(readFileSync(new URL("./fixtures/kenrith-list.txt", import.meta.url), "utf8"));
+    const deck = parseDeckList(readFileSync(new URL("../data/decks/kenrith-the-returned-king.txt", import.meta.url), "utf8"));
     expect(deck.commanders.map((c) => c.name)).toEqual(["Kenrith, the Returned King"]);
     const names = [...deck.commanders, ...deck.main].map((c) => c.name);
     const missing = names.filter((name) => {
@@ -353,4 +372,137 @@ describe("deck Kenrith : cartes", () => {
     s = resolveAll(act(s, { type: "activate", player: 0, iid: folio, ability: abilityIndex(s, folio, "{X}{X}"), x: 2 }));
     expect(s.players.map((p) => p.hand.length)).toEqual(hands.map((n) => n + 2));
   });
+
+  it("Propaganda : comme Ghostly Prison, {2} par attaquant", () => {
+    let s = ready();
+    take(s, 0, "Propaganda", "battlefield");
+    s.cards[Object.values(s.cards).find((c) => c.name === "Propaganda")!.iid].controller = 1;
+    const prop = Object.values(s.cards).find((c) => c.name === "Propaganda")!;
+    s.battlefield.splice(s.battlefield.indexOf(prop.iid), 1);
+    s.battlefield.push(prop.iid);
+    const elves = take(s, 0, "Llanowar Elves", "battlefield");
+    s = advanceTo(s, 0, "declareAttackers");
+    expect(() => act(s, { type: "declareAttackers", player: 0, attacks: [{ attacker: elves, defender: 1 }] })).toThrow(/payer \{2\}/);
+  });
+
+  it("Minds Aglow : chaque joueur paie ce qu'il veut, puis chacun pioche le total", () => {
+    let s = ready();
+    const ma = take(s, 0, "Minds Aglow", "hand");
+    s.players[0].manaPool.U = 1;
+    s.players[0].manaPool.G = 2;
+    s.players[1].manaPool.R = 1;
+    s = resolveAll(act(s, { type: "cast", player: 0, iid: ma }));
+    const hands = s.players.map((p) => p.hand.length);
+    expect(s.pending?.player).toBe(0);
+    s = act(s, { type: "choose", player: 0, mode: 2 });
+    expect(s.pending?.player).toBe(1);
+    s = act(s, { type: "choose", player: 1, mode: 1 });
+    expect(s.players.map((p) => p.hand.length)).toEqual(hands.map((n) => n + 3));
+  });
+
+  it("Merciless Eviction : le mode choisi au lancement exile tout ce type", () => {
+    let s = ready();
+    const elves = take(s, 1, "Llanowar Elves", "battlefield");
+    const mine = take(s, 0, "Llanowar Elves", "battlefield");
+    const ev = take(s, 0, "Merciless Eviction", "hand");
+    s.players[0].manaPool.W = 1;
+    s.players[0].manaPool.B = 1;
+    s.players[0].manaPool.G = 4;
+    s = resolveAll(act(s, { type: "cast", player: 0, iid: ev, mode: "creatures" }));
+    expect(s.cards[elves].zone).toBe("exile");
+    expect(s.cards[mine].zone).toBe("exile");
+  });
+
+  it("Orzhov Advokist : qui prend les marqueurs ne peut plus m'attaquer jusqu'à mon tour", () => {
+    let s = ready();
+    take(s, 0, "Orzhov Advokist", "battlefield");
+    const elves = take(s, 1, "Llanowar Elves", "battlefield");
+    s = advanceTo(s, 1, "main1");
+    s = advanceTo(s, 0, "upkeep");
+    s = resolveAll(s);
+    // Moi d'abord (je refuse), puis Bob.
+    if (s.pending?.player === 0) s = act(s, { type: "choose", player: 0, iids: [] });
+    expect(s.pending?.player).toBe(1);
+    s = act(s, { type: "choose", player: 1, iids: [elves] });
+    expect(s.cards[elves].counters["+1/+1"]).toBe(2);
+    expect(s.attackBans).toEqual([{ attacker: 1, defender: 0 }]);
+    s = advanceTo(s, 1, "declareAttackers");
+    expect(() => act(s, { type: "declareAttackers", player: 1, attacks: [{ attacker: elves, defender: 0 }] })).toThrow(/Orzhov Advokist/);
+  });
+
+  it("Thrilling Encore : les créatures mortes ce tour-ci reviennent sous mon contrôle", () => {
+    let s = ready();
+    const elves = take(s, 1, "Llanowar Elves", "battlefield");
+    moveCard(s, elves, "graveyard");
+    const te = take(s, 0, "Thrilling Encore", "hand");
+    s.players[0].manaPool.B = 1;
+    s.players[0].manaPool.G = 4;
+    s = resolveAll(act(s, { type: "cast", player: 0, iid: te }));
+    expect(s.cards[elves].zone).toBe("battlefield");
+    expect(s.cards[elves].controller).toBe(0);
+  });
+
+  it("Tidal Barracuda : flash pour tous, mais pas de sorts adverses pendant mon tour", () => {
+    const s = ready();
+    take(s, 0, "Tidal Barracuda", "battlefield");
+    const ma = take(s, 0, "Minds Aglow", "hand");
+    s.step = "beginCombat";
+    expect(canCastNow(cards, s, 0, s.cards[ma])).toBe(true);
+    const bob = Object.values(s.cards).find((c) => c.owner === 1 && c.name === "Llanowar Elves")!;
+    take(s, 1, "Llanowar Elves", "hand");
+    s.priority = 1;
+    expect(canCastNow(cards, s, 1, s.cards[bob.iid])).toBe(false);
+  });
+
+  it("Victory Chimes : se dégage pendant le tour des autres et donne {C} au joueur choisi", () => {
+    let s = ready();
+    const chimes = take(s, 0, "Victory Chimes", "battlefield");
+    s = act(s, { type: "activate", player: 0, iid: chimes, ability: abilityIndex(s, chimes, "{T}") });
+    s = act(s, { type: "choose", player: 0, mode: 1 });
+    expect(s.players[1].manaPool.C).toBe(1);
+    expect(s.cards[chimes].tapped).toBe(true);
+    s = advanceTo(s, 1, "upkeep");
+    expect(s.cards[chimes].tapped).toBe(false);
+  });
+
+  it("Well of Ideas : deux cartes en arrivant, deux de plus à ma pioche, une de plus pour les autres", () => {
+    let s = ready();
+    const well = take(s, 0, "Well of Ideas", "hand");
+    s.players[0].manaPool.U = 6;
+    const hand = s.players[0].hand.length;
+    s = resolveAll(act(s, { type: "cast", player: 0, iid: well }));
+    expect(s.players[0].hand.length).toBe(hand - 1 + 2);
+    const bob = s.players[1].hand.length;
+    s = advanceTo(s, 1, "main1");
+    expect(s.players[1].hand.length).toBe(bob + 2);
+  });
+
+  it("Heartstone : {1} de moins pour les capacités des créatures", () => {
+    const s = ready();
+    take(s, 0, "Heartstone", "battlefield");
+    const witness = take(s, 0, "Evolution Witness", "battlefield");
+    const ab = activatedAbilities(cards, s, s.cards[witness])[abilityIndex(s, witness, "{1}{G}")];
+    expect(costOf(cards, s, ab, s.cards[witness]).mana).toBe("{G}");
+  });
+
+  it("Nekusar : une carte de plus à la pioche, et 1 blessure par carte piochée par un adversaire", () => {
+    let s = ready();
+    take(s, 0, "Nekusar, the Mindrazer", "battlefield");
+    s = advanceTo(s, 1, "main1");
+    expect(s.players[1].life).toBe(38);
+  });
+
+  it("Akroan Horse : un adversaire en prend le contrôle, puis mes adversaires créent des Soldats à mon entretien", () => {
+    let s = ready();
+    const horse = take(s, 0, "Akroan Horse", "hand");
+    s.players[0].manaPool.G = 4;
+    s = resolveAll(act(s, { type: "cast", player: 0, iid: horse }));
+    s = resolveAll(s);
+    expect(s.pending?.kind).toBe("chooseMode");
+    s = act(s, { type: "choose", player: 0, mode: 0 });
+    expect(s.cards[horse].controller).toBe(1);
+    s = advanceTo(s, 1, "main1");
+    expect(Object.values(s.cards).filter((c) => c.name === "Soldier" && c.controller === 0).length).toBe(1);
+  });
 });
+

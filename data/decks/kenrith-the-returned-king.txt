@@ -1,42 +1,70 @@
 1 Kenrith, the Returned King [Commander]
+1 Akroan Horse
 1 Approach of the Second Sun
+1 Arcane Sanctum
 1 Arcane Signet
+1 Awakening
+1 Benevolent Offering
 1 Biomancer's Familiar
 1 Blazing Archon
 1 Blood Crypt
+1 Braids, Conjurer Adept
 1 Breeding Pool
 1 Cascading Cataracts
 1 Chromatic Lantern
+1 Collective Voyage
 1 Command Tower
+1 Commander's Sphere
+1 Crumbling Necropolis
+1 Dakra Mystic
+1 Dictate of Karametra
 1 Dictate of Kruphix
+1 Edric, Spymaster of Trest
+1 Exotic Orchard
 1 Faeburrow Elder
 1 Farseek
+1 Fellwar Stone
 1 Folio of Fancies
 1 Forest
 1 Fractured Identity
 1 Frontier Bivouac
+1 Ghirapur Orrery
 1 Ghostly Prison
 1 Glacial Fortress
 1 Godless Shrine
 1 Hallowed Fountain
 1 Happily Ever After
 1 Heartbeat of Spring
+1 Heartstone
 1 Hinterland Harbor
 1 Horn of Greed
 1 Howling Mine
 1 Humble Defector
 1 Insurrection
+1 Intellectual Offering
 1 Island
+1 Jungle Shrine
+1 Kami of the Crescent Moon
+1 Kynaios and Tiro of Meletis
 1 Laboratory Maniac
+1 Ludevic, Necro-Alchemist
 1 Mana Confluence
 1 Mana Flare
+1 Merciless Eviction
+1 Mikokoro, Center of the Sea
+1 Minds Aglow
 1 Mountain
 1 Mystic Monastery
+1 Nekusar, the Mindrazer
+1 Noble Benefactor
 1 Nomad Outpost
 1 Opulent Palace
+1 Orzhov Advokist
 1 Overgrown Tomb
+1 Pir's Whim
 1 Plains
 1 Prismatic Omen
+1 Propaganda
 1 Reliquary Tower
 1 Revel in Riches
 1 Rhystic Study
@@ -45,16 +73,28 @@
 1 Sandsteppe Citadel
 1 Savage Lands
 1 Scheming Symmetry
+1 Seaside Citadel
+1 Seedborn Muse
+1 Selvala, Explorer Returned
 1 Smothering Tithe
 1 Sphere of Safety
 1 Stomping Ground
 1 Sulfur Falls
 1 Sunpetal Grove
 1 Swamp
+1 Temple Bell
 1 Temple Garden
+1 Tempt with Discovery
+1 Thought Vessel
+1 Thrilling Encore
 1 Thriving Bluff
 1 Thriving Grove
 1 Thriving Heath
 1 Thriving Isle
+1 Tidal Barracuda
+1 Veteran Explorer
+1 Victory Chimes
 1 Watery Grave
+1 Well of Ideas
+1 Zhur-Taa Ancient
 1 Zirda, the Dawnwaker

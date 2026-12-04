@@ -151,6 +151,8 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.transformed;
   if (fromZone === "battlefield") delete inst.manaSpent;
   if (to === "battlefield") inst.enteredTurn = state.turn;
+  delete inst.diedTurn;
+  if (fromZone === "battlefield" && to === "graveyard") inst.diedTurn = state.turn;
   inst.regen = 0;
   if (fromZone === "battlefield" && to !== "battlefield") delete inst.castMode;
   if (fromZone === "battlefield") {

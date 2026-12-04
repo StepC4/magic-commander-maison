@@ -18,6 +18,7 @@ import {
   cannotActivate,
   cantAttackOwner,
   cantBeAttacked,
+  attackBanned,
   attackTaxFor,
   requiredDefenders,
   manaOptions,
@@ -504,7 +505,7 @@ export function fightOutcome(db: CardDb, s: GameState, att: CardInstance, blk: C
 /** Attaque rapide (pour les simulations) : les créatures qui ne risquent rien, vers l'adversaire le plus faible. */
 function quickAttacks(db: CardDb, s: GameState, me: number): Attack[] {
   // Blazing Archon, Ghostly Prison, Sphere of Safety : l'attaque rapide évite les joueurs protégés.
-  const foes = livingOpponents(s, me).filter((q) => !safe(() => cantBeAttacked(db, s, q.id), false) && safe(() => attackTaxFor(db, s, q.id), 0) === 0);
+  const foes = livingOpponents(s, me).filter((q) => !safe(() => cantBeAttacked(db, s, q.id), false) && safe(() => attackTaxFor(db, s, q.id), 0) === 0 && !attackBanned(s, me, q.id));
   if (!foes.length) return [];
   const weights = focus?.me === me ? focus.weights : opponentWeights(s, me, db);
   const target = [...foes].sort((a, b) => (weights[b.id] ?? 1) - (weights[a.id] ?? 1) || a.life - b.life)[0];
@@ -993,8 +994,8 @@ function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: number): 
   const options = (inst: CardInstance): (string | null)[] => {
     const forced = forcedDefender(s, inst, me);
     if (forced !== undefined) return [`p${forced}`];
-    const players = foes.filter((q) => !inst.cantAttack?.includes(q.id) && !safe(() => cantBeAttacked(db, s, q.id), false));
-    const pws = walkers.filter((w) => !inst.cantAttack?.includes(w.controller) && inst.goadedBy !== w.controller);
+    const players = foes.filter((q) => !inst.cantAttack?.includes(q.id) && !safe(() => cantBeAttacked(db, s, q.id), false) && !attackBanned(s, me, q.id));
+    const pws = walkers.filter((w) => !inst.cantAttack?.includes(w.controller) && inst.goadedBy !== w.controller && !attackBanned(s, me, w.controller));
     return [null, ...players.map((q) => `p${q.id}`), ...pws.map((w) => `w${w.iid}`)];
   };
   const toAttack = (attacker: string, target: string): Attack =>

@@ -6,16 +6,16 @@
 // - ops.ts : victoire imposée par une carte (winGame), Laboratory Maniac ;
 // - extra.ts : réduction des coûts d'activation de Biomancer's Familiar et de Zirda ;
 // - effects.ts : adaptation partagée (Biomancer's Familiar).
-import type { CardDb } from "../../shared/cards.ts";
+import type { Card, CardDb } from "../../shared/cards.ts";
 import { STARTING_LIFE } from "../../shared/deckValidation.ts";
 import { defineCard, defineChoice } from "../cardScripts.ts";
-import { battlefieldOf, cardData, isCreature } from "../characteristics.ts";
-import { ask, grantUntilEndOfTurn } from "../effects.ts";
-import { applyEtbRules, askLandManaBonus, askYesNo, autoPay } from "../game.ts";
-import { addCounters, createToken, drawCards, gainLife, livingPlayers, log, moveCard, opponents, playerName, winGame } from "../ops.ts";
+import { battlefieldOf, cardData, isArtifact, isCreature, isEnchantment, isLand, isPlaneswalker } from "../characteristics.ts";
+import { ask, grantUntilEndOfTurn, searchLibrary } from "../effects.ts";
+import { applyEtbRules, askLandManaBonus, askYesNo, autoPay, planManaPayment } from "../game.ts";
+import { addCounters, canBeSacrificed, createToken, dealDamage, drawCards, gainLife, lifeLostThisTurn, livingPlayers, log, moveCard, nextPlayer, opponents, playerName, tokenDef, winGame } from "../ops.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
 import { alive, targetCard, thriving } from "./brago.ts";
-import { createTreasures } from "./urdragon.ts";
+import { choose, createTreasures } from "./urdragon.ts";
 
 const WUBRG: ManaColor[] = ["W", "U", "B", "R", "G"];
 const COLOR_NAMES = ["Blanc", "Bleu", "Noir", "Rouge", "Vert"];
@@ -441,3 +441,616 @@ defineCard("Insurrection", {
   },
 });
 
+
+// ═════════════════════ Liste complète (2026-12-04, matin) : 32 cartes de plus ═════════════════════
+
+/** Joueurs encore en jeu, dans l'ordre du tour en commençant par `first`. */
+function turnOrderFrom(state: GameState, first: number): number[] {
+  const out: number[] = [];
+  let p = state.players[first]?.lost ? nextPlayer(state, first) : first;
+  for (let k = 0; k < state.players.length && !out.includes(p); k++) {
+    out.push(p);
+    p = nextPlayer(state, p);
+  }
+  return out;
+}
+
+/** Met une carte sur le champ de bataille sous le contrôle de `controller` et applique ses règles d'arrivée. */
+function putOntoBattlefield(db: CardDb, state: GameState, iid: string, controller: number, tapped = false) {
+  moveCard(state, iid, "battlefield");
+  const inst = state.cards[iid];
+  if (!inst || inst.zone !== "battlefield") return;
+  inst.controller = controller;
+  applyEtbRules(db, state, iid, 0, tapped);
+}
+
+/** Choisir un adversaire (« Choose an opponent »). */
+function askOpponent(state: GameState, player: number, prompt: string, key: string, data: Record<string, unknown> = {}) {
+  const opps = opponents(state, player);
+  if (!opps.length) return;
+  ask(state, { kind: "chooseMode", player, prompt, modes: opps.map((o) => playerName(state, o)), key, data: { ...data, opps } });
+}
+const chosenOpponent = (data: Record<string, unknown>, mode: number | undefined) => (data.opps as number[])[mode ?? 0];
+
+// ───────── Effets « mana en plus » et « pioche en plus » déjà gérés par le moteur ─────────
+
+defineCard("Dictate of Karametra", { complete: true }); // flash : mot-clé ; mana en plus : game.ts
+defineCard("Zhur-Taa Ancient", { complete: true }); // mana en plus : game.ts
+defineCard("Propaganda", { complete: true }); // coût des attaques : game.ts
+defineCard("Heartstone", { complete: true }); // réduction des coûts d'activation : extra.ts
+defineCard("Tidal Barracuda", { complete: true }); // flash pour tous et sorts interdits aux adversaires : game.ts (canCastNow)
+defineCard("Kami of the Crescent Moon", { complete: true, triggered: [extraDraw("Kami of the Crescent Moon")] });
+
+defineCard("Nekusar, the Mindrazer", {
+  complete: true,
+  triggered: [
+    extraDraw("Nekusar, the Mindrazer"),
+    {
+      label: "Un adversaire pioche une carte : Nekusar lui inflige 1 blessure",
+      event: "draw",
+      condition: (_db, state, me, e) => e.player !== undefined && opponents(state, me.controller).includes(e.player),
+      resolve: ({ db, state, source, event }) => {
+        if (event.player === undefined || state.players[event.player]?.lost || !source) return;
+        dealDamage(state, db, source, { kind: "player", player: event.player }, 1);
+      },
+    },
+  ],
+});
+
+defineCard("Well of Ideas", {
+  complete: true,
+  triggered: [
+    {
+      label: "Arrive : pioche deux cartes",
+      event: "etb",
+      condition: (_db, _s, me, e) => e.iid === me.iid,
+      resolve: ({ state, controller }) => drawCards(state, controller, 2),
+    },
+    {
+      label: "Étape de pioche : les autres joueurs piochent une carte de plus, toi deux",
+      event: "drawStep",
+      condition: () => true,
+      resolve: ({ state, controller, event }) => {
+        if (event.player === undefined || state.players[event.player]?.lost) return;
+        const n = event.player === controller ? 2 : 1;
+        drawCards(state, event.player, n);
+        log(state, `Well of Ideas : ${playerName(state, event.player)} pioche ${n} carte${n > 1 ? "s" : ""} de plus.`);
+      },
+    },
+  ],
+});
+
+defineCard("Ghirapur Orrery", {
+  complete: true, // terrain supplémentaire : game.ts
+  triggered: [
+    {
+      label: "Entretien de chaque joueur : s'il n'a pas de carte en main, il pioche trois cartes",
+      event: "upkeep",
+      condition: (_db, state, _me, e) => e.player !== undefined && state.players[e.player]?.hand.length === 0,
+      resolve: ({ state, event }) => {
+        const p = event.player === undefined ? undefined : state.players[event.player];
+        if (!p || p.lost || p.hand.length) return;
+        drawCards(state, p.id, 3);
+        log(state, `Ghirapur Orrery : ${p.name} pioche trois cartes.`);
+      },
+    },
+  ],
+});
+
+// ───────── Artefacts et terrains ─────────
+
+defineCard("Temple Bell", {
+  complete: true,
+  activated: [{ label: "{T} : chaque joueur pioche une carte", cost: { tap: true }, resolve: ({ state }) => livingPlayers(state).forEach((p) => drawCards(state, p.id, 1)) }],
+});
+
+defineCard("Mikokoro, Center of the Sea", {
+  complete: true, // {T} : {C} géré par le moteur
+  activated: [{ label: "{2}, {T} : chaque joueur pioche une carte", cost: { mana: "{2}", tap: true }, resolve: ({ state }) => livingPlayers(state).forEach((p) => drawCards(state, p.id, 1)) }],
+});
+
+defineCard("Commander's Sphere", {
+  complete: true, // mana de l'identité du commandant : moteur
+  activated: [{ label: "Sacrifier : pioche une carte", cost: { sacrificeSelf: true }, resolve: ({ state, controller }) => drawCards(state, controller, 1) }],
+});
+
+defineCard("Victory Chimes", {
+  complete: true, // se dégage pendant l'étape de dégagement des autres joueurs : game.ts
+  activated: [
+    {
+      label: "{T} : un joueur de ton choix ajoute {C}",
+      cost: { tap: true },
+      isMana: true,
+      resolve: ({ state, controller }) => {
+        const players = turnOrderFrom(state, controller);
+        ask(state, { kind: "chooseMode", player: controller, prompt: "Victory Chimes : quel joueur ajoute {C} ?", modes: players.map((p) => playerName(state, p)), key: "victoryChimes", data: { players } });
+      },
+    },
+  ],
+});
+defineChoice("victoryChimes", (_db, state, _player, answer, data) => {
+  const who = (data.players as number[])[answer.mode ?? 0];
+  if (state.players[who]?.lost) return;
+  state.players[who].manaPool.C++;
+  log(state, `Victory Chimes : ${playerName(state, who)} ajoute {C}.`);
+});
+
+// ───────── Créatures ─────────
+
+const SOLDIER = tokenDef("Soldier", "Token Creature — Soldier", 1, 1, ["W"]);
+const SPIRIT_FLYER = tokenDef("Spirit", "Token Creature — Spirit", 1, 1, ["W"], ["Flying"]);
+
+defineCard("Akroan Horse", {
+  complete: true, // défenseur : mot-clé
+  triggered: [
+    {
+      label: "Arrive : un adversaire en prend le contrôle",
+      event: "etb",
+      condition: (_db, _s, me, e) => e.iid === me.iid,
+      resolve: ({ state, controller, source }) => askOpponent(state, controller, "Akroan Horse : quel adversaire en prend le contrôle ?", "akroanHorse", { iid: source?.iid }),
+    },
+    {
+      label: "Ton entretien : chaque adversaire crée un Soldat 1/1 blanc",
+      event: "upkeep",
+      condition: (_db, _s, me, e) => e.player === me.controller,
+      resolve: ({ state, controller }) => {
+        for (const o of opponents(state, controller)) createToken(state, o, SOLDIER, 1);
+        log(state, "Akroan Horse : chaque adversaire crée un Soldat 1/1 blanc.");
+      },
+    },
+  ],
+});
+defineChoice("akroanHorse", (_db, state, _player, answer, data) => {
+  const me = alive(state, data.iid as string);
+  const to = chosenOpponent(data, answer.mode);
+  if (!me || state.players[to]?.lost || me.controller === to) return;
+  me.controller = to;
+  me.sick = true;
+  log(state, `${playerName(state, to)} prend le contrôle d'Akroan Horse.`);
+});
+
+defineCard("Braids, Conjurer Adept", {
+  complete: true,
+  triggered: [
+    {
+      label: "Entretien de chaque joueur : il peut mettre un artefact, une créature ou un terrain de sa main sur le champ de bataille",
+      event: "upkeep",
+      condition: () => true,
+      resolve: ({ db, state, event }) => {
+        const who = event.player;
+        if (who === undefined || state.players[who]?.lost) return;
+        const options = state.players[who].hand.filter((i) => {
+          const c = cardData(db, state.cards[i]);
+          return isArtifact(c) || isCreature(c) || isLand(c);
+        });
+        choose(state, who, "Braids, Conjurer Adept : mettre un artefact, une créature ou un terrain de ta main sur le champ de bataille ? (aucun = non)", options, 0, 1, "braidsPut");
+      },
+    },
+  ],
+});
+defineChoice("braidsPut", (db, state, player, answer) => {
+  const iid = answer.iids?.[0];
+  if (!iid || !state.players[player].hand.includes(iid)) return;
+  putOntoBattlefield(db, state, iid, player);
+  log(state, `${playerName(state, player)} met ${state.cards[iid].name} sur le champ de bataille (Braids).`);
+});
+
+defineCard("Dakra Mystic", {
+  complete: true,
+  activated: [
+    {
+      label: "{U}, {T} : chaque joueur révèle le dessus de sa bibliothèque ; au cimetière, sinon chacun pioche",
+      cost: { mana: "{U}", tap: true },
+      resolve: ({ state, controller }) => {
+        const tops = livingPlayers(state).flatMap((p) => (p.library[0] ? [p.library[0]] : []));
+        log(state, `Dakra Mystic : cartes révélées : ${tops.map((i) => `${state.cards[i].name} (${playerName(state, state.cards[i].owner)})`).join(", ") || "aucune"}.`);
+        askYesNo(state, controller, `Dakra Mystic : mettre les cartes révélées (${tops.map((i) => state.cards[i].name).join(", ") || "aucune"}) dans les cimetières ? Sinon, chaque joueur pioche une carte.`, "dakraMystic", { tops });
+      },
+    },
+  ],
+});
+defineChoice("dakraMystic", (_db, state, _player, answer, data) => {
+  if (answer.yes) {
+    for (const iid of data.tops as string[]) if (state.cards[iid]?.zone === "library") moveCard(state, iid, "graveyard");
+    log(state, "Dakra Mystic : les cartes révélées vont au cimetière.");
+    return;
+  }
+  for (const p of livingPlayers(state)) drawCards(state, p.id, 1);
+  log(state, "Dakra Mystic : chaque joueur pioche une carte.");
+});
+
+defineCard("Edric, Spymaster of Trest", {
+  complete: true,
+  triggered: [
+    {
+      label: "Une créature inflige des blessures de combat à un de tes adversaires : son contrôleur peut piocher",
+      event: "damage",
+      condition: (db, state, me, e) => !!e.combat && e.player !== undefined && opponents(state, me.controller).includes(e.player) && !!e.snapshot && isCreature(cardData(db, e.snapshot)),
+      resolve: ({ state, event }) => {
+        const who = event.controller;
+        if (who === undefined || state.players[who]?.lost) return;
+        askYesNo(state, who, "Edric, Spymaster of Trest : piocher une carte ?", "edricDraw", {});
+      },
+    },
+  ],
+});
+defineChoice("edricDraw", (_db, state, player, answer) => {
+  if (answer.yes) drawCards(state, player, 1);
+});
+
+defineCard("Kynaios and Tiro of Meletis", {
+  complete: true,
+  triggered: [
+    {
+      label: "Ton étape de fin : pioche ; chacun peut poser un terrain, les adversaires qui ne le font pas piochent",
+      event: "endStep",
+      condition: (_db, _s, me, e) => e.player === me.controller,
+      resolve: ({ db, state, controller }) => {
+        drawCards(state, controller, 1);
+        kynaiosNext(db, state, controller, turnOrderFrom(state, controller), 0, []);
+      },
+    },
+  ],
+});
+function kynaiosNext(db: CardDb, state: GameState, owner: number, order: number[], idx: number, put: number[]) {
+  for (let i = idx; i < order.length; i++) {
+    const who = order[i];
+    const lands = state.players[who].lost ? [] : state.players[who].hand.filter((c) => isLand(cardData(db, state.cards[c])));
+    if (lands.length) {
+      choose(state, who, "Kynaios and Tiro : mettre un terrain de ta main sur le champ de bataille ? (aucun = non" + (who === owner ? ")" : " : tu pioches une carte)"), lands, 0, 1, "kynaiosLand", { owner, order, idx: i, put });
+      return;
+    }
+  }
+  for (const o of opponents(state, owner)) if (!put.includes(o)) drawCards(state, o, 1);
+}
+defineChoice("kynaiosLand", (db, state, player, answer, data) => {
+  const iid = answer.iids?.[0];
+  const put = [...(data.put as number[])];
+  if (iid && state.players[player].hand.includes(iid)) {
+    putOntoBattlefield(db, state, iid, player);
+    put.push(player);
+    log(state, `${playerName(state, player)} met ${state.cards[iid].name} sur le champ de bataille (Kynaios and Tiro).`);
+  }
+  kynaiosNext(db, state, data.owner as number, data.order as number[], (data.idx as number) + 1, put);
+});
+
+// Ludevic : partenaire (deux commandants) ne joue que dans la zone de commandement ; dans les 99, sans effet.
+defineCard("Ludevic, Necro-Alchemist", {
+  complete: true,
+  triggered: [
+    {
+      label: "Étape de fin de chaque joueur : il peut piocher si un autre joueur que toi a perdu des PV ce tour-ci",
+      event: "endStep",
+      condition: (_db, state, me) => state.players.some((p) => p.id !== me.controller && lifeLostThisTurn(state, p.id) > 0),
+      resolve: ({ state, controller, event }) => {
+        const who = event.player;
+        if (who === undefined || state.players[who]?.lost) return;
+        if (!state.players.some((p) => p.id !== controller && lifeLostThisTurn(state, p.id) > 0)) return;
+        askYesNo(state, who, "Ludevic, Necro-Alchemist : piocher une carte ?", "ludevicDraw", {});
+      },
+    },
+  ],
+});
+defineChoice("ludevicDraw", (_db, state, player, answer) => {
+  if (answer.yes) drawCards(state, player, 1);
+});
+
+defineCard("Noble Benefactor", {
+  complete: true,
+  triggered: [
+    {
+      label: "Meurt : chaque joueur peut chercher une carte et la mettre dans sa main",
+      event: "dies",
+      condition: (_db, _s, me, e) => e.iid === me.iid,
+      fromGraveyard: true,
+      resolve: ({ db, state, controller }) => {
+        for (const p of turnOrderFrom(state, controller)) searchLibrary(db, state, p, () => true, { to: "hand", prompt: "Noble Benefactor : chercher une carte (facultatif) ?" });
+      },
+    },
+  ],
+});
+
+defineCard("Veteran Explorer", {
+  complete: true,
+  triggered: [
+    {
+      label: "Meurt : chaque joueur peut chercher jusqu'à deux terrains de base et les mettre sur le champ de bataille",
+      event: "dies",
+      condition: (_db, _s, me, e) => e.iid === me.iid,
+      fromGraveyard: true,
+      resolve: ({ db, state, controller }) => {
+        for (const p of turnOrderFrom(state, controller))
+          searchLibrary(db, state, p, (c) => isLand(c) && c.typeLine.includes("Basic"), { to: "battlefield", max: 2, prompt: "Veteran Explorer : jusqu'à deux terrains de base (facultatif)." });
+      },
+    },
+  ],
+});
+
+defineCard("Orzhov Advokist", {
+  complete: true,
+  triggered: [
+    {
+      label: "Ton entretien : chaque joueur peut mettre deux marqueurs +1/+1 sur une de ses créatures ; s'il le fait, ses créatures ne peuvent pas t'attaquer",
+      event: "upkeep",
+      condition: (_db, _s, me, e) => e.player === me.controller,
+      resolve: ({ db, state, controller }) => advokistNext(db, state, controller, turnOrderFrom(state, controller), 0),
+    },
+  ],
+});
+function advokistNext(db: CardDb, state: GameState, owner: number, order: number[], idx: number) {
+  for (let i = idx; i < order.length; i++) {
+    const who = order[i];
+    const mine = state.players[who].lost ? [] : battlefieldOf(state, who).filter((c) => isCreature(cardData(db, c)));
+    if (!mine.length) continue;
+    const warn = who === owner ? "" : ` Si tu le fais, tes créatures ne pourront pas attaquer ${playerName(state, owner)} ni ses planeswalkers jusqu'à son prochain tour.`;
+    choose(state, who, `Orzhov Advokist : mettre deux marqueurs +1/+1 sur une de tes créatures ? (aucune = non)${warn}`, mine.map((c) => c.iid), 0, 1, "advokistCounters", { owner, order, idx: i });
+    return;
+  }
+}
+defineChoice("advokistCounters", (db, state, player, answer, data) => {
+  const owner = data.owner as number;
+  const c = alive(state, answer.iids?.[0]);
+  if (c && c.controller === player) {
+    addCounters(state, c.iid, "+1/+1", 2);
+    log(state, `${playerName(state, player)} met deux marqueurs +1/+1 sur ${c.name} (Orzhov Advokist).`);
+    if (player !== owner) {
+      (state.attackBans ??= []).push({ attacker: player, defender: owner });
+      log(state, `Les créatures de ${playerName(state, player)} ne peuvent pas attaquer ${playerName(state, owner)} jusqu'à son prochain tour.`);
+    }
+  }
+  advokistNext(db, state, owner, data.order as number[], (data.idx as number) + 1);
+});
+
+defineCard("Selvala, Explorer Returned", {
+  complete: true,
+  activated: [
+    {
+      label: "Parlementer — {T} : chacun révèle le dessus de sa bibliothèque ; {G} et 1 PV par carte non-terrain ; puis chacun pioche",
+      cost: { tap: true },
+      isMana: true,
+      // « Activate only as an instant » : seulement quand on a la priorité.
+      restriction: (_db, state, inst) => (state.priority === inst.controller ? null : "Seulement quand tu as la priorité (comme un éphémère)."),
+      resolve: ({ db, state, controller }) => {
+        const tops = livingPlayers(state).flatMap((p) => (p.library[0] ? [p.library[0]] : []));
+        const nonland = tops.filter((i) => !isLand(cardData(db, state.cards[i]))).length;
+        log(state, `Selvala : cartes révélées : ${tops.map((i) => state.cards[i].name).join(", ") || "aucune"}.`);
+        state.players[controller].manaPool.G += nonland;
+        if (nonland) gainLife(state, controller, nonland);
+        for (const p of livingPlayers(state)) drawCards(state, p.id, 1);
+        log(state, `${playerName(state, controller)} ajoute ${nonland} {G} et gagne ${nonland} PV ; chaque joueur pioche une carte.`);
+      },
+    },
+  ],
+});
+
+// ───────── Enchantements ─────────
+
+defineCard("Awakening", {
+  complete: true,
+  triggered: [
+    {
+      label: "Début de chaque entretien : dégage toutes les créatures et tous les terrains",
+      event: "upkeep",
+      condition: () => true,
+      resolve: ({ db, state }) => {
+        for (const iid of state.battlefield) {
+          const c = state.cards[iid];
+          if (!c?.tapped) continue;
+          const card = cardData(db, c);
+          if (!isCreature(card) && !isLand(card)) continue;
+          c.tapped = false;
+          state.events.push({ kind: "untapped", iid, player: c.controller });
+        }
+        log(state, "Awakening : toutes les créatures et tous les terrains se dégagent.");
+      },
+    },
+  ],
+});
+
+// ───────── Éphémères et rituels ─────────
+
+defineCard("Benevolent Offering", {
+  complete: true,
+  spell: {
+    targets: [],
+    summary: "Toi et un adversaire créez trois Esprits 1/1 volants ; toi et un adversaire gagnez 2 PV par créature",
+    resolve: ({ state, controller }) => askOpponent(state, controller, "Benevolent Offering : avec quel adversaire créer trois Esprits 1/1 volants ?", "benevolentSpirits"),
+  },
+});
+defineChoice("benevolentSpirits", (_db, state, player, answer, data) => {
+  const o = chosenOpponent(data, answer.mode);
+  createToken(state, player, SPIRIT_FLYER, 3);
+  if (!state.players[o]?.lost) createToken(state, o, SPIRIT_FLYER, 3);
+  log(state, `${playerName(state, player)} et ${playerName(state, o)} créent chacun trois Esprits 1/1 volants.`);
+  askOpponent(state, player, "Benevolent Offering : avec quel adversaire gagner 2 PV par créature ?", "benevolentLife");
+});
+defineChoice("benevolentLife", (db, state, player, answer, data) => {
+  const o = chosenOpponent(data, answer.mode);
+  const count = (p: number) => battlefieldOf(state, p).filter((c) => isCreature(cardData(db, c))).length;
+  const mine = count(player);
+  const theirs = count(o);
+  gainLife(state, player, 2 * mine);
+  if (!state.players[o]?.lost) gainLife(state, o, 2 * theirs);
+  log(state, `${playerName(state, player)} gagne ${2 * mine} PV, ${playerName(state, o)} gagne ${2 * theirs} PV (Benevolent Offering).`);
+});
+
+defineCard("Intellectual Offering", {
+  complete: true,
+  spell: {
+    targets: [],
+    summary: "Toi et un adversaire piochez trois cartes ; toi et un adversaire dégagez vos permanents non-terrain",
+    resolve: ({ state, controller }) => askOpponent(state, controller, "Intellectual Offering : avec quel adversaire piocher trois cartes ?", "intellectualDraw"),
+  },
+});
+defineChoice("intellectualDraw", (_db, state, player, answer, data) => {
+  const o = chosenOpponent(data, answer.mode);
+  drawCards(state, player, 3);
+  if (!state.players[o]?.lost) drawCards(state, o, 3);
+  log(state, `${playerName(state, player)} et ${playerName(state, o)} piochent chacun trois cartes.`);
+  askOpponent(state, player, "Intellectual Offering : avec quel adversaire dégager les permanents non-terrain ?", "intellectualUntap");
+});
+defineChoice("intellectualUntap", (db, state, player, answer, data) => {
+  const o = chosenOpponent(data, answer.mode);
+  for (const p of [player, o]) {
+    for (const c of battlefieldOf(state, p)) {
+      if (!c.tapped || isLand(cardData(db, c))) continue;
+      c.tapped = false;
+      state.events.push({ kind: "untapped", iid: c.iid, player: p });
+    }
+  }
+  log(state, `Les permanents non-terrain de ${playerName(state, player)} et de ${playerName(state, o)} se dégagent.`);
+});
+
+/** Join forces : chaque joueur, en commençant par toi, peut payer autant de mana qu'il veut. */
+function joinForces(db: CardDb, state: GameState, owner: number, key: string, name: string) {
+  joinNext(db, state, { owner, key, name, order: turnOrderFrom(state, owner), idx: 0, total: 0 });
+}
+function maxPayable(db: CardDb, state: GameState, player: number): number {
+  let n = 0;
+  while (n < 40 && planManaPayment(db, state, player, `{${n + 1}}`, 0)) n++;
+  return n;
+}
+function joinNext(db: CardDb, state: GameState, d: { owner: number; key: string; name: string; order: number[]; idx: number; total: number }) {
+  for (let i = d.idx; i < d.order.length; i++) {
+    const who = d.order[i];
+    if (state.players[who].lost) continue;
+    const max = maxPayable(db, state, who);
+    if (max <= 0) continue;
+    ask(state, {
+      kind: "chooseMode",
+      player: who,
+      prompt: `${d.name} (forces unies) : combien de mana payer ? (total actuel : ${d.total})`,
+      modes: Array.from({ length: max + 1 }, (_, k) => String(k)),
+      key: "joinForcesPay",
+      data: { ...d, idx: i },
+    });
+    return;
+  }
+  JOIN_EFFECTS[d.key](db, state, d.owner, d.total);
+}
+defineChoice("joinForcesPay", (db, state, player, answer, data) => {
+  const d = data as { owner: number; key: string; name: string; order: number[]; idx: number; total: number };
+  let n = answer.mode ?? 0;
+  if (n > 0 && !autoPay(db, state, player, `{${n}}`)) n = 0;
+  if (n > 0) log(state, `${playerName(state, player)} paie ${n} mana (${d.name}).`);
+  joinNext(db, state, { ...d, idx: d.idx + 1, total: d.total + n });
+});
+const JOIN_EFFECTS: Record<string, (db: CardDb, state: GameState, owner: number, x: number) => void> = {
+  mindsAglow: (_db, state, owner, x) => {
+    for (const p of turnOrderFrom(state, owner)) drawCards(state, p, x);
+    log(state, `Minds Aglow : chaque joueur pioche ${x} carte${x > 1 ? "s" : ""}.`);
+  },
+  collectiveVoyage: (db, state, owner, x) => {
+    if (x <= 0) {
+      log(state, "Collective Voyage : personne n'a payé de mana.");
+      return;
+    }
+    for (const p of turnOrderFrom(state, owner))
+      searchLibrary(db, state, p, (c) => isLand(c) && c.typeLine.includes("Basic"), { to: "battlefield", tapped: true, max: x, prompt: `Collective Voyage : jusqu'à ${x} terrain(s) de base (engagés).` });
+  },
+};
+
+defineCard("Minds Aglow", {
+  complete: true,
+  spell: { targets: [], summary: "Forces unies : chaque joueur pioche X cartes (X = mana payé par tous)", resolve: ({ db, state, controller }) => joinForces(db, state, controller, "mindsAglow", "Minds Aglow") },
+});
+defineCard("Collective Voyage", {
+  complete: true,
+  spell: { targets: [], summary: "Forces unies : chaque joueur cherche jusqu'à X terrains de base (X = mana payé par tous)", resolve: ({ db, state, controller }) => joinForces(db, state, controller, "collectiveVoyage", "Collective Voyage") },
+});
+
+defineCard("Tempt with Discovery", {
+  complete: true,
+  spell: {
+    targets: [],
+    summary: "Offre tentante : cherche un terrain ; chaque adversaire qui en cherche un aussi t'en fait chercher un de plus",
+    resolve: ({ db, state, controller }) => {
+      searchLibrary(db, state, controller, isLand, { to: "battlefield", prompt: "Tempt with Discovery : cherche un terrain (sur le champ de bataille)." });
+      for (const o of opponents(state, controller))
+        askYesNo(state, o, `Tempt with Discovery : chercher un terrain et le mettre sur le champ de bataille ? (${playerName(state, controller)} en cherchera un de plus)`, "temptDiscovery", { owner: controller });
+    },
+  },
+});
+defineChoice("temptDiscovery", (db, state, player, answer, data) => {
+  if (!answer.yes) return;
+  const owner = data.owner as number;
+  searchLibrary(db, state, player, isLand, { to: "battlefield", prompt: "Tempt with Discovery : cherche un terrain (sur le champ de bataille)." });
+  if (!state.players[owner]?.lost) searchLibrary(db, state, owner, isLand, { to: "battlefield", prompt: "Tempt with Discovery : cherche un autre terrain (sur le champ de bataille)." });
+});
+
+defineCard("Pir's Whim", {
+  complete: true,
+  spell: {
+    targets: [],
+    summary: "Pour chaque joueur, ami ou ennemi : les amis cherchent un terrain (engagé), les ennemis sacrifient un artefact ou un enchantement",
+    resolve: ({ db, state, controller }) => pirsNext(db, state, controller, turnOrderFrom(state, controller), 0, []),
+  },
+});
+function pirsNext(db: CardDb, state: GameState, owner: number, order: number[], idx: number, foes: number[]) {
+  if (idx < order.length) {
+    const who = order[idx];
+    ask(state, { kind: "chooseMode", player: owner, prompt: `Pir's Whim : ${playerName(state, who)} est-il ami ou ennemi ?`, modes: ["Ami (cherche un terrain)", "Ennemi (sacrifie un artefact ou un enchantement)"], key: "pirsWhim", data: { owner, order, idx, foes } });
+    return;
+  }
+  for (const who of order) {
+    if (state.players[who].lost) continue;
+    if (!foes.includes(who)) searchLibrary(db, state, who, isLand, { to: "battlefield", tapped: true, prompt: "Pir's Whim : cherche un terrain (engagé)." });
+    else {
+      const opts = battlefieldOf(state, who).filter((c) => canBeSacrificed(c) && (isArtifact(cardData(db, c)) || isEnchantment(cardData(db, c)))).map((c) => c.iid);
+      if (opts.length) choose(state, who, "Pir's Whim : sacrifie un artefact ou un enchantement.", opts, 1, 1, "pirsSacrifice");
+      else log(state, `${playerName(state, who)} n'a ni artefact ni enchantement à sacrifier.`);
+    }
+  }
+}
+defineChoice("pirsWhim", (db, state, _player, answer, data) => {
+  const order = data.order as number[];
+  const idx = data.idx as number;
+  const foes = [...(data.foes as number[])];
+  if ((answer.mode ?? 0) === 1) foes.push(order[idx]);
+  pirsNext(db, state, data.owner as number, order, idx + 1, foes);
+});
+defineChoice("pirsSacrifice", (_db, state, player, answer) => {
+  for (const iid of answer.iids ?? []) {
+    log(state, `${playerName(state, player)} sacrifie ${state.cards[iid].name}.`);
+    moveCard(state, iid, "graveyard");
+  }
+});
+
+defineCard("Thrilling Encore", {
+  complete: true,
+  spell: {
+    targets: [],
+    summary: "Toutes les cartes de créature mises dans un cimetière depuis le champ de bataille ce tour-ci arrivent sous ton contrôle",
+    resolve: ({ db, state, controller }) => {
+      const back = state.players.flatMap((p) => p.graveyard).filter((i) => state.cards[i]?.diedTurn === state.turn && isCreature(cardData(db, state.cards[i])));
+      for (const iid of back) putOntoBattlefield(db, state, iid, controller);
+      log(state, `Thrilling Encore : ${back.map((i) => state.cards[i].name).join(", ") || "aucune créature"} arrive${back.length > 1 ? "nt" : ""} sous le contrôle de ${playerName(state, controller)}.`);
+    },
+  },
+});
+
+/** Merciless Eviction : le mode est choisi au lancement. */
+const EVICTION: { key: string; label: string; test: (c: Card) => boolean }[] = [
+  { key: "artifacts", label: "Exiler tous les artefacts", test: isArtifact },
+  { key: "creatures", label: "Exiler toutes les créatures", test: isCreature },
+  { key: "enchantments", label: "Exiler tous les enchantements", test: isEnchantment },
+  { key: "planeswalkers", label: "Exiler tous les planeswalkers", test: isPlaneswalker },
+];
+function evict(db: CardDb, state: GameState, mode: (typeof EVICTION)[number]) {
+  const gone = state.battlefield.filter((i) => state.cards[i] && mode.test(cardData(db, state.cards[i])));
+  const names = gone.map((i) => state.cards[i].name);
+  for (const iid of gone) moveCard(state, iid, "exile");
+  log(state, `Merciless Eviction : ${mode.label.toLowerCase()} (${names.join(", ") || "aucun"}).`);
+}
+defineCard("Merciless Eviction", {
+  complete: true,
+  spell: {
+    targets: [],
+    summary: "Choisis un mode au lancement : exiler tous les artefacts, toutes les créatures, tous les enchantements ou tous les planeswalkers",
+    alt: EVICTION.map((m) => ({ key: m.key, label: m.label, cost: "{4}{W}{B}", targets: [], resolve: ({ db, state }) => evict(db, state, m) })),
+    // Lancement sans mode (copie, sort lancé gratuitement) : le mode est choisi à la résolution.
+    resolve: ({ state, controller }) =>
+      ask(state, { kind: "chooseMode", player: controller, prompt: "Merciless Eviction : quel mode ?", modes: EVICTION.map((m) => m.label), key: "mercilessEviction", data: {} }),
+  },
+});
+defineChoice("mercilessEviction", (db, state, _player, answer) => evict(db, state, EVICTION[answer.mode ?? 0]));

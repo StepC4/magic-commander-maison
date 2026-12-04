@@ -1521,6 +1521,7 @@ defineCard("Training Grounds", { complete: true });
 // Training Grounds : les capacités activées de tes créatures coûtent {2} de moins (sans descendre sous un mana).
 // Power Artifact : les capacités activées de l'artefact enchanté coûtent {2} de moins (même plancher d'un mana).
 // Biomancer's Familiar : même effet que Training Grounds (créatures de son contrôleur).
+// Heartstone : {1} de moins pour les capacités de toutes les créatures.
 // Zirda, the Dawnwaker : les capacités que son contrôleur active, sauf les capacités de mana, coûtent {2} de moins (même plancher).
 setActivationCostHook((db, state, inst, cost, ab) => {
   if (!cost.mana) return cost;
@@ -1531,12 +1532,14 @@ setActivationCostHook((db, state, inst, cost, ab) => {
   const powers = onField && isArtifact(cardData(db, inst)) ? state.battlefield.filter((i) => state.cards[i]?.attachedTo === inst.iid && cardData(db, state.cards[i]).name === "Power Artifact" && !state.cards[i].suppressed).length : 0;
   // Zirda : l'activateur est le contrôleur de la source (sauf capacités « n'importe quel joueur »).
   const zirda = ab.isMana || ab.anyPlayer ? 0 : named("Zirda, the Dawnwaker");
-  const n = grounds + powers + zirda;
+  // Heartstone : les capacités activées de toutes les créatures coûtent {1} de moins (même plancher).
+  const heartstones = onField && isCreature(cardData(db, inst)) ? state.battlefield.filter((i) => state.cards[i] && cardData(db, state.cards[i]).name === "Heartstone" && !state.cards[i].suppressed).length : 0;
+  const n = 2 * (grounds + powers + zirda) + heartstones;
   if (!n) return cost;
   const symbols = cost.mana.match(/\{[^}]+\}/g) ?? [];
   const generic = symbols.filter((s) => /^\{\d+\}$/.test(s)).reduce((a, s) => a + parseInt(s.slice(1), 10), 0);
   const others = symbols.filter((s) => !/^\{\d+\}$/.test(s) && s !== "{X}").length;
-  const cut = Math.min(2 * n, generic, generic + others - 1);
+  const cut = Math.min(n, generic, generic + others - 1);
   if (cut <= 0) return cost;
   const rest = generic - cut;
   const mana = (rest > 0 ? `{${rest}}` : "") + symbols.filter((s) => !/^\{\d+\}$/.test(s)).join("");
