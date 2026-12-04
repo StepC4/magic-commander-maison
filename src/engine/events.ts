@@ -2,7 +2,7 @@
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
 import { emblemAbility, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
-import { abilitiesLost, cardData, hasKeyword, isArtifact, grantsFor, isCreature, isLand, isPermanentCard, subtypes } from "./characteristics.ts";
+import { abilitiesLost, cardData, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isLand, isPermanentCard, subtypes } from "./characteristics.ts";
 import { moveCard } from "./ops.ts";
 import { log, nextPlayer } from "./ops.ts";
 import { possibleTargets } from "./targets.ts";
@@ -228,6 +228,8 @@ export function processEvents(db: CardDb, state: GameState) {
         }
       }
     };
+    // Effets continus en jeu : calculés une fois pour tous les permanents examinés (beaucoup de jetons = beaucoup d'appels).
+    const sources = staticSources(db, state);
     const check = (inst: CardInstance) => {
       if (seen.has(inst.iid)) return;
       seen.add(inst.iid);
@@ -240,7 +242,7 @@ export function processEvents(db: CardDb, state: GameState) {
         if (merged) scriptFor(db, merged).triggered.forEach((ab, i) => fire(inst, ab, `${name}#m${i}`));
       }
       // Capacités données par d'autres permanents (slivers…).
-      for (const g of grantsFor(db, state, inst)) g.st.triggered?.forEach((ab, j) => fire(inst, ab, `${g.grantor.name}#gT${g.si}.${j}`));
+      for (const g of grantsFor(db, state, inst, sources)) g.st.triggered?.forEach((ab, j) => fire(inst, ab, `${g.grantor.name}#gT${g.si}.${j}`));
     };
     for (const iid of [...state.battlefield]) if (state.cards[iid]) check(state.cards[iid]);
     // Cascade d'un sort qui a ce mot-clé lui-même.

@@ -40,6 +40,7 @@ import { parseCost } from "./mana.ts";
 import { possibleTargets, type TargetSpec } from "./targets.ts";
 import { MAX_LOOP_REPEAT } from "./loop.ts";
 import { SAI_COMBOS, saiComboPending, saiComboPriority, saiComboValue, saiHandlesLoop } from "./aiSai.ts";
+import { comboAttacks, comboChoice, comboHold, comboPriority } from "./aiCombo.ts";
 import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
 
 // ───────────────────────── Réglages ─────────────────────────
@@ -318,6 +319,10 @@ export const COMBOS: string[][][] = [
   [["Kiki-Jiki, Mirror Breaker"], ["Pestermite", "Deceiver Exarch", "Zealous Conscripts", "Restoration Angel"]],
   [["Aluren"], ["Shrieking Drake", "Man-o'-War"]],
   [["Animar, Soul of Elements"], ["Ancestral Statue"]],
+  [["Animar, Soul of Elements"], ["Ancestral Statue"], ["Walking Ballista", "Purphoros, God of the Forge"]],
+  // Painter's Servant sur blanc : Animar (protection contre le blanc et le noir) devient imblocable et intouchable.
+  [["Animar, Soul of Elements"], ["Painter's Servant"]],
+  [["Kiki-Jiki, Mirror Breaker"], ["Pestermite", "Deceiver Exarch"], ["Purphoros, God of the Forge"]],
   // Sai, Jhoira, Urza (les combos de Sai sont joués par aiSai.ts)
   ...SAI_COMBOS,
   [["Urza, Lord High Artificer"], ["Paradox Engine"]],
@@ -342,11 +347,41 @@ function comboNames(s: GameState, id: number): Set<string> {
   return names;
 }
 
+/**
+ * Combos que le joueur peut encore assembler : chaque pièce existe parmi ses cartes encore jouables
+ * (bibliothèque, main, champ de bataille, zone de commandement). Painter's Servant sans Grindstone dans le deck
+ * n'est pas une pièce de combo.
+ */
+const possibleCache = new WeakMap<object, Map<number, Set<number>>>();
+function possibleCombos(s: GameState, id: number): Set<number> {
+  // Mémorisé par état de partie (appelé à chaque évaluation de position).
+  let byPlayer = possibleCache.get(s.cards);
+  if (!byPlayer) possibleCache.set(s.cards, (byPlayer = new Map()));
+  const hit = byPlayer.get(id);
+  if (hit) return hit;
+  const out = computePossibleCombos(s, id);
+  byPlayer.set(id, out);
+  return out;
+}
+function computePossibleCombos(s: GameState, id: number): Set<number> {
+  const owned = new Set<string>();
+  for (const inst of Object.values(s.cards)) {
+    if (inst.owner !== id && inst.controller !== id) continue;
+    if (inst.zone === "graveyard" || inst.zone === "exile") continue;
+    if (COMBO_PIECES.has(inst.name)) owned.add(inst.name);
+  }
+  const out = new Set<number>();
+  COMBOS.forEach((combo, k) => {
+    if (combo.every((piece) => piece.some((n) => owned.has(n)))) out.add(k);
+  });
+  return out;
+}
+
 /** Nombre de pièces manquantes de chaque combo du joueur (seulement ceux dont il a au moins une pièce). */
-function comboMissing(names: Set<string>): Map<number, number> {
+function comboMissing(names: Set<string>, possible?: Set<number>): Map<number, number> {
   const out = new Map<number, number>();
   for (const name of names) for (const k of COMBO_PIECES.get(name) ?? []) {
-    if (out.has(k)) continue;
+    if (out.has(k) || (possible && !possible.has(k))) continue;
     out.set(k, COMBOS[k].filter((piece) => !piece.some((n) => names.has(n))).length);
   }
   return out;
@@ -355,7 +390,7 @@ function comboMissing(names: Set<string>): Map<number, number> {
 /** Valeur des combos assemblés (ou presque) : garder ses pièces, aller chercher celle qui manque. */
 function comboValue(s: GameState, id: number): number {
   let best = 0;
-  for (const missing of comboMissing(comboNames(s, id)).values()) best = Math.max(best, missing === 0 ? 6 : missing === 1 ? 1.5 : 0);
+  for (const missing of comboMissing(comboNames(s, id), possibleCombos(s, id)).values()) best = Math.max(best, missing === 0 ? 6 : missing === 1 ? 1.5 : 0);
   return best;
 }
 
@@ -366,7 +401,8 @@ function hasComboPartner(s: GameState, id: number, iid: string): boolean {
   if (!ks) return false;
   const names = comboNames(s, id);
   names.delete(name);
-  return ks.some((k) => COMBOS[k].some((piece) => !piece.includes(name) && piece.some((n) => names.has(n))));
+  const possible = possibleCombos(s, id);
+  return ks.some((k) => possible.has(k) && COMBOS[k].some((piece) => !piece.includes(name) && piece.some((n) => names.has(n))));
 }
 
 /** Une carte qui complète (ou fait avancer) un combo dont le joueur a déjà des pièces. */
@@ -375,7 +411,9 @@ function comboPieceScore(s: GameState, id: number, name: string): number {
   if (!ks) return 0;
   const names = comboNames(s, id);
   if (names.has(name)) return 0;
-  const before = comboMissing(names);
+  const possible = possibleCombos(s, id);
+  if (!ks.some((k) => possible.has(k))) return 0;
+  const before = comboMissing(names, possible);
   let score = 0.5;
   for (const k of ks) {
     const m = before.get(k);
@@ -427,7 +465,7 @@ export function threatOf(db: CardDb, s: GameState, id: number): number {
   t += 0.4 * Math.min(s.players[id].hand.length, 8);
   // Une victoire alternative qui approche rend le joueur menaçant (Revel in Riches, Approach…).
   t += 0.6 * winProgress(db, s, id);
-  for (const missing of comboMissing(comboNames(s, id)).values()) t += missing === 0 ? 20 : missing === 1 ? 4 : 0;
+  for (const missing of comboMissing(comboNames(s, id), possibleCombos(s, id)).values()) t += missing === 0 ? 20 : missing === 1 ? 4 : 0;
   return t;
 }
 
@@ -976,6 +1014,14 @@ function payWith(boosts: ManaBoost[], plan: (t: GameState) => Action[] | null): 
   return null;
 }
 
+/** Nombre de fois où le joueur a lancé ce sort pendant le tour (d'après le journal). */
+function castsThisTurn(s: GameState, me: number, name: string): number {
+  const who = `${s.players[me].name} lance ${name}`;
+  let n = 0;
+  for (let i = s.log.length - 1; i >= 0 && s.log[i].turn === s.turn; i--) if (s.log[i].text.startsWith(who)) n++;
+  return n;
+}
+
 function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boolean, boosts: ManaBoost[] = [{ pre: [], state: s }]): Candidate[] {
   const p = s.players[me];
   const out: Candidate[] = [];
@@ -988,6 +1034,10 @@ function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boole
     if (!inst) continue;
     const card = safe(() => cardData(db, inst), undefined as Card | undefined);
     if (!card || (isLand(card) && !card.faces)) continue;
+    // Pièce de combo gardée pour le combo (Ancestral Statue avant qu'Animar ait ses marqueurs, Walking Ballista…).
+    if (safe(() => comboHold(db, s, me, iid), false)) continue;
+    // Garde-fou : un même sort relancé sans fin dans le tour (boucle gratuite qui ne mène nulle part).
+    if (castsThisTurn(s, me, inst.name) >= 12) continue;
     const modes: (string | undefined)[] = [undefined, ...safe(() => altModes(db, s, me, inst).map((a) => a.key), [] as string[])];
     for (const mode of modes) {
       if (!safe(() => canCastNow(db, s, me, inst, mode), false)) continue;
@@ -1256,6 +1306,8 @@ function chooseBlocks(db: CardDb, s: GameState, me: number, deadline: number): B
       const current = best.find((x) => x.blocker === b.iid)?.attacker ?? null;
       for (const target of [null, ...(can.get(b.iid) ?? [])]) {
         if (target === current) continue;
+        // Beaucoup d'attaquants (armée de copies) : chaque essai coûte cher, on respecte le temps imparti.
+        if (now() >= deadline) break;
         const trial = best.filter((x) => x.blocker !== b.iid);
         if (target) trial.push({ blocker: b.iid, attacker: target });
         const sc = simulateBlocks(db, s, me, trial);
@@ -1331,6 +1383,14 @@ function decidePending(db: CardDb, s: GameState, p: Pending, deadline: number): 
   if (copies) return copies;
   const scripted = scriptedChoice(db, s, p) ?? saiComboPending(db, s, p);
   if (scripted) return scripted;
+  // Combo en cours (Pestermite qui dégage Kiki-Jiki, Ancestral Statue qui se renvoie…).
+  const combo = safe(() => comboChoice(db, s, p), null);
+  if (combo) return combo;
+  if (p.kind === "declareAttackers") {
+    // Une attaque qui tue tous les adversaires (armée de copies de Kiki-Jiki…).
+    const lethal = safe(() => comboAttacks(db, s, me), null);
+    if (lethal) return [{ type: "declareAttackers", player: me, attacks: lethal }];
+  }
   if (p.kind === "declareAttackers") return [{ type: "declareAttackers", player: me, attacks: chooseAttacks(db, s, me, deadline) }];
   if (p.kind === "declareBlockers") return [{ type: "declareBlockers", player: me, blocks: chooseBlocks(db, s, me, deadline) }];
   const depth = s.stack.length;
@@ -1438,12 +1498,16 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   const active = s.activePlayer === me;
   const main = active && (s.step === "main1" || s.step === "main2") && s.stack.length === 0;
   // Combos du deck Sai (Basalt Monolith + Rings of Brighthearth, Painter's Servant + Grindstone) : joués pas à pas.
-  const combo = saiComboPriority(db, s, me);
-  if (combo) return combo;
+  const saiCombo = saiComboPriority(db, s, me);
+  if (saiCombo) return saiCombo;
   const topIsMine = s.stack.length > 0 && s.stack[s.stack.length - 1].controller === me;
   if (topIsMine) return pass;
 
-  // 0. Une boucle vient d'être détectée (Animar + Ancestral Statue…) : la répéter si elle rapporte.
+  // 0. Un combo gagnant est prêt (Kiki-Jiki + Pestermite, Animar + Ancestral Statue + Walking Ballista…) : on le joue.
+  const combo = safe(() => comboPriority(db, s, me), null);
+  if (combo) return combo;
+
+  // 0 bis. Une boucle vient d'être détectée (Animar + Ancestral Statue…) : la répéter si elle rapporte.
   const name = s.players[me].name;
   const repeats = s.log.filter((l) => l.turn === s.turn && l.text.startsWith(`${name} répète la boucle`)).length;
   if (s.loopOffer?.player === me && !s.pending && repeats < 2 && !saiHandlesLoop(s)) {
@@ -1623,6 +1687,13 @@ export function aiDecide(db: CardDb, s: GameState, me: number, opts: AiOptions =
   } finally {
     focus = null;
     judging = null;
+  }
+  // Répéter une boucle (combo) : pas de vérification, trop coûteuse avec des centaines de répétitions ;
+  // le moteur arrête proprement la répétition si un tour de boucle échoue.
+  // On vérifie seulement qu'un tour de boucle se rejoue.
+  if (actions.length === 1 && actions[0].type === "repeatLoop" && s.loopOffer?.player === me) {
+    if (tryActions(db, s, [{ ...actions[0], times: 1 }])) return actions;
+    actions = [{ type: "pass", player: me }];
   }
   // Dernière vérification : si le moteur refuse, on se rabat sur un coup sûr.
   if (tryActions(db, s, actions)) return actions;
