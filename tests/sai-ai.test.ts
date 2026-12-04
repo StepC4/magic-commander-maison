@@ -208,6 +208,22 @@ describe("IA Sai : chaîne d'Arcum Dagsson (Paradox Engine + Citanul Flute)", ()
   }, 180_000);
 });
 
+describe("IA : terrains qui deviennent des créatures", () => {
+  it.each([
+    ["en phase principale 2", (t: GameState) => { t.step = "main2"; }],
+    ["quand le terrain est déjà engagé", (t: GameState) => { t.cards[t.battlefield.find((i) => t.cards[i].name === "Mishra's Factory")!].tapped = true; }],
+  ])("n'anime pas Mishra's Factory %s", (_label, setup) => {
+    const s0 = table(["Mishra's Factory", "Inkmoth Nexus"]);
+    put(s0, "Mishra's Factory", "battlefield");
+    put(s0, "Inkmoth Nexus", "battlefield");
+    for (let i = 0; i < 4; i++) put(s0, "Island", "battlefield");
+    s0.cards[s0.battlefield.find((i) => s0.cards[i].name === "Inkmoth Nexus")!].tapped = true;
+    setup(s0);
+    const s = aiPlay(s0, (t) => t.activePlayer !== 0, 100, 150);
+    expect(s.log.some((l) => l.text.includes("devient un"))).toBe(false);
+  }, 60_000);
+});
+
 describe("IA Sai : Basalt Monolith déjà engagé", () => {
   it("paie {3} pour le dégager et lance quand même la boucle", () => {
     const s0 = table(["Basalt Monolith", "Rings of Brighthearth", "Walking Ballista"]);

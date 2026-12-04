@@ -1073,6 +1073,23 @@ function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boole
   return out;
 }
 
+/** Capacité d'un terrain qui le transforme lui-même en créature (Mishra's Factory, Inkmoth Nexus, Mutavault…). */
+function landAnimation(db: CardDb, s: GameState, inst: CardInstance, label: string): boolean {
+  if (inst.zone !== "battlefield" || !/devient (un|une) /.test(label) || /un terrain|une de tes|une autre|un permanent|une créature devient|copie/.test(label)) return false;
+  return safe(() => isLand(cardData(db, inst)), false) && !safe(() => isCreature(cardData(db, inst)), false);
+}
+
+/**
+ * Animer un terrain dégagé ne sert qu'à attaquer (phase principale 1 de son tour, terrain là depuis le début du tour)
+ * ou à bloquer (quand on est attaqué). Sinon on paie du mana pour rien.
+ */
+function animationUseful(s: GameState, me: number, inst: CardInstance): boolean {
+  // Engagé, il ne pourrait ni attaquer ni bloquer.
+  if (inst.tapped) return false;
+  if (s.activePlayer === me) return s.step === "main1" && !inst.sick;
+  return s.step === "declareAttackers" && !!s.combat?.attacks.some((a) => a.defender === me);
+}
+
 function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: boolean, boosts: ManaBoost[] = [{ pre: [], state: s }]): Candidate[] {
   const p = s.players[me];
   const out: Candidate[] = [];
@@ -1085,6 +1102,7 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
       if (ab.isMana) return;
       if (instantOnly && ab.sorcery) return;
       if ((inst.activations[key] ?? 0) >= 8) return; // garde-fou : pas plus de 8 fois par tour
+      if (landAnimation(db, s, inst, ab.label) && !animationUseful(s, me, inst)) return;
       if (safe(() => cannotActivate(db, s, me, inst, index), "x") !== null) return;
       const cost = safe(() => costOf(db, s, ab, inst), undefined);
       if (!cost) return;
