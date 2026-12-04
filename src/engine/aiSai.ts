@@ -16,7 +16,7 @@
 // Les pièces sont connues de l'IA (COMBOS dans ai.ts) : elle les garde en main et les cherche
 // avec ses tuteurs (Whir of Invention, Tezzeret, Arcum Dagsson, Trinket Mage, Tolaria West…).
 import type { CardDb } from "../shared/cards.ts";
-import { battlefieldOf } from "./characteristics.ts";
+import { battlefieldOf, cardData, isArtifact } from "./characteristics.ts";
 import { abilityList, applyAction, planManaPayment } from "./game.ts";
 import { MAX_LOOP_REPEAT } from "./loop.ts";
 import type { Action, CardInstance, GameState, ManaColor, Pending } from "./types.ts";
@@ -26,17 +26,31 @@ export const RINGS = "Rings of Brighthearth";
 export const BALLISTA = "Walking Ballista";
 export const PAINTER = "Painter's Servant";
 export const GRINDSTONE = "Grindstone";
+export const EMRY = "Emry, Lurker of the Loch";
+export const PARADOX = "Paradox Engine";
+export const PETAL = "Lotus Petal";
+export const URZA = "Urza, Lord High Artificer";
+export const AETHERFLUX = "Aetherflux Reservoir";
 
 /** Combos du deck Sai (même format que COMBOS dans ai.ts). */
 export const SAI_COMBOS: string[][][] = [
   [[MONOLITH], [RINGS], [BALLISTA]],
   [[PAINTER], [GRINDSTONE]],
+  [[EMRY], [PARADOX], [PETAL]],
 ];
 
 /** Nombre maximal de répétitions de la boucle de Walking Ballista par tour (garde-fou). */
 const MAX_BALLISTA_REPEATS = 12;
 /** Mana visé avec la boucle du Monolith quand il n'y a pas de Walking Ballista. */
 const PUMP_TARGET = 30;
+/** Avec Urza : de quoi payer beaucoup d'activations ({5} chacune). */
+const URZA_PUMP_TARGET = 150;
+/** Cartes jouées gratuitement avec Urza au plus par tour (garde-fou : chaque activation passe par la pile). */
+const MAX_URZA_PLAYS = 40;
+/** Cartes laissées dans la bibliothèque par Urza. */
+const URZA_LIBRARY_RESERVE = 5;
+/** Tours de boucle Emry + Paradox Engine sans Aetherflux Reservoir (Thopters de Sai, mana). */
+const EMRY_LOOPS = 10;
 
 const COLORS: ManaColor[] = ["C", "U", "W", "B", "R", "G"];
 
@@ -64,11 +78,19 @@ function mine(s: GameState, me: number, name: string): CardInstance | undefined 
   return battlefieldOf(s, me).find((i) => i.name === name && !i.suppressed);
 }
 
-function abilityIndex(db: CardDb, s: GameState, inst: CardInstance, label: RegExp): number {
+function abilityIndex(db: CardDb, s: GameState, inst: CardInstance, label: RegExp, mana = false): number {
   try {
-    return abilityList(db, s, inst).findIndex(({ ab }) => !ab.isMana && label.test(ab.label));
+    return abilityList(db, s, inst).findIndex(({ ab }) => !!ab.isMana === mana && label.test(ab.label));
   } catch {
     return -1;
+  }
+}
+
+function isArtifactInst(db: CardDb, _s: GameState, inst: CardInstance): boolean {
+  try {
+    return isArtifact(cardData(db, inst));
+  } catch {
+    return false;
   }
 }
 
@@ -121,6 +143,9 @@ export function saiComboValue(s: GameState, id: number): number {
     if (field(BALLISTA) && ballistaCounters(mine(s, id, BALLISTA)) > 0) v += 12;
     else if (inHand(BALLISTA)) v += 8;
   } else if ((monolith || rings) && (monolith || inHand(MONOLITH)) && (rings || inHand(RINGS))) v += 1.5;
+  const petal = q.graveyard.some((i) => s.cards[i]?.name === PETAL) || inHand(PETAL) || field(PETAL);
+  if (field(EMRY) && field(PARADOX) && petal) v += field(AETHERFLUX) ? 12 : 4;
+  if (field(URZA) && field(PARADOX)) v += field(AETHERFLUX) ? 8 : 4;
   if (painterActive(s, id) && field(GRINDSTONE)) v += 5;
   else if ((field(PAINTER) || inHand(PAINTER)) && (field(GRINDSTONE) || inHand(GRINDSTONE)) && (field(PAINTER) || field(GRINDSTONE))) v += 1.5;
   return v;
@@ -231,11 +256,13 @@ function monolithStep(db: CardDb, s: GameState, me: number): Action[] | null {
   // Pas de Walking Ballista : on se fait une bonne réserve de mana pour le reste de la main
   // (deux fois par tour au plus, pour ne pas tourner en rond).
   const pumps = repeatsThisTurn(s, me, MONOLITH);
-  if (pumps >= 2 || pool >= PUMP_TARGET) return null;
-  if (!s.players[me].hand.length) return null;
+  const urza = !!mine(s, me, URZA) && s.players[me].library.length > URZA_LIBRARY_RESERVE;
+  const target = urza ? URZA_PUMP_TARGET : PUMP_TARGET;
+  if (pumps >= 2 || pool >= target) return null;
+  if (!s.players[me].hand.length && !urza) return null;
   const offer = s.loopOffer;
   if (offer?.player === me && offer.label === MONOLITH) {
-    const repeat: Action = { type: "repeatLoop", player: me, times: PUMP_TARGET - pool };
+    const repeat: Action = { type: "repeatLoop", player: me, times: Math.min(MAX_LOOP_REPEAT, target - pool) };
     if (tryActions(db, s, [repeat])) return [repeat];
   }
   // Deux tours de boucle au plus à la main avant que le moteur la reconnaisse (puis on la répète).
@@ -270,15 +297,146 @@ function grindstoneStep(db: CardDb, s: GameState, me: number): Action[] | null {
   return null;
 }
 
+/** Points de vie à atteindre pour tuer tous les adversaires avec Aetherflux Reservoir (50 PV par activation, en gardant 1 PV). */
+function aetherfluxLifeNeeded(s: GameState, me: number): number {
+  return 1 + 50 * livingOpponents(s, me).reduce((n, id) => n + Math.max(1, Math.ceil(s.players[id].life / 50)), 0);
+}
+
+/** Aetherflux Reservoir : payer 50 PV pour 50 blessures dès qu'on peut tuer un adversaire. */
+function aetherfluxStep(db: CardDb, s: GameState, me: number): Action[] | null {
+  if (s.stack.length || s.priority !== me) return null;
+  const flux = mine(s, me, AETHERFLUX);
+  if (!flux || s.players[me].life <= 50) return null;
+  const idx = abilityIndex(db, s, flux, /50 PV/);
+  if (idx < 0) return null;
+  // L'adversaire qui meurt d'un coup d'abord (le plus de PV parmi eux), sinon celui qui a le moins de PV.
+  const opps = livingOpponents(s, me).filter((id) => s.players[id].life > 0);
+  const killable = opps.filter((id) => s.players[id].life <= 50).sort((a, b) => s.players[b].life - s.players[a].life);
+  const order = killable.length ? killable : [...opps].sort((a, b) => s.players[a].life - s.players[b].life);
+  // Sans mort à la clé, seulement si on a de quoi tirer encore après (boucle d'Emry en cours ou PV en trop).
+  if (!killable.length && s.players[me].life < aetherfluxLifeNeeded(s, me)) return null;
+  for (const target of order) {
+    const a: Action = { type: "activate", player: me, iid: flux.iid, ability: idx, targets: [{ kind: "player", player: target }] };
+    if (tryActions(db, s, [a])) return [a];
+  }
+  return null;
+}
+
+/**
+ * Emry + Paradox Engine + Lotus Petal : Emry permet de relancer le Petal depuis le cimetière, le lancer dégage Emry
+ * (et tous les artefacts) grâce à Paradox Engine, on sacrifie le Petal pour un mana et on recommence.
+ * Chaque tour donne un Thopter (Sai), un mana, et des PV avec Aetherflux Reservoir (puis 50 blessures par adversaire).
+ */
+function emryStep(db: CardDb, s: GameState, me: number): Action[] | null {
+  const emry = mine(s, me, EMRY);
+  if (!emry || !mine(s, me, PARADOX)) return null;
+  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  if (!main || !quiet(s) || s.priority !== me || !livingOpponents(s, me).length) return null;
+  const q = s.players[me];
+  const flux = !!mine(s, me, AETHERFLUX);
+  // Combien de tours de boucle faut-il encore ?
+  let wanted: number;
+  if (flux) {
+    const need = aetherfluxLifeNeeded(s, me);
+    let life = q.life;
+    let cast = q.spellsCast;
+    wanted = 0;
+    while (life < need && wanted < MAX_LOOP_REPEAT) {
+      cast++;
+      life += cast;
+      wanted++;
+    }
+  } else {
+    const done = s.log.filter((l) => l.turn === s.turn && l.text === `${q.name} lance ${PETAL}.`).length + (repeatsThisTurn(s, me, EMRY) ? EMRY_LOOPS : 0);
+    wanted = Math.max(0, EMRY_LOOPS - done);
+  }
+  if (wanted <= 0) return null;
+
+  const petalField = battlefieldOf(s, me).find((i) => i.name === PETAL);
+  const petalYard = q.graveyard.find((i) => s.cards[i]?.name === PETAL);
+  // La boucle est reconnue : on la répète.
+  const offer = s.loopOffer;
+  if (offer?.player === me && offer.label.includes(EMRY) && petalYard && repeatsThisTurn(s, me, EMRY) < 3) {
+    return [{ type: "repeatLoop", player: me, times: Math.min(MAX_LOOP_REPEAT, wanted) }];
+  }
+  if (petalField) {
+    // Le Petal vient de se résoudre : on le sacrifie (un mana), il retourne au cimetière.
+    if (!petalYard && !emry.tapped) {
+      const tap: Action = { type: "tapForMana", player: me, iid: petalField.iid, color: "U" };
+      if (tryActions(db, s, [tap])) return [tap];
+    }
+    return null;
+  }
+  if (!petalYard) return null;
+  const pl = s.cards[petalYard].playable;
+  if (pl?.player === me && (pl.until === undefined || pl.until >= s.turn)) {
+    const cast: Action = { type: "cast", player: me, iid: petalYard };
+    if (tryActions(db, s, [cast])) return [cast];
+  }
+  if (emry.tapped) return null;
+  const idx = abilityIndex(db, s, emry, /cimetière/);
+  if (idx < 0) return null;
+  const a: Action = { type: "activate", player: me, iid: emry.iid, ability: idx, targets: [{ kind: "card", iid: petalYard }] };
+  return tryActions(db, s, [a]) ? [a] : null;
+}
+
+/** Cartes exilées par Urza, jouables gratuitement ce tour-ci. */
+function urzaFreeCards(s: GameState, me: number): string[] {
+  return s.players[me].exile.filter((i) => {
+    const pl = s.cards[i]?.playable;
+    return pl?.player === me && pl.free && (pl.until === undefined || pl.until >= s.turn);
+  });
+}
+
+/** Artefacts qu'Urza ne doit pas engager pour son mana (pièces d'autres combos). */
+const KEEP_UNTAPPED = new Set([MONOLITH, GRINDSTONE, "Retrofitter Foundry", EMRY]);
+
+/**
+ * Urza, Lord High Artificer : {5} pour jouer gratuitement la carte du dessus.
+ * Avec Paradox Engine, chaque carte jouée dégage les artefacts, qu'Urza engage pour {U} chacun :
+ * avec cinq artefacts ou plus, on enchaîne toute la bibliothèque. Avec du mana infini (Monolith + Rings), pareil.
+ */
+function urzaStep(db: CardDb, s: GameState, me: number): Action[] | null {
+  const urza = mine(s, me, URZA);
+  if (!urza) return null;
+  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  if (!main || !quiet(s) || s.priority !== me || !livingOpponents(s, me).length) return null;
+  const q = s.players[me];
+  const paradox = !!mine(s, me, PARADOX);
+  const pool = poolTotal(s, me);
+  // Pas de moteur : on laisse l'IA ordinaire décider (une activation de temps en temps).
+  if (!paradox && pool < 5) return null;
+  const plays = s.log.filter((l) => l.turn === s.turn && l.text.startsWith(`${q.name} exile `) && l.text.endsWith("jouable gratuitement ce tour-ci.")).length;
+  // D'abord la carte exilée (lancée, elle redégage tout avec Paradox Engine).
+  for (const iid of urzaFreeCards(s, me)) {
+    for (const a of [{ type: "cast", player: me, iid } as Action, { type: "playLand", player: me, iid } as Action]) {
+      if (tryActions(db, s, [a])) return [a];
+    }
+  }
+  // On garde quelques cartes : une bibliothèque vide ferait perdre à la prochaine pioche.
+  if (plays >= MAX_URZA_PLAYS || q.library.length <= URZA_LIBRARY_RESERVE) return null;
+  const mana = abilityIndex(db, s, urza, /ajouter \{U\}/, true);
+  const dig = abilityIndex(db, s, urza, /jouer gratuitement/);
+  if (dig < 0) return null;
+  const activate: Action = { type: "activate", player: me, iid: urza.iid, ability: dig };
+  if (pool >= 5) return tryActions(db, s, [activate]) ? [activate] : null;
+  if (mana < 0) return null;
+  const artifacts = battlefieldOf(s, me).filter((i) => !i.tapped && !KEEP_UNTAPPED.has(i.name) && isArtifactInst(db, s, i));
+  if (pool + artifacts.length < 5) return null;
+  const taps: Action[] = artifacts.slice(0, 5 - pool).map((i) => ({ type: "activate", player: me, iid: urza.iid, ability: mana, costChoices: [i.iid] }));
+  const acts = [...taps, activate];
+  return tryActions(db, s, acts) ? acts : null;
+}
+
 /** Boucle du Monolith : c'est ce module qui décide combien de fois la répéter (ai.ts ne l'essaie pas lui-même). */
 export function saiHandlesLoop(s: GameState): boolean {
-  return !!s.loopOffer?.label.includes(MONOLITH);
+  return !!s.loopOffer && (s.loopOffer.label.includes(MONOLITH) || s.loopOffer.label.includes(EMRY));
 }
 
 /** Coup imposé par un combo du deck Sai quand `me` a la priorité (null : décision ordinaire). */
 export function saiComboPriority(db: CardDb, s: GameState, me: number): Action[] | null {
   if (s.pending || s.winner !== null) return null;
-  return grindstoneStep(db, s, me) ?? monolithStep(db, s, me);
+  return aetherfluxStep(db, s, me) ?? grindstoneStep(db, s, me) ?? emryStep(db, s, me) ?? urzaStep(db, s, me) ?? monolithStep(db, s, me);
 }
 
 /** Réponses imposées pendant un combo : copier (ou non) avec Rings of Brighthearth, cible de la copie de Grindstone. */
@@ -289,6 +447,9 @@ export function saiComboPending(db: CardDb, s: GameState, p: Pending): Action[] 
     const source = item?.source ? s.cards[item.source]?.name : undefined;
     if (source === MONOLITH && mine(s, me, MONOLITH)) return [{ type: "choose", player: me, yes: true }];
     if (source === BALLISTA && mine(s, me, MONOLITH)) return [{ type: "choose", player: me, yes: false }];
+    // Boucles d'Emry et d'Urza : pas de copie (elle coûterait {2} à chaque tour de boucle).
+    if (source === EMRY && mine(s, me, PARADOX)) return [{ type: "choose", player: me, yes: false }];
+    if (source === URZA && (mine(s, me, PARADOX) || poolTotal(s, me) >= 5)) return [{ type: "choose", player: me, yes: false }];
     if (source === GRINDSTONE && painterActive(s, me)) {
       const first = item?.targets[0];
       const others = opponentsInTurnOrder(s, me).filter((id) => s.players[id].library.length > 0 && !(first?.kind === "player" && first.player === id));

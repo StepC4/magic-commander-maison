@@ -165,3 +165,74 @@ describe("IA Sai : mana infini sans Walking Ballista", () => {
     expect(s.cards[engine].zone).toBe("battlefield");
   }, 120_000);
 });
+
+function toGraveyard(s: GameState, name: string): string {
+  const inst = Object.values(s.cards).find((c) => c.owner === 0 && c.name === name && c.zone === "library")!;
+  expect(inst, name).toBeTruthy();
+  const p = s.players[0];
+  p.library.splice(p.library.indexOf(inst.iid), 1);
+  inst.zone = "graveyard";
+  p.graveyard.push(inst.iid);
+  return inst.iid;
+}
+
+describe("IA Sai : Emry + Paradox Engine + Lotus Petal", () => {
+  it("boucle avec Aetherflux Reservoir et tue les trois adversaires (50 blessures chacun)", () => {
+    const s0 = table(["Emry, Lurker of the Loch", "Paradox Engine", "Lotus Petal", "Aetherflux Reservoir"]);
+    for (const n of ["Emry, Lurker of the Loch", "Paradox Engine", "Aetherflux Reservoir"]) put(s0, n, "battlefield");
+    toGraveyard(s0, "Lotus Petal");
+    put(s0, "Island", "battlefield");
+    const t0 = s0.turn;
+    const s = aiPlay(s0, (t) => t.turn > t0);
+    expect(s.winner).toBe(0);
+    expect(s.turn).toBe(t0);
+  }, 120_000);
+
+  it("sans Aetherflux : fait une dizaine de Thopters avec Sai", () => {
+    const s0 = table(["Emry, Lurker of the Loch", "Paradox Engine", "Lotus Petal"]);
+    for (const n of ["Sai, Master Thopterist", "Emry, Lurker of the Loch", "Paradox Engine"]) put(s0, n, "battlefield");
+    toGraveyard(s0, "Lotus Petal");
+    put(s0, "Island", "battlefield");
+    const t0 = s0.turn;
+    const s = aiPlay(s0, (t) => t.turn > t0 || t.step === "end");
+    const thopters = s.battlefield.filter((i) => s.cards[i].name === "Thopter" && s.cards[i].controller === 0).length;
+    expect(thopters).toBeGreaterThanOrEqual(8);
+  }, 120_000);
+});
+
+describe("IA Sai : Urza, Lord High Artificer", () => {
+  it("avec Paradox Engine et cinq artefacts, enchaîne les cartes gratuites", () => {
+    const s0 = table(["Urza, Lord High Artificer", "Paradox Engine", "Memnite", "Ornithopter", "Mox Opal", "Mishra's Bauble", "Chromatic Sphere", "Myr Retriever", "Steel Overseer", "Hangarback Walker", "Chromatic Star", "Spellskite", "Phyrexian Walker", "Shield Sphere", "Etherium Sculptor", "Metallic Mimic", "Scrap Trawler", "Jeweled Amulet", "Witching Well"]);
+    for (const n of ["Urza, Lord High Artificer", "Paradox Engine", "Memnite", "Ornithopter", "Mox Opal", "Myr Retriever"]) put(s0, n, "battlefield");
+    // Bibliothèque sans terrains (Urza la mélange avant chaque carte) : les Îles vont au cimetière.
+    const p0 = s0.players[0];
+    for (const i of p0.library.filter((i) => s0.cards[i].name === "Island")) {
+      s0.cards[i].zone = "graveyard";
+      p0.graveyard.push(i);
+    }
+    p0.library = p0.library.filter((i) => s0.cards[i].name !== "Island");
+    const t0 = s0.turn;
+    const s = aiPlay(s0, (t) => t.turn > t0);
+    const plays = s.log.filter((l) => l.turn === t0 && l.text.includes("jouable gratuitement")).length;
+    expect(plays).toBeGreaterThanOrEqual(6);
+    expect(s.players[0].library.length).toBeGreaterThan(0);
+  }, 120_000);
+});
+
+describe("IA Sai : Urza + mana infini", () => {
+  it("Basalt Monolith + Rings donnent le mana pour beaucoup de cartes gratuites d'Urza", () => {
+    const s0 = table(["Urza, Lord High Artificer", "Basalt Monolith", "Rings of Brighthearth", "Memnite", "Ornithopter", "Mishra's Bauble", "Chromatic Sphere", "Steel Overseer", "Chromatic Star", "Spellskite", "Phyrexian Walker", "Shield Sphere", "Etherium Sculptor", "Metallic Mimic", "Scrap Trawler", "Jeweled Amulet"]);
+    for (const n of ["Urza, Lord High Artificer", "Basalt Monolith", "Rings of Brighthearth"]) put(s0, n, "battlefield");
+    for (let i = 0; i < 2; i++) put(s0, "Island", "battlefield");
+    const p0 = s0.players[0];
+    for (const i of p0.library.filter((i) => s0.cards[i].name === "Island")) {
+      s0.cards[i].zone = "graveyard";
+      p0.graveyard.push(i);
+    }
+    p0.library = p0.library.filter((i) => s0.cards[i].name !== "Island");
+    const t0 = s0.turn;
+    const s = aiPlay(s0, (t) => t.turn > t0);
+    const plays = s.log.filter((l) => l.turn === t0 && l.text.includes("jouable gratuitement")).length;
+    expect(plays).toBeGreaterThanOrEqual(6);
+  }, 120_000);
+});
