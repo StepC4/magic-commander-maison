@@ -4,6 +4,7 @@ import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
 import { applyAction, createGame, whoMustAct } from "../src/engine/game.ts";
 import { aiDecide } from "../src/engine/ai.ts";
+import { saiComboValue } from "../src/engine/aiSai.ts";
 import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
@@ -248,4 +249,48 @@ describe("IA Sai : Walking Ballista au cimetière", () => {
     const s = aiPlay(s0, (t) => t.turn > t0);
     expect(s.winner).toBe(0);
   }, 120_000);
+});
+
+describe("IA Sai : protéger les pièces de combo en combat", () => {
+  it.each([
+    ["Trinket Mage", 2, []],
+    ["Metallic Mimic", 2, []],
+    ["Memnite", 1, []],
+    ["Arcum Dagsson", 2, []],
+    // Rings déjà en jeu : Walking Ballista ne participe pas à un double blocage où elle meurt.
+    ["Lodestone Golem", 2, ["Rings of Brighthearth", "Ornithopter", "Memnite"]],
+  ])("ne bloque pas avec Walking Ballista pour l'échanger contre %s", (attacker, counters, extraField) => {
+    let s = table(["Walking Ballista", attacker as string, ...(extraField as string[])]);
+    const ballista = put(s, "Walking Ballista", "battlefield");
+    s.cards[ballista].counters["+1/+1"] = counters as number;
+    const arcum = put(s, attacker as string, "battlefield");
+    s.cards[arcum].controller = 1;
+    for (const n of extraField as string[]) put(s, n, "battlefield");
+    // Jusqu'aux attaques de Bob.
+    for (let guard = 0; guard < 100 && !(s.pending?.kind === "declareAttackers" && s.pending.player === 1); guard++) {
+      if (s.pending?.kind === "declareAttackers") s = act(s, { type: "declareAttackers", player: s.pending.player, attacks: [] });
+      else if (s.pending?.kind === "declareBlockers") s = act(s, { type: "declareBlockers", player: s.pending.player, blocks: [] });
+      else if (s.pending?.kind === "discard") s = act(s, { type: "discard", player: s.pending.player, iids: s.players[s.pending.player].hand.slice(0, s.pending.count) });
+      else s = act(s, { type: "pass", player: s.priority });
+    }
+    s = act(s, { type: "declareAttackers", player: 1, attacks: [{ attacker: arcum, defender: 0 }] });
+    for (let guard = 0; guard < 20 && s.pending?.kind !== "declareBlockers"; guard++) s = act(s, { type: "pass", player: s.priority });
+    expect(s.pending).toMatchObject({ kind: "declareBlockers", player: 0 });
+    const [a] = aiDecide(cards, s, 0, { budgetMs: 800 });
+    if (process.env.DEBUG_LOG) console.log(attacker, JSON.stringify(a));
+    expect(a).toMatchObject({ type: "declareBlockers" });
+    expect(a.type === "declareBlockers" && a.blocks.some((b) => b.blocker === ballista)).toBe(false);
+  }, 60_000);
+});
+
+describe("IA Sai : valeur des pièces de combo", () => {
+  it("Walking Ballista vaut plus quand Rings of Brighthearth est déjà en jeu", () => {
+    const s = table(["Walking Ballista", "Rings of Brighthearth"]);
+    const ballista = put(s, "Walking Ballista", "battlefield");
+    s.cards[ballista].counters["+1/+1"] = 2;
+    const alone = saiComboValue(s, 0);
+    put(s, "Rings of Brighthearth", "battlefield");
+    expect(alone).toBeGreaterThan(0);
+    expect(saiComboValue(s, 0)).toBeGreaterThan(alone + 3);
+  });
 });

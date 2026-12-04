@@ -39,6 +39,14 @@ export const SAI_COMBOS: string[][][] = [
   [[EMRY], [PARADOX], [PETAL]],
 ];
 
+/** Créatures qui sont des pièces de combo, avec les cartes qui les complètent. */
+const PROTECTED: [string, string[]][] = [
+  [BALLISTA, [MONOLITH, RINGS]],
+  [PAINTER, [GRINDSTONE]],
+  [EMRY, [PARADOX, PETAL, BALLISTA]],
+  [URZA, [PARADOX, MONOLITH]],
+];
+
 /** Nombre maximal de répétitions de la boucle de Walking Ballista par tour (garde-fou). */
 const MAX_BALLISTA_REPEATS = 12;
 /** Mana visé avec la boucle du Monolith quand il n'y a pas de Walking Ballista. */
@@ -146,6 +154,14 @@ export function saiComboValue(s: GameState, id: number): number {
   const petal = q.graveyard.some((i) => s.cards[i]?.name === PETAL) || inHand(PETAL) || field(PETAL);
   if (field(EMRY) && field(PARADOX) && petal) v += field(AETHERFLUX) ? 12 : 4;
   if (field(URZA) && field(PARADOX)) v += field(AETHERFLUX) ? 8 : 4;
+  // Créatures pièces de combo : ne pas les perdre en combat (bloquer, attaquer dans un mauvais échange).
+  // Elles valent plus quand une autre pièce de leur combo est déjà là.
+  for (const [piece, partners] of PROTECTED) {
+    const inst = mine(s, id, piece);
+    if (!inst || (piece === BALLISTA && ballistaCounters(inst) === 0)) continue;
+    v += 2.5;
+    if (partners.some((n) => field(n) || inHand(n))) v += 3.5;
+  }
   if (painterActive(s, id) && field(GRINDSTONE)) v += 5;
   else if ((field(PAINTER) || inHand(PAINTER)) && (field(GRINDSTONE) || inHand(GRINDSTONE)) && (field(PAINTER) || field(GRINDSTONE))) v += 1.5;
   return v;
