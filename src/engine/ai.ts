@@ -16,6 +16,7 @@ import {
   canAttack,
   canCastNow,
   cannotActivate,
+  decider,
   cantAttackOwner,
   requiredDefenders,
   manaOptions,
@@ -162,6 +163,56 @@ function playerValue(db: CardDb, s: GameState, id: number): number {
   }
   // Les premiers terrains comptent plus : on a besoin de mana pour jouer.
   v += Math.min(lands, 7) * 0.6;
+  v += burdens(db, s, id);
+  return v;
+}
+
+/**
+ * Permanents qui gênent un joueur sans qu'il les contrôle forcément (ou qui l'aident chez un autre) :
+ * Public Enemy sur une de ses créatures, malédictions posées sur lui, Xantcha donnée à un adversaire.
+ * La simulation s'arrête avant que leurs effets se fassent sentir : on les note ici.
+ */
+function burdens(db: CardDb, s: GameState, id: number): number {
+  let v = 0;
+  // Tours contrôlés à venir (Cruel Entertainment, Mindslaver) : perdre son tour coûte plus que ce que rapporte celui d'un autre.
+  const controls = [...(s.turnControls ?? []), ...(s.mindslaver && s.mindslaver.turn === undefined ? [s.mindslaver] : [])];
+  for (const c of controls) {
+    if (c.by === id && c.target !== id) v += 4;
+    if (c.target === id && c.by !== id) v -= 6.5;
+  }
+  for (const iid of s.battlefield) {
+    const inst = s.cards[iid];
+    if (!inst || inst.suppressed) continue;
+    switch (inst.name) {
+      case "Public Enemy": {
+        // Toutes les créatures doivent attaquer le contrôleur de la créature enchantée.
+        const host = inst.attachedTo ? s.cards[inst.attachedTo] : undefined;
+        if (host?.zone !== "battlefield" || host.controller !== id) break;
+        let foes = 0;
+        for (const c of s.battlefield) {
+          const o = s.cards[c];
+          if (o && o.controller !== id && safe(() => isCreature(cardData(db, o)), false)) foes += Math.max(0, safe(() => power(db, s, o), 0));
+        }
+        v -= 2 + 0.6 * foes;
+        break;
+      }
+      case "Grievous Wound":
+        // Plus de gain de PV, et la moitié de sa vie à chaque blessure.
+        if (inst.enchantedPlayer === id) v -= 3 + 0.12 * Math.max(0, s.players[id].life);
+        break;
+      case "Curse of Opulence":
+        // Ceux qui l'attaquent gagnent de l'Or : il attire les attaques.
+        if (inst.enchantedPlayer === id) v -= 1;
+        break;
+      case "Xantcha, Sleeper Agent":
+        // Elle attaque les autres, ne peut pas attaquer son propriétaire, et n'importe qui peut faire perdre 2 PV à son contrôleur.
+        if (inst.owner !== inst.controller) {
+          if (inst.controller === id) v -= permanentValue(db, s, inst) + 2;
+          else if (inst.owner === id) v += 2;
+        }
+        break;
+    }
+  }
   return v;
 }
 
@@ -320,6 +371,8 @@ export function opponentWeights(s: GameState, me: number, db?: CardDb): Record<n
  * Une partie gagnée vaut énormément, une partie perdue l'inverse.
  */
 export function evaluate(db: CardDb, s: GameState, me: number): number {
+  // Tour contrôlé (Mindslaver, Cruel Entertainment) : on joue pour le joueur visé, mais c'est le contrôleur qui juge.
+  if (judging && me === judging.acting) me = judging.judge;
   if (s.players[me].lost) return -100000;
   if (s.winner === me) return 100000;
   if (s.winner !== null) return -100000;
@@ -529,6 +582,9 @@ function forcedDefender(s: GameState, inst: CardInstance, me: number): number | 
   if (barred !== undefined) return livingOpponents(s, me).find((q) => q.id !== barred && !inst.cantAttack?.includes(q.id))?.id;
   return undefined;
 }
+
+/** Tour contrôlé en cours de décision : le joueur qui agit et celui qui juge les positions (son contrôleur). */
+let judging: { acting: number; judge: number } | null = null;
 
 /** Base de cartes de la dernière décision (pour les petites aides qui n'en reçoivent pas). */
 let aiDb: CardDb | null = null;
@@ -1439,12 +1495,16 @@ function bestFollowUp(db: CardDb, s: GameState, me: number, deadline: number): n
 export function aiDecide(db: CardDb, s: GameState, me: number, opts: AiOptions = {}): Action[] {
   if (whoMustAct(s) !== me) return [];
   const deadline = now() + (opts.budgetMs ?? DEFAULT_BUDGET);
-  focus = { me, weights: opponentWeights(s, me, db) };
+  // Pendant un tour contrôlé, `me` est le joueur visé : ses coups sont choisis pour le plus grand bien de son contrôleur.
+  const judge = safe(() => decider(s, me), me);
+  judging = judge !== me ? { acting: me, judge } : null;
+  focus = { me: judge, weights: opponentWeights(s, judge, db) };
   let actions: Action[];
   try {
     actions = s.pending ? decidePending(db, s, s.pending, deadline) : decidePriority(db, s, me, deadline);
   } finally {
     focus = null;
+    judging = null;
   }
   // Dernière vérification : si le moteur refuse, on se rabat sur un coup sûr.
   if (tryActions(db, s, actions)) return actions;
