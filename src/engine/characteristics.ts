@@ -144,13 +144,45 @@ interface Mods {
   keywords: string[];
 }
 
-/** Effets continus des permanents en jeu qui concernent `inst` (où qu'elle soit). */
-export function grantsFor(db: CardDb, state: GameState, inst: CardInstance): { grantor: CardInstance; si: number; st: StaticAbility }[] {
-  const out: { grantor: CardInstance; si: number; st: StaticAbility }[] = [];
+/** Permanents en jeu qui ont des effets continus, avec leur liste d'effets. */
+export type StaticSources = { inst: CardInstance; statics: StaticAbility[] }[];
+let scope: { state: GameState; len: number; list: StaticSources } | null = null;
+/**
+ * Pendant `fn`, la liste des effets continus est mémorisée tant que le champ de bataille garde la même taille
+ * (vérification des créatures mortes avec une armée de jetons : sinon le calcul est quadratique).
+ */
+export function withStaticScope<T>(state: GameState, fn: () => T): T {
+  const prev = scope;
+  scope = { state, len: -1, list: [] };
+  try {
+    return fn();
+  } finally {
+    scope = prev;
+  }
+}
+export function staticSources(db: CardDb, state: GameState): StaticSources {
+  if (scope && scope.state === state && scope.len === state.battlefield.length) return scope.list;
+  const list: StaticSources = [];
   for (const sid of state.battlefield) {
-    const grantor = state.cards[sid];
-    if (!grantor || abilitiesLost(db, state, grantor)) continue;
-    scriptFor(db, cardData(db, grantor)).statics.forEach((st, si) => {
+    const inst = state.cards[sid];
+    if (!inst) continue;
+    const statics = scriptFor(db, cardData(db, inst)).statics;
+    if (statics.length) list.push({ inst, statics });
+  }
+  if (scope && scope.state === state) {
+    scope.len = state.battlefield.length;
+    scope.list = list;
+  }
+  return list;
+}
+
+/** Effets continus des permanents en jeu qui concernent `inst` (où qu'elle soit). */
+export function grantsFor(db: CardDb, state: GameState, inst: CardInstance, sources?: StaticSources): { grantor: CardInstance; si: number; st: StaticAbility }[] {
+  const out: { grantor: CardInstance; si: number; st: StaticAbility }[] = [];
+  // `sources` : liste déjà calculée (pour examiner beaucoup de permanents d'affilée sans la recalculer).
+  for (const { inst: grantor, statics } of sources ?? staticSources(db, state)) {
+    if (abilitiesLost(db, state, grantor)) continue;
+    statics.forEach((st, si) => {
       try {
         if (st.appliesTo(db, state, grantor, inst)) out.push({ grantor, si, st });
       } catch {
@@ -202,11 +234,9 @@ export function cardHasType(card: Card, type: string): boolean {
 export function staticMods(db: CardDb, state: GameState | null, inst: CardInstance): Mods {
   const mods: Mods = { power: 0, toughness: 0, keywords: [] };
   if (!state || inst.zone !== "battlefield") return mods;
-  for (const sid of state.battlefield) {
-    const source = state.cards[sid];
-    if (!source || abilitiesLost(db, state, source)) continue;
-    const script = scriptFor(db, cardData(db, source));
-    for (const st of script.statics) {
+  for (const { inst: source, statics } of staticSources(db, state)) {
+    if (abilitiesLost(db, state, source)) continue;
+    for (const st of statics) {
       if (!st.appliesTo(db, state, source, inst)) continue;
       mods.power += typeof st.power === "function" ? st.power(db, state, source, inst) : (st.power ?? 0);
       mods.toughness += typeof st.toughness === "function" ? st.toughness(db, state, source, inst) : (st.toughness ?? 0);
