@@ -13,6 +13,7 @@ import type { CardDb } from "../shared/cards.ts";
 import { battlefieldOf, cardData, isCreature, power } from "./characteristics.ts";
 import { applyAction, canAttack, planAutoTap } from "./game.ts";
 import { MAX_LOOP_REPEAT } from "./loop.ts";
+import { sliverComboChoice, sliverComboPlan } from "./aiSliver.ts";
 import type { Action, Attack, CardInstance, GameState, Pending } from "./types.ts";
 
 const KIKI = "Kiki-Jiki, Mirror Breaker";
@@ -355,11 +356,11 @@ export function comboHold(db: CardDb, s: GameState, me: number, iid: string): bo
 
 /** Coup de combo à jouer quand l'IA a la priorité (ou null s'il n'y en a pas). */
 export function comboPriority(db: CardDb, s: GameState, me: number): Action[] | null {
-  return kikiPlan(db, s, me) ?? bounceLoopPlan(db, s, me);
+  return kikiPlan(db, s, me) ?? bounceLoopPlan(db, s, me) ?? safe(() => sliverComboPlan(db, s, me), null);
 }
 
 /** Choix en attente pendant un combo (cible du déclenchement, carte renvoyée…). */
 export function comboChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
-  return kikiUntap(db, s, p) ?? loopBounce(db, s, p) ?? painterColor(db, s, p);
+  return kikiUntap(db, s, p) ?? loopBounce(db, s, p) ?? painterColor(db, s, p) ?? safe(() => sliverComboChoice(db, s, p), null);
 }
 
