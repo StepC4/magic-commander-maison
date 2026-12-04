@@ -461,6 +461,10 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     tryActivate(inst.iid, index, [], x, costChoices);
   };
 
+  /** Carte exilée face cachée par un repaire (Spinerock Knoll) : seul le contrôleur du terrain peut la voir. */
+  const hiddenAway = (iid: string) =>
+    state.cards[iid]?.zone === "exile" && state.battlefield.some((b) => state.cards[b]?.name === "Spinerock Knoll" && state.cards[b].linked?.includes(iid) && state.cards[b].controller !== viewer);
+
   /** Ce que le joueur peut faire avec une carte : la lancer (modes compris), son mana, ses capacités. */
   const usesOf = (inst: CardInstance) => {
     const out: { label: string; run(): void }[] = [];
@@ -1393,13 +1397,14 @@ export function GameBoard({ initial, net, onQuit }: Props) {
                   key={iid}
                   state={state}
                   inst={inst}
+                  faceDown={hiddenAway(iid)}
                   highlight={uses.length ? "playable" : null}
                   onClick={() => {
                     setZoneView(null);
                     if (uses.length) (setRepeat(1), setMenu({ x: 0, y: 0, iid: `use:${iid}` }));
                     else openManual(iid);
                   }}
-                  onHover={() => setPreview(cardData(db, inst))}
+                  onHover={() => (hiddenAway(iid) ? undefined : setPreview(cardData(db, inst)))}
                   onContextMenu={contextFor(inst)}
                 />
               );
