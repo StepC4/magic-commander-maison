@@ -170,7 +170,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       for (const a of actions) s = applyAction(db, s, a);
       // Arrêts automatiques et « passer jusqu'à mon prochain tour » : on passe à la place des joueurs.
       let guard = 400;
-      for (let a = autoAction(db, s, autoPassRef.current); a && guard-- > 0; a = autoAction(db, s, autoPassRef.current)) s = applyAction(db, s, a);
+      const isAiSeat = (p: number) => aiActs(s, p);
+      for (let a = autoAction(db, s, autoPassRef.current, isAiSeat); a && guard-- > 0; a = autoAction(db, s, autoPassRef.current, isAiSeat)) s = applyAction(db, s, a);
       latest.current = s;
       setHistory((h) => [...h.slice(-50), s]);
       return null;

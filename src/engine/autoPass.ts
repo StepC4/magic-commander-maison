@@ -68,8 +68,11 @@ export function passesUntilTurn(s: GameState, player: number): boolean {
  *   obligatoires : bloqueurs quand on l'attaque, sacrifices, défausses, cibles de ses déclenchements…
  * - Arrêts automatiques (`autoStops`) : voir shouldAutoPass.
  */
-export function autoAction(db: CardDb, s: GameState, autoStops: boolean): Action | null {
+export function autoAction(db: CardDb, s: GameState, autoStops: boolean, isAi: (player: number) => boolean = () => false): Action | null {
   if (s.winner !== null) return null;
+  // Un ordinateur dont le sort ou la capacité est au-dessus de la pile décide lui-même
+  // (boucle Basalt Monolith + Rings : engager le Monolith en réponse à son propre dégagement).
+  if (!s.pending && s.stack.length && s.stack[s.stack.length - 1].controller === s.priority && isAi(s.priority)) return null;
   if (s.pending) {
     const p = s.pending;
     if (p.kind === "declareAttackers" && passesUntilTurn(s, p.player)) return { type: "declareAttackers", player: p.player, attacks: [] };
