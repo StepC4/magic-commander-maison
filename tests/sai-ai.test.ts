@@ -162,6 +162,52 @@ describe("IA Sai : Inventors' Fair va chercher Grindstone", () => {
   }, 120_000);
 });
 
+/** Donne à Bob (joueur 1) une carte du paquet d'Alice, sur le champ de bataille. */
+function giveBob(s: GameState, name: string, counters = 0): string {
+  const iid = put(s, name, "battlefield");
+  s.cards[iid].owner = 1;
+  s.cards[iid].controller = 1;
+  if (counters) s.cards[iid].counters["+1/+1"] = counters;
+  return iid;
+}
+
+describe("IA Sai : Arcum Dagsson", () => {
+  it("sacrifie son propre jeton (jamais la créature-artefact adverse) et va chercher Ensnaring Bridge face à un gros board", () => {
+    const s0 = table(["Arcum Dagsson", "Ensnaring Bridge", "Retrofitter Foundry", "Lightning Greaves", "Sicarian Infiltrator", "Animar, Soul of Elements", "Craterhoof Behemoth", "Ornithopter"]);
+    const arcum = put(s0, "Arcum Dagsson", "battlefield");
+    put(s0, "Ornithopter", "battlefield");
+    for (let i = 0; i < 3; i++) put(s0, "Island", "battlefield");
+    const infiltrator = giveBob(s0, "Sicarian Infiltrator");
+    giveBob(s0, "Animar, Soul of Elements", 6);
+    giveBob(s0, "Craterhoof Behemoth");
+    s0.players[0].life = 20;
+    const bridge = Object.values(s0.cards).find((c) => c.owner === 0 && c.name === "Ensnaring Bridge")!.iid;
+    const s = aiPlay(s0, (t) => t.activePlayer !== 0, 200, 300);
+    expect(s.cards[infiltrator].zone).toBe("battlefield");
+    expect(s.cards[arcum].tapped || s.cards[bridge].zone === "battlefield").toBe(true);
+    expect(s.cards[bridge].zone).toBe("battlefield");
+  }, 120_000);
+});
+
+describe("IA Sai : chaîne d'Arcum Dagsson (Paradox Engine + Citanul Flute)", () => {
+  it("Arcum → Paradox Engine → Flûte → Ornithopter/Memnite → Rings + Monolith → Ballista, et gagne dans le tour", () => {
+    const s0 = table(["Sai, Master Thopterist", "Arcum Dagsson", "Paradox Engine", "Citanul Flute", "Ornithopter", "Memnite", "Rings of Brighthearth", "Basalt Monolith", "Walking Ballista", "Retrofitter Foundry", "Aetherflux Reservoir", "Grindstone", "Ensnaring Bridge"]);
+    for (const n of ["Sai, Master Thopterist", "Arcum Dagsson", "Retrofitter Foundry", "Aetherflux Reservoir", "Grindstone"]) put(s0, n, "battlefield");
+    put(s0, "Citanul Flute", "hand");
+    // Un Servo à sacrifier pour la première activation d'Arcum.
+    s0.players[0].life = 20;
+    const foundry = s0.battlefield.find((i) => s0.cards[i].name === "Retrofitter Foundry")!;
+    for (let i = 0; i < 7; i++) put(s0, "Island", "battlefield");
+    s0.players[0].manaPool.C = 2;
+    let s1 = act(s0, { type: "activate", player: 0, iid: foundry, ability: 1 });
+    for (let k = 0; k < 10 && s1.stack.length; k++) s1 = act(s1, { type: "pass", player: s1.priority });
+    for (const p of s1.players) if (p.id !== 0) p.life = 8;
+    const s = aiPlay(s1, (t) => t.activePlayer !== 0, 400, 300);
+    if (s.winner !== 0) console.log(s.log.filter((l) => l.turn === s1.turn).map((l) => l.text).join("\n"));
+    expect(s.winner).toBe(0);
+  }, 180_000);
+});
+
 describe("IA Sai : Basalt Monolith déjà engagé", () => {
   it("paie {3} pour le dégager et lance quand même la boucle", () => {
     const s0 = table(["Basalt Monolith", "Rings of Brighthearth", "Walking Ballista"]);
