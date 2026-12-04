@@ -126,6 +126,8 @@ select, input[type="text"], input[type="number"], input:not([type]), textarea {
 .pip-generic { background: #cbc6c2; } .pip-hybrid { background: linear-gradient(135deg, #cbc6c2, #8f96a8); }
 .color-toggle { width: 26px; height: 26px; padding: 0; opacity: 0.35; }
 .color-toggle.on { opacity: 1; outline: 2px solid var(--accent); }
+.type-toggle { padding: 3px 8px; font-size: 12px; opacity: 0.55; }
+.type-toggle.on { opacity: 1; outline: 2px solid var(--accent); }
 
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; }
 .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; width: 640px; max-width: 95vw; display: flex; flex-direction: column; gap: 10px; }
