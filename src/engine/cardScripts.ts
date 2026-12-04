@@ -139,7 +139,9 @@ export type EventKind =
   /** L'Anneau tente un joueur (player). */
   | "ringTempts"
   /** Un joueur gagne un affrontement (player). */
-  | "clashWon";
+  | "clashWon"
+  /** Un sort d'éphémère ou de rituel est copié (player = contrôleur de la copie, item = la copie) : magie (magecraft). */
+  | "spellCopied";
 
 export interface GameEvent {
   kind: EventKind;

@@ -25,6 +25,7 @@ import {
   hasKeyword,
   isCreature,
   isInstant,
+  isSorcery,
   isArtifact,
   isEnchantment,
   isLand,
@@ -210,6 +211,7 @@ export function cantBeCountered(db: CardDb, state: GameState, item: StackItem): 
   if (!spell) return false;
   const card = cardData(db, spell);
   if (/^This spell can't be countered\./m.test(card.oracleText)) return true;
+  if (card.name === "Banefire" && item.x >= 5) return true;
   if (live("Hexing Squelcher", item.controller)) return true;
   if (live("Destiny Spinner", item.controller) && (isCreature(card) || card.typeLine.includes("Enchantment"))) return true;
   if (isSliverCard(card) && live("Root Sliver")) return true;
@@ -681,6 +683,11 @@ function beginTurn(db: CardDb, state: GameState) {
     if (inst.animated?.untilTurnOf === p.id) delete inst.animated;
   }
   for (const q of state.players) if (q.noncreatureLock === p.id) delete q.noncreatureLock;
+  // Maximum Carnage : l'effet « jusqu'à votre prochain tour » prend fin.
+  if (state.carnage?.includes(p.id)) {
+    state.carnage = state.carnage.filter((x) => x !== p.id);
+    if (!state.carnage.length) delete state.carnage;
+  }
   // Orzhov Advokist : l'interdiction d'attaquer prend fin au prochain tour de son contrôleur.
   if (state.attackBans) {
     state.attackBans = state.attackBans.filter((b) => b.defender !== p.id);
@@ -695,14 +702,27 @@ function beginTurn(db: CardDb, state: GameState) {
   enterStep(db, state, "untap");
 }
 
+/** Electro, Assaulting Battery ; Ashling, Flame Dancer : « vous ne perdez pas le mana rouge non dépensé ». */
+export function keepsRedMana(db: CardDb, state: GameState, player: number): boolean {
+  return battlefieldOf(state, player).some((i) => ["Electro, Assaulting Battery", "Ashling, Flame Dancer"].includes(cardData(db, i).name) && !abilitiesLost(db, state, i));
+}
+
 function enterStep(db: CardDb, state: GameState, step: Step) {
   state.step = step;
   state.passes = 0;
   state.priority = state.activePlayer;
+  const inCombat = ["declareBlockers", "firstStrikeDamage", "combatDamage", "endCombat"].includes(step);
   for (const p of state.players) {
+    // Electro, Ashling : le mana rouge non dépensé reste dans la réserve. Maîtrise du feu : jusqu'à la fin du combat.
+    const keepRed = keepsRedMana(db, state, p.id);
+    const red = keepRed ? p.manaPool.R : inCombat ? Math.min(p.manaPool.R, p.combatMana ?? 0) : 0;
+    const redRestricted = keepRed ? p.restricted.filter((r) => r.color === "R") : [];
+    if (!inCombat) p.combatMana = 0;
+    else p.combatMana = Math.min(p.combatMana ?? 0, red);
     p.manaPool = emptyPool();
+    p.manaPool.R = red;
     p.snowPool = {};
-    p.restricted = [];
+    p.restricted = redRestricted;
     p.ancestry = 0;
     p.treasureMana = 0;
     p.hasteMana = false;
@@ -819,6 +839,11 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       return;
     case "beginCombat":
       state.combat = { attacks: [], blocks: [], blockersDeclared: [], attackersDeclared: false, struckFirst: [] };
+      // Maximum Carnage : chaque créature attaque à chaque combat si elle le peut, un autre joueur que celui qui l'a lancé.
+      for (const who of state.carnage ?? []) {
+        if (state.players[who]?.lost) continue;
+        for (const inst of battlefieldOf(state, active.id)) if (inst.goadedBy === undefined && isCreature(cardData(db, inst))) inst.goadedBy = who;
+      }
       state.events.push({ kind: "beginCombat", player: active.id });
       return;
     case "declareAttackers":
@@ -1181,6 +1206,8 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasKeyword(db, state, i, "Defender")).length;
     if (n > 0) out.push({ colors: [perDefender[1] as ManaColor], amount: n });
   }
+  // Throne of Eldraine : quatre manas de la couleur choisie, pour des sorts monocolores de cette couleur.
+  if (/^\{T\}: Add four mana of the chosen color\. Spend this mana only to cast monocolored spells of that color\./m.test(text) && inst.chosenColor) out.push({ colors: [inst.chosenColor], amount: 4, only: `mono:${inst.chosenColor}` });
   // Coldsteel Heart : la couleur choisie.
   if (/^\{T\}: Add one mana of the chosen color\./m.test(text) && inst.chosenColor) out.push({ colors: [inst.chosenColor], amount: 1 });
   // Jeton Powerstone : {C} qui ne paie pas les sorts non-artefact.
@@ -1324,6 +1351,10 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
   if (only === "sliver") return isSliverCard(card);
   if (only === "legendary") return isLegendary(card);
   if (only === "creature") return isCreature(card);
+  // Jaya Ballard : sorts d'éphémère ou de rituel.
+  if (only === "instantSorcery") return isInstant(card) || isSorcery(card);
+  // Throne of Eldraine : sorts monocolores de cette couleur.
+  if (only.startsWith("mono:")) return card.colors.length === 1 && card.colors[0] === only.slice(5);
   if (only.startsWith("card:")) return spell.iid === only.slice(5);
   if (only.startsWith("type:")) return isCreature(card) && cardHasType(card, only.slice(5));
   return false;
@@ -1512,6 +1543,7 @@ export function findAlt(db: CardDb, card: Card, mode: string | undefined): AltCo
   if (mode === "aluren") return alurenAlt(db, card);
   if (mode === "defiler") return defilerAlt(db, card);
   if (mode === "citadel") return citadelAlt(db, card);
+  if ((mode === "yardcast" || mode.startsWith("yardcast:")) && (isInstant(card) || isSorcery(card))) return yardcastAlts(db, card).find((a) => a.key === mode);
   return scriptFor(db, card).spell?.alt?.find((a) => a.key === mode);
 }
 
@@ -1621,14 +1653,56 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
   const own = (scriptFor(db, card).spell?.alt ?? []).filter(
     (a) => !!a.fromGraveyard === fromYard && (!fromYard || inst.owner === player) && (!a.available || a.available(db, state, player, inst)),
   );
+  if (fromYard && graveyardCastAlt(db, state, player, inst)) own.push(...yardcastAlts(db, card));
   const aluren = !fromYard && isCreature(card) && card.cmc <= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Aluren" && !abilitiesLost(db, state, state.cards[i]));
   return [...own, ...(aluren ? [alurenAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
 }
 
+/**
+ * Lancer un éphémère ou un rituel depuis un cimetière pour son coût de mana, puis l'exiler :
+ * flashback donné par Past in Flames / Will of the Jeskai, emblème de Jaya Ballard (son cimetière),
+ * The Great Work, chapitre III (n'importe quel cimetière).
+ */
+export function graveyardCastAlt(db: CardDb, state: GameState, player: number, inst: CardInstance): AltCost | null {
+  if (inst.zone !== "graveyard") return null;
+  const card = cardData(db, inst);
+  if (!isInstant(card) && !isSorcery(card)) return null;
+  const p = state.players[player];
+  const own = inst.owner === player && ((p.flashbackGrant?.turn === state.turn && p.flashbackGrant.iids.includes(inst.iid)) || !!p.emblems?.includes("jaya"));
+  if (!own && p.anyGraveyardTurn !== state.turn) return null;
+  return yardcastAlts(db, card)[0];
+}
+
+/**
+ * Modes « lancé depuis un cimetière pour son coût de mana, puis exilé » (voir graveyardCastAlt) :
+ * le mode normal, plus chaque autre mode d'un sort modal qui coûte son coût de mana (Abrade, Untimely Malfunction…).
+ */
+function yardcastAlts(db: CardDb, card: Card): AltCost[] {
+  const spell = scriptFor(db, card).spell;
+  const cost = card.manaCost.split(" // ")[0];
+  const base: AltCost = {
+    key: "yardcast",
+    label: `Depuis le cimetière pour ${cost || "{0}"} (puis exilé)`,
+    cost,
+    targets: spell?.targets ?? [],
+    fromGraveyard: true,
+    instant: isInstant(card),
+    resolve: (ctx) => (spell ? spell.resolve(ctx) : log(ctx.state, `Note : l'effet de ${card.name} n'est pas encore programmé : appliquez-le avec les outils manuels.`)),
+  };
+  const modes = (spell?.alt ?? [])
+    .filter((a) => !a.fromGraveyard && !a.adventure && !a.life && a.cost === cost)
+    .map((a): AltCost => ({ ...base, key: `yardcast:${a.key}`, label: `${a.label} — depuis le cimetière (puis exilé)`, targets: a.targets, additional: a.additional, available: a.available, resolve: a.resolve ?? base.resolve }));
+  return [base, ...modes];
+}
+
 export function canCastNow(db: CardDb, state: GameState, player: number, inst: CardInstance, mode?: string): boolean {
   if (state.pending || state.priority !== player) return false;
+  // Irencrag Feat : plus qu'un seul sort ce tour-ci.
+  const limit = state.players[player].castLimit;
+  if (limit?.turn === state.turn && state.players[player].spellsCast >= limit.n) return false;
   const fromTop = castableFromTop(db, state, player, inst) || (mode === "citadel" && citadelTop(db, state, player, inst));
-  const aftermath = inst.zone === "graveyard" && !!mode && inst.owner === player && altModes(db, state, player, inst).some((a) => a.key === mode);
+  const yardcast = !!mode && (mode === "yardcast" || mode.startsWith("yardcast:")) && !!graveyardCastAlt(db, state, player, inst);
+  const aftermath = inst.zone === "graveyard" && !!mode && (inst.owner === player || yardcast) && altModes(db, state, player, inst).some((a) => a.key === mode);
   const foretold = inst.zone === "exile" && inst.foretoldTurn !== undefined;
   if (foretold && mode !== "foretell") return false;
   const fromExile = ((inst.zone === "exile" || inst.zone === "graveyard") && playableBy(state, player, inst)) || aftermath || (foretold && altModes(db, state, player, inst).length > 0);
@@ -1636,6 +1710,8 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   const card = cardData(db, inst);
   if (isLand(card)) return false;
   if (state.players[player].noncreatureLock !== undefined && !isCreature(card)) return false;
+  // Rituel légendaire : seulement si l'on contrôle une créature ou un planeswalker légendaire.
+  if (isLegendary(card) && isSorcery(card) && !battlefieldOf(state, player).some((i) => isLegendary(cardData(db, i)) && (isCreature(cardData(db, i)) || isPlaneswalker(cardData(db, i))))) return false;
   if (barracudaLocked(db, state, player)) return false;
   if (fromExile && inst.playable?.sorcery) return isSorcerySpeed(state, player);
   if (mode) {
@@ -1832,6 +1908,7 @@ function castSpell(db: CardDb, state: GameState, player: number, iid: string, x:
   if (costChoices.length) item.data = { ...item.data, costChoices, costMv: costChoices.map((c) => (state.cards[c] ? cardData(db, state.cards[c]).cmc : 0)) };
   if (usedTreasure) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.treasure = true;
   offerReplicate(db, state, player, inst);
+  offerSplice(db, state, player, inst, item);
 }
 
 /** Met un sort sur la pile (depuis la main, la zone de commandement, la bibliothèque ou l'exil). */
@@ -1845,9 +1922,12 @@ function putOnStack(db: CardDb, state: GameState, player: number, inst: CardInst
   (p.castNames ??= {})[inst.name] = (p.castNames[inst.name] ?? 0) + 1;
   const i = from.indexOf(inst.iid);
   if (i >= 0) from.splice(i, 1);
+  inst.castFrom = inst.zone;
   inst.zone = "stack";
   inst.castMode = mode;
   p.spellsCast++;
+  const spellCard = cardData(db, inst);
+  if (isInstant(spellCard) || isSorcery(spellCard)) p.instantSorceryCast = p.instantSorceryCast?.turn === state.turn ? { turn: state.turn, n: p.instantSorceryCast.n + 1 } : { turn: state.turn, n: 1 };
   delete p.affinityTurn;
   const item: StackItem = {
     id: `s${state.nextId++}`,
@@ -1919,8 +1999,13 @@ export function copySpell(state: GameState, original: StackItem, controller: num
     log(state, `${original.name} ne peut pas être copié.`);
     return copy;
   }
+  // La copie garde le mode choisi pour l'original (surcharge, mode d'un sort modal…).
+  if (spellCard?.castMode && !original.ability) copy.data = { ...copy.data, castMode: spellCard.castMode };
   state.stack.push(copy);
   log(state, `${playerName(state, controller)} copie ${original.name}.`);
+  // Magie (magecraft) : copier un sort d'éphémère ou de rituel.
+  const copiedCard = !original.ability ? (spellCard ? (spellCard.token ?? (opsDbForCopy ? lookupCard(opsDbForCopy, spellCard.name) : undefined)) : opsDbForCopy ? lookupCard(opsDbForCopy, original.name) : undefined) : undefined;
+  if (copiedCard && (isInstant(copiedCard) || isSorcery(copiedCard))) state.events.push({ kind: "spellCopied", player: controller, item: copy.id });
   return copy;
 }
 
@@ -1947,6 +2032,42 @@ function offerReplicate(db: CardDb, state: GameState, player: number, inst: Card
   };
   if (state.pending) state.queue.push(ask);
   else state.pending = ask;
+}
+
+/**
+ * Greffe sur un sort Arcane (Desperate Ritual) : en lançant un sort Arcane depuis sa main, on peut révéler une autre carte
+ * avec « Splice onto Arcane » et payer son coût de greffe : ses effets s'ajoutent à ceux du sort.
+ */
+function offerSplice(db: CardDb, state: GameState, player: number, inst: CardInstance, item: StackItem) {
+  if (inst.castFrom !== "hand" || !subtypes(cardData(db, inst)).includes("Arcane")) return;
+  const options = state.players[player].hand.filter((i) => /^Splice onto Arcane \{/m.test(cardData(db, state.cards[i]).oracleText));
+  for (const iid of options) {
+    const cost = /^Splice onto Arcane (\{[^ ]+)/m.exec(cardData(db, state.cards[iid]).oracleText)![1];
+    askYesNo(state, player, `Greffer ${state.cards[iid].name} sur ${inst.name} (payer ${cost}) ?`, "splice", { item: item.id, iid, cost });
+  }
+}
+defineChoice("splice", (db, state, player, answer, data) => {
+  if (!answer.yes) return;
+  const item = state.stack.find((s) => s.id === data.item);
+  const card = state.cards[data.iid as string];
+  if (!item || !card || card.zone !== "hand") return;
+  if (!autoPay(db, state, player, data.cost as string)) {
+    log(state, `Pas assez de mana pour greffer ${card.name}.`);
+    return;
+  }
+  item.data = { ...item.data, spliced: [...((item.data?.spliced as string[]) ?? []), card.name] };
+  log(state, `${playerName(state, player)} révèle ${card.name} et le greffe sur ${item.name} (${data.cost}).`);
+});
+
+/** Effets des cartes greffées sur ce sort (après les siens). */
+function resolveSplices(db: CardDb, state: GameState, item: StackItem) {
+  for (const name of (item.data?.spliced as string[] | undefined) ?? []) {
+    const card = lookupCard(db, name);
+    const spell = card ? scriptFor(db, card).spell : undefined;
+    if (!spell) continue;
+    log(state, `Effet greffé : ${name}.`);
+    spell.resolve({ ...ctxFor(db, state, item), targets: [] });
+  }
 }
 
 /** Retire une carte de la pile et la met dans une zone. */
@@ -2009,7 +2130,10 @@ function resolveTop(db: CardDb, state: GameState) {
       const [tok] = createToken(state, item.controller, card, 1);
       applyEtbRules(db, state, tok, item.x);
     }
-    if (script.spell) script.spell.resolve({ ...ctxFor(db, state, item), source: undefined });
+    const copyAlt = findAlt(db, card, item.data?.castMode as string | undefined);
+    if (copyAlt?.resolve) copyAlt.resolve({ ...ctxFor(db, state, item), source: undefined });
+    else if (script.spell) script.spell.resolve({ ...ctxFor(db, state, item), source: undefined });
+    resolveSplices(db, state, item);
     return;
   }
 
@@ -2031,6 +2155,7 @@ function resolveTop(db: CardDb, state: GameState) {
   // Aventure : l'effet de l'éphémère/rituel, puis la carte part en exil.
   if (alt?.resolve) {
     alt.resolve(ctxFor(db, state, item));
+    resolveSplices(db, state, item);
     const after = state.cards[inst.iid];
     if (after && after.zone === "stack") {
       leaveStack(state, after, alt.adventure || alt.fromGraveyard ? "exile" : "graveyard");
@@ -2048,6 +2173,7 @@ function resolveTop(db: CardDb, state: GameState) {
   } else {
     if (script.spell) script.spell.resolve(ctxFor(db, state, item));
     else log(state, `Note : l'effet de ${card.name} n'est pas encore programmé : appliquez-le avec les outils manuels.`);
+    resolveSplices(db, state, item);
     const after = state.cards[inst.iid];
     if (after && after.zone === "stack") leaveStack(state, after, "graveyard");
   }
@@ -2679,7 +2805,7 @@ export function whoMustAct(state: GameState): number | null {
 export function playableLands(db: CardDb, state: GameState, player: number): string[] {
   const p = state.players[player];
   if (state.pending || state.priority !== player || !isSorcerySpeed(state, player) || p.landsPlayed >= landLimit(db, state, player)) return [];
-  const exiled = state.players.flatMap((q) => q.exile).filter((iid) => playableBy(state, player, state.cards[iid]));
+  const exiled = state.players.flatMap((q) => q.exile).filter((iid) => playableBy(state, player, state.cards[iid]) && !state.cards[iid].playable?.spellOnly);
   const extra = [...p.library.slice(0, 1), ...p.graveyard].filter((iid) => landSourceOk(db, state, player, state.cards[iid]));
   return [...p.hand, ...exiled, ...extra].filter((iid) => landFaces(db, state.cards[iid]).length > 0);
 }
@@ -2860,6 +2986,8 @@ export interface CopyHint {
 function copySpecs(db: CardDb, state: GameState, item: StackItem): TargetSpec[] {
   if (item.ability || item.iid) return stackItemSpecs(db, state, item);
   const card = lookupCard(db, item.name);
+  const alt = card ? findAlt(db, card, item.data?.castMode as string | undefined) : undefined;
+  if (alt) return alt.targets;
   return card ? (scriptFor(db, card).spell?.targets ?? []) : [];
 }
 

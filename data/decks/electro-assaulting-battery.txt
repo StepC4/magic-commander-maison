@@ -1,0 +1,84 @@
+1 Abrade
+1 Apex of Power
+1 Arcane Signet
+1 Arena of Glory
+1 Artist's Talent
+1 Ashling, Flame Dancer
+1 Banefire
+1 Bender's Waterskin
+1 Blasphemous Act
+1 Braid of Fire
+1 Castle Embereth
+1 Chain Reaction
+1 Chandra, Torch of Defiance
+1 Demand Answers
+1 Den of the Bugbear
+1 Desert of the Fervent
+1 Desperate Ritual
+1 Dictate of the Twin Gods
+1 Doubling Cube
+1 Dwarven Mine
+1 Earthquake
+1 Electrodominance
+1 Elemental Eruption
+1 Explosive Welcome
+1 Fiery Emancipation
+1 Fire Diamond
+1 Firebending Student
+1 Forgotten Cave
+1 Galvanic Relay
+1 Ghostfire Slice
+1 Glittering Stockpile
+1 Grab the Prize
+1 Hidden Volcano
+1 Increasing Vengeance
+1 Inner Fire
+1 Irencrag Feat
+1 Jaya Ballard
+1 Jaya's Immolating Inferno
+1 Koth, Fire of Resistance
+1 Lavabrink Floodgates
+1 Lithoform Engine
+1 Looming Spires
+1 Mana Geyser
+1 Maximum Carnage
+1 Mines of Moria
+1 Mizzix's Mastery
+1 Molten Man, Inferno Incarnate
+19 Mountain
+1 Nykthos, Shrine to Nyx
+1 Past in Flames
+1 Peter Parker's Camera
+1 Priest of Urabrask
+1 Pyretic Ritual
+1 Reforge the Soul
+1 Reliquary Tower
+1 Return the Favor
+1 Reverberate
+1 Rite of the Dragoncaller
+1 Rodeo Pyromancers
+1 Romantic Rendezvous
+1 Ruby Medallion
+1 Seething Song
+1 Smoldering Spires
+1 Sol Ring
+1 Solphim, Mayhem Dominus
+1 Sorceress's Schemes
+1 Soulbright Flamekin
+1 Spinerock Knoll
+1 Summon: Esper Valigarmanda
+1 Summon: G.F. Ifrit
+1 Sunset Strikemaster
+1 Throne of Eldraine
+1 Untimely Malfunction
+1 Urabrask
+1 Valakut, the Molten Pinnacle
+1 Vance's Blasting Cannons
+1 Vandalblast
+1 Wheel of Fortune
+1 Wheel of Misfortune
+1 Will of the Jeskai
+1 Zuko, Exiled Prince
+
+Commander
+1 Electro, Assaulting Battery

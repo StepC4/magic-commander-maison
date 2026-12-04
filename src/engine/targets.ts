@@ -40,7 +40,11 @@ export type TargetKind =
   /** Un sort ou un permanent non-terrain qu'un adversaire contrôle (Sink into Stupor). */
   | "spellOrNonlandPermanentOpponent"
   /** Un artefact ou une créature (Resculpt). */
-  | "artifactOrCreature";
+  | "artifactOrCreature"
+  /** Carte de ton cimetière, ou carte exilée que tu possèdes (préciser avec where) : Sorceress's Schemes. */
+  | "yourGraveyardOrExileCard"
+  /** Un artefact qu'un adversaire contrôle (Vandalblast). */
+  | "artifactOpponent";
 
 export interface TargetSpec {
   kind: TargetKind;
@@ -75,6 +79,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
   }
   if (spec.kind === "graveyardCard") return inst.zone === "graveyard";
   if (spec.kind === "yourGraveyardCard") return inst.zone === "graveyard" && inst.owner === caster;
+  if (spec.kind === "yourGraveyardOrExileCard") return (inst.zone === "graveyard" || inst.zone === "exile") && inst.owner === caster;
 
   if (inst.zone !== "battlefield") return false;
   if (inst.controller !== caster && (hasKeyword(db, state, inst, "Hexproof") || hasKeyword(db, state, inst, "Shroud"))) return false;
@@ -138,6 +143,8 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
       return !isLand(card);
     case "artifact":
       return isArtifact(card);
+    case "artifactOpponent":
+      return isArtifact(card) && inst.controller !== caster;
     case "artifactOrEnchantment":
       return isArtifact(card) || isEnchantment(card);
     case "land":
@@ -162,6 +169,8 @@ export function possibleTargets(state: GameState, db: CardDb, spec: TargetSpec, 
       ? spells
       : spec.kind === "graveyardCard" || spec.kind === "yourGraveyardCard"
         ? state.players.flatMap((p) => p.graveyard)
+        : spec.kind === "yourGraveyardOrExileCard"
+        ? state.players.flatMap((p) => [...p.graveyard, ...p.exile])
         : state.battlefield;
   for (const iid of pool) {
     const t: Target = { kind: "card", iid };

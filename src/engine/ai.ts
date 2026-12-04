@@ -942,7 +942,9 @@ function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boole
   const out: Candidate[] = [];
   const seenNames = new Set<string>();
   // Dessus de la bibliothèque : seulement s'il peut être lancé de là (Bolas's Citadel, Realmwalker…), vérifié par canCastNow.
-  for (const iid of [...p.hand, ...p.command, ...playableExile(s, me), ...p.library.slice(0, 1)]) {
+  // Cimetières : flashback, Past in Flames, emblème de Jaya, The Great Work (les modes « depuis le cimetière »).
+  const yards = s.players.flatMap((q) => q.graveyard).filter((iid) => s.cards[iid] && safe(() => altModes(db, s, me, s.cards[iid]).some((a) => a.fromGraveyard), false));
+  for (const iid of [...new Set([...p.hand, ...p.command, ...playableExile(s, me), ...p.library.slice(0, 1), ...yards])]) {
     const inst = s.cards[iid];
     if (!inst) continue;
     const card = safe(() => cardData(db, inst), undefined as Card | undefined);

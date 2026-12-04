@@ -1031,18 +1031,18 @@ defineCard("Slaughter Pact", {
 });
 
 /** Éléments de la pile (hors celui qui se résout) qui conviennent. */
-function stackChoices(state: GameState, filter: (s: StackItem) => boolean): StackItem[] {
+export function stackChoices(state: GameState, filter: (s: StackItem) => boolean): StackItem[] {
   return state.stack.filter(filter);
 }
 
 /** Spécifications des cibles d'un élément de la pile (sort, copie ou capacité). */
-function itemSpecs(db: CardDb, state: GameState, item: StackItem) {
+export function itemSpecs(db: CardDb, state: GameState, item: StackItem) {
   if (item.ability || item.iid) return stackItemSpecs(db, state, item);
   const card = lookupCard(db, item.name);
   return card ? (scriptFor(db, card).spell?.targets ?? []) : [];
 }
 
-const isInstantOrSorceryItem = (db: CardDb, state: GameState, s: StackItem) => {
+export const isInstantOrSorceryItem = (db: CardDb, state: GameState, s: StackItem) => {
   if (s.ability) return false;
   const card = s.iid && state.cards[s.iid] ? cardData(db, state.cards[s.iid]) : lookupCard(db, s.name);
   return !!card && (isInstant(card) || isSorcery(card));
@@ -1093,7 +1093,7 @@ defineChoice("returnFavor", (db, state, player, answer, data) => {
 });
 
 /** Changer la cible d'un sort ou d'une capacité à une seule cible (une autre cible valide, s'il y en a une). */
-function changeTarget(db: CardDb, state: GameState, player: number, item: StackItem) {
+export function changeTarget(db: CardDb, state: GameState, player: number, item: StackItem) {
   const spec = itemSpecs(db, state, item)[0];
   const current = item.targets[0];
   if (!spec) return;
