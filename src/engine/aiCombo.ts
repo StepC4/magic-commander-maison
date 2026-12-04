@@ -25,6 +25,7 @@ const PURPHOROS = "Purphoros, God of the Forge";
 /** Pioche à chaque créature lancée : la boucle de la Statue pioche aussi. */
 const DRAW_ON_CAST = new Set(["Beast Whisperer"]);
 const ALUREN = "Aluren";
+const PAINTER = "Painter's Servant";
 /** Créatures qui renvoient une créature dans la main en arrivant (elles-mêmes, pour boucler avec Aluren). */
 const BOUNCERS = ["Shrieking Drake", "Man-o'-War"];
 
@@ -301,6 +302,26 @@ export function comboAttacks(db: CardDb, s: GameState, me: number): Attack[] | n
   return tryActions(db, s, decl) ? attacks : null;
 }
 
+// ───────────────────────── Painter's Servant + Animar ─────────────────────────
+
+/**
+ * Painter's Servant sur blanc (ou noir) : toutes les cartes deviennent blanches, et Animar (protection contre le blanc
+ * et le noir) ne peut plus être bloqué ni ciblé par les sorts et capacités adverses. Un gros Animar tue alors un joueur
+ * par tour (21 blessures de commandant).
+ */
+function painterColor(db: CardDb, s: GameState, p: Pending): Action[] | null {
+  if (p.kind !== "chooseMode" || p.key !== "sprawlColor") return null;
+  const src = s.cards[(p.data.iid as string | undefined) ?? ""];
+  if (!src || src.name !== PAINTER) return null;
+  const me = p.player;
+  const animarOwned = mine(db, s, me, ANIMAR).length > 0 || stillHas(s, me, ANIMAR);
+  if (!animarOwned) return null;
+  const mode = p.modes.indexOf("Blanc");
+  if (mode < 0) return null;
+  const a: Action[] = [{ type: "choose", player: me, mode }];
+  return tryActions(db, s, a) ? a : null;
+}
+
 // ───────────────────────── Pièces gardées pour le combo ─────────────────────────
 
 /** Le joueur a-t-il encore une carte de ce nom à jouer (main, bibliothèque, champ de bataille, zone de commandement) ? */
@@ -339,6 +360,6 @@ export function comboPriority(db: CardDb, s: GameState, me: number): Action[] | 
 
 /** Choix en attente pendant un combo (cible du déclenchement, carte renvoyée…). */
 export function comboChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
-  return kikiUntap(db, s, p) ?? loopBounce(db, s, p);
+  return kikiUntap(db, s, p) ?? loopBounce(db, s, p) ?? painterColor(db, s, p);
 }
 

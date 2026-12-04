@@ -318,6 +318,8 @@ export const COMBOS: string[][][] = [
   [["Aluren"], ["Shrieking Drake", "Man-o'-War"]],
   [["Animar, Soul of Elements"], ["Ancestral Statue"]],
   [["Animar, Soul of Elements"], ["Ancestral Statue"], ["Walking Ballista", "Purphoros, God of the Forge"]],
+  // Painter's Servant sur blanc : Animar (protection contre le blanc et le noir) devient imblocable et intouchable.
+  [["Animar, Soul of Elements"], ["Painter's Servant"]],
   [["Kiki-Jiki, Mirror Breaker"], ["Pestermite", "Deceiver Exarch"], ["Purphoros, God of the Forge"]],
   // Sai, Jhoira, Urza
   [["Painter's Servant"], ["Grindstone"]],

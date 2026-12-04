@@ -11,7 +11,7 @@ const act = (s: GameState, a: Action) => applyAction(cards, s, a);
 
 const COMBO_CARDS = [
   "Kiki-Jiki, Mirror Breaker", "Pestermite", "Deceiver Exarch", "Ancestral Statue", "Walking Ballista", "Purphoros, God of the Forge",
-  "Aluren", "Shrieking Drake", "Trinket Mage", "Worldly Tutor",
+  "Aluren", "Shrieking Drake", "Trinket Mage", "Worldly Tutor", "Painter's Servant",
   "Fyndhorn Elves", "Llanowar Elves", "Wood Elves", "Mulldrifter", "Taiga", "Volcanic Island", "Steam Vents",
 ];
 const foe = (commander: string, creature: string) => ({ name: commander, commanders: [commander], cards: [{ name: "Forest", count: 50 }, { name: creature, count: 1 }] });
@@ -144,5 +144,17 @@ describe("IA Animar : combos gagnants à 4 joueurs", () => {
     put(s, "Trinket Mage", "hand");
     s = playTurn(s);
     expect(s.winner).toBe(0);
+  }, 120_000);
+
+  it("Painter's Servant sur blanc : Animar devient imblocable et tue un joueur aux blessures de commandant", () => {
+    let s = table4();
+    const animar = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Animar, Soul of Elements")!.iid;
+    put(s, "Animar, Soul of Elements", "battlefield");
+    s.cards[animar].counters["+1/+1"] = 20;
+    put(s, "Taiga", "battlefield");
+    const painter = put(s, "Painter's Servant", "hand");
+    s = playTurn(s);
+    expect(s.cards[painter].chosenColor).toBe("W");
+    expect(s.players.filter((p) => p.lost).length).toBe(1);
   }, 120_000);
 });
