@@ -2491,7 +2491,11 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
     if (hasKeyword(db, state, inst, "Defender") && !ignoresDefender(db, state, inst) && !sentinelsMayAttack(db, state, inst).includes(a.defender)) {
       throw new RuleError(`${inst.name} ne peut attaquer que les joueurs qui t'ont attaqué pendant leur dernier tour.`);
     }
-    if (inst.goadedBy === a.defender && livingPlayers(state).some((q) => q.id !== player && q.id !== inst.goadedBy && !inst.cantAttack?.includes(q.id))) {
+    // Provocation : un autre joueur que celui qui a provoqué, s'il y en a un qu'on peut vraiment attaquer (pas protégé par Blazing Archon, Orzhov Advokist, Ghostly Prison…).
+    const others = livingPlayers(state).filter(
+      (q) => q.id !== player && q.id !== inst.goadedBy && !inst.cantAttack?.includes(q.id) && !(cantAttackOwner(db, state, inst) && q.id === inst.owner) && !cantBeAttacked(db, state, q.id) && attackTaxFor(db, state, q.id) === 0 && !attackBanned(state, player, q.id),
+    );
+    if (inst.goadedBy === a.defender && others.length) {
       throw new RuleError(`${inst.name} est provoqué : il doit attaquer un autre joueur que ${def.name}.`);
     }
   }
