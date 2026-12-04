@@ -7,8 +7,10 @@ import { activatedAbilities, applyAction, canCastNow, createGame, landLimit } fr
 import { costOf, scriptFor } from "../src/engine/cardScripts.ts";
 import { power } from "../src/engine/characteristics.ts";
 import "../src/engine/cards/index.ts";
-import { drawCards, moveCard } from "../src/engine/ops.ts";
+import { createToken, drawCards, moveCard } from "../src/engine/ops.ts";
+import { TREASURE as TREASURE_DEF } from "../src/engine/cards/urdragon.ts";
 import type { Action, GameState, Step } from "../src/engine/types.ts";
+import { aiDecide, evaluate } from "../src/engine/ai.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
@@ -503,6 +505,63 @@ describe("deck Kenrith : cartes", () => {
     expect(s.cards[horse].controller).toBe(1);
     s = advanceTo(s, 1, "main1");
     expect(Object.values(s.cards).filter((c) => c.name === "Soldier" && c.controller === 0).length).toBe(1);
+  });
+});
+
+describe("deck Kenrith : ordinateur", () => {
+  /** Laisse l'ordinateur jouer `steps` décisions (ou jusqu'à la fin de la partie). */
+  function aiPlays(s: GameState, steps: number): GameState {
+    for (let k = 0; k < steps && s.winner === null; k++) {
+      const who = s.pending?.player ?? s.priority;
+      const actions = aiDecide(cards, s, who, { budgetMs: 300 });
+      s = actions.reduce(act, s);
+    }
+    return s;
+  }
+
+  it("relance Approach of the Second Sun pour gagner", () => {
+    let s = ready();
+    const app = take(s, 0, "Approach of the Second Sun", "hand");
+    s.players[0].castNames = { "Approach of the Second Sun": 1 };
+    for (let i = 0; i < 7; i++) take(s, 0, "Plains", "battlefield");
+    s = aiPlays(s, 12);
+    expect(s.cards[app].zone === "stack" || s.winner === 0).toBe(true);
+    s = resolveAll(s);
+    expect(s.winner).toBe(0);
+  });
+
+  it("lance Approach une première fois quand il en a le temps", () => {
+    let s = ready();
+    const app = take(s, 0, "Approach of the Second Sun", "hand");
+    for (let i = 0; i < 12; i++) take(s, 0, "Plains", "battlefield");
+    s = aiPlays(s, 10);
+    s = resolveAll(s);
+    expect(s.players[0].castNames?.["Approach of the Second Sun"]).toBe(1);
+    expect(s.cards[app].zone).toBe("library");
+  });
+
+  it("avec Laboratory Maniac, vide sa bibliothèque avec Folio of Fancies pour gagner", () => {
+    let s = ready();
+    take(s, 0, "Laboratory Maniac", "battlefield");
+    const folio = take(s, 0, "Folio of Fancies", "battlefield");
+    for (let i = 0; i < 6; i++) take(s, 0, "Forest", "battlefield");
+    const lib = s.players[0].library;
+    for (const iid of lib.splice(2)) {
+      s.cards[iid].zone = "exile";
+      s.players[0].exile.push(iid);
+    }
+    void folio;
+    s = aiPlays(s, 12);
+    s = resolveAll(s);
+    expect(s.winner).toBe(0);
+  });
+
+  it("l'évaluation compte les Trésors de Revel in Riches et rend son joueur menaçant", () => {
+    const s = ready();
+    take(s, 0, "Revel in Riches", "battlefield");
+    const before = evaluate(cards, s, 0);
+    createToken(s, 0, TREASURE_DEF, 8);
+    expect(evaluate(cards, s, 0)).toBeGreaterThan(before + 15);
   });
 });
 

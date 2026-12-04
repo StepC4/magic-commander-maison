@@ -7,6 +7,7 @@
 // Rien ne sort de l'ordinateur : tout est calculé ici.
 
 import type { CardDb, Card } from "../shared/cards.ts";
+import { STARTING_LIFE } from "../shared/deckValidation.ts";
 import { battlefieldOf, cardData, hasKeyword, isCreature, isLand, isPlaneswalker, power, toughness, canBlock } from "./characteristics.ts";
 import {
   abilityList,
@@ -106,6 +107,8 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
   // Jhoira, Ageless Innovator : chaque marqueur d'ingéniosité rapproche d'un gros artefact posé gratuitement.
   v += 0.45 * Math.min(inst.counters.ingenuity ?? 0, 10);
   if (inst.isToken && !isCreature(card)) v = Math.min(v, 1.2);
+  // Protections contre les attaques (Ghostly Prison, Propaganda, Sphere of Safety, Blazing Archon) : elles gardent les points de vie.
+  if (inst.zone === "battlefield" && /^Creatures can't attack you( or planeswalkers you control)?( unless|\.)/m.test(card.oracleText)) v += 2.5;
   return v;
 }
 
@@ -156,7 +159,9 @@ function playerValue(db: CardDb, s: GameState, id: number): number {
   }
   v += graveyardValue(db, s, id);
   v += comboValue(s, id);
-  if (q.library.length === 0) v -= 40;
+  v += winProgress(db, s, id);
+  // Bibliothèque vide : la défaite à la prochaine pioche… sauf avec Laboratory Maniac, qui la change en victoire.
+  if (q.library.length === 0 && !controlsName(db, s, id, "Laboratory Maniac")) v -= 40;
   const lands = battlefieldOf(s, id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length;
   for (const inst of battlefieldOf(s, id)) {
     const val = permanentValue(db, s, inst);
@@ -165,6 +170,50 @@ function playerValue(db: CardDb, s: GameState, id: number): number {
   }
   // Les premiers terrains comptent plus : on a besoin de mana pour jouer.
   v += Math.min(lands, 7) * 0.6;
+  return v;
+}
+
+/** Le joueur contrôle un permanent de ce nom (qui a ses capacités). */
+function controlsName(db: CardDb, s: GameState, id: number, name: string): boolean {
+  return battlefieldOf(s, id).some((i) => !i.suppressed && safe(() => cardData(db, i).name, i.name) === name);
+}
+
+/**
+ * Avancée vers une victoire « alternative » (deck Kenrith) : plus le joueur s'en approche, plus la position vaut.
+ * - Approach of the Second Sun : lancé une fois, puis le reprendre en main (ou le piocher) pour le relancer ;
+ * - Revel in Riches : chaque Trésor rapproche des dix (victoire à l'entretien) ;
+ * - Laboratory Maniac : vider sa bibliothèque devient un plan ;
+ * - Happily Ever After : cinq couleurs, six types de carte, PV au moins à leur niveau de départ.
+ */
+export function winProgress(db: CardDb, s: GameState, id: number): number {
+  const q = s.players[id];
+  let v = 0;
+  const approach = "Approach of the Second Sun";
+  if ((q.castNames?.[approach] ?? 0) >= 1) {
+    v += 6;
+    if (q.hand.some((i) => s.cards[i]?.name === approach)) v += 14;
+    else {
+      const pos = q.library.findIndex((i) => s.cards[i]?.name === approach);
+      if (pos >= 0) v += Math.max(0, 7 - pos) * 1.2;
+    }
+  }
+  if (controlsName(db, s, id, "Revel in Riches")) {
+    const t = battlefieldOf(s, id).filter((i) => safe(() => cardData(db, i).typeLine.includes("Treasure"), false)).length;
+    v += 0.6 * Math.min(t, 10) + (t >= 6 ? (Math.min(t, 10) - 5) * 2 : 0) + (t >= 10 ? 12 : 0);
+  }
+  if (controlsName(db, s, id, "Laboratory Maniac")) v += Math.max(0, 15 - q.library.length) * 0.8 + (q.library.length === 0 ? 20 : 0);
+  if (controlsName(db, s, id, "Happily Ever After")) {
+    const colors = new Set<string>();
+    for (const i of battlefieldOf(s, id)) for (const c of safe(() => cardData(db, i).colors, [] as string[])) colors.add(c);
+    const types = new Set<string>();
+    for (const i of [...battlefieldOf(s, id), ...q.graveyard.map((g) => s.cards[g]).filter(Boolean)]) {
+      const front = safe(() => cardData(db, i).typeLine.split(" — ")[0], "");
+      for (const t of ["Artifact", "Battle", "Creature", "Enchantment", "Instant", "Kindred", "Land", "Planeswalker", "Sorcery"]) if (front.includes(t)) types.add(t);
+    }
+    const lifeOk = q.life >= STARTING_LIFE[s.format];
+    v += 0.8 * colors.size + 0.6 * Math.min(types.size, 6) + (lifeOk ? 1 : 0);
+    if (colors.size >= 5 && types.size >= 6 && lifeOk) v += 12;
+  }
   return v;
 }
 
@@ -286,6 +335,8 @@ export function threatOf(db: CardDb, s: GameState, id: number): number {
     else t += 0.4 * permanentValue(db, s, inst);
   }
   t += 0.4 * Math.min(s.players[id].hand.length, 8);
+  // Une victoire alternative qui approche rend le joueur menaçant (Revel in Riches, Approach…).
+  t += 0.6 * winProgress(db, s, id);
   for (const missing of comboMissing(comboNames(s, id)).values()) t += missing === 0 ? 20 : missing === 1 ? 4 : 0;
   return t;
 }
@@ -950,11 +1001,18 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
  */
 function crackBack(db: CardDb, s: GameState, me: number): number {
   const guards = battlefieldOf(s, me).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false)).length;
+  // Blazing Archon : personne ne peut nous attaquer.
+  if (safe(() => cantBeAttacked(db, s, me), false)) return 0;
+  const tax = safe(() => attackTaxFor(db, s, me), 0);
   const threats = livingOpponents(s, me).map((q) => {
-    const attackers = battlefieldOf(s, q.id)
+    // Orzhov Advokist : ce joueur ne peut pas nous attaquer jusqu'à notre prochain tour.
+    if (attackBanned(s, q.id, me)) return 0;
+    let attackers = battlefieldOf(s, q.id)
       .filter((i) => safe(() => isCreature(cardData(db, i)), false) && !safe(() => hasKeyword(db, s, i, "Defender"), false))
       .map((i) => Math.max(0, safe(() => power(db, s, i), 0)))
       .sort((a, b) => b - a);
+    // Ghostly Prison, Propaganda, Sphere of Safety : il faut payer chaque attaquant avec ses terrains.
+    if (tax > 0) attackers = attackers.slice(0, Math.floor(battlefieldOf(s, q.id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length / tax));
     // Chaque bloqueur arrête une attaque (la plus grosse).
     return attackers.slice(guards).reduce((a, b) => a + b, 0);
   });
