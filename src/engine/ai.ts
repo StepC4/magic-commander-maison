@@ -767,11 +767,20 @@ function forcedDefender(s: GameState, inst: CardInstance, me: number): number | 
   }
   // Xantcha : jamais contre son propriétaire.
   const barred = db && safe(() => cantAttackOwner(db, s, inst), false) ? inst.owner : undefined;
+  // Adversaires qu'on peut vraiment attaquer : pas Blazing Archon, Orzhov Advokist, ni une attaque à payer (Ghostly Prison).
+  const open = livingOpponents(s, me).filter(
+    (q) =>
+      q.id !== barred &&
+      !inst.cantAttack?.includes(q.id) &&
+      !attackBanned(s, me, q.id) &&
+      (!db || (!safe(() => cantBeAttacked(db, s, q.id), false) && safe(() => attackTaxFor(db, s, q.id), 0) === 0)),
+  );
   if (inst.goadedBy !== undefined) {
-    const other = livingOpponents(s, me).find((q) => q.id !== inst.goadedBy && q.id !== barred && !inst.cantAttack?.includes(q.id));
-    if (other) return other.id;
+    // Provoquée (ou Maximum Carnage) : un autre joueur que celui qui l'a provoquée, sinon lui ; personne si aucun n'est attaquable.
+    const other = open.find((q) => q.id !== inst.goadedBy) ?? open.find((q) => q.id === inst.goadedBy);
+    return other?.id;
   }
-  if (barred !== undefined) return livingOpponents(s, me).find((q) => q.id !== barred && !inst.cantAttack?.includes(q.id))?.id;
+  if (barred !== undefined) return open[0]?.id;
   return undefined;
 }
 
@@ -1100,6 +1109,8 @@ function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boole
     if (safe(() => comboHold(db, s, me, iid), false)) continue;
     // Garde-fou : un même sort relancé sans fin dans le tour (boucle gratuite qui ne mène nulle part).
     if (castsThisTurn(s, me, inst.name) >= 12) continue;
+    // Maximum Carnage force aussi nos propres créatures à attaquer ce tour-ci : on le garde pour après le combat.
+    if (inst.name === "Maximum Carnage" && s.activePlayer === me && s.step === "main1" && battlefieldOf(s, me).some((c) => safe(() => canAttack(db, s, c), false))) continue;
     const modes: (string | undefined)[] = [undefined, ...safe(() => altModes(db, s, me, inst).map((a) => a.key), [] as string[])];
     for (const mode of modes) {
       if (!safe(() => canCastNow(db, s, me, inst, mode), false)) continue;
