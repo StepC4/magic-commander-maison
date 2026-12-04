@@ -40,6 +40,7 @@ import { parseCost } from "./mana.ts";
 import { possibleTargets, type TargetSpec } from "./targets.ts";
 import { MAX_LOOP_REPEAT } from "./loop.ts";
 import { saiForbidden, SAI_COMBOS, saiComboPending, saiComboPriority, saiComboValue, saiHandlesLoop } from "./aiSai.ts";
+import { SLIVER_COMBOS, sliverTypeChoice } from "./aiSliver.ts";
 import { comboAttacks, comboChoice, comboHold, comboPriority } from "./aiCombo.ts";
 import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
 
@@ -325,6 +326,8 @@ export const COMBOS: string[][][] = [
   [["Kiki-Jiki, Mirror Breaker"], ["Pestermite", "Deceiver Exarch"], ["Purphoros, God of the Forge"]],
   // Sai, Jhoira, Urza (les combos de Sai sont joués par aiSai.ts)
   ...SAI_COMBOS,
+  // Slivers (Morophon)
+  ...SLIVER_COMBOS,
   [["Urza, Lord High Artificer"], ["Paradox Engine"]],
 ];
 const COMBO_PIECES = new Map<string, number[]>();
@@ -834,7 +837,7 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
       if (p.key === "ozolithMove") return [{ type: "choose", player: me, yes: ozolithWantsMove(s, me, p.data) }];
       return [{ type: "choose", player: me, yes: true }];
     case "chooseMode":
-      return [{ type: "choose", player: me, mode: 0 }];
+      return safe(() => sliverTypeChoice(db, s, p), null) ?? [{ type: "choose", player: me, mode: 0 }];
     case "choosePermanents": {
       // Défausse depuis sa main : les cartes les moins utiles (gros artefacts à ramener, terrains en trop), jamais les meilleurs sorts.
       if (isHandDiscard(s, p)) return [{ type: "choose", player: me, iids: handDiscardChoice(db, s, me, p.options, p.min, p.min > 0 ? p.min : p.max, LOOT_KEYS.has(p.key)) }];
@@ -1475,7 +1478,7 @@ function decidePending(db: CardDb, s: GameState, p: Pending, deadline: number): 
   aiDb = db;
   const copies = copyTargetChoice(db, s, p);
   if (copies) return copies;
-  const scripted = scriptedChoice(db, s, p) ?? saiComboPending(db, s, p);
+  const scripted = scriptedChoice(db, s, p) ?? saiComboPending(db, s, p) ?? safe(() => sliverTypeChoice(db, s, p), null);
   if (scripted) return scripted;
   // Combo en cours (Pestermite qui dégage Kiki-Jiki, Ancestral Statue qui se renvoie…).
   const combo = safe(() => comboChoice(db, s, p), null);
@@ -1898,6 +1901,12 @@ function plannedDamage(s: GameState, me: number, name: string, skip: Set<string>
 function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
   // Electro quitte le champ de bataille : tout le mana disponible part en blessures (sinon il serait perdu).
   if (p.kind === "chooseMode" && p.key === "electroPay") return [{ type: "choose", player: p.player, mode: p.modes.length - 1 }];
+  // Recherche qui complète un combo (une seule pièce manque) : on prend cette pièce, sans simuler (le gain n'apparaît qu'au coup suivant).
+  if (p.kind === "search" && p.max >= 1 && p.min <= 1) {
+    const finisher = [...p.options].sort((a, b) => comboPieceScore(s, p.player, s.cards[b]?.name ?? "") - comboPieceScore(s, p.player, s.cards[a]?.name ?? ""))[0];
+    if (finisher && comboPieceScore(s, p.player, s.cards[finisher]?.name ?? "") >= 10) return [{ type: "choose", player: p.player, iids: [finisher] }];
+    return null;
+  }
   if (p.kind !== "choosePermanents") return null;
   const me = p.player;
   const pick = (iids: string[]): Action[] => [{ type: "choose", player: me, iids }];
