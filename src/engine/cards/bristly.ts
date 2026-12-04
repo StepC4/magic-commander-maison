@@ -1168,9 +1168,9 @@ defineCard("Boseiju, Who Endures", {
       resolve: ({ db, state, targets }) => {
         const iid = targetCard(targets[0]);
         if (!iid || !alive(state, iid)) return;
-        const who = state.cards[iid].controller;
+        const { controller: who, name } = state.cards[iid];
         if (!destroy(state, db, iid)) return;
-        log(state, `${state.cards[iid].name} est détruit.`);
+        log(state, `${name} est détruit.`);
         askYesNo(state, who, "Boseiju : chercher un terrain ayant un type de terrain de base ?", "basicTypeLand", {});
       },
     },
@@ -1227,9 +1227,9 @@ defineCard("Ghost Quarter", {
       resolve: ({ db, state, targets }) => {
         const iid = targetCard(targets[0]);
         if (!iid || !alive(state, iid)) return;
-        const who = state.cards[iid].controller;
+        const { controller: who, name } = state.cards[iid];
         if (!destroy(state, db, iid)) return;
-        log(state, `${state.cards[iid].name} est détruit.`);
+        log(state, `${name} est détruit.`);
         askYesNo(state, who, "Ghost Quarter : chercher un terrain de base ?", "basicLand", {});
       },
     },

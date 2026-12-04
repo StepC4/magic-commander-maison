@@ -1206,9 +1206,9 @@ defineCard("Magmatic Hellkite", {
       resolve: ({ db, state, targets }) => {
         const iid = targetCard(targets[0]);
         if (!iid) return;
-        const who = state.cards[iid].controller;
+        const { controller: who, name } = state.cards[iid];
         if (!destroy(state, db, iid)) return;
-        log(state, `${state.cards[iid].name} est détruit.`);
+        log(state, `${name} est détruit.`);
         searchLibrary(db, state, who, (c) => isLand(c) && c.typeLine.includes("Basic"), {
           to: "battlefield",
           tapped: true,
