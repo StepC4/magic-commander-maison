@@ -2,7 +2,7 @@
 // Elles modifient l'état passé en paramètre (le moteur travaille sur une copie).
 import type { CardDb } from "../shared/cards.ts";
 import type { Card } from "../shared/cards.ts";
-import { cardData, hasCreatureType, hasKeyword, isCreature, isPlaneswalker, isSliverCard, protectedFrom } from "./characteristics.ts";
+import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isCreature, isPlaneswalker, isSliverCard, protectedFrom } from "./characteristics.ts";
 import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
 
 export function log(state: GameState, text: string, manual = false) {
@@ -149,6 +149,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.noSacrifice;
   delete inst.eotControl;
   delete inst.transformed;
+  delete inst.castFrom;
   if (fromZone === "battlefield") delete inst.manaSpent;
   if (to === "battlefield") inst.enteredTurn = state.turn;
   inst.regen = 0;
@@ -587,10 +588,11 @@ export function becomeMonarch(state: GameState, player: number) {
 }
 
 /** Inflige des blessures d'une source à une cible (joueur, créature ou planeswalker). */
-export function dealDamage(state: GameState, db: CardDb, source: CardInstance | null, target: Target, amount: number, combat = false) {
+export function dealDamage(state: GameState, db: CardDb, source: CardInstance | null, target: Target, amount: number, combat = false, unpreventable = false) {
   if (amount <= 0) return;
-  if (damagePrevented(state, db, source, target, combat)) return;
-  amount = preventSome(db, state, target, amount);
+  amount = modifyDamage(state, db, source, target, amount, combat);
+  if (!unpreventable && damagePrevented(state, db, source, target, combat)) return;
+  if (!unpreventable) amount = preventSome(db, state, target, amount);
   if (amount <= 0) return;
   const lifelink = source ? hasKeyword(db, state, source, "Lifelink") : false;
   const deathtouch = source ? hasKeyword(db, state, source, "Deathtouch") : false;
@@ -598,7 +600,8 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
 
   if (target.kind === "player") {
     const victim = state.players[target.player];
-    if (victim.protectedUntilNextTurn || victim.ringProtection) return; // protection contre tout : blessures prévenues
+    if (!unpreventable && (victim.protectedUntilNextTurn || victim.ringProtection)) return; // protection contre tout : blessures prévenues
+    victim.damageTaken = victim.damageTaken?.turn === state.turn ? { turn: state.turn, n: victim.damageTaken.n + amount } : { turn: state.turn, n: amount };
     if (infect) addPoison(state, target.player, source?.controller, amount);
     else loseLife(state, target.player, amount);
     if (source) addGrudge(state, target.player, source.controller, infect ? amount * 3 : amount);
@@ -635,6 +638,29 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
       ...(target.kind === "player" ? { player: target.player } : { target: target.iid }),
     });
   }
+}
+
+/**
+ * Blessures modifiées par des effets de remplacement : Dictate of the Twin Gods (doublées), Fiery Emancipation (triplées),
+ * Solphim, Mayhem Dominus (doublées, hors combat, aux adversaires), Artist's Talent niveau 3 (+2, hors combat, aux adversaires).
+ * Le joueur concerné choisit l'ordre : les multiplications d'abord, puis les ajouts (le total le plus faible pour lui).
+ */
+function modifyDamage(state: GameState, db: CardDb, source: CardInstance | null, target: Target, amount: number, combat: boolean): number {
+  const ctrl = source?.controller ?? resolver;
+  const victim = target.kind === "player" ? target.player : state.cards[target.iid]?.controller;
+  let mult = 1;
+  let add = 0;
+  for (const iid of state.battlefield) {
+    const p = state.cards[iid];
+    if (!p || p.suppressed || abilitiesLost(db, state, p)) continue;
+    const name = cardData(db, p).name;
+    const toOpponent = !combat && ctrl === p.controller && victim !== undefined && victim !== p.controller;
+    if (name === "Dictate of the Twin Gods") mult *= 2;
+    else if (name === "Fiery Emancipation" && ctrl === p.controller) mult *= 3;
+    else if (name === "Solphim, Mayhem Dominus" && toOpponent) mult *= 2;
+    else if (name === "Artist's Talent" && (p.classLevel ?? 1) >= 3 && toOpponent) add += 2;
+  }
+  return amount * mult + add;
 }
 
 /** Prévention partielle : boucliers (Cautery Sliver) et absorption 1 des Slivers (Lymph Sliver). */

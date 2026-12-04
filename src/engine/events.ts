@@ -2,7 +2,7 @@
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
 import { emblemAbility, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
-import { abilitiesLost, cardData, isArtifact, grantsFor, isCreature, isLand, isPermanentCard, subtypes } from "./characteristics.ts";
+import { abilitiesLost, cardData, hasKeyword, isArtifact, grantsFor, isCreature, isLand, isPermanentCard, subtypes } from "./characteristics.ts";
 import { moveCard } from "./ops.ts";
 import { log, nextPlayer } from "./ops.ts";
 import { possibleTargets } from "./targets.ts";
@@ -122,6 +122,29 @@ export function processEvents(db: CardDb, state: GameState) {
       moveCard(state, event.iid, "battlefield");
       state.cards[event.iid].tapped = true;
       log(state, `${state.cards[event.iid].name} revient sur le champ de bataille engagé.`);
+    }
+    // Prouesse : un sort non-créature lancé donne +1/+1 aux créatures de son lanceur qui ont la prouesse.
+    if (event.kind === "cast" && event.player !== undefined && event.iid && state.cards[event.iid] && !isCreature(cardData(db, state.cards[event.iid]))) {
+      for (const iid of state.battlefield) {
+        const c = state.cards[iid];
+        if (c && c.controller === event.player && isCreature(cardData(db, c)) && hasKeyword(db, state, c, "Prowess")) {
+          state.triggers.push(keywordTrigger(state, "prowess", c.controller, `${c.name} : prouesse (+1/+1 jusqu'à la fin du tour)`, event, c.iid));
+        }
+      }
+    }
+    // Miracle : la première carte piochée ce tour-ci peut être révélée et lancée pour son coût de miracle.
+    if (event.kind === "draw" && event.amount === 1 && event.iid && event.player !== undefined && state.cards[event.iid]?.zone === "hand") {
+      const c = state.cards[event.iid];
+      const m = /^Miracle (\{[^ ]+)/m.exec(cardData(db, c).oracleText);
+      if (m) state.triggers.push({ ...keywordTrigger(state, "miracle", event.player, `${c.name} : miracle (${m[1]})`, event, c.iid), data: { event, cost: m[1] } });
+    }
+    // Emblème de Koth : une Montagne arrive sous ton contrôle → 4 blessures à n'importe quelle cible.
+    if (event.kind === "etb" && event.iid && state.cards[event.iid]?.zone === "battlefield") {
+      const land = state.cards[event.iid];
+      const kothCount = state.players[land.controller]?.emblems?.filter((e) => e === "kothResistance").length ?? 0;
+      if (kothCount && cardData(db, land).typeLine.includes("Mountain")) {
+        for (let k = 0; k < kothCount; k++) state.triggers.push(keywordTrigger(state, "kothEmblem", land.controller, "Emblème de Koth : 4 blessures à n'importe quelle cible", event));
+      }
     }
     if (event.kind === "cast" && event.player !== undefined && state.players[event.player].emblems?.includes("chandra")) {
       state.triggers.push(keywordTrigger(state, "chandraEmblem", event.player, "Emblème de Chandra : 5 blessures", event));

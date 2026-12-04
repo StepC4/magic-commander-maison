@@ -171,6 +171,8 @@ export interface CardInstance {
   eotControl?: number;
   /** Carte transformable retournée sur sa face arrière (convertir : Blitzwing). */
   transformed?: boolean;
+  /** Zone d'où ce sort a été lancé (Apex of Power, Increasing Vengeance). */
+  castFrom?: ZoneName;
 }
 
 export interface Playable {
@@ -185,6 +187,8 @@ export interface Playable {
   sorcery?: boolean;
   /** Aventure : seulement la créature. */
   creatureOnly?: boolean;
+  /** Seulement des sorts (pas de terrain) : Apex of Power, Vance's Blasting Cannons. */
+  spellOnly?: boolean;
 }
 
 /** Mana qui ne peut servir qu'à certains sorts (Sliver Hive, Cavern of Souls). */
@@ -285,6 +289,18 @@ export interface Player {
   ringBearer?: string;
   /** Academy Loremaster : les sorts de ce joueur coûtent plus cher ce tour-ci. */
   spellTax?: { turn: number; n: number };
+  /** Mana rouge de maîtrise du feu (firebending) : il reste dans la réserve jusqu'à la fin du combat. */
+  combatMana?: number;
+  /** Blessures reçues ce tour-ci (Spinerock Knoll). */
+  damageTaken?: { turn: number; n: number };
+  /** Sorts d'éphémère et de rituel lancés ce tour-ci (Urabrask). */
+  instantSorceryCast?: { turn: number; n: number };
+  /** Irencrag Feat : ce joueur ne peut plus lancer de sort ce tour-ci une fois `n` sorts lancés. */
+  castLimit?: { turn: number; n: number };
+  /** Past in Flames, Will of the Jeskai : éphémères et rituels de son cimetière qui ont le flashback ce tour-ci. */
+  flashbackGrant?: { turn: number; iids: string[] };
+  /** The Great Work (chapitre III) : tour où il peut lancer les éphémères et rituels de n'importe quel cimetière. */
+  anyGraveyardTurn?: number;
 }
 
 export type Target = { kind: "player"; player: number } | { kind: "card"; iid: string };
@@ -423,6 +439,8 @@ export interface GameState {
   highTide?: { turn: number; n: number };
   /** Dernier tour où une créature (jeton compris) est morte (Barad-dûr). */
   creatureDiedTurn?: number;
+  /** Maximum Carnage (chapitre I) : jusqu'au prochain tour de ces joueurs, chaque créature attaque un autre joueur qu'eux si elle le peut. */
+  carnage?: number[];
   /** Cruel Entertainment : contrôles de tour en attente (comme Mindslaver), appliqués au prochain tour du joueur visé. */
   turnControls?: { by: number; target: number }[];
 }

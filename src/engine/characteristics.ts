@@ -258,6 +258,7 @@ const COUNTER_KEYWORDS: Record<string, string> = {
   reach: "Reach",
   trample: "Trample",
   vigilance: "Vigilance",
+  indestructible: "Indestructible",
 };
 
 export function keywords(db: CardDb, state: GameState | null, inst: CardInstance): string[] {

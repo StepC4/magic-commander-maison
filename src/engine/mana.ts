@@ -133,6 +133,8 @@ export function manaAbilities(card: Card): ManaAbility[] {
     if (!m) continue;
     const what = m[1];
     if (/ for each /.test(what)) continue;
+    // Glittering Stockpile : la capacité pose aussi un marqueur (programmée à la main).
+    if (/Put a stash counter/.test(what)) continue;
     // Capacité sous condition (Verge…) : calculée par le moteur.
     if (/Activate only if/.test(what)) continue; // quantité variable : calculée par le moteur (Everflowing Chalice…)
     if (COLOR_WORD[what]) {

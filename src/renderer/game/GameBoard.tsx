@@ -1318,7 +1318,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const graveTargetModal = () => {
     if (mode.kind !== "target" || curtainFor !== null) return null;
     const spec = mode.specs[mode.chosen.length];
-    if (spec?.kind !== "graveyardCard" && spec?.kind !== "yourGraveyardCard") return null;
+    if (spec?.kind !== "graveyardCard" && spec?.kind !== "yourGraveyardCard" && spec?.kind !== "yourGraveyardOrExileCard") return null;
     const options = possibleTargets(state, db, spec, viewer, mode.iid || undefined).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
     return (
       <div className="modal-backdrop">
