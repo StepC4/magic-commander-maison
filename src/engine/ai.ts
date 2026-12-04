@@ -39,6 +39,7 @@ import { nextPlayer } from "./ops.ts";
 import { parseCost } from "./mana.ts";
 import { possibleTargets, type TargetSpec } from "./targets.ts";
 import { MAX_LOOP_REPEAT } from "./loop.ts";
+import { SAI_COMBOS, saiComboPending, saiComboPriority, saiComboValue, saiHandlesLoop } from "./aiSai.ts";
 import { comboAttacks, comboChoice, comboHold, comboPriority } from "./aiCombo.ts";
 import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
 
@@ -168,6 +169,7 @@ function playerValue(db: CardDb, s: GameState, id: number): number {
   v += graveyardValue(db, s, id);
   v += comboValue(s, id);
   v += winProgress(db, s, id);
+  v += saiComboValue(s, id);
   // Bibliothèque vide : la défaite à la prochaine pioche… sauf avec Laboratory Maniac, qui la change en victoire.
   if (q.library.length === 0 && !controlsName(db, s, id, "Laboratory Maniac")) v -= 40;
   const lands = battlefieldOf(s, id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length;
@@ -321,8 +323,8 @@ export const COMBOS: string[][][] = [
   // Painter's Servant sur blanc : Animar (protection contre le blanc et le noir) devient imblocable et intouchable.
   [["Animar, Soul of Elements"], ["Painter's Servant"]],
   [["Kiki-Jiki, Mirror Breaker"], ["Pestermite", "Deceiver Exarch"], ["Purphoros, God of the Forge"]],
-  // Sai, Jhoira, Urza
-  [["Painter's Servant"], ["Grindstone"]],
+  // Sai, Jhoira, Urza (les combos de Sai sont joués par aiSai.ts)
+  ...SAI_COMBOS,
   [["Urza, Lord High Artificer"], ["Paradox Engine"]],
 ];
 const COMBO_PIECES = new Map<string, number[]>();
@@ -1379,7 +1381,7 @@ function decidePending(db: CardDb, s: GameState, p: Pending, deadline: number): 
   aiDb = db;
   const copies = copyTargetChoice(db, s, p);
   if (copies) return copies;
-  const scripted = scriptedChoice(db, s, p);
+  const scripted = scriptedChoice(db, s, p) ?? saiComboPending(db, s, p);
   if (scripted) return scripted;
   // Combo en cours (Pestermite qui dégage Kiki-Jiki, Ancestral Statue qui se renvoie…).
   const combo = safe(() => comboChoice(db, s, p), null);
@@ -1495,6 +1497,9 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   const pass: Action[] = [{ type: "pass", player: me }];
   const active = s.activePlayer === me;
   const main = active && (s.step === "main1" || s.step === "main2") && s.stack.length === 0;
+  // Combos du deck Sai (Basalt Monolith + Rings of Brighthearth, Painter's Servant + Grindstone) : joués pas à pas.
+  const saiCombo = saiComboPriority(db, s, me);
+  if (saiCombo) return saiCombo;
   const topIsMine = s.stack.length > 0 && s.stack[s.stack.length - 1].controller === me;
   if (topIsMine) return pass;
 
@@ -1505,7 +1510,7 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   // 0 bis. Une boucle vient d'être détectée (Animar + Ancestral Statue…) : la répéter si elle rapporte.
   const name = s.players[me].name;
   const repeats = s.log.filter((l) => l.turn === s.turn && l.text.startsWith(`${name} répète la boucle`)).length;
-  if (s.loopOffer?.player === me && !s.pending && repeats < 2) {
+  if (s.loopOffer?.player === me && !s.pending && repeats < 2 && !saiHandlesLoop(s)) {
     const loop = bestLoop(db, s, me, deadline);
     if (loop) return loop;
   }

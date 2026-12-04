@@ -254,7 +254,7 @@ spell("Abrupt Decay", {
   summary: "Ne peut pas être contrecarré. Détruit un permanent non-terrain de valeur de mana 3 ou moins.",
   resolve: ({ db, state, targets }) => {
     const t = targetCard(targets[0]);
-    if (t && destroy(state, db, t)) log(state, `${state.cards[t].name} est détruit.`);
+    if (t && destroy(state, db, t)) log(state, `${state.cards[t]?.name ?? "Le jeton"} est détruit.`);
   },
 });
 
@@ -265,7 +265,7 @@ spell("Assassin's Trophy", {
     const t = targetCard(targets[0]);
     if (!t) return;
     const ctrl = state.cards[t].controller;
-    if (destroy(state, db, t)) log(state, `${state.cards[t].name} est détruit.`);
+    if (destroy(state, db, t)) log(state, `${state.cards[t]?.name ?? "Le jeton"} est détruit.`);
     searchLibrary(db, state, ctrl, landFilter("basic land"), { to: "battlefield", prompt: "Assassin's Trophy : tu peux chercher un terrain de base." });
   },
 });
@@ -277,7 +277,7 @@ spell("Beast Within", {
     const t = targetCard(targets[0]);
     if (!t) return;
     const ctrl = state.cards[t].controller;
-    if (destroy(state, db, t)) log(state, `${state.cards[t].name} est détruit.`);
+    if (destroy(state, db, t)) log(state, `${state.cards[t]?.name ?? "Le jeton"} est détruit.`);
     createToken(state, ctrl, BEAST, 1);
     log(state, `${playerName(state, ctrl)} crée une Bête 3/3.`);
   },
@@ -288,7 +288,7 @@ spell("Mortify", {
   summary: "Détruit une créature ou un enchantement.",
   resolve: ({ db, state, targets }) => {
     const t = targetCard(targets[0]);
-    if (t && destroy(state, db, t)) log(state, `${state.cards[t].name} est détruit.`);
+    if (t && destroy(state, db, t)) log(state, `${state.cards[t]?.name ?? "Le jeton"} est détruit.`);
   },
 });
 
@@ -607,7 +607,7 @@ defineCard("Reclamation Sage", {
       targets: [{ kind: "artifactOrEnchantment", label: "Cible : un artefact ou un enchantement" }],
       resolve: ({ db, state, targets }) => {
         const t = targetCard(targets[0]);
-        if (t && destroy(state, db, t)) log(state, `${state.cards[t].name} est détruit.`);
+        if (t && destroy(state, db, t)) log(state, `${state.cards[t]?.name ?? "Le jeton"} est détruit.`);
       },
     },
   ],

@@ -452,7 +452,7 @@ spell("Bedevil", {
   summary: "Détruit un artefact, une créature ou un planeswalker.",
   resolve: ({ db, state, targets }) => {
     const iid = targetCard(targets[0]);
-    if (iid && destroy(state, db, iid)) log(state, `${state.cards[iid].name} est détruit.`);
+    if (iid && destroy(state, db, iid)) log(state, `${state.cards[iid]?.name ?? "Le jeton"} est détruit.`);
   },
 });
 
@@ -500,7 +500,7 @@ spell("Molten Collapse", {
   resolve: ({ db, state, targets }) => {
     for (const t of targets) {
       const iid = targetCard(t);
-      if (iid && state.cards[iid]?.zone === "battlefield" && destroy(state, db, iid)) log(state, `${state.cards[iid].name} est détruit.`);
+      if (iid && state.cards[iid]?.zone === "battlefield" && destroy(state, db, iid)) log(state, `${state.cards[iid]?.name ?? "Le jeton"} est détruit.`);
     }
   },
 });
@@ -1206,9 +1206,9 @@ defineCard("Magmatic Hellkite", {
       resolve: ({ db, state, targets }) => {
         const iid = targetCard(targets[0]);
         if (!iid) return;
-        const who = state.cards[iid].controller;
+        const { controller: who, name } = state.cards[iid];
         if (!destroy(state, db, iid)) return;
-        log(state, `${state.cards[iid].name} est détruit.`);
+        log(state, `${name} est détruit.`);
         searchLibrary(db, state, who, (c) => isLand(c) && c.typeLine.includes("Basic"), {
           to: "battlefield",
           tapped: true,
@@ -1267,7 +1267,7 @@ defineCard("Obsidian Charmaw", {
       targets: [{ kind: "nonbasicLandOpponent", label: "Cible : un terrain non-base d'un adversaire" }],
       resolve: ({ db, state, targets }) => {
         const iid = targetCard(targets[0]);
-        if (iid && destroy(state, db, iid)) log(state, `${state.cards[iid].name} est détruit.`);
+        if (iid && destroy(state, db, iid)) log(state, `${state.cards[iid]?.name ?? "Le jeton"} est détruit.`);
       },
     },
   ],

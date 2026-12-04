@@ -887,7 +887,7 @@ defineCard("Ugin, the Ineffable", {
       targets: [{ kind: "permanent", label: "Cible : un permanent coloré", where: (state, db, iid) => cardData(db, state.cards[iid]).colors.length > 0 }],
       resolve: ({ db, state, targets }) => {
         const iid = targetCard(targets[0]);
-        if (iid && destroy(state, db, iid)) log(state, `${state.cards[iid].name} est détruit.`);
+        if (iid && destroy(state, db, iid)) log(state, `${state.cards[iid]?.name ?? "Le jeton"} est détruit.`);
       },
     },
   ],
