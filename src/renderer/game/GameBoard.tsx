@@ -627,7 +627,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       if (inst.zone === "hand" && (lands.has(inst.iid) || (canCastNow(db, state, viewer, inst) && planAutoTap(db, state, viewer, inst.iid) !== null))) return "playable";
       if (inst.zone === "command" && canCastNow(db, state, viewer, inst) && planAutoTap(db, state, viewer, inst.iid) !== null) return "playable";
       if ((inst.zone === "exile" || inst.zone === "graveyard") && (lands.has(inst.iid) || canCastNow(db, state, viewer, inst))) return "playable";
-      if (inst.zone === "hand" && altModes(db, state, viewer, inst).some((a) => canCastNow(db, state, viewer, inst, a.key))) return "playable";
+      if ((inst.zone === "hand" || inst.zone === "graveyard") && altModes(db, state, viewer, inst).some((a) => canCastNow(db, state, viewer, inst, a.key))) return "playable";
       // Permanent avec une capacité activable maintenant (hors mana) : encadré en vert.
       if (inst.zone === "battlefield" && inst.controller === viewer && activatedAbilities(db, state, inst).some((ab, i) => !ab.isMana && cannotActivate(db, state, viewer, inst, i) === null)) return "playable";
     }
@@ -1385,7 +1385,9 @@ export function GameBoard({ initial, net, onQuit }: Props) {
           <div className="zone-grid">
             {ids.map((iid) => {
               const inst = state.cards[iid];
-              const uses = zoneView.player === viewer && zoneView.zone === "graveyard" && actor === viewer && !state.pending ? usesOf(inst) : [];
+              // The Great Work : on peut aussi lancer depuis le cimetière des autres joueurs.
+              const yours = zoneView.player === viewer || state.players[viewer]?.anyGraveyardTurn === state.turn;
+              const uses = yours && zoneView.zone === "graveyard" && actor === viewer && !state.pending ? usesOf(inst) : [];
               return (
                 <CardView
                   key={iid}

@@ -1495,6 +1495,7 @@ export function findAlt(db: CardDb, card: Card, mode: string | undefined): AltCo
   if (mode === "aluren") return alurenAlt(db, card);
   if (mode === "defiler") return defilerAlt(db, card);
   if (mode === "citadel") return citadelAlt(db, card);
+  if ((mode === "yardcast" || mode.startsWith("yardcast:")) && (isInstant(card) || isSorcery(card))) return yardcastAlts(db, card).find((a) => a.key === mode);
   return scriptFor(db, card).spell?.alt?.find((a) => a.key === mode);
 }
 
@@ -1604,8 +1605,7 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
   const own = (scriptFor(db, card).spell?.alt ?? []).filter(
     (a) => !!a.fromGraveyard === fromYard && (!fromYard || inst.owner === player) && (!a.available || a.available(db, state, player, inst)),
   );
-  const yard = fromYard ? graveyardCastAlt(db, state, player, inst) : null;
-  if (yard) own.push(yard);
+  if (fromYard && graveyardCastAlt(db, state, player, inst)) own.push(...yardcastAlts(db, card));
   const aluren = !fromYard && isCreature(card) && card.cmc <= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Aluren" && !abilitiesLost(db, state, state.cards[i]));
   return [...own, ...(aluren ? [alurenAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
 }
@@ -1622,9 +1622,17 @@ export function graveyardCastAlt(db: CardDb, state: GameState, player: number, i
   const p = state.players[player];
   const own = inst.owner === player && ((p.flashbackGrant?.turn === state.turn && p.flashbackGrant.iids.includes(inst.iid)) || !!p.emblems?.includes("jaya"));
   if (!own && p.anyGraveyardTurn !== state.turn) return null;
+  return yardcastAlts(db, card)[0];
+}
+
+/**
+ * Modes « lancé depuis un cimetière pour son coût de mana, puis exilé » (voir graveyardCastAlt) :
+ * le mode normal, plus chaque autre mode d'un sort modal qui coûte son coût de mana (Abrade, Untimely Malfunction…).
+ */
+function yardcastAlts(db: CardDb, card: Card): AltCost[] {
   const spell = scriptFor(db, card).spell;
   const cost = card.manaCost.split(" // ")[0];
-  return {
+  const base: AltCost = {
     key: "yardcast",
     label: `Depuis le cimetière pour ${cost || "{0}"} (puis exilé)`,
     cost,
@@ -1633,6 +1641,10 @@ export function graveyardCastAlt(db: CardDb, state: GameState, player: number, i
     instant: isInstant(card),
     resolve: (ctx) => (spell ? spell.resolve(ctx) : log(ctx.state, `Note : l'effet de ${card.name} n'est pas encore programmé : appliquez-le avec les outils manuels.`)),
   };
+  const modes = (spell?.alt ?? [])
+    .filter((a) => !a.fromGraveyard && !a.adventure && !a.life && a.cost === cost)
+    .map((a): AltCost => ({ ...base, key: `yardcast:${a.key}`, label: `${a.label} — depuis le cimetière (puis exilé)`, targets: a.targets, additional: a.additional, available: a.available, resolve: a.resolve ?? base.resolve }));
+  return [base, ...modes];
 }
 
 export function canCastNow(db: CardDb, state: GameState, player: number, inst: CardInstance, mode?: string): boolean {
@@ -1641,7 +1653,7 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   const limit = state.players[player].castLimit;
   if (limit?.turn === state.turn && state.players[player].spellsCast >= limit.n) return false;
   const fromTop = castableFromTop(db, state, player, inst) || (mode === "citadel" && citadelTop(db, state, player, inst));
-  const yardcast = mode === "yardcast" && !!graveyardCastAlt(db, state, player, inst);
+  const yardcast = !!mode && (mode === "yardcast" || mode.startsWith("yardcast:")) && !!graveyardCastAlt(db, state, player, inst);
   const aftermath = inst.zone === "graveyard" && !!mode && (inst.owner === player || yardcast) && altModes(db, state, player, inst).some((a) => a.key === mode);
   const foretold = inst.zone === "exile" && inst.foretoldTurn !== undefined;
   if (foretold && mode !== "foretell") return false;
