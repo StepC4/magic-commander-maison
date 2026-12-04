@@ -1437,7 +1437,14 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const bottomOpponent = opponents.length === 3 ? opponents[2] : null;
 
   return (
-    <div className="board" onClick={() => menu && !menu.centered && !menu.iid?.startsWith("mana:") && !menu.iid?.startsWith("use:") && !menu.iid?.startsWith("mix:") && setMenu(null)}>
+    <div
+      className="board"
+      onClick={(e) => {
+        // Un clic dans un menu (ex. « Ajouter du mana… » qui ouvre un autre menu) ne doit pas le refermer.
+        if ((e.target as HTMLElement).closest?.(".menu")) return;
+        if (menu && !menu.centered && !menu.iid?.startsWith("mana:") && !menu.iid?.startsWith("use:") && !menu.iid?.startsWith("mix:")) setMenu(null);
+      }}
+    >
       <div className="board-main">
         <div className={`opponents ${opponents.length >= 2 ? "side-by-side" : ""}`}>{topOpponents.map(oppArea)}</div>
         <div className={`bottom-row ${bottomOpponent ? "with-opp" : ""}`}>
