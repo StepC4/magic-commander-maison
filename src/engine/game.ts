@@ -2870,7 +2870,8 @@ export function planManaPayment(
   const pool = { ...p.manaPool };
   for (const r of p.restricted) if (manaQualifies(db, r.only, opts.spell, opts.abilitySource)) pool[r.color] += r.n;
   const used = new Set<string>();
-  const rank = (s: (typeof sources)[number]) => s.colors.length + (s.life ? 10 : 0);
+  // La source de la capacité ne se paie elle-même qu'en dernier recours (Mishra's Factory engagée ne pourrait plus attaquer).
+  const rank = (s: (typeof sources)[number]) => s.colors.length + (s.life ? 10 : 0) + (s.iid === opts.abilitySource?.iid ? 100 : 0);
   const take = (color: ManaColor): boolean => {
     const s = sources.filter((s) => !used.has(s.iid) && s.colors.includes(color)).sort((a, b) => rank(a) - rank(b))[0];
     if (!s) return false;

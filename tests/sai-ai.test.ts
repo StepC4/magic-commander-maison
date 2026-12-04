@@ -222,6 +222,21 @@ describe("IA : terrains qui deviennent des créatures", () => {
     const s = aiPlay(s0, (t) => t.activePlayer !== 0, 100, 150);
     expect(s.log.some((l) => l.text.includes("devient un"))).toBe(false);
   }, 60_000);
+
+  it("ne paie jamais l'animation de Mishra's Factory avec Mishra's Factory elle-même", () => {
+    const s0 = table(["Mishra's Factory"]);
+    const factory = put(s0, "Mishra's Factory", "battlefield");
+    // Les adversaires sans bloqueurs : attaquer avec l'Assembly-Worker serait tentant.
+    let s = s0;
+    for (let k = 0; k < 100 && s.activePlayer === 0 && s.winner === null; k++) {
+      const who = whoMustAct(s)!;
+      for (const a of aiDecide(cards, s, who, { budgetMs: 150 })) {
+        if (a.type === "tapForMana" && a.iid === factory) expect(s.cards[factory].animated, "Factory paie sa propre animation").toBeFalsy();
+        s = act(s, a);
+      }
+    }
+    expect(s.log.some((l) => l.text.includes("Mishra's Factory : {1} : devient"))).toBe(false);
+  }, 60_000);
 });
 
 describe("IA Sai : Basalt Monolith déjà engagé", () => {

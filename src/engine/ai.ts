@@ -1112,7 +1112,7 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
       let manaActions: Action[] = [];
       if (cost.mana) {
         const pay = (n: number) =>
-          payWith(boosts, (t) => planManaPayment(db, t, me, cost.mana!, parseCost(cost.mana!).x * n)?.map((m): Action => ({ type: "tapForMana", player: me, iid: m.iid, color: m.color })) ?? null);
+          payWith(boosts, (t) => planManaPayment(db, t, me, cost.mana!, parseCost(cost.mana!).x * n, { abilitySource: inst })?.map((m): Action => ({ type: "tapForMana", player: me, iid: m.iid, color: m.color })) ?? null);
         let found: Action[] | null = null;
         if (hasX) {
           for (x = Math.min(10, battlefieldOf(s, me).length + boosts.length); x >= 1 && !found; x--) found = pay(x);
@@ -1120,6 +1120,8 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
           if (!found || x < 1) return;
         } else found = pay(0);
         if (!found) return;
+        // Un terrain qui s'anime en se payant lui-même finit engagé : il ne pourrait ni attaquer ni bloquer.
+        if (landAnimation(db, s, inst, ab.label) && found.some((a) => a.type === "tapForMana" && a.iid === inst.iid)) return;
         manaActions = found;
       }
       let costChoices: string[] = [];
