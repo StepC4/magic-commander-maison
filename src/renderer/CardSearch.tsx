@@ -20,8 +20,7 @@ export function CardSearch({ identity, inDeck, onAdd, onSetCommander, onHover }:
   const [text, setText] = useState("");
   const [colors, setColors] = useState<Set<Color | "C">>(new Set());
   const [type, setType] = useState<CardType | "">("");
-  const [minCmc, setMinCmc] = useState<number | "">("");
-  const [maxCmc, setMaxCmc] = useState<number | "">("");
+  const [cmcFilter, setCmcFilter] = useState<number | "">("");
   const [colorMode, setColorMode] = useState<"any" | "all" | "exact">("any");
   const [keyword, setKeyword] = useState("");
   const [legendary, setLegendary] = useState(false);
@@ -43,8 +42,7 @@ export function CardSearch({ identity, inDeck, onAdd, onSetCommander, onHover }:
     setColors(new Set());
     setColorMode("any");
     setType("");
-    setMinCmc("");
-    setMaxCmc("");
+    setCmcFilter("");
     setKeyword("");
     setLegendary(false);
     setHideInDeck(false);
@@ -63,9 +61,8 @@ export function CardSearch({ identity, inDeck, onAdd, onSetCommander, onHover }:
       }
       if (keyword && !card.keywords.includes(keyword)) return false;
       if (legendary && !card.typeLine.split(" // ")[0].includes("Legendary")) return false;
-      if (minCmc !== "" && card.cmc < minCmc) return false;
       if (type && mainType(card) !== type) return false;
-      if (maxCmc !== "" && card.cmc > maxCmc) return false;
+      if (cmcFilter !== "" && (cmcFilter >= 7 ? card.cmc < 7 : card.cmc !== cmcFilter)) return false;
       if (onlyCommanders && !canBeCommander(card)) return false;
       if (onlyIdentity && identity && !onlyCommanders && card.colorIdentity.some((c) => !identity.includes(c))) return false;
       if (hideInDeck && inDeck.has(card.name)) return false;
@@ -74,7 +71,7 @@ export function CardSearch({ identity, inDeck, onAdd, onSetCommander, onHover }:
     if (sort === "cmc") list.sort((a, b) => a.cmc - b.cmc || a.name.localeCompare(b.name));
     else if (sort === "type") list.sort((a, b) => TYPES.indexOf(mainType(a)) - TYPES.indexOf(mainType(b)) || a.cmc - b.cmc || a.name.localeCompare(b.name));
     return list;
-  }, [text, colors, colorMode, keyword, legendary, minCmc, sort, type, maxCmc, onlyIdentity, onlyCommanders, hideInDeck, identity, inDeck]);
+  }, [text, colors, colorMode, keyword, legendary, sort, type, cmcFilter, onlyIdentity, onlyCommanders, hideInDeck, identity, inDeck]);
 
   return (
     <div className="search">
@@ -93,19 +90,11 @@ export function CardSearch({ identity, inDeck, onAdd, onSetCommander, onHover }:
               </option>
             ))}
           </select>
-          <select value={minCmc} onChange={(e) => setMinCmc(e.target.value === "" ? "" : Number(e.target.value))} title="Coût de mana minimum">
-            <option value="">Coût min : -</option>
+          <select value={cmcFilter} onChange={(e) => setCmcFilter(e.target.value === "" ? "" : Number(e.target.value))} title="Coût converti de mana (CCM) exact">
+            <option value="">CCM : tous</option>
             {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
               <option key={n} value={n}>
-                Coût ≥ {n}
-              </option>
-            ))}
-          </select>
-          <select value={maxCmc} onChange={(e) => setMaxCmc(e.target.value === "" ? "" : Number(e.target.value))} title="Coût de mana maximum">
-            <option value="">Coût max : -</option>
-            {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
-              <option key={n} value={n}>
-                Coût ≤ {n}
+                CCM {n === 7 ? "7 et plus" : `= ${n}`}
               </option>
             ))}
           </select>
