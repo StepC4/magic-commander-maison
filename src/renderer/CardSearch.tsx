@@ -14,11 +14,18 @@ interface Props {
 
 const TYPES: (CardType | "")[] = ["", "Creature", "Planeswalker", "Instant", "Sorcery", "Artifact", "Enchantment", "Land"];
 
+const keywordList = [...new Set(allCards.flatMap((c) => c.keywords))].sort((a, b) => a.localeCompare(b));
+
 export function CardSearch({ identity, inDeck, onAdd, onSetCommander, onHover }: Props) {
   const [text, setText] = useState("");
   const [colors, setColors] = useState<Set<Color | "C">>(new Set());
   const [type, setType] = useState<CardType | "">("");
+  const [minCmc, setMinCmc] = useState<number | "">("");
   const [maxCmc, setMaxCmc] = useState<number | "">("");
+  const [colorMode, setColorMode] = useState<"any" | "all" | "exact">("any");
+  const [keyword, setKeyword] = useState("");
+  const [legendary, setLegendary] = useState(false);
+  const [sort, setSort] = useState<"name" | "cmc" | "type">("name");
   const [onlyIdentity, setOnlyIdentity] = useState(true);
   const [onlyCommanders, setOnlyCommanders] = useState(false);
   const [hideInDeck, setHideInDeck] = useState(false);
@@ -31,14 +38,32 @@ export function CardSearch({ identity, inDeck, onAdd, onSetCommander, onHover }:
       return n;
     });
 
+  const reset = () => {
+    setText("");
+    setColors(new Set());
+    setColorMode("any");
+    setType("");
+    setMinCmc("");
+    setMaxCmc("");
+    setKeyword("");
+    setLegendary(false);
+    setHideInDeck(false);
+    setOnlyCommanders(false);
+  };
+
   const results = useMemo(() => {
     const q = nameKey(text);
-    return allCards.filter((card) => {
+    const list = allCards.filter((card) => {
       if (q && !nameKey(card.name).includes(q) && !nameKey(card.oracleText).includes(q) && !nameKey(card.typeLine).includes(q)) return false;
       if (colors.size) {
         const cc = card.colors.length ? card.colors : (["C"] as const);
-        if (!cc.some((c) => colors.has(c))) return false;
+        if (colorMode === "any" && !cc.some((c) => colors.has(c))) return false;
+        if (colorMode === "all" && ![...colors].every((c) => cc.includes(c as never))) return false;
+        if (colorMode === "exact" && (cc.length !== colors.size || !cc.every((c) => colors.has(c)))) return false;
       }
+      if (keyword && !card.keywords.includes(keyword)) return false;
+      if (legendary && !card.typeLine.split(" // ")[0].includes("Legendary")) return false;
+      if (minCmc !== "" && card.cmc < minCmc) return false;
       if (type && mainType(card) !== type) return false;
       if (maxCmc !== "" && card.cmc > maxCmc) return false;
       if (onlyCommanders && !canBeCommander(card)) return false;
@@ -46,7 +71,10 @@ export function CardSearch({ identity, inDeck, onAdd, onSetCommander, onHover }:
       if (hideInDeck && inDeck.has(card.name)) return false;
       return true;
     });
-  }, [text, colors, type, maxCmc, onlyIdentity, onlyCommanders, hideInDeck, identity, inDeck]);
+    if (sort === "cmc") list.sort((a, b) => a.cmc - b.cmc || a.name.localeCompare(b.name));
+    else if (sort === "type") list.sort((a, b) => TYPES.indexOf(mainType(a)) - TYPES.indexOf(mainType(b)) || a.cmc - b.cmc || a.name.localeCompare(b.name));
+    return list;
+  }, [text, colors, colorMode, keyword, legendary, minCmc, sort, type, maxCmc, onlyIdentity, onlyCommanders, hideInDeck, identity, inDeck]);
 
   return (
     <div className="search">
@@ -65,8 +93,16 @@ export function CardSearch({ identity, inDeck, onAdd, onSetCommander, onHover }:
               </option>
             ))}
           </select>
-          <select value={maxCmc} onChange={(e) => setMaxCmc(e.target.value === "" ? "" : Number(e.target.value))}>
-            <option value="">Coût : tous</option>
+          <select value={minCmc} onChange={(e) => setMinCmc(e.target.value === "" ? "" : Number(e.target.value))} title="Coût de mana minimum">
+            <option value="">Coût min : -</option>
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
+              <option key={n} value={n}>
+                Coût ≥ {n}
+              </option>
+            ))}
+          </select>
+          <select value={maxCmc} onChange={(e) => setMaxCmc(e.target.value === "" ? "" : Number(e.target.value))} title="Coût de mana maximum">
+            <option value="">Coût max : -</option>
             {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
               <option key={n} value={n}>
                 Coût ≤ {n}
@@ -74,12 +110,36 @@ export function CardSearch({ identity, inDeck, onAdd, onSetCommander, onHover }:
             ))}
           </select>
         </div>
+        <div className="row">
+          <select value={colorMode} onChange={(e) => setColorMode(e.target.value as "any" | "all" | "exact")} title="Comment combiner les couleurs choisies">
+            <option value="any">Couleurs : l'une d'elles</option>
+            <option value="all">Couleurs : toutes</option>
+            <option value="exact">Couleurs : exactement</option>
+          </select>
+          <select value={keyword} onChange={(e) => setKeyword(e.target.value)}>
+            <option value="">Tous les mots-clés</option>
+            {keywordList.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </select>
+          <select value={sort} onChange={(e) => setSort(e.target.value as "name" | "cmc" | "type")}>
+            <option value="name">Tri : nom</option>
+            <option value="cmc">Tri : coût</option>
+            <option value="type">Tri : type</option>
+          </select>
+          <button onClick={reset}>Réinitialiser</button>
+        </div>
         <div className="row checks">
           <label>
             <input type="checkbox" checked={onlyIdentity} onChange={(e) => setOnlyIdentity(e.target.checked)} /> Couleurs du commandant
           </label>
           <label>
             <input type="checkbox" checked={onlyCommanders} onChange={(e) => setOnlyCommanders(e.target.checked)} /> Commandants possibles
+          </label>
+          <label>
+            <input type="checkbox" checked={legendary} onChange={(e) => setLegendary(e.target.checked)} /> Légendaires
           </label>
           <label>
             <input type="checkbox" checked={hideInDeck} onChange={(e) => setHideInDeck(e.target.checked)} /> Masquer celles du deck
