@@ -16,7 +16,7 @@
 // Les pièces sont connues de l'IA (COMBOS dans ai.ts) : elle les garde en main et les cherche
 // avec ses tuteurs (Whir of Invention, Tezzeret, Arcum Dagsson, Trinket Mage, Tolaria West…).
 import type { CardDb } from "../shared/cards.ts";
-import { battlefieldOf, cardData, isArtifact } from "./characteristics.ts";
+import { battlefieldOf, cardData, isArtifact, isCreature, power } from "./characteristics.ts";
 import { abilityList, applyAction, planManaPayment } from "./game.ts";
 import { MAX_LOOP_REPEAT } from "./loop.ts";
 import type { Action, CardInstance, GameState, ManaColor, Pending } from "./types.ts";
@@ -32,6 +32,11 @@ export const PETAL = "Lotus Petal";
 export const URZA = "Urza, Lord High Artificer";
 export const AETHERFLUX = "Aetherflux Reservoir";
 export const FAIR = "Inventors' Fair";
+export const ARCUM = "Arcum Dagsson";
+export const BRIDGE = "Ensnaring Bridge";
+export const FLUTE = "Citanul Flute";
+/** Créatures-artefacts à 0 que Citanul Flute (X = 0) va chercher pour relancer Paradox Engine. */
+const ZERO_DROPS = ["Ornithopter", "Memnite"];
 
 /** Combos du deck Sai (même format que COMBOS dans ai.ts). */
 export const SAI_COMBOS: string[][][] = [
@@ -392,6 +397,158 @@ function grindstoneTutorStep(db: CardDb, s: GameState, me: number): Action[] | n
   return tryActions(db, s, acts) ? acts : null;
 }
 
+/** Puissance des créatures adverses qu'Ensnaring Bridge arrêterait (force supérieure à notre main). */
+function bridgeStops(db: CardDb, s: GameState, me: number): number {
+  const hand = s.players[me].hand.length;
+  let total = 0;
+  for (const id of livingOpponents(s, me)) {
+    for (const i of battlefieldOf(s, id)) {
+      let p = 0;
+      try {
+        if (!isCreature(cardData(db, i))) continue;
+        p = power(db, s, i);
+      } catch {
+        continue;
+      }
+      if (p > hand) total += p;
+    }
+  }
+  return total;
+}
+
+/** Artefacts bon marché de la main qu'on peut lancer maintenant (sort lancé = Paradox Engine dégage tout, Sai donne un Thopter). */
+function cheapArtifacts(db: CardDb, s: GameState, me: number): CardInstance[] {
+  return s.players[me].hand
+    .map((i) => s.cards[i])
+    .filter((c) => {
+      if (!c || c.name === BALLISTA || c.name === "Hangarback Walker") return false;
+      try {
+        const card = cardData(db, c);
+        if (!isArtifact(card) || !/^(\{\d+\})*$/.test(card.manaCost ?? "")) return false;
+        // Citanul Flute aussi, si on peut la payer : la lancer dégage tout et elle devient le moteur.
+        return card.cmc <= 1 || (c.name === FLUTE && !!payGeneric(db, s, me, card.cmc));
+      } catch {
+        return false;
+      }
+    })
+    .sort((a, b) => (cardData(db, a).cmc ?? 0) - (cardData(db, b).cmc ?? 0));
+}
+
+/**
+ * Chaîne d'Arcum Dagsson (ligne de Stéphane) : Arcum va chercher Paradox Engine, puis Citanul Flute ;
+ * chaque sort lancé (Ornithopter, Memnite… trouvés par la Flûte à X = 0) dégage Arcum et la Flûte
+ * et donne un Thopter à sacrifier ; Arcum assemble Rings of Brighthearth + Basalt Monolith,
+ * puis la Flûte trouve Walking Ballista (mana infini → Ballista tue tout le monde).
+ */
+function arcumChainWant(db: CardDb, s: GameState, me: number): string | null {
+  const q = s.players[me];
+  const lib = new Set(q.library.map((i) => s.cards[i]?.name));
+  const has = (n: string) => !!mine(s, me, n);
+  const inHand = (n: string) => q.hand.some((i) => s.cards[i]?.name === n);
+  const missing = [RINGS, MONOLITH].filter((n) => !has(n));
+  if (missing.some((n) => !lib.has(n))) return null;
+  const fluteReach = has(FLUTE) || lib.has(FLUTE) || inHand(FLUTE);
+  const ballistaReach = has(BALLISTA) || inHand(BALLISTA) || (lib.has(BALLISTA) && fluteReach);
+  if (!ballistaReach) return null;
+  const needFlute = !has(FLUTE) && !inHand(FLUTE) && (lib.has(BALLISTA) && !inHand(BALLISTA) && !has(BALLISTA));
+  if (!has(PARADOX)) {
+    if (!lib.has(PARADOX) || !missing.length) return null;
+    // Chaque activation d'Arcum après Paradox Engine demande un sort lancé pour le dégager.
+    const needed = missing.length + (needFlute ? 1 : 0);
+    const zero = fluteReach ? q.library.filter((i) => ZERO_DROPS.includes(s.cards[i]?.name)).length : 0;
+    return cheapArtifacts(db, s, me).length + zero >= needed ? PARADOX : null;
+  }
+  if (needFlute || (!has(FLUTE) && lib.has(FLUTE) && missing.length && !cheapArtifacts(db, s, me).length)) return FLUTE;
+  return missing[0] ?? null;
+}
+
+/** L'artefact non-créature qu'Arcum Dagsson doit aller chercher (null : rien qui vaille un sacrifice). */
+function arcumWant(db: CardDb, s: GameState, me: number): string | null {
+  const lib = new Set(s.players[me].library.map((i) => s.cards[i]?.name));
+  const has = (n: string) => !!mine(s, me, n);
+  // Gagner tout de suite : Grindstone avec Painter's Servant.
+  if (painterActive(s, me) && !has(GRINDSTONE) && lib.has(GRINDSTONE)) return GRINDSTONE;
+  const chain = arcumChainWant(db, s, me);
+  if (chain) return chain;
+  // Se protéger : une grosse attaque se prépare, Ensnaring Bridge l'arrête.
+  if (!has(BRIDGE) && lib.has(BRIDGE) && bridgeStops(db, s, me) * 2 >= s.players[me].life) return BRIDGE;
+  // Compléter un combo.
+  if (has(MONOLITH) && !has(RINGS) && lib.has(RINGS)) return RINGS;
+  if (has(RINGS) && !has(MONOLITH) && lib.has(MONOLITH)) return MONOLITH;
+  if ((has(URZA) || (has(EMRY) && (has(PETAL) || s.players[me].hand.some((i) => s.cards[i]?.name === PETAL)))) && !has(PARADOX) && lib.has(PARADOX)) return PARADOX;
+  if (!has(BRIDGE) && lib.has(BRIDGE) && bridgeStops(db, s, me) > 0) return BRIDGE;
+  return null;
+}
+
+/** Arcum engagé avec Paradox Engine en jeu : lancer un petit artefact pour tout dégager (et un Thopter de Sai). */
+function arcumUntapStep(db: CardDb, s: GameState, me: number): Action[] | null {
+  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  if (!main || !quiet(s) || s.priority !== me || !mine(s, me, PARADOX)) return null;
+  const arcum = mine(s, me, ARCUM);
+  if (!arcum?.tapped || !arcumWant(db, s, me)) return null;
+  for (const c of cheapArtifacts(db, s, me)) {
+    const cost = cardData(db, c).cmc ?? 0;
+    const pay = payGeneric(db, s, me, cost);
+    if (!pay) continue;
+    const acts: Action[] = [...pay, { type: "cast", player: me, iid: c.iid }];
+    if (tryActions(db, s, acts)) return acts;
+  }
+  return null;
+}
+
+/**
+ * Citanul Flute à X = 0 : Walking Ballista quand Monolith + Rings tournent ;
+ * sinon Ornithopter ou Memnite pour relancer la chaîne d'Arcum (Paradox Engine en jeu, Arcum engagé, rien d'autre à lancer).
+ */
+function fluteStep(db: CardDb, s: GameState, me: number): Action[] | null {
+  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  if (!main || !quiet(s) || s.priority !== me) return null;
+  const flute = mine(s, me, FLUTE);
+  if (!flute || flute.tapped) return null;
+  const q = s.players[me];
+  const inLib = (n: string) => q.library.some((i) => s.cards[i]?.name === n);
+  const ballista = mine(s, me, MONOLITH) && mine(s, me, RINGS) && inLib(BALLISTA) && !mine(s, me, BALLISTA) && !q.hand.some((i) => s.cards[i]?.name === BALLISTA);
+  const arcum = mine(s, me, ARCUM);
+  const chain = !!mine(s, me, PARADOX) && !!arcum?.tapped && !!arcumWant(db, s, me) && !cheapArtifacts(db, s, me).length && ZERO_DROPS.some(inLib);
+  if (!ballista && !chain) return null;
+  const idx = abilityIndex(db, s, flute, /chercher une créature/);
+  if (idx < 0) return null;
+  const a: Action = { type: "activate", player: me, iid: flute.iid, ability: idx, x: 0 };
+  return tryActions(db, s, [a]) ? [a] : null;
+}
+
+/** Arcum Dagsson : sacrifier une de NOS créatures-artefacts (jeton d'abord) pour la pièce qui manque. */
+function arcumStep(db: CardDb, s: GameState, me: number): Action[] | null {
+  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  if (!main || !quiet(s) || s.priority !== me) return null;
+  const arcum = mine(s, me, ARCUM);
+  if (!arcum || arcum.tapped || !arcumWant(db, s, me)) return null;
+  const idx = abilityIndex(db, s, arcum, /créature-artefact/);
+  if (idx < 0) return null;
+  const keep = new Set([PAINTER, BALLISTA, EMRY, "Sai, Master Thopterist", "Hangarback Walker"]);
+  const fodder = battlefieldOf(s, me)
+    .filter((i) => !keep.has(i.name) && isArtifactInst(db, s, i))
+    .filter((i) => {
+      try {
+        return isCreature(cardData(db, i));
+      } catch {
+        return false;
+      }
+    })
+    .sort((a, b) => Number(!!b.token) - Number(!!a.token));
+  for (const f of fodder) {
+    const a: Action = { type: "activate", player: me, iid: arcum.iid, ability: idx, targets: [{ kind: "card", iid: f.iid }] };
+    if (tryActions(db, s, [a])) return [a];
+  }
+  return null;
+}
+
+/** Arcum Dagsson ne vise jamais la créature d'un adversaire (c'est lui qui irait chercher un artefact). */
+export function saiForbidden(s: GameState, me: number, a: Action): boolean {
+  if (a.type !== "activate" || s.cards[a.iid]?.name !== ARCUM) return false;
+  return (a.targets ?? []).some((t) => t.kind === "card" && s.cards[t.iid]?.controller !== me);
+}
+
 /** Points de vie à atteindre pour tuer tous les adversaires avec Aetherflux Reservoir (50 PV par activation, en gardant 1 PV). */
 function aetherfluxLifeNeeded(s: GameState, me: number): number {
   return 1 + 50 * livingOpponents(s, me).reduce((n, id) => n + Math.max(1, Math.ceil(s.players[id].life / 50)), 0);
@@ -531,7 +688,7 @@ export function saiHandlesLoop(s: GameState): boolean {
 /** Coup imposé par un combo du deck Sai quand `me` a la priorité (null : décision ordinaire). */
 export function saiComboPriority(db: CardDb, s: GameState, me: number): Action[] | null {
   if (s.pending || s.winner !== null) return null;
-  return aetherfluxStep(db, s, me) ?? grindstoneStep(db, s, me) ?? grindstoneTutorStep(db, s, me) ?? emryStep(db, s, me) ?? urzaStep(db, s, me) ?? monolithStep(db, s, me);
+  return aetherfluxStep(db, s, me) ?? grindstoneStep(db, s, me) ?? grindstoneTutorStep(db, s, me) ?? arcumStep(db, s, me) ?? arcumUntapStep(db, s, me) ?? fluteStep(db, s, me) ?? emryStep(db, s, me) ?? urzaStep(db, s, me) ?? monolithStep(db, s, me);
 }
 
 /** Réponses imposées pendant un combo : copier (ou non) avec Rings of Brighthearth, cible de la copie de Grindstone. */
@@ -545,12 +702,30 @@ export function saiComboPending(db: CardDb, s: GameState, p: Pending): Action[] 
     // Boucles d'Emry et d'Urza : pas de copie (elle coûterait {2} à chaque tour de boucle).
     if (source === EMRY && (mine(s, me, PARADOX) || mine(s, me, MONOLITH))) return [{ type: "choose", player: me, yes: false }];
     if (source === URZA && (mine(s, me, PARADOX) || poolTotal(s, me) >= 5)) return [{ type: "choose", player: me, yes: false }];
+    // Chaîne d'Arcum : on garde le mana pour lancer la boucle du Monolith (la copie coûte {2}).
+    if ((source === ARCUM || source === FLUTE) && (mine(s, me, PARADOX) || mine(s, me, MONOLITH))) return [{ type: "choose", player: me, yes: poolTotal(s, me) >= 6 }];
     if (source === GRINDSTONE && painterActive(s, me)) {
       const first = item?.targets[0];
       const others = opponentsInTurnOrder(s, me).filter((id) => s.players[id].library.length > 0 && !(first?.kind === "player" && first.player === id));
       return [{ type: "choose", player: me, yes: others.length > 0 }];
     }
     return null;
+  }
+  // Arcum Dagsson : la pièce voulue.
+  if (p.kind === "search" && p.max >= 1 && p.prompt.startsWith("Arcum")) {
+    const want = arcumWant(db, s, me);
+    const pick = want ? p.options.find((i) => s.cards[i]?.name === want) : undefined;
+    if (pick) return [{ type: "choose", player: me, iids: [pick] }];
+  }
+  // Citanul Flute : Walking Ballista si Monolith + Rings tournent, sinon une créature-artefact à 0.
+  if (p.kind === "search" && p.max >= 1 && p.prompt.startsWith("Choisis une créature de valeur de mana") && mine(s, me, FLUTE)) {
+    const name = (i: string) => s.cards[i]?.name;
+    const pick = mine(s, me, MONOLITH) && mine(s, me, RINGS)
+      ? p.options.find((i) => name(i) === BALLISTA)
+      : mine(s, me, PARADOX) && mine(s, me, ARCUM)
+        ? p.options.find((i) => ZERO_DROPS.includes(name(i)))
+        : undefined;
+    if (pick) return [{ type: "choose", player: me, iids: [pick] }];
   }
   // Recherche avec Painter's Servant en jeu : Grindstone d'abord.
   if (p.kind === "search" && p.max >= 1 && painterActive(s, me) && !mine(s, me, GRINDSTONE)) {

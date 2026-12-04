@@ -39,7 +39,7 @@ import { nextPlayer } from "./ops.ts";
 import { parseCost } from "./mana.ts";
 import { possibleTargets, type TargetSpec } from "./targets.ts";
 import { MAX_LOOP_REPEAT } from "./loop.ts";
-import { SAI_COMBOS, saiComboPending, saiComboPriority, saiComboValue, saiHandlesLoop } from "./aiSai.ts";
+import { saiForbidden, SAI_COMBOS, saiComboPending, saiComboPriority, saiComboValue, saiHandlesLoop } from "./aiSai.ts";
 import { comboAttacks, comboChoice, comboHold, comboPriority } from "./aiCombo.ts";
 import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
 
@@ -1129,6 +1129,7 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
       }
       const taps = manaActions;
       for (const targets of targetOptions(db, s, me, ab.targets ?? [], inst.iid, 6)) {
+        if (saiForbidden(s, me, { type: "activate", player: me, iid: inst.iid, ability: index, targets })) continue;
         out.push({
           label: `${inst.name} : ${ab.label}`,
           actions: [...taps, { type: "activate", player: me, iid: inst.iid, ability: index, x, targets, costChoices }],
