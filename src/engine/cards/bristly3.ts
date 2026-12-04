@@ -7,7 +7,7 @@
 import type { CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, isEnchantment, isForest, isLand, isPermanentCard, power } from "../characteristics.ts";
-import { ask, pump, searchLibrary } from "../effects.ts";
+import { adapt, ask, pump, searchLibrary } from "../effects.ts";
 import { askYesNo } from "../game.ts";
 import { addCounters, createToken, destroy, drawCards, gainLife, log, moveCard, playerName, tokenDef } from "../ops.ts";
 import { possibleTargets, type TargetKind } from "../targets.ts";
@@ -31,16 +31,8 @@ function targetable(db: CardDb, state: GameState, kind: TargetKind, player: numb
     .filter((iid) => !where || where(iid));
 }
 
-/** Adaptation N : N marqueurs +1/+1 si la créature n'en a aucun. */
-function adapt(state: GameState, source: CardInstance | undefined, n: number) {
-  const me = alive(state, source?.iid);
-  if (!me) return;
-  if ((me.counters["+1/+1"] ?? 0) > 0) {
-    log(state, `${me.name} a déjà des marqueurs +1/+1 : l'adaptation ne fait rien.`);
-    return;
-  }
-  addCounters(state, me.iid, "+1/+1", n);
-}
+/** Adaptation N (voir effects.ts). */
+const adaptSelf = (state: GameState, source: CardInstance | undefined, n: number) => adapt(state, source?.iid, n);
 
 /** Dévotion d'un joueur à une couleur : symboles de cette couleur dans les coûts de mana de ses permanents. */
 export function devotion(db: CardDb, state: GameState, player: number, color: ManaColor): number {
@@ -51,7 +43,7 @@ export function devotion(db: CardDb, state: GameState, player: number, color: Ma
 
 defineCard("Incubation Druid", {
   complete: true, // mana (trois avec un marqueur +1/+1) : géré par le moteur (manaOptions)
-  activated: [{ label: "{3}{G}{G} : Adaptation 3", cost: { mana: "{3}{G}{G}" }, resolve: ({ state, source }) => adapt(state, source, 3) }],
+  activated: [{ label: "{3}{G}{G} : Adaptation 3", cost: { mana: "{3}{G}{G}" }, resolve: ({ state, source }) => adaptSelf(state, source, 3) }],
 });
 
 defineCard("Jadzia Dax, Living Legacy", {

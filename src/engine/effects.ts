@@ -1,7 +1,7 @@
 // Effets réutilisables par les scripts de cartes.
 import type { Card, CardDb } from "../shared/cards.ts";
 import { cardData, isCreature, isLand } from "./characteristics.ts";
-import { log, moveCard, playerName, shuffle } from "./ops.ts";
+import { addCounters, log, moveCard, playerName, shuffle } from "./ops.ts";
 import type { GameState, Pending } from "./types.ts";
 
 /** Ajoute un choix à faire : immédiatement s'il n'y en a pas déjà un, sinon dans la file. */
@@ -105,4 +105,20 @@ export const NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, th
 export function parseNumber(word: string): number {
   const w = word.toLowerCase();
   return NUMBERS[w] ?? (parseInt(w, 10) || 0);
+}
+
+/**
+ * Adaptation N : N marqueurs +1/+1 si la créature n'en a aucun.
+ * Biomancer's Familiar : la prochaine adaptation de ce tour se fait comme si elle n'avait pas de marqueur +1/+1.
+ */
+export function adapt(state: GameState, iid: string | undefined, n: number) {
+  const me = iid ? state.cards[iid] : undefined;
+  if (!me || me.zone !== "battlefield") return;
+  const fresh = me.adaptFresh === state.turn;
+  delete me.adaptFresh;
+  if ((me.counters["+1/+1"] ?? 0) > 0 && !fresh) {
+    log(state, `${me.name} a déjà des marqueurs +1/+1 : l'adaptation ne fait rien.`);
+    return;
+  }
+  addCounters(state, me.iid, "+1/+1", n);
 }

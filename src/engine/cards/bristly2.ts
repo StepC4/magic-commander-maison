@@ -7,7 +7,7 @@
 import type { CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, type ActivatedAbility, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, isCreature, isForest, isLand, isPermanentCard, power, toughness } from "../characteristics.ts";
-import { ask, pump, searchLibrary } from "../effects.ts";
+import { adapt, ask, pump, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo } from "../game.ts";
 import { addCounters, createToken, dealDamage, drawCards, gainLife, log, moveCard, playerName, shuffle, tokenDef } from "../ops.ts";
 import { possibleTargets } from "../targets.ts";
@@ -149,15 +149,7 @@ defineCard("Evolution Witness", {
     {
       label: "{1}{G} : Adaptation 2",
       cost: { mana: "{1}{G}" },
-      resolve: ({ state, source }) => {
-        const me = alive(state, source?.iid);
-        if (!me) return;
-        if ((me.counters["+1/+1"] ?? 0) > 0) {
-          log(state, `${me.name} a déjà des marqueurs +1/+1 : l'adaptation ne fait rien.`);
-          return;
-        }
-        addCounters(state, me.iid, "+1/+1", 2);
-      },
+      resolve: ({ state, source }) => adapt(state, source?.iid, 2),
     },
   ],
   triggered: [

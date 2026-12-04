@@ -82,11 +82,11 @@ export interface ActivatedAbility {
 
 export function costOf(db: CardDb, state: GameState, ab: ActivatedAbility, inst: CardInstance): AbilityCost {
   const cost = ab.costFor ? ab.costFor(db, state, inst) : ab.cost;
-  return costHook ? costHook(db, state, inst, cost) : cost;
+  return costHook ? costHook(db, state, inst, cost, ab) : cost;
 }
 
-/** Modification des coûts d'activation par d'autres permanents (Training Grounds). */
-let costHook: ((db: CardDb, state: GameState, inst: CardInstance, cost: AbilityCost) => AbilityCost) | null = null;
+/** Modification des coûts d'activation par d'autres permanents (Training Grounds, Biomancer's Familiar, Zirda). */
+let costHook: ((db: CardDb, state: GameState, inst: CardInstance, cost: AbilityCost, ab: ActivatedAbility) => AbilityCost) | null = null;
 export function setActivationCostHook(hook: typeof costHook) {
   costHook = hook;
 }
