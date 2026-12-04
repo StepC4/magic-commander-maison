@@ -7,6 +7,7 @@
 // Rien ne sort de l'ordinateur : tout est calculé ici.
 
 import type { CardDb, Card } from "../shared/cards.ts";
+import { STARTING_LIFE } from "../shared/deckValidation.ts";
 import { battlefieldOf, cardData, hasKeyword, isCreature, isLand, isPlaneswalker, power, toughness, canBlock } from "./characteristics.ts";
 import {
   abilityList,
@@ -16,7 +17,11 @@ import {
   canAttack,
   canCastNow,
   cannotActivate,
+  decider,
   cantAttackOwner,
+  cantBeAttacked,
+  attackBanned,
+  attackTaxFor,
   requiredDefenders,
   manaOptions,
   planAutoTap,
@@ -103,6 +108,8 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
   // Jhoira, Ageless Innovator : chaque marqueur d'ingéniosité rapproche d'un gros artefact posé gratuitement.
   v += 0.45 * Math.min(inst.counters.ingenuity ?? 0, 10);
   if (inst.isToken && !isCreature(card)) v = Math.min(v, 1.2);
+  // Protections contre les attaques (Ghostly Prison, Propaganda, Sphere of Safety, Blazing Archon) : elles gardent les points de vie.
+  if (inst.zone === "battlefield" && /^Creatures can't attack you( or planeswalkers you control)?( unless|\.)/m.test(card.oracleText)) v += 2.5;
   return v;
 }
 
@@ -153,7 +160,9 @@ function playerValue(db: CardDb, s: GameState, id: number): number {
   }
   v += graveyardValue(db, s, id);
   v += comboValue(s, id);
-  if (q.library.length === 0) v -= 40;
+  v += winProgress(db, s, id);
+  // Bibliothèque vide : la défaite à la prochaine pioche… sauf avec Laboratory Maniac, qui la change en victoire.
+  if (q.library.length === 0 && !controlsName(db, s, id, "Laboratory Maniac")) v -= 40;
   const lands = battlefieldOf(s, id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length;
   for (const inst of battlefieldOf(s, id)) {
     const val = permanentValue(db, s, inst);
@@ -162,6 +171,100 @@ function playerValue(db: CardDb, s: GameState, id: number): number {
   }
   // Les premiers terrains comptent plus : on a besoin de mana pour jouer.
   v += Math.min(lands, 7) * 0.6;
+  v += burdens(db, s, id);
+  return v;
+}
+
+/**
+ * Permanents qui gênent un joueur sans qu'il les contrôle forcément (ou qui l'aident chez un autre) :
+ * Public Enemy sur une de ses créatures, malédictions posées sur lui, Xantcha donnée à un adversaire.
+ * La simulation s'arrête avant que leurs effets se fassent sentir : on les note ici.
+ */
+function burdens(db: CardDb, s: GameState, id: number): number {
+  let v = 0;
+  // Tours contrôlés à venir (Cruel Entertainment, Mindslaver) : perdre son tour coûte plus que ce que rapporte celui d'un autre.
+  const controls = [...(s.turnControls ?? []), ...(s.mindslaver && s.mindslaver.turn === undefined ? [s.mindslaver] : [])];
+  for (const c of controls) {
+    if (c.by === id && c.target !== id) v += 4;
+    if (c.target === id && c.by !== id) v -= 6.5;
+  }
+  for (const iid of s.battlefield) {
+    const inst = s.cards[iid];
+    if (!inst || inst.suppressed) continue;
+    switch (inst.name) {
+      case "Public Enemy": {
+        // Toutes les créatures doivent attaquer le contrôleur de la créature enchantée.
+        const host = inst.attachedTo ? s.cards[inst.attachedTo] : undefined;
+        if (host?.zone !== "battlefield" || host.controller !== id) break;
+        let foes = 0;
+        for (const c of s.battlefield) {
+          const o = s.cards[c];
+          if (o && o.controller !== id && safe(() => isCreature(cardData(db, o)), false)) foes += Math.max(0, safe(() => power(db, s, o), 0));
+        }
+        v -= 2 + 0.6 * foes;
+        break;
+      }
+      case "Grievous Wound":
+        // Plus de gain de PV, et la moitié de sa vie à chaque blessure.
+        if (inst.enchantedPlayer === id) v -= 3 + 0.12 * Math.max(0, s.players[id].life);
+        break;
+      case "Curse of Opulence":
+        // Ceux qui l'attaquent gagnent de l'Or : il attire les attaques.
+        if (inst.enchantedPlayer === id) v -= 1;
+        break;
+      case "Xantcha, Sleeper Agent":
+        // Elle attaque les autres, ne peut pas attaquer son propriétaire, et n'importe qui peut faire perdre 2 PV à son contrôleur.
+        if (inst.owner !== inst.controller) {
+          if (inst.controller === id) v -= permanentValue(db, s, inst) + 2;
+          else if (inst.owner === id) v += 2;
+        }
+        break;
+    }
+  }
+  return v;
+}
+
+/** Le joueur contrôle un permanent de ce nom (qui a ses capacités). */
+function controlsName(db: CardDb, s: GameState, id: number, name: string): boolean {
+  return battlefieldOf(s, id).some((i) => !i.suppressed && safe(() => cardData(db, i).name, i.name) === name);
+}
+
+/**
+ * Avancée vers une victoire « alternative » (deck Kenrith) : plus le joueur s'en approche, plus la position vaut.
+ * - Approach of the Second Sun : lancé une fois, puis le reprendre en main (ou le piocher) pour le relancer ;
+ * - Revel in Riches : chaque Trésor rapproche des dix (victoire à l'entretien) ;
+ * - Laboratory Maniac : vider sa bibliothèque devient un plan ;
+ * - Happily Ever After : cinq couleurs, six types de carte, PV au moins à leur niveau de départ.
+ */
+export function winProgress(db: CardDb, s: GameState, id: number): number {
+  const q = s.players[id];
+  let v = 0;
+  const approach = "Approach of the Second Sun";
+  if ((q.castNames?.[approach] ?? 0) >= 1) {
+    v += 6;
+    if (q.hand.some((i) => s.cards[i]?.name === approach)) v += 14;
+    else {
+      const pos = q.library.findIndex((i) => s.cards[i]?.name === approach);
+      if (pos >= 0) v += Math.max(0, 7 - pos) * 1.2;
+    }
+  }
+  if (controlsName(db, s, id, "Revel in Riches")) {
+    const t = battlefieldOf(s, id).filter((i) => safe(() => cardData(db, i).typeLine.includes("Treasure"), false)).length;
+    v += 0.6 * Math.min(t, 10) + (t >= 6 ? (Math.min(t, 10) - 5) * 2 : 0) + (t >= 10 ? 12 : 0);
+  }
+  if (controlsName(db, s, id, "Laboratory Maniac")) v += Math.max(0, 15 - q.library.length) * 0.8 + (q.library.length === 0 ? 20 : 0);
+  if (controlsName(db, s, id, "Happily Ever After")) {
+    const colors = new Set<string>();
+    for (const i of battlefieldOf(s, id)) for (const c of safe(() => cardData(db, i).colors, [] as string[])) colors.add(c);
+    const types = new Set<string>();
+    for (const i of [...battlefieldOf(s, id), ...q.graveyard.map((g) => s.cards[g]).filter(Boolean)]) {
+      const front = safe(() => cardData(db, i).typeLine.split(" — ")[0], "");
+      for (const t of ["Artifact", "Battle", "Creature", "Enchantment", "Instant", "Kindred", "Land", "Planeswalker", "Sorcery"]) if (front.includes(t)) types.add(t);
+    }
+    const lifeOk = q.life >= STARTING_LIFE[s.format];
+    v += 0.8 * colors.size + 0.6 * Math.min(types.size, 6) + (lifeOk ? 1 : 0);
+    if (colors.size >= 5 && types.size >= 6 && lifeOk) v += 12;
+  }
   return v;
 }
 
@@ -283,6 +386,8 @@ export function threatOf(db: CardDb, s: GameState, id: number): number {
     else t += 0.4 * permanentValue(db, s, inst);
   }
   t += 0.4 * Math.min(s.players[id].hand.length, 8);
+  // Une victoire alternative qui approche rend le joueur menaçant (Revel in Riches, Approach…).
+  t += 0.6 * winProgress(db, s, id);
   for (const missing of comboMissing(comboNames(s, id)).values()) t += missing === 0 ? 20 : missing === 1 ? 4 : 0;
   return t;
 }
@@ -320,6 +425,8 @@ export function opponentWeights(s: GameState, me: number, db?: CardDb): Record<n
  * Une partie gagnée vaut énormément, une partie perdue l'inverse.
  */
 export function evaluate(db: CardDb, s: GameState, me: number): number {
+  // Tour contrôlé (Mindslaver, Cruel Entertainment) : on joue pour le joueur visé, mais c'est le contrôleur qui juge.
+  if (judging && me === judging.acting) me = judging.judge;
   if (s.players[me].lost) return -100000;
   if (s.winner === me) return 100000;
   if (s.winner !== null) return -100000;
@@ -501,7 +608,8 @@ export function fightOutcome(db: CardDb, s: GameState, att: CardInstance, blk: C
 
 /** Attaque rapide (pour les simulations) : les créatures qui ne risquent rien, vers l'adversaire le plus faible. */
 function quickAttacks(db: CardDb, s: GameState, me: number): Attack[] {
-  const foes = livingOpponents(s, me);
+  // Blazing Archon, Ghostly Prison, Sphere of Safety : l'attaque rapide évite les joueurs protégés.
+  const foes = livingOpponents(s, me).filter((q) => !safe(() => cantBeAttacked(db, s, q.id), false) && safe(() => attackTaxFor(db, s, q.id), 0) === 0 && !attackBanned(s, me, q.id));
   if (!foes.length) return [];
   const weights = focus?.me === me ? focus.weights : opponentWeights(s, me, db);
   const target = [...foes].sort((a, b) => (weights[b.id] ?? 1) - (weights[a.id] ?? 1) || a.life - b.life)[0];
@@ -529,6 +637,9 @@ function forcedDefender(s: GameState, inst: CardInstance, me: number): number | 
   if (barred !== undefined) return livingOpponents(s, me).find((q) => q.id !== barred && !inst.cantAttack?.includes(q.id))?.id;
   return undefined;
 }
+
+/** Tour contrôlé en cours de décision : le joueur qui agit et celui qui juge les positions (son contrôleur). */
+let judging: { acting: number; judge: number } | null = null;
 
 /** Base de cartes de la dernière décision (pour les petites aides qui n'en reçoivent pas). */
 let aiDb: CardDb | null = null;
@@ -579,7 +690,8 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
     case "chooseMode":
       return [{ type: "choose", player: me, mode: 0 }];
     case "choosePermanents": {
-      const own = p.options.filter((i) => s.cards[i]?.controller === me);
+      // Seuls ses propres permanents en jeu se sacrifient ; une carte de son cimetière à reprendre se choisit au mieux.
+      const own = p.options.filter((i) => s.cards[i]?.controller === me && s.cards[i]?.zone === "battlefield");
       // Choisir ses propres permanents = en général les sacrifier : les moins précieux, le minimum.
       if (own.length >= p.options.length / 2) {
         const ranked = [...p.options].sort((a, b) => valueAnywhere(db, s, a) - valueAnywhere(db, s, b));
@@ -948,11 +1060,18 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
  */
 function crackBack(db: CardDb, s: GameState, me: number): number {
   const guards = battlefieldOf(s, me).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false)).length;
+  // Blazing Archon : personne ne peut nous attaquer.
+  if (safe(() => cantBeAttacked(db, s, me), false)) return 0;
+  const tax = safe(() => attackTaxFor(db, s, me), 0);
   const threats = livingOpponents(s, me).map((q) => {
-    const attackers = battlefieldOf(s, q.id)
+    // Orzhov Advokist : ce joueur ne peut pas nous attaquer jusqu'à notre prochain tour.
+    if (attackBanned(s, q.id, me)) return 0;
+    let attackers = battlefieldOf(s, q.id)
       .filter((i) => safe(() => isCreature(cardData(db, i)), false) && !safe(() => hasKeyword(db, s, i, "Defender"), false))
       .map((i) => Math.max(0, safe(() => power(db, s, i), 0)))
       .sort((a, b) => b - a);
+    // Ghostly Prison, Propaganda, Sphere of Safety : il faut payer chaque attaquant avec ses terrains.
+    if (tax > 0) attackers = attackers.slice(0, Math.floor(battlefieldOf(s, q.id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length / tax));
     // Chaque bloqueur arrête une attaque (la plus grosse).
     return attackers.slice(guards).reduce((a, b) => a + b, 0);
   });
@@ -992,8 +1111,8 @@ function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: number): 
   const options = (inst: CardInstance): (string | null)[] => {
     const forced = forcedDefender(s, inst, me);
     if (forced !== undefined) return [`p${forced}`];
-    const players = foes.filter((q) => !inst.cantAttack?.includes(q.id));
-    const pws = walkers.filter((w) => !inst.cantAttack?.includes(w.controller) && inst.goadedBy !== w.controller);
+    const players = foes.filter((q) => !inst.cantAttack?.includes(q.id) && !safe(() => cantBeAttacked(db, s, q.id), false) && !attackBanned(s, me, q.id));
+    const pws = walkers.filter((w) => !inst.cantAttack?.includes(w.controller) && inst.goadedBy !== w.controller && !attackBanned(s, me, w.controller));
     return [null, ...players.map((q) => `p${q.id}`), ...pws.map((w) => `w${w.iid}`)];
   };
   const toAttack = (attacker: string, target: string): Attack =>
@@ -1441,12 +1560,16 @@ function bestFollowUp(db: CardDb, s: GameState, me: number, deadline: number): n
 export function aiDecide(db: CardDb, s: GameState, me: number, opts: AiOptions = {}): Action[] {
   if (whoMustAct(s) !== me) return [];
   const deadline = now() + (opts.budgetMs ?? DEFAULT_BUDGET);
-  focus = { me, weights: opponentWeights(s, me, db) };
+  // Pendant un tour contrôlé, `me` est le joueur visé : ses coups sont choisis pour le plus grand bien de son contrôleur.
+  const judge = safe(() => decider(s, me), me);
+  judging = judge !== me ? { acting: me, judge } : null;
+  focus = { me: judge, weights: opponentWeights(s, judge, db) };
   let actions: Action[];
   try {
     actions = s.pending ? decidePending(db, s, s.pending, deadline) : decidePriority(db, s, me, deadline);
   } finally {
     focus = null;
+    judging = null;
   }
   // Dernière vérification : si le moteur refuse, on se rabat sur un coup sûr.
   if (tryActions(db, s, actions)) return actions;

@@ -19,7 +19,7 @@ import {
 } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo, castWithoutPaying, copySpell, manaOptions, offerNewTargets } from "../game.ts";
-import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, random, shuffle, tokenDef } from "../ops.ts";
+import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, random, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, Target } from "../types.ts";
 
 // ───────────────────────── Aides ─────────────────────────
@@ -300,15 +300,15 @@ defineCard("The Ur-Dragon", {
         drawCards(state, controller, n);
         log(state, `${playerName(state, controller)} pioche ${n} carte(s).`);
         const options = state.players[controller].hand.filter((i) => isPermanentCard(cardData(db, state.cards[i])));
-        choose(state, controller, "The Ur-Dragon : tu peux mettre un permanent de ta main sur le champ de bataille.", options, 0, 1, "putFromHand");
+        choose(state, controller, "The Ur-Dragon : tu peux mettre un permanent de ta main sur le champ de bataille.", options, 0, 1, "putFromHandUr");
       },
     },
   ],
 });
 
-defineChoice("putFromHand", (db, state, player, answer) => {
+defineChoice("putFromHandUr", (db, state, player, answer) => {
   const iid = answer.iids?.[0];
-  if (!iid) return;
+  if (!iid || state.cards[iid]?.zone !== "hand") return;
   moveCard(state, iid, "battlefield");
   log(state, `${playerName(state, player)} met ${state.cards[iid].name} sur le champ de bataille.`);
   applyEtbRules(db, state, iid, 0);
@@ -374,8 +374,10 @@ function havenTarget(db: CardDb, inst: CardInstance): boolean {
   return (isCreature(c) && cardHasType(c, "Dragon")) || (isPlaneswalker(c) && c.typeLine.includes("Ugin"));
 }
 
+// Reprendre en main une carte du cimetière (Haven of the Spirit Dragon, Myr Retriever, Scrap Trawler…).
 defineChoice("toHand", (_db, state, player, answer) => {
   for (const iid of answer.iids ?? []) {
+    if (state.cards[iid]?.zone !== "graveyard") continue;
     moveCard(state, iid, "hand");
     log(state, `${playerName(state, player)} reprend ${state.cards[iid].name} en main.`);
   }
@@ -550,11 +552,8 @@ defineChoice("edict", (db, state, player, answer) => {
   }
 });
 
-defineChoice("sacrificeChosen", (_db, state, player, answer) => {
-  for (const iid of answer.iids ?? []) {
-    log(state, `${playerName(state, player)} sacrifie ${state.cards[iid].name}.`);
-    moveCard(state, iid, "graveyard");
-  }
+defineChoice("sacrificeChosen", (_db, state, _p, answer) => {
+  for (const iid of answer.iids ?? []) sacrifice(state, iid);
 });
 
 spell("Strategic Betrayal", {

@@ -152,6 +152,8 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.castFrom;
   if (fromZone === "battlefield") delete inst.manaSpent;
   if (to === "battlefield") inst.enteredTurn = state.turn;
+  delete inst.diedTurn;
+  if (fromZone === "battlefield" && to === "graveyard") inst.diedTurn = state.turn;
   inst.regen = 0;
   if (fromZone === "battlefield" && to !== "battlefield") delete inst.castMode;
   if (fromZone === "battlefield") {
@@ -449,6 +451,12 @@ export function drawCards(state: GameState, player: number, n = 1) {
     }
     const top = p.library[0];
     if (!top) {
+      // Laboratory Maniac : piocher dans une bibliothèque vide fait gagner la partie à la place.
+      const maniac = state.battlefield.map((b) => state.cards[b]).find((c) => c?.controller === player && !c.suppressed && (opsDb ? cardData(opsDb, c).name : c.name) === "Laboratory Maniac");
+      if (maniac) {
+        winGame(state, player, "Laboratory Maniac");
+        return;
+      }
       p.drewFromEmpty = true;
       return;
     }
@@ -456,6 +464,13 @@ export function drawCards(state: GameState, player: number, n = 1) {
     p.drawnThisTurn = (p.drawnThisTurn ?? 0) + 1;
     state.events.push({ kind: "draw", player, iid: top, amount: p.drawnThisTurn });
   }
+}
+
+/** Un joueur gagne la partie (Laboratory Maniac, Approach of the Second Sun…) : tous les autres la perdent. */
+export function winGame(state: GameState, player: number, source: string) {
+  if (state.players[player]?.lost) return;
+  log(state, `${playerName(state, player)} gagne la partie grâce à ${source} !`);
+  for (const q of state.players) if (q.id !== player && !q.lost) q.lostReason = `${playerName(state, player)} gagne la partie (${source})`;
 }
 
 /** Narset, Parter of Veils : un adversaire de ce joueur la contrôle (et elle a ses capacités). */

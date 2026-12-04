@@ -173,6 +173,10 @@ export interface CardInstance {
   transformed?: boolean;
   /** Zone d'où ce sort a été lancé (Apex of Power, Increasing Vengeance). */
   castFrom?: ZoneName;
+  /** Biomancer's Familiar : tour pendant lequel sa prochaine adaptation ignore ses marqueurs +1/+1. */
+  adaptFresh?: number;
+  /** Tour où la carte a été mise dans un cimetière depuis le champ de bataille (Thrilling Encore). */
+  diedTurn?: number;
 }
 
 export interface Playable {
@@ -301,6 +305,8 @@ export interface Player {
   flashbackGrant?: { turn: number; iids: string[] };
   /** The Great Work (chapitre III) : tour où il peut lancer les éphémères et rituels de n'importe quel cimetière. */
   anyGraveyardTurn?: number;
+  /** Sorts lancés pendant la partie, par nom (Approach of the Second Sun). */
+  castNames?: Record<string, number>;
 }
 
 export type Target = { kind: "player"; player: number } | { kind: "card"; iid: string };
@@ -443,6 +449,8 @@ export interface GameState {
   carnage?: number[];
   /** Cruel Entertainment : contrôles de tour en attente (comme Mindslaver), appliqués au prochain tour du joueur visé. */
   turnControls?: { by: number; target: number }[];
+  /** Orzhov Advokist : les créatures de `attacker` ne peuvent pas attaquer `defender` (ni ses planeswalkers) jusqu'à son prochain tour. */
+  attackBans?: { attacker: number; defender: number }[];
 }
 
 export interface LogEntry {

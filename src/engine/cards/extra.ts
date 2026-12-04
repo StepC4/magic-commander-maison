@@ -24,7 +24,7 @@ import {
   subtypes,
 } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, landFilter, pump, searchLibrary } from "../effects.ts";
-import { applyEtbRules, askCreatureType, askYesNo, counterItem } from "../game.ts";
+import { applyEtbRules, askCreatureType, askYesNo, counterItem, landManaBonus } from "../game.ts";
 import { addCounters, becomeMonarch, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import { possibleTargets } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
@@ -152,14 +152,16 @@ export function unearth(cost: string): ActivatedAbility {
 const sacDraw: ActivatedAbility = { label: "{1}, {T}, sacrifier : piocher une carte", cost: { mana: "{1}", tap: true, sacrificeSelf: true }, resolve: ({ state, controller }) => drawCards(state, controller, 1) };
 
 /** Mana d'une couleur au choix (Wild Cantor, Three Tree City). */
-function askManaColor(state: GameState, player: number, n: number, prompt: string) {
+/** `land` : le mana vient d'un terrain engagé (Mana Flare, Heartbeat of Spring en ajoutent un). */
+function askManaColor(state: GameState, player: number, n: number, prompt: string, land = false) {
   if (n <= 0) return;
-  ask(state, { kind: "chooseMode", player, prompt, modes: COLOR_NAMES, key: "manaColor", data: { n } });
+  ask(state, { kind: "chooseMode", player, prompt, modes: COLOR_NAMES, key: "manaColor", data: { n, ...(land ? { land } : {}) } });
 }
-defineChoice("manaColor", (_db, state, player, answer, data) => {
+defineChoice("manaColor", (db, state, player, answer, data) => {
   const c = WUBRG[answer.mode ?? 0];
   state.players[player].manaPool[c] += data.n as number;
   log(state, `${playerName(state, player)} ajoute ${data.n as number} mana ${COLOR_NAMES[answer.mode ?? 0].toLowerCase()}.`);
+  if (data.land) landManaBonus(db, state, player, c);
 });
 
 /** Choisir un type de créature à la résolution d'un sort. */
@@ -212,7 +214,7 @@ defineCard("Three Tree City", {
         const type = source?.chosenType;
         const n = type ? ofType(db, state, controller, type).length : 0;
         if (n <= 0) log(state, "Three Tree City : aucune créature du type choisi.");
-        askManaColor(state, controller, n, `Three Tree City : ${n} mana de quelle couleur ?`);
+        askManaColor(state, controller, n, `Three Tree City : ${n} mana de quelle couleur ?`, true);
       },
     },
   ],
@@ -525,11 +527,11 @@ defineCard("Dream Stalker", {
       label: "Renvoyer un de tes permanents dans ta main",
       event: "etb",
       condition: self,
-      resolve: ({ state, controller }) => choose(state, controller, "Dream Stalker : quel permanent renvoyer dans ta main ?", battlefieldOf(state, controller).map((i) => i.iid), 1, 1, "toHand"),
+      resolve: ({ state, controller }) => choose(state, controller, "Dream Stalker : quel permanent renvoyer dans ta main ?", battlefieldOf(state, controller).map((i) => i.iid), 1, 1, "bounceToHand"),
     },
   ],
 });
-defineChoice("toHand", (_db, state, _p, answer) => {
+defineChoice("bounceToHand", (_db, state, _p, answer) => {
   for (const iid of answer.iids ?? []) {
     if (state.cards[iid]?.zone !== "battlefield") continue;
     const name = state.cards[iid].name;
@@ -1464,7 +1466,7 @@ defineCard("Cloudstone Curio", {
         const options = battlefieldOf(state, controller)
           .filter((o) => o.iid !== c.iid && permanentTypes(cardData(db, o)).some((t) => types.includes(t)))
           .map((o) => o.iid);
-        choose(state, controller, `Cloudstone Curio : renvoyer un autre permanent qui partage un type avec ${c.name} ? (facultatif)`, options, 0, 1, "toHand");
+        choose(state, controller, `Cloudstone Curio : renvoyer un autre permanent qui partage un type avec ${c.name} ? (facultatif)`, options, 0, 1, "bounceToHand");
       },
     },
   ],
@@ -1518,16 +1520,26 @@ defineChoice("ozolithMove", (_db, state, _p, answer, data) => {
 defineCard("Training Grounds", { complete: true });
 // Training Grounds : les capacités activées de tes créatures coûtent {2} de moins (sans descendre sous un mana).
 // Power Artifact : les capacités activées de l'artefact enchanté coûtent {2} de moins (même plancher d'un mana).
-setActivationCostHook((db, state, inst, cost) => {
-  if (!cost.mana || inst.zone !== "battlefield") return cost;
-  const grounds = isCreature(cardData(db, inst)) ? state.battlefield.filter((i) => state.cards[i]?.name === "Training Grounds" && state.cards[i].controller === inst.controller && !state.cards[i].suppressed).length : 0;
-  const powers = isArtifact(cardData(db, inst)) ? state.battlefield.filter((i) => state.cards[i]?.attachedTo === inst.iid && cardData(db, state.cards[i]).name === "Power Artifact" && !state.cards[i].suppressed).length : 0;
-  const n = grounds + powers;
+// Biomancer's Familiar : même effet que Training Grounds (créatures de son contrôleur).
+// Heartstone : {1} de moins pour les capacités de toutes les créatures.
+// Zirda, the Dawnwaker : les capacités que son contrôleur active, sauf les capacités de mana, coûtent {2} de moins (même plancher).
+setActivationCostHook((db, state, inst, cost, ab) => {
+  if (!cost.mana) return cost;
+  const onField = inst.zone === "battlefield";
+  const activator = onField ? inst.controller : inst.owner;
+  const named = (name: string) => state.battlefield.filter((i) => state.cards[i] && cardData(db, state.cards[i]).name === name && state.cards[i].controller === activator && !state.cards[i].suppressed).length;
+  const grounds = onField && isCreature(cardData(db, inst)) ? named("Training Grounds") + named("Biomancer's Familiar") : 0;
+  const powers = onField && isArtifact(cardData(db, inst)) ? state.battlefield.filter((i) => state.cards[i]?.attachedTo === inst.iid && cardData(db, state.cards[i]).name === "Power Artifact" && !state.cards[i].suppressed).length : 0;
+  // Zirda : l'activateur est le contrôleur de la source (sauf capacités « n'importe quel joueur »).
+  const zirda = ab.isMana || ab.anyPlayer ? 0 : named("Zirda, the Dawnwaker");
+  // Heartstone : les capacités activées de toutes les créatures coûtent {1} de moins (même plancher).
+  const heartstones = onField && isCreature(cardData(db, inst)) ? state.battlefield.filter((i) => state.cards[i] && cardData(db, state.cards[i]).name === "Heartstone" && !state.cards[i].suppressed).length : 0;
+  const n = 2 * (grounds + powers + zirda) + heartstones;
   if (!n) return cost;
   const symbols = cost.mana.match(/\{[^}]+\}/g) ?? [];
   const generic = symbols.filter((s) => /^\{\d+\}$/.test(s)).reduce((a, s) => a + parseInt(s.slice(1), 10), 0);
   const others = symbols.filter((s) => !/^\{\d+\}$/.test(s) && s !== "{X}").length;
-  const cut = Math.min(2 * n, generic, generic + others - 1);
+  const cut = Math.min(n, generic, generic + others - 1);
   if (cut <= 0) return cost;
   const rest = generic - cut;
   const mana = (rest > 0 ? `{${rest}}` : "") + symbols.filter((s) => !/^\{\d+\}$/.test(s)).join("");

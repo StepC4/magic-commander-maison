@@ -512,4 +512,59 @@ describe("liste Davros : IA", () => {
     const actions = aiDecide(cards, s, 0, { budgetMs: 400 });
     expect(actions.some((a) => a.type === "cast" && a.iid === maha && a.mode === "citadel")).toBe(true);
   });
+
+  it("pose Public Enemy sur la créature d'un adversaire, pas sur la sienne", () => {
+    const s = ready();
+    s.ai = [0];
+    take(s, 0, "Maha, Its Feathers Night", "battlefield");
+    const elf = take(s, 1, "Llanowar Elves", "battlefield");
+    take(s, 1, "Goldspan Dragon", "battlefield");
+    const enemy = take(s, 0, "Public Enemy", "hand");
+    s.players[0].manaPool.U = 3;
+    const actions = aiDecide(cards, s, 0, { budgetMs: 400 });
+    const cast = actions.find((a) => a.type === "cast" && a.iid === enemy);
+    expect(cast?.type === "cast" && s.cards[((cast.targets ?? [])[0] as { iid: string }).iid].controller).toBe(1);
+    void elf;
+  });
+
+  it("pendant un tour qu'elle contrôle (Cruel Entertainment, Mindslaver), joue pour son propre camp", () => {
+    let s = ready();
+    s.ai = [0, 1];
+    const dragon = take(s, 1, "Goldspan Dragon", "battlefield");
+    s = advanceTo(s, 1, "main1");
+    s.cards[dragon].sick = false;
+    let guard = 10;
+    while (s.pending?.kind !== "declareAttackers" && guard-- > 0) s = act(s, { type: "pass", player: s.priority });
+    expect(s.pending?.kind).toBe("declareAttackers");
+    // Seul, Bob attaque Alice avec son dragon.
+    const free = aiDecide(cards, s, 1, { budgetMs: 300 });
+    expect(free[0].type === "declareAttackers" && free[0].attacks.length).toBe(1);
+    // Contrôlé par Alice, il n'attaque pas Alice.
+    s.mindslaver = { by: 0, target: 1, turn: s.turn };
+    const held = aiDecide(cards, s, 1, { budgetMs: 300 });
+    expect(held[0].type === "declareAttackers" && held[0].attacks.length).toBe(0);
+  });
+
+  it("Xantcha : active sa capacité quand Xantcha est chez un adversaire, jamais quand elle est chez elle", () => {
+    const s = ready();
+    s.ai = [0];
+    const x = take(s, 0, "Xantcha, Sleeper Agent", "battlefield");
+    s.cards[x].controller = 1;
+    s.players[0].manaPool.C = 3;
+    const uses = (t: GameState) => aiDecide(cards, t, 0, { budgetMs: 300 }).some((a) => a.type === "activate" && a.iid === x);
+    expect(uses(s)).toBe(true);
+    s.cards[x].controller = 0;
+    expect(uses(s)).toBe(false);
+  });
+
+  it("Cruel Entertainment à plusieurs : fait s'affronter deux adversaires", () => {
+    const s = ready(3);
+    s.ai = [0];
+    const ce = take(s, 0, "Cruel Entertainment", "hand");
+    s.players[0].manaPool.B = 7;
+    const actions = aiDecide(cards, s, 0, { budgetMs: 600 });
+    const cast = actions.find((a) => a.type === "cast" && a.iid === ce);
+    expect(cast).toBeDefined();
+    if (cast?.type === "cast") expect((cast.targets ?? []).map((t) => (t.kind === "player" ? t.player : -1)).sort()).toEqual([1, 2]);
+  });
 });

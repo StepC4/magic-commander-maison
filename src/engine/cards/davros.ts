@@ -1543,9 +1543,6 @@ defineChoice("shuttleChoice", (db, state, player, answer, data) => {
   }
   choose(state, by, `Midnight Crusader Shuttle : de quelle créature de ${playerName(state, player)} prendre le contrôle ?`, mine, 1, 1, "shuttleSteal", { from: player });
 });
-defineChoice("sacrificeChosen", (_db, state, _p, answer) => {
-  for (const iid of answer.iids ?? []) sacrifice(state, iid);
-});
 defineChoice("shuttleSteal", (_db, state, player, answer, data) => {
   const c = alive(state, answer.iids?.[0]);
   if (!c) return;

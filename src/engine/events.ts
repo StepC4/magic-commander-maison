@@ -33,8 +33,13 @@ export function keywordTrigger(state: GameState, name: string, controller: numbe
 
 /** Transforme les événements en attente en capacités déclenchées. */
 export function processEvents(db: CardDb, state: GameState) {
+  // Permanents mis au cimetière en même temps (sacrifice groupé, destruction de masse) : ils « regardent en arrière »
+  // et voient les autres mourir (Scrap Trawler qui meurt avec d'autres artefacts).
+  const diedTogether = new Map<string, CardInstance>();
+  for (const e of state.events) if (e.kind === "dies" && e.snapshot && e.iid) diedTogether.set(e.iid, e.snapshot);
   while (state.events.length) {
     const event = state.events.shift()!;
+    if (event.kind === "dies" && event.snapshot && event.iid) diedTogether.set(event.iid, event.snapshot);
     // Atterrissage : un terrain arrive.
     if (event.kind === "etb" && event.iid && state.cards[event.iid] && isLand(cardData(db, state.cards[event.iid]))) {
       state.events.unshift({ kind: "landfall", iid: event.iid, player: state.cards[event.iid].controller });
@@ -279,10 +284,28 @@ export function processEvents(db: CardDb, state: GameState) {
       for (const aid of event.iids) {
         const aura = state.cards[aid];
         if (!aura || aura.zone === "battlefield" || seen.has(aid)) continue;
+        seen.add(aid);
         const script = scriptFor(db, cardData(db, aura));
         script.triggered.forEach((ab, i) => {
           if (ab.event !== "dies" || !ab.fromGraveyard || !ab.condition(db, state, aura, event)) return;
           state.triggers.push(triggerItem(state, aura, ab, `${aura.name}#t${i}`, event));
+        });
+      }
+    }
+    // Les autres permanents morts en même temps voient aussi cet événement (capacités « meurt » qui regardent en arrière).
+    if (event.kind === "dies" && event.iid) {
+      for (const [iid, snapshot] of diedTogether) {
+        if (iid === event.iid || seen.has(iid) || state.cards[iid]?.zone === "battlefield") continue;
+        const snap = { ...snapshot, zone: "battlefield" } as CardInstance;
+        if (abilitiesLost(db, state, snap)) continue;
+        scriptFor(db, cardData(db, snap)).triggered.forEach((ab, i) => {
+          if (ab.event !== "dies" || !ab.fromGraveyard) return;
+          try {
+            if (!ab.condition(db, state, snap, event)) return;
+          } catch {
+            return;
+          }
+          state.triggers.push(triggerItem(state, snap, ab, `${snap.name}#t${i}`, event));
         });
       }
     }

@@ -103,6 +103,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const aiShown = initial.ai ?? [];
   const aiSeats = net?.role === "guest" ? [] : aiShown;
   const isAi = (p: number | null) => p !== null && aiShown.includes(p);
+  /** L'ordinateur prend la décision de ce joueur : son siège, ou le siège qui contrôle son tour (Mindslaver, Cruel Entertainment). */
+  const aiActs = (st: GameState, p: number | null) => p !== null && isAi(decider(st, p));
   const humans = initial.players.filter((p) => !aiShown.includes(p.id)).map((p) => p.id);
   const [seatView, setViewer] = useState<number>(() => {
     if (net) return net.seat;
@@ -127,7 +129,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   useEffect(() => {
     if (net || actor === null || actor === viewer) return;
     // L'IA joue sans prendre l'écran ; avec un seul humain, pas besoin de rideau.
-    if (isAi(actor)) return;
+    if (aiActs(state, actor)) return;
     if (useCurtain && humans.length > 1) setCurtainFor(actor);
     setViewer(actor);
     setMode({ kind: "idle" });
@@ -197,7 +199,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   /** Garde-fou : nombre d'actions de l'IA pendant le tour en cours. */
   const aiCount = useRef({ turn: -1, n: 0 });
   useEffect(() => {
-    if (!aiSeats.length || state.winner !== null || actor === null || !isAi(actor)) return;
+    if (!aiSeats.length || state.winner !== null || actor === null || !aiActs(state, actor)) return;
     const asked = state;
     const player = actor;
     let cancelled = false;
@@ -264,7 +266,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       setHistory((h) => {
         // Contre l'IA : on revient au dernier moment où c'était à un humain d'agir.
         let n = h.length - 1;
-        while (n > 1 && isAi(whoMustAct(h[n - 1]))) n--;
+        while (n > 1 && aiActs(h[n - 1], whoMustAct(h[n - 1]))) n--;
         return h.slice(0, n);
       });
     setMode({ kind: "idle" });
@@ -804,8 +806,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
         </div>
       );
     }
-    if (actor !== viewer)
-      return <div className="action-bar">{isAi(actor) ? `🤖 ${state.players[actor!].name} réfléchit…` : `En attente de ${state.players[actor!].name}…`}</div>;
+    if (actor !== viewer || aiActs(state, actor))
+      return <div className="action-bar">{aiActs(state, actor) ? `🤖 ${state.players[decider(state, actor!)].name} réfléchit…` : `En attente de ${state.players[actor!].name}…`}</div>;
     if (mode.kind === "x") {
       return (
         <div className="action-bar">
