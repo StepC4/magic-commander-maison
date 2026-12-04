@@ -480,8 +480,16 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       }
     }
     if (inst.zone !== "battlefield") {
-      if (canCastNow(db, state, viewer, inst)) out.push({ label: inst.playable?.free ? "Lancer sans payer son coût" : "Lancer", run: () => startCast(inst) });
-      for (const alt of altModes(db, state, viewer, inst)) if (canCastNow(db, state, viewer, inst, alt.key)) out.push({ label: alt.label, run: () => startCast(inst, undefined, alt.key) });
+      // Carte scindée (Dusk // Dawn…) : chaque moitié a son entrée, avec son nom et son coût.
+      const full = cardData(db, inst);
+      const split = full.layout === "split" && full.faces?.length === 2 ? full.faces : null;
+      const half = split && inst.zone !== "graveyard" ? `${split[0].name}${split[0].manaCost ? ` ${split[0].manaCost}` : ""}` : "";
+      if (canCastNow(db, state, viewer, inst)) out.push({ label: inst.playable?.free ? "Lancer sans payer son coût" : half ? `Lancer ${half}` : "Lancer", run: () => startCast(inst) });
+      const alts = altModes(db, state, viewer, inst);
+      for (const alt of alts) if (canCastNow(db, state, viewer, inst, alt.key)) out.push({ label: alt.label, run: () => startCast(inst, undefined, alt.key) });
+      // Suite (aftermath) : en main, on montre quand même la seconde moitié pour expliquer pourquoi elle n'est pas lançable.
+      if (split && inst.zone === "hand" && /Aftermath/i.test(split[1].oracleText) && !alts.length)
+        out.push({ label: `${split[1].name} ${split[1].manaCost} — suite : seulement depuis le cimetière`, run: () => setError(`${split[1].name} est une suite (aftermath) : elle se lance seulement depuis le cimetière, après que ${split[0].name} y soit allée.`) });
     }
     if (inst.zone === "battlefield" && sources.has(inst.iid)) {
       for (const c of sources.get(inst.iid)!) {
