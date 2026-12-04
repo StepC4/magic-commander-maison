@@ -118,7 +118,7 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
   v += 0.45 * Math.min(inst.counters.ingenuity ?? 0, 10);
   if (inst.isToken && !isCreature(card)) v = Math.min(v, 1.2);
   // Protections contre les attaques (Ghostly Prison, Propaganda, Sphere of Safety, Blazing Archon) : elles gardent les points de vie.
-  if (inst.zone === "battlefield" && /^Creatures can't attack you( or planeswalkers you control)?( unless|\.)/m.test(card.oracleText)) v += 2.5;
+  if (inst.zone === "battlefield" && /^Creatures can't attack you( or planeswalkers you control)?( unless|\.)/m.test(card.oracleText)) v += isGroupHug(s, inst.controller) ? 4.5 : 2.5;
   return v;
 }
 
@@ -155,13 +155,25 @@ function lifeScore(life: number): number {
   return life + (life < 15 ? (life - 15) * 0.8 : 0);
 }
 
-function playerValue(db: CardDb, s: GameState, id: number): number {
+/**
+ * Point de vue d'un joueur « group hug » (deck Kenrith) :
+ * - `hugSelf` : sa propre position. Ses cartes en main valent plus (elles mènent aux victoires alternatives),
+ *   ses PV au-delà de 30 valent moins (il ne gagne pas en survivant, et ses protections le gardent).
+ * - `hugOpp` : la position d'un de ses adversaires. Les cartes, les terrains et les PV que les effets symétriques
+ *   (Howling Mine, Minds Aglow, Collective Voyage…) leur donnent comptent peu : ils s'en servent surtout entre eux.
+ */
+type HugView = "hugSelf" | "hugOpp" | undefined;
+const HUG_OPP_RESOURCES = 0.35;
+
+function playerValue(db: CardDb, s: GameState, id: number, view?: HugView): number {
   const q = s.players[id];
   if (q.lost) return -1000;
   let v = lifeScore(q.life) - q.poison * 3;
+  if (view === "hugSelf" && q.life > 30) v = lifeScore(30) + 0.2 * (q.life - 30) - q.poison * 3;
+  if (view === "hugOpp" && q.life > 20) v = lifeScore(20) + 0.4 * (q.life - 20) - q.poison * 3;
   const cmdr = Math.max(0, ...Object.values(q.commanderDamage));
   if (cmdr >= 8) v -= (cmdr - 7) * 1.5;
-  v += Math.min(q.hand.length, 8) * 1.1;
+  v += Math.min(q.hand.length, 8) * (view === "hugSelf" ? 1.6 : view === "hugOpp" ? 1.1 * HUG_OPP_RESOURCES + 0.15 : 1.1);
   // Cartes jouables ailleurs que dans la main ce tour-ci (Urza, aventure, présage…) : presque comme en main.
   for (const z of [q.exile, q.graveyard]) for (const iid of z) {
     const pl = s.cards[iid]?.playable;
@@ -175,12 +187,15 @@ function playerValue(db: CardDb, s: GameState, id: number): number {
   if (q.library.length === 0 && !controlsName(db, s, id, "Laboratory Maniac")) v -= 40;
   const lands = battlefieldOf(s, id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length;
   for (const inst of battlefieldOf(s, id)) {
-    const val = permanentValue(db, s, inst);
+    let val = permanentValue(db, s, inst);
+    if (view === "hugOpp" && safe(() => isLand(cardData(db, inst)), false)) val *= HUG_OPP_RESOURCES;
+    // Le joueur group hug n'attaque pas : grandir ses créatures (Kenrith {1}{G}) compte moins que piocher.
+    if (view === "hugSelf") val -= 1.0 * Math.max(0, inst.counters["+1/+1"] ?? 0);
     // Une aura ou un équipement posé chez l'adversaire (Pacifism…) n'aide pas sa créature : on le compte quand même pour son contrôleur.
     v += val;
   }
   // Les premiers terrains comptent plus : on a besoin de mana pour jouer.
-  v += Math.min(lands, 7) * 0.6;
+  v += Math.min(lands, 7) * 0.6 * (view === "hugOpp" ? HUG_OPP_RESOURCES : 1);
   v += burdens(db, s, id);
   v += storedRedValue(db, s, id);
   return v;
@@ -263,6 +278,42 @@ function burdens(db: CardDb, s: GameState, id: number): number {
     }
   }
   return v;
+}
+
+// ───────────────────────── Group hug (deck Kenrith) ─────────────────────────
+
+/** Commandants des decks « group hug » : donner à tout le monde, un peu plus à soi, et gagner autrement qu'en attaquant. */
+const GROUP_HUG_COMMANDERS = new Set(["Kenrith, the Returned King", "Kynaios and Tiro of Meletis", "Phelddagrif", "Zedruu the Greathearted"]);
+const hugCache = new Map<string, boolean>();
+
+/** Le joueur joue un deck group hug (son commandant est dans la liste ci-dessus). */
+export function isGroupHug(s: GameState, id: number): boolean {
+  const q = s.players[id];
+  if (!q) return false;
+  const key = `${s.seed}|${id}|${q.name}`;
+  const hit = hugCache.get(key);
+  if (hit !== undefined) return hit;
+  let yes = false;
+  for (const inst of Object.values(s.cards)) if (inst.owner === id && inst.isCommander && GROUP_HUG_COMMANDERS.has(inst.name)) yes = true;
+  if (hugCache.size > 200) hugCache.clear();
+  hugCache.set(key, yes);
+  return yes;
+}
+
+/**
+ * Coût d'une attaque pour un joueur group hug : chaque joueur attaqué devient un ennemi (rancune des IA,
+ * vengeance des humains) qui ne lui laissera pas le temps d'assembler sa victoire alternative.
+ * Une attaque ne vaut donc la peine que si elle élimine un joueur ou rapporte beaucoup.
+ */
+const HUG_ATTACK_COST = 3;
+function hugAttackPenalty(s: GameState, end: GameState, attacks: Attack[]): number {
+  let cost = 0;
+  for (const d of new Set(attacks.map((a) => a.defender))) {
+    if (end.players[d]?.lost) continue;
+    const onlyWalkers = attacks.filter((a) => a.defender === d).every((a) => a.planeswalker);
+    cost += onlyWalkers ? 1 : HUG_ATTACK_COST;
+  }
+  return cost;
 }
 
 /** Le joueur contrôle un permanent de ce nom (qui a ses capacités). */
@@ -506,12 +557,13 @@ export function evaluate(db: CardDb, s: GameState, me: number): number {
   const opps = s.players.filter((q) => q.id !== me && !q.lost);
   if (!opps.length) return 100000;
   const weights = focus?.me === me ? focus.weights : opponentWeights(s, me, db);
-  const mine = playerValue(db, s, me);
+  const hug = isGroupHug(s, me);
+  const mine = playerValue(db, s, me, hug ? "hugSelf" : undefined);
   let total = 0;
   let wsum = 0;
   let top = -Infinity;
   for (const q of opps) {
-    const v = playerValue(db, s, q.id);
+    const v = playerValue(db, s, q.id, hug ? "hugOpp" : undefined);
     const w = weights[q.id] ?? 1;
     total += v * w;
     wsum += w;
@@ -1281,7 +1333,7 @@ function simulateAttack(db: CardDb, s: GameState, me: number, attacks: Attack[])
   const next = tryActions(db, simCopy(s), [{ type: "declareAttackers", player: me, attacks }]);
   if (!next) return null;
   const end = rollout(db, next, pastStep({ ...next, step: "declareAttackers" }), 200);
-  return combatScore(db, end, me);
+  return combatScore(db, end, me) - (isGroupHug(s, me) ? hugAttackPenalty(s, end, attacks) : 0);
 }
 
 /**
@@ -1907,6 +1959,8 @@ function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
     if (finisher && comboPieceScore(s, p.player, s.cards[finisher]?.name ?? "") >= 10) return [{ type: "choose", player: p.player, iids: [finisher] }];
     return null;
   }
+  const hug = safe(() => hugChoice(db, s, p), null);
+  if (hug) return hug;
   if (p.kind !== "choosePermanents") return null;
   const me = p.player;
   const pick = (iids: string[]): Action[] => [{ type: "choose", player: me, iids }];
@@ -1919,6 +1973,34 @@ function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
     const ok = p.options.filter((i) => !s.cards[i]?.isCommander && s.cards[i]?.name !== "Jon Irenicus, Shattered One");
     const worst = [...ok].sort((a, b) => valueAnywhere(db, s, a) - valueAnywhere(db, s, b))[0];
     return pick(worst ? [worst] : []);
+  }
+  return null;
+}
+
+/**
+ * Choix des sorts group hug du deck Kenrith, que la simulation voit mal :
+ * - forces unies (Minds Aglow, Collective Voyage) : le lanceur paie tout le mana qu'il peut (c'est lui qui en profite le plus),
+ *   sans vider sa bibliothèque avec Minds Aglow (sauf avec Laboratory Maniac) ; dans les simulations, les autres ne paient rien ;
+ * - Pir's Whim : tout le monde est « ami » (un terrain), sauf l'adversaire le plus menaçant s'il a un artefact ou un enchantement à perdre.
+ */
+function hugChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
+  if (p.kind !== "chooseMode") return null;
+  const me = p.player;
+  if (p.key === "joinForcesPay") {
+    if (p.data.owner !== me) return null;
+    let n = p.modes.length - 1;
+    if (p.data.key === "mindsAglow" && !controlsName(db, s, me, "Laboratory Maniac")) n = Math.min(n, Math.max(0, s.players[me].library.length - 3));
+    return [{ type: "choose", player: me, mode: n }];
+  }
+  if (p.key === "pirsWhim" && isGroupHug(s, me)) {
+    const who = (p.data.order as number[])[p.data.idx as number];
+    if (who === me) return [{ type: "choose", player: me, mode: 0 }];
+    const weights = focus?.me === me ? focus.weights : opponentWeights(s, me, db);
+    const opps = livingOpponents(s, me).map((q) => q.id);
+    const top = [...opps].sort((a, b) => (weights[b] ?? 1) - (weights[a] ?? 1))[0];
+    const hasTarget = battlefieldOf(s, who).some((c) => safe(() => /Artifact|Enchantment/.test(cardData(db, c).typeLine), false));
+    const clearTop = (weights[top] ?? 1) >= 1.8;
+    return [{ type: "choose", player: me, mode: who === top && clearTop && hasTarget ? 1 : 0 }];
   }
   return null;
 }

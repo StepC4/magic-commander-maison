@@ -1,6 +1,6 @@
 import type { CardDb } from "../shared/cards.ts";
 import { cardData, isLand } from "./characteristics.ts";
-import { activatedAbilities, canCastNow, cannotActivate, planAutoTap, playableExile } from "./game.ts";
+import { activatedAbilities, canCastNow, cannotActivate, manaOptions, planAutoTap, playableExile } from "./game.ts";
 import type { Action, GameState } from "./types.ts";
 
 /** Le joueur qui a la priorité peut-il lancer un sort maintenant (mana compris) ? */
@@ -24,6 +24,14 @@ export function hasInstantAbility(db: CardDb, s: GameState, player: number): boo
   });
 }
 
+/** Capacité activée d'un permanent qu'on contrôle, dégagé, qui peut s'engager pour du mana. */
+function canTapSourceInResponse(db: CardDb, s: GameState, player: number, source?: string, ability?: string): boolean {
+  if (!source || !ability || !/#a\d+$/.test(ability)) return false;
+  const inst = s.cards[source];
+  if (!inst || inst.zone !== "battlefield" || inst.controller !== player || inst.tapped) return false;
+  return manaOptions(db, s, inst).length > 0;
+}
+
 /**
  * Faut-il passer automatiquement pour le joueur qui a la priorité ?
  * Le joueur actif s'arrête en phases principales ; pendant le combat et la fin de tour,
@@ -42,7 +50,9 @@ export function shouldAutoPass(db: CardDb, s: GameState): boolean {
   const canRespond = () => hasPlayableSpell(db, s, player, true);
   if (s.stack.length) {
     const top = s.stack[s.stack.length - 1];
-    if (top.controller === player) return true; // on laisse les adversaires répondre
+    // On laisse les adversaires répondre… sauf si sa propre capacité vient d'un permanent dégagé
+    // qui produit du mana : on garde la main pour l'engager en réponse (boucle Basalt Monolith + Rings).
+    if (top.controller === player) return !canTapSourceInResponse(db, s, player, top.source, top.ability);
     return !canRespond();
   }
   const attacking = !!s.combat?.attacks.length;

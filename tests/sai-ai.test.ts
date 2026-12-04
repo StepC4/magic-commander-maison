@@ -440,10 +440,10 @@ describe("IA Sai : comme dans l'application (arrêts automatiques activés)", ()
     expect(s.winner).toBe(0);
   }, 120_000);
 
-  it("(témoin) avec la passe automatique à sa place, la boucle échoue", () => {
+  it("même avec les arrêts automatiques d'un humain, la boucle passe (on garde la main pour engager le Monolith)", () => {
     const s0 = setup();
     const t0 = s0.turn;
     const s = appPlay(s0, (t) => t.turn > t0, () => false);
-    expect(s.winner).toBe(null);
+    expect(s.winner).toBe(0);
   }, 120_000);
 });
