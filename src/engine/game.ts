@@ -39,6 +39,7 @@ import {
   ignoresDefender,
   rhonasHeld,
   addedLandTypes,
+  withStaticScope,
 } from "./characteristics.ts";
 import { ask as askChoice, finishSearch } from "./effects.ts";
 import { isQuiet, MAX_LOOP_REPEAT, shiftIds, trackLoop } from "./loop.ts";
@@ -253,7 +254,8 @@ function repeatLoop(db: CardDb, prev: GameState, player: number, times: number):
     try {
       let t = s;
       for (const a of offer.actions) t = applyCore(db, t, shiftIds(a, offer.startId, offset));
-      if (!isQuiet(t) || t.priority !== player) throw new RuleError("la boucle ne revient plus à la même situation");
+      // Le tour de boucle qui fait gagner la partie compte (la partie est finie, rien n'est plus « au calme »).
+      if (t.winner === null && (!isQuiet(t) || t.priority !== player)) throw new RuleError("la boucle ne revient plus à la même situation");
       s = t;
       done++;
     } catch (e) {
@@ -265,8 +267,11 @@ function repeatLoop(db: CardDb, prev: GameState, player: number, times: number):
   if (!done) throw new RuleError(`Impossible de répéter la boucle : ${stop}`);
   const out = s === prev ? structuredClone(prev) : s;
   // Le journal garde un seul tour de boucle détaillé (le premier joué à la main) et un résumé.
+  // Les joueurs éliminés pendant la répétition restent dans le journal.
+  const outcome = out.log.slice(prev.log.length).filter((l) => / perd la partie| gagne la partie/.test(l.text));
   out.log = out.log.slice(0, prev.log.length);
   log(out, `${playerName(out, player)} répète la boucle ${done} fois${offer.label ? ` (${offer.label})` : ""}${stop ? ` : arrêt après ${done} fois (${stop})` : ""}.`);
+  out.log.push(...outcome);
   // On reste au même point de la boucle : on peut la répéter encore.
   out.loopWatch = undefined;
   out.loopOffer = out.winner === null ? offer : undefined;
@@ -2657,6 +2662,55 @@ function combatDamage(db: CardDb, state: GameState, firstStrikeStep: boolean) {
 
 // ───────────────────────── Actions basées sur l'état ─────────────────────────
 
+/** Morts des créatures, planeswalkers sans loyauté, sagas terminées… : vrai si quelque chose a changé. */
+function checkPermanents(db: CardDb, state: GameState): boolean {
+  let changed = false;
+  for (const iid of [...state.battlefield]) {
+    const inst = state.cards[iid];
+    if (!inst || inst.copyPending) continue;
+    const card = cardData(db, inst);
+    if (isCreature(card)) {
+      const t = toughness(db, state, inst);
+      const indestructible = hasKeyword(db, state, inst, "Indestructible");
+      if (t <= 0 || (!indestructible && (inst.damage >= t || (inst.deathtouched && inst.damage > 0)))) {
+        if (t > 0 && regenerate(state, inst)) {
+          changed = true;
+          continue;
+        }
+        moveCard(state, iid, "graveyard");
+        log(state, `${inst.name} meurt.`);
+        changed = true;
+        continue;
+      }
+    }
+    if (isPlaneswalker(card) && (inst.counters.loyalty ?? 0) <= 0) {
+      moveCard(state, iid, "graveyard");
+      log(state, `${inst.name} n'a plus de loyauté.`);
+      changed = true;
+      continue;
+    }
+    // Saga terminée (dernier chapitre résolu) : sacrifiée.
+    const saga = scriptFor(db, card).etb.saga;
+    const sagaBusy = state.stack.some((x) => x.source === iid) || state.triggers.some((x) => x.source === iid) || state.events.some((e) => e.kind === "lore" && e.iid === iid);
+    if (saga && (inst.counters.lore ?? 0) >= saga && !sagaBusy) {
+      moveCard(state, iid, "graveyard");
+      log(state, `${inst.name} : dernier chapitre, la saga est sacrifiée.`);
+      changed = true;
+      continue;
+    }
+    if (inst.attachedTo && state.cards[inst.attachedTo]?.zone !== "battlefield") delete inst.attachedTo;
+    if (inst.enchantedPlayer !== undefined && (!state.players[inst.enchantedPlayer] || state.players[inst.enchantedPlayer].lost)) delete inst.enchantedPlayer;
+    // Une aura qui n'enchante plus rien va au cimetière.
+    if (!inst.attachedTo && inst.enchantedPlayer === undefined && card.typeLine.includes("Aura")) {
+      moveCard(state, iid, "graveyard");
+      log(state, `${inst.name} n'enchante plus rien et va au cimetière.`);
+      changed = true;
+      continue;
+    }
+  }
+  return changed;
+}
+
 export function checkStateBased(db: CardDb, state: GameState) {
   let changed = true;
   let guard = 0;
@@ -2691,49 +2745,7 @@ export function checkStateBased(db: CardDb, state: GameState) {
       log(state, `${inst.name} revient sous le contrôle de ${state.players[inst.owner].name}.`);
       changed = true;
     }
-    for (const iid of [...state.battlefield]) {
-      const inst = state.cards[iid];
-      if (!inst || inst.copyPending) continue;
-      const card = cardData(db, inst);
-      if (isCreature(card)) {
-        const t = toughness(db, state, inst);
-        const indestructible = hasKeyword(db, state, inst, "Indestructible");
-        if (t <= 0 || (!indestructible && (inst.damage >= t || (inst.deathtouched && inst.damage > 0)))) {
-          if (t > 0 && regenerate(state, inst)) {
-            changed = true;
-            continue;
-          }
-          moveCard(state, iid, "graveyard");
-          log(state, `${inst.name} meurt.`);
-          changed = true;
-          continue;
-        }
-      }
-      if (isPlaneswalker(card) && (inst.counters.loyalty ?? 0) <= 0) {
-        moveCard(state, iid, "graveyard");
-        log(state, `${inst.name} n'a plus de loyauté.`);
-        changed = true;
-        continue;
-      }
-      // Saga terminée (dernier chapitre résolu) : sacrifiée.
-      const saga = scriptFor(db, card).etb.saga;
-      const sagaBusy = state.stack.some((x) => x.source === iid) || state.triggers.some((x) => x.source === iid) || state.events.some((e) => e.kind === "lore" && e.iid === iid);
-      if (saga && (inst.counters.lore ?? 0) >= saga && !sagaBusy) {
-        moveCard(state, iid, "graveyard");
-        log(state, `${inst.name} : dernier chapitre, la saga est sacrifiée.`);
-        changed = true;
-        continue;
-      }
-      if (inst.attachedTo && state.cards[inst.attachedTo]?.zone !== "battlefield") delete inst.attachedTo;
-      if (inst.enchantedPlayer !== undefined && (!state.players[inst.enchantedPlayer] || state.players[inst.enchantedPlayer].lost)) delete inst.enchantedPlayer;
-      // Une aura qui n'enchante plus rien va au cimetière.
-      if (!inst.attachedTo && inst.enchantedPlayer === undefined && card.typeLine.includes("Aura")) {
-        moveCard(state, iid, "graveyard");
-        log(state, `${inst.name} n'enchante plus rien et va au cimetière.`);
-        changed = true;
-        continue;
-      }
-    }
+    if (withStaticScope(state, () => checkPermanents(db, state))) changed = true;
     const seen = new Map<string, string>();
     for (const iid of [...state.battlefield].reverse()) {
       const inst = state.cards[iid];
