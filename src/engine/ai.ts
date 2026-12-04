@@ -433,14 +433,7 @@ const ARTIFACT_RECURSION_SPELLS = new Set(["Trash for Treasure", "Scrap Mastery"
 /** Valeur des artefacts chers du cimetière quand le joueur a de quoi les ramener. */
 function graveyardValue(db: CardDb, s: GameState, id: number): number {
   const q = s.players[id];
-  if (!q.graveyard.length) return 0;
-  const named = (iid: string, set: Set<string>) => set.has(s.cards[iid]?.name ?? "");
-  const engine =
-    q.darettiEmblem ||
-    battlefieldOf(s, id).some((i) => ARTIFACT_RECURSION_PERMANENTS.has(i.name)) ||
-    q.command.some((i) => named(i, ARTIFACT_RECURSION_SPELLS)) ||
-    q.hand.some((i) => named(i, ARTIFACT_RECURSION_SPELLS));
-  if (!engine) return 0;
+  if (!q.graveyard.length || !hasArtifactRecursion(s, id)) return 0;
   const big = q.graveyard
     .map((i) => safe(() => cardData(db, s.cards[i]), undefined as Card | undefined))
     .filter((c): c is Card => !!c && /Artifact/.test(c.typeLine) && !isLand(c))
@@ -620,6 +613,73 @@ function commanderColorsCovered(db: CardDb, s: GameState, me: number, hand: Card
   return commanders.some((c) => (c.manaCost.match(/[WUBRG]/g) ?? []).every((col) => colors.has(col)));
 }
 
+/** Choix « défausse N cartes puis pioche autant » où l'on peut s'arrêter à zéro (Daretti +2, Restless Vents…). */
+const LOOT_KEYS = new Set(["darettiLoot", "loot", "rummage"]);
+
+/** Le joueur peut-il ramener un artefact de son cimetière (Daretti, Feldon, Scrap Mastery, emblème…) ? */
+function hasArtifactRecursion(s: GameState, me: number): boolean {
+  const q = s.players[me];
+  const named = (iid: string, set: Set<string>) => set.has(s.cards[iid]?.name ?? "");
+  return (
+    !!q.darettiEmblem ||
+    battlefieldOf(s, me).some((i) => ARTIFACT_RECURSION_PERMANENTS.has(i.name)) ||
+    q.command.some((i) => named(i, ARTIFACT_RECURSION_SPELLS)) ||
+    q.hand.some((i) => named(i, ARTIFACT_RECURSION_SPELLS))
+  );
+}
+
+/**
+ * Envie de défausser une carte de sa main (positif : mieux vaut la défausser et piocher à la place ;
+ * négatif : à garder). Les gros artefacts partent au cimetière quand on peut les ramener (Daretti −2,
+ * Scrap Mastery…), les terrains en trop et les cartes injouables aussi ; les autres sorts (destructions
+ * de masse, Ugin, Chandra…) et les pièces de combo restent en main.
+ */
+function discardDesire(db: CardDb, s: GameState, me: number, iid: string, hand: string[]): number {
+  const card = safe(() => cardData(db, s.cards[iid]), undefined as Card | undefined);
+  if (!card) return 0;
+  const lands = battlefieldOf(s, me).filter((i) => safe(() => isLand(cardData(db, i)), false));
+  const landCount = lands.length;
+  if (isLand(card)) {
+    // On garde toujours un terrain à poser (le premier de la main), sauf avec énormément de mana.
+    const firstLand = hand.find((i) => safe(() => isLand(cardData(db, s.cards[i])), false));
+    if (iid === firstLand && landCount < 8) return -3;
+    return landCount >= 6 ? 3 : landCount >= 4 ? 1 : -3;
+  }
+  if (hasComboPartner(s, me, iid)) return -20;
+  // Couleur introuvable avec ses terrains (et ceux de sa main) : la carte ne se lancera pas.
+  const sources = [...lands.map((i) => safe(() => cardData(db, i), undefined as Card | undefined)), ...hand.map((i) => safe(() => cardData(db, s.cards[i]), undefined as Card | undefined))]
+    .filter((c): c is Card => !!c && isLand(c));
+  const colors = new Set(sources.flatMap(producedColors));
+  const needed = [...new Set(card.manaCost.match(/[WUBRG]/g) ?? [])];
+  if (sources.length && needed.some((c) => !colors.has(c))) return 4;
+  if (/Artifact/.test(card.typeLine)) {
+    // Gros artefact : défaussé, il revient gratuitement (Daretti −2, Scrap Mastery, Feldon…).
+    if (hasArtifactRecursion(s, me) && card.cmc >= 5) return 4 + 0.3 * card.cmc;
+    // Artefact qu'on ne lancera pas avant longtemps : on préfère une nouvelle carte.
+    if (card.cmc > landCount + 3) return 1.5;
+    if (hasArtifactRecursion(s, me) && card.cmc >= 4 && card.cmc > landCount + 1) return 0.5;
+    return -1 - 0.2 * card.cmc;
+  }
+  // Les autres sorts (destructions de masse, planeswalkers, vol de cartes…) se gardent.
+  return -3 - 0.3 * card.cmc;
+}
+
+/** Cartes de la main à défausser : les plus « défaussables » d'abord ; pour un pillage facultatif, seulement celles qu'on gagne à changer. */
+function handDiscardChoice(db: CardDb, s: GameState, me: number, options: string[], min: number, max: number, optional: boolean): string[] {
+  const hand = s.players[me].hand;
+  const desire = new Map(options.map((i) => [i, discardDesire(db, s, me, i, hand)]));
+  const ranked = [...options].sort((a, b) => desire.get(b)! - desire.get(a)!);
+  const wanted = optional ? ranked.filter((i) => desire.get(i)! > 0).length : max;
+  return ranked.slice(0, Math.max(min, Math.min(max, wanted)));
+}
+
+/** Un choix parmi les cartes de sa propre main (défausse) ? */
+function isHandDiscard(s: GameState, p: Pending): boolean {
+  if (p.kind !== "choosePermanents" || !p.options.length) return false;
+  const hand = s.players[p.player].hand;
+  return p.options.every((i) => hand.includes(i)) && /défauss|discard|loot|rummage|connive/i.test(`${p.key} ${p.prompt}`);
+}
+
 /** Cartes à mettre de côté (dessous de bibliothèque, défausse) : les moins utiles d'abord. */
 function worstCards(db: CardDb, s: GameState, me: number, iids: string[], count: number): string[] {
   const lands = battlefieldOf(s, me).filter((i) => isLand(cardData(db, i))).length;
@@ -767,6 +827,8 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
     case "chooseMode":
       return [{ type: "choose", player: me, mode: 0 }];
     case "choosePermanents": {
+      // Défausse depuis sa main : les cartes les moins utiles (gros artefacts à ramener, terrains en trop), jamais les meilleurs sorts.
+      if (isHandDiscard(s, p)) return [{ type: "choose", player: me, iids: handDiscardChoice(db, s, me, p.options, p.min, p.min > 0 ? p.min : p.max, LOOT_KEYS.has(p.key)) }];
       // Seuls ses propres permanents en jeu se sacrifient ; une carte de son cimetière à reprendre se choisit au mieux.
       const own = p.options.filter((i) => s.cards[i]?.controller === me && s.cards[i]?.zone === "battlefield");
       // Choisir ses propres permanents = en général les sacrifier : les moins précieux, le minimum.
@@ -1828,6 +1890,9 @@ function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
   if (p.kind !== "choosePermanents") return null;
   const me = p.player;
   const pick = (iids: string[]): Action[] => [{ type: "choose", player: me, iids }];
+  // Pillage (Daretti +2…) et défausses imposées : la simulation ne voit que le nombre de cartes en main,
+  // pas leur qualité ; on choisit donc directement les cartes à défausser.
+  if (isHandDiscard(s, p) && (LOOT_KEYS.has(p.key) || p.min > 0)) return pick(handDiscardChoice(db, s, me, p.options, p.min, p.min > 0 ? p.min : p.max, LOOT_KEYS.has(p.key)));
   const strongest = (opts: string[]) => [...opts].sort((a, b) => safe(() => power(db, s, s.cards[b]) - power(db, s, s.cards[a]), 0) || valueAnywhere(db, s, b) - valueAnywhere(db, s, a));
   if (p.key === "ringBearer" || p.key === "agitatorAnt") return p.options.length ? pick(strongest(p.options).slice(0, 1)) : null;
   if (p.key === "jonGive") {
