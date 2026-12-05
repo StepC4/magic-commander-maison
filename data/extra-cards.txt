@@ -274,3 +274,5 @@
 1 Xantcha, Sleeper Agent
 1 Zagoth Triome
 1 Ziatora's Proving Ground
+// Ajout du 2026-12-05 (soir) : Urabrask's Forge demandé par Stéphane.
+1 Urabrask's Forge
