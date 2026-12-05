@@ -1,6 +1,7 @@
 import type { CardDb } from "../shared/cards.ts";
 import { cardData, isLand } from "./characteristics.ts";
-import { activatedAbilities, canCastNow, cannotActivate, manaOptions, planAutoTap, playableExile } from "./game.ts";
+import { costOf } from "./cardScripts.ts";
+import { activatedAbilities, canCastNow, cannotActivate, manaOptions, planAutoTap, planManaPayment, playableExile } from "./game.ts";
 import type { Action, GameState } from "./types.ts";
 
 /** Le joueur qui a la priorité peut-il lancer un sort maintenant (mana compris) ? */
@@ -15,13 +16,26 @@ export function hasPlayableSpell(db: CardDb, s: GameState, player: number, insta
   }) || hasInstantAbility(db, s, player);
 }
 
-/** Une capacité activable maintenant, hors mana et hors terrains (pour ne pas s'arrêter à chaque fetchland). */
+/**
+ * Une capacité activable maintenant (coût en mana compris), hors mana et hors terrains
+ * (pour ne pas s'arrêter à chaque fetchland).
+ */
 export function hasInstantAbility(db: CardDb, s: GameState, player: number): boolean {
   return s.battlefield.some((iid) => {
     const inst = s.cards[iid];
     if (inst.controller !== player || isLand(cardData(db, inst))) return false;
-    return activatedAbilities(db, s, inst).some((ab, i) => !ab.isMana && !ab.sorcery && cannotActivate(db, s, player, inst, i) === null);
+    return activatedAbilities(db, s, inst).some((ab, i) => !ab.isMana && !ab.sorcery && cannotActivate(db, s, player, inst, i) === null && canPayAbility(db, s, player, inst, ab));
   });
+}
+
+/** Le coût en mana de la capacité est-il payable (réserve + sources disponibles) ? */
+function canPayAbility(db: CardDb, s: GameState, player: number, inst: GameState["cards"][string], ab: ReturnType<typeof activatedAbilities>[number]): boolean {
+  try {
+    const mana = costOf(db, s, ab, inst).mana;
+    return !mana || planManaPayment(db, s, player, mana, 0, { abilitySource: inst }) !== null;
+  } catch {
+    return true;
+  }
 }
 
 /** Capacité activée d'un permanent qu'on contrôle, dégagé, qui peut s'engager pour du mana. */
@@ -50,9 +64,14 @@ export function shouldAutoPass(db: CardDb, s: GameState): boolean {
   const canRespond = () => hasPlayableSpell(db, s, player, true);
   if (s.stack.length) {
     const top = s.stack[s.stack.length - 1];
-    // On laisse les adversaires répondre… sauf si sa propre capacité vient d'un permanent dégagé
-    // qui produit du mana : on garde la main pour l'engager en réponse (boucle Basalt Monolith + Rings).
-    if (top.controller === player) return !canTapSourceInResponse(db, s, player, top.source, top.ability);
+    if (top.controller === player) {
+      // Son propre sort au-dessus de la pile : on garde la main (règle 117.3c) si l'on peut y répondre
+      // soi-même (le copier, lancer autre chose par-dessus…) ; sinon on passe tout de suite aux adversaires.
+      if (!top.ability) return !canRespond();
+      // Sa propre capacité : on laisse les adversaires répondre… sauf si elle vient d'un permanent dégagé
+      // qui produit du mana : on garde la main pour l'engager en réponse (boucle Basalt Monolith + Rings).
+      return !canTapSourceInResponse(db, s, player, top.source, top.ability);
+    }
     return !canRespond();
   }
   const attacking = !!s.combat?.attacks.length;

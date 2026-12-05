@@ -1009,7 +1009,9 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     return (
       <div className="action-bar">
         <span>
-          {top ? `Sur la pile : ${top.label}. Réponds ou passe.` : `${STEP_LABELS[state.step]} : joue une carte ou passe.`}
+          {!top ? `${STEP_LABELS[state.step]} : joue une carte ou passe.`
+            : top.controller === viewer ? `Sur la pile : ${top.label} (à toi). Tu peux y répondre toi-même (le copier, jouer autre chose par-dessus) ou le laisser résoudre.`
+            : `Sur la pile : ${top.label}. Réponds ou passe.`}
         </span>
         <button className="primary" onClick={() => dispatch({ type: "pass", player: viewer })}>
           {top ? "Laisser résoudre" : "Passer"}
