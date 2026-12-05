@@ -8,6 +8,7 @@
 // Vorel + Darksteel Reactor (chaque activation de Vorel double les marqueurs de charge : vingt = victoire).
 import type { CardDb } from "../shared/cards.ts";
 import { battlefieldOf, cardData, isCreature } from "./characteristics.ts";
+import { abilityList, applyAction } from "./game.ts";
 import type { Action, CardInstance, GameState, Pending } from "./types.ts";
 
 export const VOREL = "Vorel of the Hull Clade";
@@ -218,4 +219,44 @@ export function counterSources(db: CardDb, s: GameState, me: number, value: Valu
     .sort((a, b) => a.c - b.c)
     .slice(0, n)
     .map((x) => x.iid);
+}
+
+// ───────────────────────── Ordre des coups : ajouter avant de doubler ─────────────────────────
+
+function tryActions(db: CardDb, s: GameState, actions: Action[]): GameState | null {
+  try {
+    let t = s;
+    for (const a of actions) t = applyAction(db, t, a);
+    return t;
+  } catch {
+    return null;
+  }
+}
+
+const quietMain = (s: GameState, me: number) =>
+  s.activePlayer === me && (s.step === "main1" || s.step === "main2") && !s.stack.length && !s.pending && !s.queue.length && s.priority === me && s.winner === null;
+
+/**
+ * Darksteel Reactor et Vorel dégagé : les marqueurs de charge gratuits (Power Conduit, Coretapper) se mettent
+ * AVANT que Vorel double (9 + 1 = 10, doublé = 20 : victoire ; doublé d'abord = 18 + 1 = 19).
+ * La simulation le voit seulement si elle a le temps de regarder le coup d'après : on ne s'y fie pas.
+ */
+export function vorelPriority(db: CardDb, s: GameState, me: number, value: ValueFn): Action[] | null {
+  if (!quietMain(s, me)) return null;
+  const vorel = battlefieldOf(s, me).find((i) => live(i) && i.name === VOREL && !i.tapped);
+  const reactor = battlefieldOf(s, me).find((i) => live(i) && i.name === REACTOR && (i.counters.charge ?? 0) > 0 && (i.counters.charge ?? 0) < 20);
+  if (!vorel || !reactor) return null;
+  const target = [{ kind: "card" as const, iid: reactor.iid }];
+  for (const inst of battlefieldOf(s, me)) {
+    if (!live(inst) || inst.tapped || (inst.name !== "Power Conduit" && inst.name !== "Coretapper")) continue;
+    const list = safe(() => abilityList(db, s, inst), []);
+    // Power Conduit : première capacité (marqueur de charge sur un artefact) ; Coretapper : {T}, pas le sacrifice.
+    const index = list.findIndex(({ ab }) => !!ab.cost?.tap && /charge/.test(ab.label));
+    if (index < 0) continue;
+    const sources = inst.name === "Power Conduit" ? counterSources(db, s, me, value, 5).filter((i) => i !== reactor.iid).slice(0, 1) : [];
+    if (inst.name === "Power Conduit" && !sources.length) continue;
+    const actions: Action[] = [{ type: "activate", player: me, iid: inst.iid, ability: index, x: 0, targets: target, costChoices: sources }];
+    if (tryActions(db, s, actions)) return actions;
+  }
+  return null;
 }
