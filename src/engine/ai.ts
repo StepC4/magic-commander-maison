@@ -42,6 +42,7 @@ import { possibleTargets, type TargetSpec } from "./targets.ts";
 import { MAX_LOOP_REPEAT } from "./loop.ts";
 import { saiForbidden, SAI_COMBOS, saiComboPending, saiComboPriority, saiComboValue, saiHandlesLoop } from "./aiSai.ts";
 import { SLIVER_COMBOS, sliverTypeChoice } from "./aiSliver.ts";
+import { counterChoice, counterSources, counterValue, VOREL_COMBOS } from "./aiVorel.ts";
 import { comboAttacks, comboChoice, comboHold, comboPriority } from "./aiCombo.ts";
 import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
 
@@ -118,6 +119,8 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
   // Jhoira, Ageless Innovator : chaque marqueur d'ingéniosité rapproche d'un gros artefact posé gratuitement.
   v += 0.45 * Math.min(inst.counters.ingenuity ?? 0, 10);
   if (inst.isToken && !isCreature(card)) v = Math.min(v, 1.2);
+  // Marqueurs de charge, de temps, de stockage (Darksteel Reactor, Titan Forge, The Millennium Calendar…).
+  v += safe(() => counterValue(db, s, inst), 0);
   // Protections contre les attaques (Ghostly Prison, Propaganda, Sphere of Safety, Blazing Archon) : elles gardent les points de vie.
   if (inst.zone === "battlefield" && /^Creatures can't attack you( or planeswalkers you control)?( unless|\.)/m.test(card.oracleText)) v += isGroupHug(s, inst.controller) ? 4.5 : 2.5;
   return v;
@@ -380,6 +383,8 @@ export const COMBOS: string[][][] = [
   ...SAI_COMBOS,
   // Slivers (Morophon)
   ...SLIVER_COMBOS,
+  // Vorel (Darksteel Reactor : vingt marqueurs de charge = victoire)
+  ...VOREL_COMBOS,
   [["Urza, Lord High Artificer"], ["Paradox Engine"]],
 ];
 const COMBO_PIECES = new Map<string, number[]>();
@@ -1236,7 +1241,7 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
       if (landAnimation(db, s, inst, ab.label) && !animationUseful(s, me, inst)) return;
       if (safe(() => cannotActivate(db, s, me, inst, index), "x") !== null) return;
       const cost = safe(() => costOf(db, s, ab, inst), undefined);
-      if (!cost || cost.removeCounterFrom) return; // Power Conduit : l'IA ne retire pas ses marqueurs
+      if (!cost) return;
       // Pas de sacrifice de son commandant ni de soi-même sans raison : la simulation jugera.
       const hasX = !!cost.mana && safe(() => parseCost(cost.mana!).x > 0, false);
       let x = 0;
@@ -1278,14 +1283,17 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
         if (!pick) return;
         costChoices = pick;
       }
+      // Power Conduit : retirer un marqueur d'un de ses permanents (ceux où il coûte le moins ; la simulation tranche).
+      const choiceSets = cost.removeCounterFrom ? safe(() => counterSources(db, s, me, permanentValue), [] as string[]).map((i) => [i]) : [costChoices];
       const taps = manaActions;
       for (const targets of targetOptions(db, s, me, ab.targets ?? [], inst.iid, 6)) {
         if (saiForbidden(s, me, { type: "activate", player: me, iid: inst.iid, ability: index, targets })) continue;
-        out.push({
-          label: `${inst.name} : ${ab.label}`,
-          actions: [...taps, { type: "activate", player: me, iid: inst.iid, ability: index, x, targets, costChoices }],
-          ability: true,
-        });
+        for (const choices of choiceSets)
+          out.push({
+            label: `${inst.name} : ${ab.label}`,
+            actions: [...taps, { type: "activate", player: me, iid: inst.iid, ability: index, x, targets, costChoices: choices }],
+            ability: true,
+          });
       }
     });
   }
@@ -1956,6 +1964,8 @@ function plannedDamage(s: GameState, me: number, name: string, skip: Set<string>
 function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
   // Electro quitte le champ de bataille : tout le mana disponible part en blessures (sinon il serait perdu).
   if (p.kind === "chooseMode" && p.key === "electroPay") return [{ type: "choose", player: p.player, mode: p.modes.length - 1 }];
+  // Tezzeret the Seeker −X : le X qui atteint le meilleur artefact de la bibliothèque (une pièce de combo d'abord), sans loyauté gâchée.
+  if (p.kind === "chooseMode" && p.key === "tezzeretX") return tezzeretX(db, s, p);
   // Recherche qui complète un combo (une seule pièce manque) : on prend cette pièce, sans simuler (le gain n'apparaît qu'au coup suivant).
   if (p.kind === "search" && p.max >= 1 && p.min <= 1) {
     const finisher = [...p.options].sort((a, b) => comboPieceScore(s, p.player, s.cards[b]?.name ?? "") - comboPieceScore(s, p.player, s.cards[a]?.name ?? ""))[0];
@@ -1966,6 +1976,9 @@ function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
   if (hug) return hug;
   const named = safe(() => revokerChoice(db, s, p), null);
   if (named) return named;
+  // Marqueurs (deck Vorel) : proliférer, doubler, Zimone, Energy Chamber, marqueur retiré pour Power Conduit.
+  const counters = safe(() => counterChoice(db, s, p, permanentValue), null);
+  if (counters) return counters;
   if (p.kind !== "choosePermanents") return null;
   const me = p.player;
   const pick = (iids: string[]): Action[] => [{ type: "choose", player: me, iids }];
@@ -1980,6 +1993,26 @@ function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
     return pick(worst ? [worst] : []);
   }
   return null;
+}
+
+function tezzeretX(db: CardDb, s: GameState, p: Extract<Pending, { kind: "chooseMode" }>): Action[] {
+  const me = p.player;
+  const artifacts = s.players[me].library
+    .map((i) => s.cards[i])
+    .filter((i) => i && safe(() => cardData(db, i).typeLine.includes("Artifact"), false))
+    .map((i) => ({ cmc: safe(() => cardData(db, i).cmc, 99), score: cardValue(db, s, i) + comboPieceScore(s, me, i.name) }));
+  let best = 0;
+  let bestScore = 0;
+  for (let x = 0; x < p.modes.length; x++) {
+    const reach = artifacts.filter((a) => a.cmc <= x);
+    if (!reach.length) continue;
+    const sc = Math.max(...reach.map((a) => a.score)) - 0.8 * x;
+    if (sc > bestScore) {
+      best = x;
+      bestScore = sc;
+    }
+  }
+  return [{ type: "choose", player: me, mode: best }];
 }
 
 /**

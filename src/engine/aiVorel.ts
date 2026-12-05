@@ -1,0 +1,221 @@
+// IA : le deck Vorel of the Hull Clade (marqueurs), et tout deck qui joue ses cartes.
+//
+// La note de position (ai.ts) ne voyait que les marqueurs +1/+1 (par la force des créatures) et la loyauté :
+// un marqueur de charge sur Darksteel Reactor ou Titan Forge, un marqueur de temps sur The Millennium Calendar
+// ne valaient rien. L'IA n'avait donc aucune raison de doubler, de proliférer ou d'utiliser Power Conduit.
+// Ce module donne une valeur à ces marqueurs (counterValue), choisit où les mettre et d'où les retirer
+// (proliférer, doubler, Energy Chamber, Zimone, Power Conduit), et décrit le combo du deck :
+// Vorel + Darksteel Reactor (chaque activation de Vorel double les marqueurs de charge : vingt = victoire).
+import type { CardDb } from "../shared/cards.ts";
+import { battlefieldOf, cardData, isCreature } from "./characteristics.ts";
+import type { Action, CardInstance, GameState, Pending } from "./types.ts";
+
+export const VOREL = "Vorel of the Hull Clade";
+export const REACTOR = "Darksteel Reactor";
+const TOAD = "Twenty-Toed Toad";
+const CALENDAR = "The Millennium Calendar";
+
+/** Combos du deck Vorel (même format que COMBOS dans ai.ts) : l'IA garde Darksteel Reactor et va le chercher (Tezzeret the Seeker). */
+export const VOREL_COMBOS: string[][][] = [[[VOREL], [REACTOR]]];
+
+/** Cartes qui doublent des marqueurs (activation répétable ou effet permanent). */
+const DOUBLERS = new Set([VOREL, "Zimone, Paradox Sculptor", "Aetheric Amplifier", "Doubling Season", "Vorinclex, Monstrous Raider"]);
+
+const safe = <T>(f: () => T, fallback: T): T => {
+  try {
+    return f();
+  } catch {
+    return fallback;
+  }
+};
+
+const live = (inst: CardInstance) => inst.zone === "battlefield" && !inst.suppressed;
+
+/** Le joueur contrôle de quoi doubler des marqueurs : les doublements à venir rapprochent des vingt marqueurs. */
+function hasDoubler(s: GameState, id: number): boolean {
+  return battlefieldOf(s, id).some((i) => live(i) && DOUBLERS.has(i.name));
+}
+
+/**
+ * Valeur des marqueurs d'un permanent qui ne se voient pas dans sa force (charge, temps, stockage…).
+ * Les marqueurs +1/+1 des créatures comptent déjà par leur force, la loyauté par la valeur du planeswalker.
+ */
+export function counterValue(db: CardDb, s: GameState, inst: CardInstance): number {
+  if (inst.zone !== "battlefield") return 0;
+  const c = inst.counters;
+  const charge = Math.max(0, c.charge ?? 0);
+  let v = 0;
+  switch (inst.name) {
+    case REACTOR: {
+      // Vingt marqueurs = victoire. Avec un doubleur, le combo est en place (un marqueur par entretien, puis on double),
+      // et chaque doublement en moins à faire vaut beaucoup.
+      const doubler = hasDoubler(s, inst.controller);
+      if (doubler) v += 6;
+      if (charge <= 0) break;
+      v += 0.5 * Math.min(charge, 20);
+      if (doubler) {
+        const doublings = Math.ceil(Math.log2(20 / Math.min(charge, 20)));
+        v += 2.5 * Math.max(0, 5 - doublings);
+      }
+      break;
+    }
+    case CALENDAR: {
+      const t = Math.max(0, c.time ?? 0);
+      if (t > 0) v += 1.2 * Math.log2(1 + Math.min(t, 1000)) + (t >= 250 ? 8 : t >= 125 ? 4 : 0);
+      break;
+    }
+    case "Titan Forge":
+      // Trois marqueurs = un Golem 9/9.
+      v += 1.4 * Math.min(charge, 9) + 0.3 * Math.max(0, charge - 9);
+      break;
+    case "Lux Cannon":
+      // Trois marqueurs = détruire un permanent.
+      v += 0.8 * Math.min(charge, 6) + 0.2 * Math.max(0, charge - 6);
+      break;
+    case "Everflowing Chalice":
+    case "Astral Cornucopia":
+      // Chaque marqueur est un mana de plus à chaque tour.
+      v += 1.3 * Math.min(charge, 8) + 0.2 * Math.max(0, charge - 8);
+      break;
+    case "Insight Engine":
+      // Pioche une carte par marqueur à chaque activation.
+      v += 0.6 * Math.min(charge, 6);
+      break;
+    case "Uthros, Titanic Godcore":
+      // Douze marqueurs : un {U} par artefact.
+      v += 0.35 * Math.min(charge, 12) + (charge >= 12 ? 3 : 0);
+      break;
+    case "Surge Node":
+      v += 0.3 * Math.min(charge, 12);
+      break;
+    case TOAD: {
+      const total = Object.values(c).reduce((a, n) => a + Math.max(0, n), 0);
+      // Elle gagne en attaquant avec vingt marqueurs (ou vingt cartes en main).
+      if (total >= 20 || s.players[inst.controller].hand.length >= 20) v += 15;
+      else v += 0.15 * total;
+      break;
+    }
+    default:
+      if (charge > 0 && !isCreature(safe(() => cardData(db, inst), { typeLine: "" } as never))) v += 0.2 * Math.min(charge, 10);
+  }
+  if (c.storage) v += 0.25 * Math.min(c.storage, 10);
+  // Illusionist's Bracers sur Vorel : chaque activation est copiée (deux doublements).
+  if (inst.name === "Illusionist's Bracers" && inst.attachedTo && s.cards[inst.attachedTo]?.name === VOREL && s.cards[inst.attachedTo]?.controller === inst.controller) v += 2.5;
+  return v;
+}
+
+// ───────────────────────── Choix des permanents qui reçoivent des marqueurs ─────────────────────────
+
+type ValueFn = (db: CardDb, s: GameState, inst: CardInstance) => number;
+
+/** Gain de valeur d'un permanent pour son contrôleur si ses marqueurs deviennent `next` (essai sur place, puis remis). */
+function gainWith(db: CardDb, s: GameState, inst: CardInstance, next: Record<string, number>, value: ValueFn): number {
+  const before = safe(() => value(db, s, inst), 0);
+  const saved = inst.counters;
+  inst.counters = next;
+  try {
+    let after = safe(() => value(db, s, inst), 0);
+    // Une créature qui n'a plus d'endurance meurt.
+    if (safe(() => isCreature(cardData(db, inst)), false) && (next["-1/-1"] ?? 0) > (saved["-1/-1"] ?? 0)) after -= 0.5;
+    return after - before;
+  } finally {
+    inst.counters = saved;
+  }
+}
+
+const plusOne = (c: Record<string, number>) => Object.fromEntries(Object.entries(c).map(([k, n]) => [k, n > 0 ? n + 1 : n]));
+const doubled = (c: Record<string, number>) => Object.fromEntries(Object.entries(c).map(([k, n]) => [k, n > 0 ? 2 * n : n]));
+const minusOne = (c: Record<string, number>, kind: string) => ({ ...c, [kind]: (c[kind] ?? 0) - 1 });
+
+/** Bénéfice pour `me` (son gain, ou la perte d'un adversaire) de changer les marqueurs d'un permanent. */
+function benefit(db: CardDb, s: GameState, me: number, iid: string, change: (c: Record<string, number>) => Record<string, number>, value: ValueFn): number {
+  const inst = s.cards[iid];
+  if (!inst || inst.zone !== "battlefield") return 0;
+  const g = gainWith(db, s, inst, change(inst.counters), value);
+  // Les marqueurs de Darksteel Reactor (ou du Calendrier) d'un adversaire le rapprochent de la victoire : à éviter absolument.
+  return inst.controller === me ? g : -g;
+}
+
+/** Choix qui mettent un marqueur de chaque sorte (proliférer) ou doublent les marqueurs des permanents choisis. */
+const PROLIFERATE_KEYS = new Set(["proliferate", "voRipples"]);
+const DOUBLE_KEYS = new Set(["voDouble"]);
+/** Choix qui mettent un marqueur +1/+1 (Zimone) ou un marqueur d'une sorte (Energy Chamber) sur des permanents choisis. */
+const ADD_KEYS: Record<string, string> = { voZimoneCounter: "+1/+1" };
+
+/** Les meilleurs permanents (bénéfice positif) parmi les options, au plus `max`, au moins `min`. */
+function bestOf(options: string[], score: (iid: string) => number, min: number, max: number): string[] {
+  const ranked = options.map((iid) => ({ iid, sc: score(iid) })).sort((a, b) => b.sc - a.sc);
+  const good = ranked.filter((r) => r.sc > 0.01).slice(0, max);
+  const out = good.length >= min ? good : ranked.slice(0, min);
+  return out.map((r) => r.iid);
+}
+
+/** Choix des permanents pour les effets de marqueurs du deck (proliférer, doubler, Zimone, Energy Chamber, Ripples). */
+export function counterChoice(db: CardDb, s: GameState, p: Pending, value: ValueFn): Action[] | null {
+  const me = p.player;
+  const pick = (iids: string[]): Action[] => [{ type: "choose", player: me, iids }];
+  if (p.kind === "choosePermanents") {
+    if (PROLIFERATE_KEYS.has(p.key)) return pick(bestOf(p.options, (i) => benefit(db, s, me, i, plusOne, value), p.min, p.max));
+    if (DOUBLE_KEYS.has(p.key)) return pick(bestOf(p.options, (i) => benefit(db, s, me, i, doubled, value), p.min, p.max));
+    const kind = ADD_KEYS[p.key];
+    if (kind) return pick(bestOf(p.options, (i) => benefit(db, s, me, i, (c) => ({ ...c, [kind]: (c[kind] ?? 0) + 1 }), value) + creatureBonus(db, s, i), p.min, p.max));
+    if (p.key === "voChamberTarget") {
+      const k = p.data.mode === "creature" ? "+1/+1" : "charge";
+      return pick(bestOf(p.options, (i) => benefit(db, s, me, i, (c) => ({ ...c, [k]: (c[k] ?? 0) + 1 }), value), p.min, p.max));
+    }
+    // Ripples of Potential : rien ne passe hors phase (ça protège, mais retire aussi nos permanents du jeu pour un tour).
+    if (p.key === "voRipplesPhase") return pick([]);
+    return null;
+  }
+  if (p.kind === "chooseMode") {
+    if (p.key === "voChamberMode" && p.data.two) {
+      // Le meilleur marqueur des deux modes.
+      const best = (iids: string[], k: string) => Math.max(0, ...iids.map((i) => benefit(db, s, me, i, (c) => ({ ...c, [k]: (c[k] ?? 0) + 1 }), value)));
+      const creature = best(p.data.creatures as string[], "+1/+1");
+      const other = best(p.data.others as string[], "charge");
+      return [{ type: "choose", player: me, mode: creature >= other ? 0 : 1 }];
+    }
+    if (p.key === "removeCounterKind") {
+      // Power Conduit : retirer le marqueur qui coûte le moins (jamais la charge de Darksteel Reactor s'il y a mieux).
+      const iid = p.data.iid as string;
+      const kinds = p.data.kinds as string[];
+      let best = 0;
+      let bestLoss = Infinity;
+      kinds.forEach((k, m) => {
+        const loss = -benefit(db, s, me, iid, (c) => minusOne(c, k), value);
+        if (loss < bestLoss) {
+          best = m;
+          bestLoss = loss;
+        }
+      });
+      return [{ type: "choose", player: me, mode: best }];
+    }
+  }
+  return null;
+}
+
+/** Zimone : les marqueurs +1/+1 vont d'abord sur Fathom Mage (pioche) et sur les créatures qui en profitent le plus. */
+function creatureBonus(db: CardDb, s: GameState, iid: string): number {
+  const inst = s.cards[iid];
+  if (!inst || !safe(() => isCreature(cardData(db, inst)), false)) return 0;
+  if (inst.name === "Fathom Mage") return 1.5;
+  if (inst.name === TOAD || inst.name === "Walking Ballista") return 0.8;
+  return 0;
+}
+
+/**
+ * Power Conduit (coût : retirer un marqueur d'un de ses permanents) : les permanents dont retirer un marqueur
+ * coûte le moins, du moins cher au plus cher (au plus `n`).
+ */
+export function counterSources(db: CardDb, s: GameState, me: number, value: ValueFn, n = 2): string[] {
+  const cost = (inst: CardInstance) => {
+    const kinds = Object.keys(inst.counters).filter((k) => inst.counters[k] > 0);
+    return Math.min(...kinds.map((k) => -benefit(db, s, me, inst.iid, (c) => minusOne(c, k), value)));
+  };
+  return battlefieldOf(s, me)
+    .filter((i) => Object.values(i.counters).some((v) => v > 0))
+    .map((i) => ({ iid: i.iid, c: cost(i) }))
+    .sort((a, b) => a.c - b.c)
+    .slice(0, n)
+    .map((x) => x.iid);
+}
