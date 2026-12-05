@@ -126,7 +126,7 @@ export function hasCreatureType(db: CardDb, state: GameState | null, inst: CardI
   if (card.keywords.includes("Changeling")) return true;
   if (subtypes(card).includes(type)) return true;
   if (inst.grants.includes(`type:${type}`) || inst.extraTypes?.includes(type)) return true;
-  if (inst.name === "Metallic Mimic" && inst.chosenType === type) return true;
+  if ((inst.name === "Metallic Mimic" || inst.name === "Roaming Throne") && inst.chosenType === type) return true;
   // Effets du type "tous les permanents sont des Slivers" ou Morophon : non gérés ici.
   void state;
   return false;
@@ -321,6 +321,8 @@ export function protectedFrom(db: CardDb, inst: CardInstance, sourceColors: stri
   const granted = [...(state ? staticMods(db, state, inst).keywords : []), ...inst.grants].filter((k) => k.startsWith("Protection from")).join(". ");
   const text = `${cardData(db, inst).oracleText}\n${granted}`;
   const names: Record<string, string> = { W: "white", U: "blue", B: "black", R: "red", G: "green" };
+  // Giver of Runes : protection contre les sources incolores.
+  if (sourceColors.length === 0 && /[Pp]rotection from [^.\n]*\bcolorless\b/.test(text)) return true;
   return sourceColors.some((c) => new RegExp(`[Pp]rotection from [^.\\n]*\\b${names[c]}\\b`).test(text));
 }
 
@@ -338,13 +340,15 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (/can't be blocked by creatures with flying\./.test(cardData(db, attacker).oracleText) && !attacker.suppressed && hasKeyword(db, state, blocker, "Flying")) return false;
   if (!isCreature(cardData(db, blocker))) return false;
   // « Ce jeton ne peut pas bloquer » (Mite de Mirrex).
-  if (/^This (?:token|creature) can't block(?: and can't be blocked)?\.$/m.test(cardData(db, blocker).oracleText) && !blocker.suppressed) return false;
+  if (/^(?:This (?:token|creature)|Skrelv) can't block(?: and can't be blocked)?\.$/m.test(cardData(db, blocker).oracleText) && !blocker.suppressed) return false;
   // Ombre : une créature avec l'ombre ne peut bloquer que des créatures avec l'ombre.
   if (hasKeyword(db, state, blocker, "Shadow") && !hasKeyword(db, state, attacker, "Shadow")) return false;
   if (hasKeyword(db, state, attacker, "Flying") && !hasKeyword(db, state, blocker, "Flying") && !hasKeyword(db, state, blocker, "Reach")) return false;
   if (hasKeyword(db, state, attacker, "Shadow") && !hasKeyword(db, state, blocker, "Shadow")) return false;
   if (/can't be blocked\.?$/m.test(cardData(db, attacker).oracleText) && !/can't be blocked except/i.test(cardData(db, attacker).oracleText)) return false;
   if (protectedFrom(db, attacker, cardData(db, blocker).colors, state)) return false;
+  // Skrelv : « ne peut pas être bloquée par des créatures de cette couleur ce tour-ci ».
+  if (attacker.grants.some((g) => g.startsWith("NoBlockBy:") && (cardData(db, blocker).colors as string[]).includes(g.slice(10)))) return false;
   // Tetsuko Umezawa : les créatures de force ou d'endurance 1 ou moins ne peuvent pas être bloquées.
   if (state && controlsNamed(state, attacker.controller, "Tetsuko Umezawa, Fugitive") && (power(db, state, attacker) <= 1 || toughness(db, state, attacker) <= 1)) return false;
   if (hasKeyword(db, state, attacker, "Blockable only by Slivers") && !hasCreatureType(db, state, blocker, "Sliver")) return false;

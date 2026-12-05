@@ -20,3 +20,4 @@ import "./davros.ts";
 import "./electro.ts";
 import "./kenrith.ts";
 import "./vorel.ts";
+import "./pakal.ts";

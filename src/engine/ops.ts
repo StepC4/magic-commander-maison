@@ -2,7 +2,7 @@
 // Elles modifient l'état passé en paramètre (le moteur travaille sur une copie).
 import type { CardDb } from "../shared/cards.ts";
 import type { Card } from "../shared/cards.ts";
-import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isCreature, isPlaneswalker, isSliverCard, power as powerOf, protectedFrom } from "./characteristics.ts";
+import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isPlaneswalker, isSliverCard, power as powerOf, protectedFrom } from "./characteristics.ts";
 import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
 
 export function log(state: GameState, text: string, manual = false) {
@@ -143,6 +143,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.mutatedNames;
   delete inst.mergedInto;
   delete inst.enchantmentOnly;
+  delete inst.doors;
   delete inst.wasCast;
   delete inst.enchantedPlayer;
   delete inst.goadForever;
@@ -190,7 +191,11 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   else dest.push(iid);
   if (to === "battlefield") {
     // Un planeswalker arrive avec sa loyauté de départ, quelle que soit la façon dont il arrive.
-    if (opsDb && isPlaneswalker(cardData(opsDb, inst))) inst.counters.loyalty = vorinclexScale(state, inst.controller, parseInt(cardData(opsDb, inst).loyalty ?? "0", 10) || 0);
+    if (opsDb && isPlaneswalker(cardData(opsDb, inst))) {
+      const start = parseInt(cardData(opsDb, inst).loyalty ?? "0", 10) || 0;
+      inst.counters.loyalty = vorinclexScale(state, inst.controller, start > 0 ? start + laezels(state, inst.controller) : start);
+    }
+    if (opsDb && isArtifact(cardData(opsDb, inst))) state.players[inst.controller].artifactTurn = state.turn;
     mimicBonus(state, inst);
     state.events.push({ kind: "etb", iid, player: inst.controller, from: fromZone });
   }
@@ -222,7 +227,11 @@ function pulmonicSaves(state: GameState, inst: CardInstance): boolean {
 export function createToken(state: GameState, controller: number, def: Card, n = 1, raw = false): string[] {
   registerToken(def);
   // Doubling Season : deux fois plus de jetons (un facteur 2 par exemplaire que le joueur contrôle).
-  if (!raw) n *= 2 ** doublingSeasons(state, controller);
+  if (!raw) n *= 2 ** doublingSeasons(state, controller) * 2 ** tokenDoublers(state, controller);
+  if (n > 0) {
+    state.players[controller].tokenTurn = state.turn;
+    if (def.typeLine.includes("Artifact")) state.players[controller].artifactTurn = state.turn;
+  }
   const ids: string[] = [];
   for (let i = 0; i < n; i++) {
     const iid = `t${state.nextId++}`;
@@ -240,6 +249,7 @@ export function createToken(state: GameState, controller: number, def: Card, n =
       boost: [0, 0],
       isCommander: false,
       isToken: true,
+      enteredTurn: state.turn,
       token: def,
       grants: [],
       activations: {},
@@ -336,6 +346,11 @@ function mimicBonus(state: GameState, inst: CardInstance) {
     if (!m || m.iid === inst.iid || m.name !== "Metallic Mimic" || m.suppressed || m.controller !== inst.controller || !m.chosenType) continue;
     if (hasCreatureType(opsDb, state, inst, m.chosenType)) addCounters(state, inst.iid, "+1/+1", 1);
   }
+  // Deanna Troi : les autres créatures que son contrôleur contrôle arrivent avec un marqueur +1/+1 de plus.
+  for (const sid of state.battlefield) {
+    const m = state.cards[sid];
+    if (m && m.iid !== inst.iid && !m.suppressed && m.controller === inst.controller && m.name === "Deanna Troi, Psychic Counsel") addCounters(state, inst.iid, "+1/+1", 1);
+  }
   // Master Biomancer : chaque autre créature arrive avec autant de marqueurs +1/+1 de plus que sa force, et comme Mutant.
   for (const sid of state.battlefield) {
     const m = state.cards[sid];
@@ -344,6 +359,31 @@ function mimicBonus(state: GameState, inst: CardInstance) {
     (inst.extraTypes ??= []).push("Mutant");
     if (n > 0) addCounters(state, inst.iid, "+1/+1", n);
   }
+}
+
+/** Mondrak, Glory Dominus et Elspeth, Storm Slayer : deux fois plus de jetons (un facteur 2 par exemplaire). */
+export function tokenDoublers(state: GameState, player: number): number {
+  return state.battlefield.filter((sid) => {
+    const s = state.cards[sid];
+    if (!s || s.controller !== player || s.suppressed) return false;
+    const name = opsDb ? cardData(opsDb, s).name : s.name;
+    return name === "Mondrak, Glory Dominus" || name === "Elspeth, Storm Slayer";
+  }).length;
+}
+
+/** Lae'zel, Vlaakith's Champion : un marqueur de plus de chaque sorte sur ses créatures, planeswalkers et sur son contrôleur. */
+export function laezels(state: GameState, player: number): number {
+  return state.battlefield.filter((sid) => {
+    const s = state.cards[sid];
+    return !!s && s.controller === player && !s.suppressed && (opsDb ? cardData(opsDb, s).name : s.name) === "Lae'zel, Vlaakith's Champion";
+  }).length;
+}
+
+/** Gain d'énergie (Vorinclex et Lae'zel y touchent). */
+export function gainEnergy(state: GameState, player: number, n: number) {
+  const p = state.players[player];
+  if (n > 0) n += laezels(state, player);
+  p.energy = (p.energy ?? 0) + vorinclexScale(state, player, n);
 }
 
 /** Nombre de Doubling Season (actifs) que ce joueur contrôle. */
@@ -389,6 +429,7 @@ export function vorinclexScale(state: GameState, who: number, n: number): number
 
 /** Marqueurs poison donnés à un joueur (`who` = celui qui les pose ; Vorinclex). */
 export function addPoison(state: GameState, player: number, who: number | undefined, n: number) {
+  if (n > 0 && who === player) n += laezels(state, player); // Lae'zel : « sur vous-même »
   state.players[player].poison += who === undefined ? n : vorinclexScale(state, who, n);
 }
 
@@ -414,6 +455,11 @@ export function addCounters(state: GameState, iid: string, kind: string, n: numb
   const inst = state.cards[iid];
   if (!inst || n === 0) return;
   if (kind === "+1/+1" && n > 0 && !raw) n += extraCounters(state, inst);
+  // Lae'zel : un marqueur de plus (de chaque sorte) sur une créature ou un planeswalker que l'on contrôle.
+  if (n > 0 && !raw && inst.zone === "battlefield" && opsDb) {
+    const c = cardData(opsDb, inst);
+    if (isCreature(c) || isPlaneswalker(c)) n += laezels(state, inst.controller);
+  }
   if (n > 0 && !raw && inst.zone === "battlefield") {
     // Innkeeper's Talent (niveau 3) : deux fois plus de marqueurs de chaque sorte.
     const talents = state.battlefield.filter((i) => {
@@ -548,6 +594,16 @@ export function gainLife(state: GameState, player: number, amount: number) {
     return;
   }
   state.players[player].life += amount;
+  if (amount > 0) {
+    const p = state.players[player];
+    p.lifeGained = { turn: state.turn, n: (p.lifeGained?.turn === state.turn ? p.lifeGained.n : 0) + amount };
+  }
+}
+
+/** Points de vie gagnés par ce joueur ce tour-ci. */
+export function lifeGainedThisTurn(state: GameState, player: number): number {
+  const l = state.players[player]?.lifeGained;
+  return l && l.turn === state.turn ? l.n : 0;
 }
 
 /** Points de vie perdus par ce joueur ce tour-ci. */
@@ -724,9 +780,18 @@ function damagePrevented(state: GameState, db: CardDb, source: CardInstance | nu
   const active = (inst: CardInstance | null | undefined, name: string) => !!inst && inst.name === name && !inst.suppressed && inst.zone === "battlefield";
   if (combat && state.combatFog === state.turn) return true; // Fog
   if (combat && active(source, "Fog Bank")) return true;
+  if (target.kind === "player") return state.players[target.player]?.preventTurn === state.turn; // The Needs of the Many
   if (target.kind !== "card") return false;
   const inst = state.cards[target.iid];
   if (!inst) return false;
+  // Iroas : toutes les blessures aux créatures attaquantes de son contrôleur sont prévenues ; Dolmen Gate : les blessures de combat.
+  if (inst.zone === "battlefield" && state.combat?.attacks.some((a) => a.attacker === inst.iid)) {
+    for (const i of state.battlefield) {
+      const g = state.cards[i];
+      if (!g || g.suppressed || g.controller !== inst.controller) continue;
+      if (g.name === "Iroas, God of Victory" || (combat && g.name === "Dolmen Gate")) return true;
+    }
+  }
   // Protection contre une couleur : les blessures d'une source de cette couleur sont prévenues.
   if (source && inst.zone === "battlefield" && protectedFrom(db, inst, cardData(db, source).colors, state)) return true;
   if (combat && (active(inst, "Fog Bank") || active(inst, "Guard Gomazoa"))) return true;

@@ -2,7 +2,7 @@
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
 import { emblemAbility, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
-import { abilitiesLost, cardData, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isLand, isPermanentCard, subtypes } from "./characteristics.ts";
+import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isLand, isPermanentCard, subtypes } from "./characteristics.ts";
 import { moveCard } from "./ops.ts";
 import { log, nextPlayer } from "./ops.ts";
 import { possibleTargets } from "./targets.ts";
@@ -29,6 +29,24 @@ function triggerItem(state: GameState, source: CardInstance, ability: TriggeredA
 /** Capacité sans permanent source (initiative, emblème…), désignée par "@nom". */
 export function keywordTrigger(state: GameState, name: string, controller: number, label: string, event: GameEvent, source?: string): StackItem {
   return { id: `s${state.nextId++}`, name: label, controller, targets: [], x: 0, label, ability: `@${name}`, source, data: { event } };
+}
+
+/**
+ * Roaming Throne : une capacité déclenchée d'une autre créature du type choisi que son contrôleur contrôle
+ * se déclenche une fois de plus (une fois par Roaming Throne).
+ */
+function throneExtras(db: CardDb, state: GameState, inst: CardInstance): number {
+  if (!isCreature(cardData(db, inst))) return 0;
+  return state.battlefield.filter((i) => {
+    const t = state.cards[i];
+    return !!t && t.name === "Roaming Throne" && t.iid !== inst.iid && t.controller === inst.controller && !!t.chosenType && !abilitiesLost(db, state, t) && hasCreatureType(db, state, inst, t.chosenType);
+  }).length;
+}
+
+/** Met la capacité sur la liste des déclenchements, avec les déclenchements supplémentaires (Roaming Throne). */
+function queueTrigger(db: CardDb, state: GameState, inst: CardInstance, ab: TriggeredAbility, key: string, event: GameEvent) {
+  state.triggers.push(triggerItem(state, inst, ab, key, event));
+  for (let k = throneExtras(db, state, inst); k > 0; k--) state.triggers.push(triggerItem(state, inst, ab, key, event));
 }
 
 /** Transforme les événements en attente en capacités déclenchées. */
@@ -143,6 +161,16 @@ export function processEvents(db: CardDb, state: GameState) {
       const m = /^Miracle (\{[^ ]+)/m.exec(cardData(db, c).oracleText);
       if (m) state.triggers.push({ ...keywordTrigger(state, "miracle", event.player, `${c.name} : miracle (${m[1]})`, event, c.iid), data: { event, cost: m[1] } });
     }
+    // Basri Ket (−2) : les créatures non-jetons qui attaquent créent autant de Soldats attaquants.
+    if (event.kind === "attackersDeclared" && event.player !== undefined && state.players[event.player].soldierTurn === state.turn) {
+      const n = (event.iids ?? []).filter((i) => state.cards[i] && !state.cards[i].isToken).length;
+      if (n > 0) state.triggers.push({ ...keywordTrigger(state, "basriSoldiers", event.player, `Basri Ket : ${n} Soldat(s) engagé(s) et attaquant(s)`, event), data: { event, n } });
+    }
+    // Emblème de Basri Ket : au début du combat, un Soldat puis un marqueur +1/+1 sur chaque créature.
+    if (event.kind === "beginCombat" && event.player !== undefined) {
+      const n = state.players[event.player].emblems?.filter((e) => e === "basri").length ?? 0;
+      for (let k = 0; k < n; k++) state.triggers.push(keywordTrigger(state, "basriEmblem", event.player, "Emblème de Basri Ket : un Soldat, puis un marqueur +1/+1 sur chaque créature", event));
+    }
     // Emblème de Koth : une Montagne arrive sous ton contrôle → 4 blessures à n'importe quelle cible.
     if (event.kind === "etb" && event.iid && state.cards[event.iid]?.zone === "battlefield") {
       const land = state.cards[event.iid];
@@ -200,7 +228,7 @@ export function processEvents(db: CardDb, state: GameState) {
       } catch {
         return;
       }
-      state.triggers.push(triggerItem(state, inst, ab, key, event));
+      queueTrigger(db, state, inst, ab, key, event);
       // Traveling Chocobo : un terrain ou un Oiseau qui arrive déclenche une fois de plus.
       if ((event.kind === "etb" || event.kind === "landfall") && event.iid && state.cards[event.iid]?.controller === inst.controller) {
         const entering = cardData(db, state.cards[event.iid]);
@@ -307,7 +335,7 @@ export function processEvents(db: CardDb, state: GameState) {
           } catch {
             return;
           }
-          state.triggers.push(triggerItem(state, snap, ab, `${snap.name}#t${i}`, event));
+          queueTrigger(db, state, snap, ab, `${snap.name}#t${i}`, event);
         });
       }
     }
@@ -320,7 +348,7 @@ export function processEvents(db: CardDb, state: GameState) {
       script.triggered.forEach((ab, i) => {
         if (ab.event !== event.kind || !ab.fromGraveyard) return;
         if (!ab.condition(db, state, snap, event)) return;
-        state.triggers.push(triggerItem(state, snap, ab, `${snap.name}#t${i}`, event));
+        queueTrigger(db, state, snap, ab, `${snap.name}#t${i}`, event);
       });
     }
   }
