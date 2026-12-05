@@ -487,3 +487,10 @@ describe("Urabrask's Forge", () => {
     expect(horrors()).toHaveLength(0);
   });
 });
+
+describe("import de listes : marqueur foil", () => {
+  it("« 721 *F* » et « 721 F » (astérisques perdues au copier-coller) sont ignorés", () => {
+    const r = parseDeckList("1x Boros Charm (fdn) 721 F [Protection]\n1x Impact Tremors (fdn) 717 *F* [Burn]\n1x Sol Ring (cmm) 400 [Ramp]\n");
+    expect(r.main.map((e) => e.name)).toEqual(["Boros Charm", "Impact Tremors", "Sol Ring"]);
+  });
+});
