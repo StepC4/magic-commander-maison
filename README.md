@@ -13,7 +13,7 @@ Télécharge `Magic-Commander-Maison-Setup-<version>.exe` depuis la [dernière v
 ## État d'avancement
 
 1. **Deck building** ✅ : recherche de cartes avec filtres, decks sauvegardés, import de listes (Moxfield, Archidekt, mtgtop8 .mwDeck), vérification Commander (100 cartes, singleton, identité couleur, cartes bannies en Duel ou en multijoueur).
-2. **Moteur de règles et table de jeu** ✅ : tours et phases, priorité et pile, mana (engagement automatique), combat avec les mots-clés courants, attaque des joueurs et des planeswalkers, règles Commander (taxe, retour en zone de commandement, 21 blessures de commandant), mulligan, actions basées sur l'état. Toutes les cartes des 15 decks fournis sont programmées.
+2. **Moteur de règles et table de jeu** ✅ : tours et phases, priorité et pile, mana (engagement automatique), combat avec les mots-clés courants, attaque des joueurs et des planeswalkers, règles Commander (taxe, retour en zone de commandement, 21 blessures de commandant), mulligan, actions basées sur l'état. Toutes les cartes des 16 decks fournis sont programmées.
 3. **Jeu en réseau** ✅ : un joueur héberge la partie sur son ordinateur, les autres le rejoignent.
 4. **Installateur Windows** ✅ : avec mises à jour automatiques.
 

@@ -23,8 +23,9 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 15 decks", () => {
+  it("contient les 16 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
+      "Anim Pakal, Thousandth Moon",
       "Animar, Soul of Elements",
       "Arcades, the Strategist",
       "Brago, King Eternal",

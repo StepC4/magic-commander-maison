@@ -59,6 +59,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     const p = state.players[t.player];
     if (!p || p.lost) return false;
     if (p.protectedUntilNextTurn || p.ringProtection) return false; // protection contre tout
+    if (p.hexproofTurn === state.turn && t.player !== caster) return false; // The Needs of the Many
     // Crystal Barricade : son contrôleur a la défense talismanique.
     if (t.player !== caster && state.battlefield.some((i) => state.cards[i]?.name === "Crystal Barricade" && state.cards[i].controller === t.player && !state.cards[i].suppressed)) return false;
     if (spec.kind === "opponent" || spec.kind === "opponentOrPlaneswalker") return t.player !== caster;
@@ -85,6 +86,8 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
   if (inst.controller !== caster && (hasKeyword(db, state, inst, "Hexproof") || hasKeyword(db, state, inst, "Shroud"))) return false;
   if (inst.controller === caster && hasKeyword(db, state, inst, "Shroud")) return false;
   if (sourceIid && state.cards[sourceIid] && protectedFrom(db, inst, cardData(db, state.cards[sourceIid]).colors, state)) return false;
+  // Skrelv : défense talismanique contre une couleur.
+  if (inst.controller !== caster && sourceIid && state.cards[sourceIid] && inst.grants.some((g) => g.startsWith("HexproofFrom:") && cardData(db, state.cards[sourceIid]).colors.includes(g.slice(13) as never))) return false;
   // Tam, Mindful First-Year : les autres créatures ont la défense talismanique contre chacune de leurs couleurs.
   if (inst.controller !== caster && sourceIid && state.cards[sourceIid] && isCreature(card) && inst.name !== "Tam, Mindful First-Year") {
     const tam = state.battlefield.some((i) => state.cards[i]?.name === "Tam, Mindful First-Year" && state.cards[i].controller === inst.controller && !state.cards[i].suppressed);

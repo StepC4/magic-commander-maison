@@ -7,7 +7,7 @@ import { defineCard, defineChoice, type ActivatedAbility, type SpellScript, type
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isEnchantment, isInstant, isLand, isLegendary, isPlaneswalker, isSorcery, power, subtypes } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo, castWithoutPaying, counterItem, isSorcerySpeed } from "../game.ts";
-import { addCounters, becomeMonarch, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, sacrifice, tokenDef } from "../ops.ts";
+import { addCounters, becomeMonarch, createToken, dealDamage, destroy, drawCards, gainEnergy, gainLife, log, loseLife, moveCard, opponents, playerName, sacrifice, tokenDef } from "../ops.ts";
 import { isValidTarget, possibleTargets, type TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor, Target } from "../types.ts";
 import { warpSpell } from "./animar.ts";
@@ -810,7 +810,7 @@ defineCard("Guide of Souls", {
       resolve: ({ state, controller }) => {
         gainLife(state, controller, 1);
         const p = state.players[controller];
-        p.energy = (p.energy ?? 0) + 1;
+        gainEnergy(state, controller, 1);
         log(state, `${p.name} a ${p.energy} énergie.`);
       },
     },
