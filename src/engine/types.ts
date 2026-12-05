@@ -109,6 +109,8 @@ export interface CardInstance {
   castX?: number;
   /** Tour où le permanent est arrivé sur le champ de bataille. */
   enteredTurn?: number;
+  /** Salle (Room) : portes déverrouillées [première moitié, seconde moitié] ; absent = selon la moitié lancée. */
+  doors?: [boolean, boolean];
   /** Cartes liées à ce permanent (exilées par Keen-Eyed Curator, Agatha's Soul Cauldron…). */
   linked?: string[];
   /** Terrain « earthbend » : revient sur le champ de bataille s'il meurt ou est exilé. */
@@ -247,6 +249,22 @@ export interface Player {
   protectedUntilNextTurn?: boolean;
   /** Emblèmes (ex. "chandra"). */
   emblems?: string[];
+  /** Points de vie gagnés ce tour-ci (Haliya, Ocelot Pride). */
+  lifeGained?: { turn: number; n: number };
+  /** Dernier tour où ce joueur a créé un jeton (Idol of Oblivion). */
+  tokenTurn?: number;
+  /** Dernier tour où un artefact est arrivé sous son contrôle (Sentinel Sarah Lyons). */
+  artifactTurn?: number;
+  /** Tour jusqu'à la fin duquel ce joueur a la défense talismanique (The Needs of the Many). */
+  hexproofTurn?: number;
+  /** Tour pendant lequel toutes les blessures à ce joueur sont prévenues (The Needs of the Many). */
+  preventTurn?: number;
+  /** Tour où Basri Ket (−2) a été utilisé : les créatures non-jetons qui attaquent créent des Soldats. */
+  soldierTurn?: number;
+  /** Bénédiction de la cité (Ascend) : permanente. */
+  blessing?: boolean;
+  /** Sorts non-créature lancés ce tour-ci (Esper Sentinel). */
+  noncreatureCast?: { turn: number; n: number };
   /** Salle actuelle dans l'Undercity (initiative). */
   undercity?: number;
   /** Dernier tour où ce joueur est « descendu » (carte de permanent mise dans son cimetière). */

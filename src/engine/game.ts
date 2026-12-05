@@ -5,7 +5,7 @@ import { STARTING_LIFE, type Format } from "../shared/deckValidation.ts";
 import "./compile.ts";
 import "./cards/index.ts";
 import { rememberDb } from "./cards/urdragon.ts";
-import { setOpsDb, setResolver, vorinclexScale } from "./ops.ts";
+import { laezels, setOpsDb, setResolver, vorinclexScale } from "./ops.ts";
 import { choiceHandler, costOf, defineChoice, emblemAbility, scriptFor, type ActivatedAbility, type AltCost, type EffectCtx, type TriggeredAbility } from "./cardScripts.ts";
 import {
   isRingBearer,
@@ -179,12 +179,15 @@ export function updatePainter(state: GameState, db?: CardDb) {
   if (db) {
     for (const iid of state.battlefield) {
       const g = state.cards[iid];
-      if (g?.name !== "Purphoros, God of the Forge" || g.suppressed) continue;
+      const iroas = g?.name === "Iroas, God of Victory";
+      if (!g || (g.name !== "Purphoros, God of the Forge" && !iroas) || g.suppressed) continue;
+      // Dévotion : symboles de mana de la couleur dans le coût des permanents (Iroas : rouge et blanc).
+      const symbol = iroas ? /\{[^}]*[RW][^}]*\}/g : /\{[^}]*R[^}]*\}/g;
       const devotion = state.battlefield
         .map((i) => state.cards[i])
         .filter((c) => c && c.controller === g.controller)
-        .reduce((n, c) => n + ((c.copied?.manaCost ?? c.token?.manaCost ?? lookupCard(db, c.name)?.manaCost ?? "").match(/\{[^}]*R[^}]*\}/g)?.length ?? 0), 0);
-      if (devotion < 5) gods.add(iid);
+        .reduce((n, c) => n + ((c.copied?.manaCost ?? c.token?.manaCost ?? lookupCard(db, c.name)?.manaCost ?? "").match(symbol)?.length ?? 0), 0);
+      if (devotion < (iroas ? 7 : 5)) gods.add(iid);
     }
   }
   setContinuousGlobals(leylines, gods);
@@ -1940,6 +1943,7 @@ function putOnStack(db: CardDb, state: GameState, player: number, inst: CardInst
   p.spellsCast++;
   const spellCard = cardData(db, inst);
   if (isInstant(spellCard) || isSorcery(spellCard)) p.instantSorceryCast = p.instantSorceryCast?.turn === state.turn ? { turn: state.turn, n: p.instantSorceryCast.n + 1 } : { turn: state.turn, n: 1 };
+  if (!isCreature(spellCard)) p.noncreatureCast = { turn: state.turn, n: (p.noncreatureCast?.turn === state.turn ? p.noncreatureCast.n : 0) + 1 };
   delete p.affinityTurn;
   const item: StackItem = {
     id: `s${state.nextId++}`,
@@ -2372,7 +2376,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
   }
   if (c.life) payLife(state, player, c.life);
   if (c.loyalty !== undefined) {
-    inst.counters.loyalty = (inst.counters.loyalty ?? 0) + (c.loyalty > 0 ? vorinclexScale(state, player, c.loyalty) : c.loyalty);
+    inst.counters.loyalty = (inst.counters.loyalty ?? 0) + (c.loyalty > 0 ? vorinclexScale(state, player, c.loyalty + laezels(state, player)) : c.loyalty);
     inst.activations[`loyalty${action.ability}`] = 1;
   }
   if (c.removeCounters) addCounters(state, inst.iid, c.removeCounters.kind, -c.removeCounters.n, true);
