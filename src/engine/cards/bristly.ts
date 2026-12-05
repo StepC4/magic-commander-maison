@@ -62,7 +62,7 @@ function doubleAll(db: CardDb, state: GameState, player: number) {
 }
 
 /** Proliférer : le joueur choisit les permanents ; les adversaires empoisonnés reçoivent un marqueur de plus. */
-function proliferate(state: GameState, player: number) {
+export function proliferate(state: GameState, player: number) {
   for (const o of opponents(state, player)) {
     if (state.players[o].poison > 0) {
       addPoison(state, o, player, 1);
