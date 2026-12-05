@@ -73,7 +73,7 @@ export function normalizeName(name: string): string {
   return name
     .replace(/[‘’]/g, "'")
     .replace(/\s+\*[A-Z]+\*$/, "")
-    .replace(/\s+\([A-Za-z0-9]{2,6}\)\s*[\w-]*\s*$/, "")
+    .replace(/\s+\([A-Za-z0-9]{2,6}\)\s*[\w-]*(?:\s+\*?[A-Z]\*?)?\s*$/, "")
     .replace(/\s+\*[A-Z]+\*$/, "")
     .trim();
 }
