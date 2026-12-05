@@ -260,3 +260,63 @@ export function vorelPriority(db: CardDb, s: GameState, me: number, value: Value
   }
   return null;
 }
+
+// ───────────────────────── Terrains de stockage (Rushwood Grove, Saprazzan Cove) ─────────────────────────
+
+/** Capacités d'un terrain de stockage : celle qui pose un marqueur, celle qui donne du mana (index dans abilityList). */
+function storageAbilities(db: CardDb, s: GameState, inst: CardInstance): { put: number; mana: number } | null {
+  const list = safe(() => abilityList(db, s, inst), []);
+  const put = list.findIndex(({ ab }) => !ab.isMana && /marqueur de stockage$/.test(ab.label));
+  const mana = list.findIndex(({ ab }) => !!ab.isMana && /marqueurs de stockage/.test(ab.label));
+  return put >= 0 && mana >= 0 ? { put, mana } : null;
+}
+
+/**
+ * Terrains de stockage restés dégagés à l'étape de fin du joueur qui précède l'IA : on les engage pour un marqueur
+ * (ils se dégagent au début de son tour, rien n'est perdu). Avant, l'IA n'en posait jamais.
+ */
+export function storageTaps(db: CardDb, s: GameState, me: number): Action[] {
+  if (s.step !== "end" || s.stack.length || s.pending || s.queue.length || s.priority !== me || s.winner !== null) return [];
+  const out: Action[] = [];
+  for (const inst of battlefieldOf(s, me)) {
+    if (!live(inst) || inst.tapped) continue;
+    const ab = storageAbilities(db, s, inst);
+    if (!ab) continue;
+    const act: Action = { type: "activate", player: me, iid: inst.iid, ability: ab.put, x: 0, targets: [] };
+    if (tryActions(db, s, [act])) return [act];
+  }
+  return out;
+}
+
+/**
+ * Mana des terrains de stockage, pour payer un sort : retirer 1, 2… marqueurs (le moins possible d'abord).
+ * Le paiement automatique ne les connaît pas (le nombre de marqueurs se choisit) : comme pour Urza, on prépare
+ * des états avec du mana en plus dans la réserve. `start` est l'état de départ et `pre` ce qui y mène.
+ */
+export function storageBoosts(db: CardDb, start: GameState, pre: Action[], me: number): { pre: Action[]; state: GameState }[] {
+  const out: { pre: Action[]; state: GameState }[] = [];
+  let t = start;
+  let done = pre;
+  for (const inst of battlefieldOf(start, me)) {
+    const n = inst.counters.storage ?? 0;
+    if (!live(inst) || inst.tapped || n <= 0) continue;
+    const ab = storageAbilities(db, start, inst);
+    if (!ab) continue;
+    let last: { pre: Action[]; state: GameState } | null = null;
+    for (let k = 1; k <= n; k++) {
+      const steps: Action[] = [
+        { type: "activate", player: me, iid: inst.iid, ability: ab.mana, x: 0, targets: [] },
+        { type: "choose", player: me, mode: k },
+      ];
+      const next = tryActions(db, t, steps);
+      if (!next) break;
+      last = { pre: [...done, ...steps], state: next };
+      out.push(last);
+    }
+    if (last) {
+      t = last.state;
+      done = last.pre;
+    }
+  }
+  return out;
+}
