@@ -427,7 +427,7 @@ function manualAction(db: CardDb, state: GameState, action: Action): boolean {
       const tok = knownTokens(state).find((t) => t.key === action.key);
       if (!tok) throw new RuleError("Jeton inconnu.");
       const n = Math.max(1, Math.min(20, action.count ?? 1));
-      createToken(state, action.controller, structuredClone(tok.def), n);
+      createToken(state, action.controller, structuredClone(tok.def), n, true);
       log(state, `${p.name} crée ${n > 1 ? `${n} jetons` : "un jeton"} ${tok.label}${action.controller !== p.id ? ` pour ${playerName(state, action.controller)}` : ""}.`, true);
       return true;
     }
@@ -436,7 +436,7 @@ function manualAction(db: CardDb, state: GameState, action: Action): boolean {
       const card = structuredClone(cardData(db, { ...inst, animated: undefined }));
       // La copie est un jeton : sans coût de mana à payer, mais avec la même valeur de mana.
       const def = { ...card, layout: card.layout === "token" ? "token" : "copy" };
-      const [tok] = createToken(state, action.controller, def, 1);
+      const [tok] = createToken(state, action.controller, def, 1, true);
       if (tok && state.cards[tok]) state.cards[tok].sick = isCreature(cardData(db, state.cards[tok]));
       log(state, `${p.name} crée un jeton copie de ${inst.name}${action.controller !== p.id ? ` pour ${playerName(state, action.controller)}` : ""}.`, true);
       return true;
@@ -796,11 +796,13 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       for (const q of state.players) {
         if (q.id === active.id || q.lost) continue;
         const muse = battlefieldOf(state, q.id).some((i) => i.name === "Seedborn Muse" && !abilitiesLost(db, state, i));
+        // Unwinding Clock : les artefacts de son contrôleur se dégagent pendant l'étape de dégagement des autres joueurs.
+        const clock = battlefieldOf(state, q.id).some((i) => i.name === "Unwinding Clock" && !abilitiesLost(db, state, i));
         for (const inst of battlefieldOf(state, q.id)) {
           if (!inst.tapped) continue;
           // Victory Chimes : « Untap this artifact during each other player's untap step. »
           const own = (inst.name === "Bender's Waterskin" || /^Untap this artifact during each other player's untap step\.$/m.test(cardData(db, inst).oracleText)) && !abilitiesLost(db, state, inst);
-          if (muse || own) {
+          if (muse || own || (clock && isArtifact(cardData(db, inst)))) {
             inst.tapped = false;
             state.events.push({ kind: "untapped", iid: inst.iid, player: q.id });
           }
@@ -911,7 +913,9 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
         battlefieldOf(state, active.id).some((i) => /^You have no maximum hand size\.$/m.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i)) ||
         // Folio of Fancies : les joueurs n'ont pas de taille maximale de main.
         state.battlefield.some((iid) => state.cards[iid] && /^Players have no maximum hand size\.$/m.test(cardData(db, state.cards[iid]).oracleText) && !abilitiesLost(db, state, state.cards[iid]));
-      const excess = noMax ? 0 : active.hand.length - 7;
+      // Twenty-Toed Toad : taille maximale de main de vingt cartes.
+      const maxHand = battlefieldOf(state, active.id).some((i) => /^Your maximum hand size is twenty\.$/m.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i)) ? 20 : 7;
+      const excess = noMax ? 0 : active.hand.length - maxHand;
       if (excess > 0) {
         state.pending = { kind: "discard", player: active.id, count: excess };
         return;
@@ -985,12 +989,15 @@ function mainPhaseMana(state: GameState, player: number) {
 
 /** Dégage ces permanents (étape de dégagement). */
 function untapNow(state: GameState, iids: string[], player: number) {
+  let n = 0;
   for (const iid of iids) {
     const inst = state.cards[iid];
     if (!inst?.tapped) continue;
     inst.tapped = false;
+    n++;
     state.events.push({ kind: "untapped", iid, player });
   }
+  if (n > 0) state.events.push({ kind: "untapStep", player, amount: n });
 }
 
 /** Static Orb / Winter Orb : le joueur actif choisit les permanents qui se dégagent. */
@@ -1043,7 +1050,7 @@ export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: numb
       state.events.push({ kind: "lore", iid, player: inst.controller, amount: 1 });
     }
   }
-  if (rules.withCounters) for (const [k, n] of Object.entries(rules.withCounters)) inst.counters[k] = (inst.counters[k] ?? 0) + n;
+  if (rules.withCounters) for (const [k, n] of Object.entries(rules.withCounters)) addCounters(state, iid, k, n);
   if (rules.counters) {
     const n = rules.counters(db, state, inst, x);
     if (n > 0) addCounters(state, iid, "+1/+1", n);
@@ -2275,6 +2282,7 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
   if (ab.oncePerTurn && inst.activations[`a${index}`]) return "Une seule fois par tour.";
   if (c.life && (state.players[player].life < c.life || lifeLocked(state, player))) return "Pas assez de points de vie.";
   if (c.removeCounters && (inst.counters[c.removeCounters.kind] ?? 0) < c.removeCounters.n) return "Pas assez de marqueurs.";
+  if (c.removeCounterFrom && !battlefieldOf(state, player).some((i) => hasAnyCounter(i))) return "Aucun permanent à toi n'a de marqueur.";
   if (c.sacrificeSelf && !canBeSacrificed(inst)) return `${inst.name} ne peut pas être sacrifié.`;
   if (c.sacrifice) {
     const opts = battlefieldOf(state, player).filter((i) => canBeSacrificed(i) && c.sacrifice!.filter(db, state, i));
@@ -2291,6 +2299,30 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
   if (ab.restriction) return ab.restriction(db, state, inst);
   return null;
 }
+
+/** Retire un marqueur d'un permanent : la sorte est demandée si le permanent en porte plusieurs. */
+function removeOneCounter(state: GameState, player: number, iid: string) {
+  const inst = state.cards[iid];
+  const kinds = Object.keys(inst.counters).filter((k) => inst.counters[k] > 0);
+  if (kinds.length === 1) {
+    addCounters(state, iid, kinds[0], -1, true);
+    log(state, `${playerName(state, player)} retire un marqueur ${kinds[0]} de ${inst.name}.`);
+    return;
+  }
+  const p: Pending = { kind: "chooseMode", player, prompt: `Retirer un marqueur de ${inst.name} : quelle sorte ?`, modes: kinds, key: "removeCounterKind", data: { iid, kinds } };
+  if (state.pending) state.queue.push(p);
+  else state.pending = p;
+}
+defineChoice("removeCounterKind", (_db, state, player, answer, data) => {
+  const kind = (data.kinds as string[])[answer.mode ?? 0];
+  const inst = state.cards[data.iid as string];
+  if (!inst || !kind) return;
+  addCounters(state, inst.iid, kind, -1, true);
+  log(state, `${playerName(state, player)} retire un marqueur ${kind} de ${inst.name}.`);
+});
+
+/** Le permanent porte-t-il au moins un marqueur (de n'importe quelle sorte) ? */
+export const hasAnyCounter = (inst: CardInstance) => Object.values(inst.counters).some((n) => n > 0);
 
 function activateAbility(db: CardDb, state: GameState, action: Extract<Action, { type: "activate" }>) {
   const inst = getCard(state, action.iid);
@@ -2311,6 +2343,10 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
   if (c.sacrifice) {
     const ok = choices.length === c.sacrifice.n && new Set(choices).size === choices.length && choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && canBeSacrificed(state.cards[i]) && c.sacrifice!.filter(db, state, state.cards[i]));
     if (!ok) throw new RuleError(`Choisis ${c.sacrifice.label} à sacrifier.`);
+  }
+  if (c.removeCounterFrom) {
+    const t = state.cards[choices[0] ?? ""];
+    if (choices.length !== 1 || !t || t.zone !== "battlefield" || t.controller !== player || !hasAnyCounter(t)) throw new RuleError(`${c.removeCounterFrom.label}.`);
   }
   if (c.discard) {
     const ok = choices.length === c.discard && choices.every((i) => state.players[player].hand.includes(i) && i !== inst.iid && (!c.discardFilter || c.discardFilter(db, state, state.cards[i])));
@@ -2347,6 +2383,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     }
   }
   if (c.sacrifice) for (const i of choices) moveCard(state, i, "graveyard");
+  if (c.removeCounterFrom) removeOneCounter(state, player, choices[0]);
   if (c.discard) for (const i of choices) moveCard(state, i, "graveyard");
   if (c.exileFromGraveyard) {
     const gone = state.players[player].graveyard.filter((i) => i !== inst.iid).slice(0, c.exileFromGraveyard);

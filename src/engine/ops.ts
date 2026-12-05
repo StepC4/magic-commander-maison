@@ -2,7 +2,7 @@
 // Elles modifient l'état passé en paramètre (le moteur travaille sur une copie).
 import type { CardDb } from "../shared/cards.ts";
 import type { Card } from "../shared/cards.ts";
-import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isCreature, isPlaneswalker, isSliverCard, protectedFrom } from "./characteristics.ts";
+import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isCreature, isPlaneswalker, isSliverCard, power as powerOf, protectedFrom } from "./characteristics.ts";
 import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
 
 export function log(state: GameState, text: string, manual = false) {
@@ -150,6 +150,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.eotControl;
   delete inst.transformed;
   delete inst.castFrom;
+  delete inst.extraTypes;
   if (fromZone === "battlefield") delete inst.manaSpent;
   if (to === "battlefield") inst.enteredTurn = state.turn;
   delete inst.diedTurn;
@@ -218,8 +219,10 @@ function pulmonicSaves(state: GameState, inst: CardInstance): boolean {
 }
 
 /** Crée un jeton sur le champ de bataille. */
-export function createToken(state: GameState, controller: number, def: Card, n = 1): string[] {
+export function createToken(state: GameState, controller: number, def: Card, n = 1, raw = false): string[] {
   registerToken(def);
+  // Doubling Season : deux fois plus de jetons (un facteur 2 par exemplaire que le joueur contrôle).
+  if (!raw) n *= 2 ** doublingSeasons(state, controller);
   const ids: string[] = [];
   for (let i = 0; i < n; i++) {
     const iid = `t${state.nextId++}`;
@@ -333,6 +336,22 @@ function mimicBonus(state: GameState, inst: CardInstance) {
     if (!m || m.iid === inst.iid || m.name !== "Metallic Mimic" || m.suppressed || m.controller !== inst.controller || !m.chosenType) continue;
     if (hasCreatureType(opsDb, state, inst, m.chosenType)) addCounters(state, inst.iid, "+1/+1", 1);
   }
+  // Master Biomancer : chaque autre créature arrive avec autant de marqueurs +1/+1 de plus que sa force, et comme Mutant.
+  for (const sid of state.battlefield) {
+    const m = state.cards[sid];
+    if (!m || m.iid === inst.iid || m.suppressed || m.controller !== inst.controller || cardData(opsDb, m).name !== "Master Biomancer") continue;
+    const n = powerOf(opsDb, state, m);
+    (inst.extraTypes ??= []).push("Mutant");
+    if (n > 0) addCounters(state, inst.iid, "+1/+1", n);
+  }
+}
+
+/** Nombre de Doubling Season (actifs) que ce joueur contrôle. */
+export function doublingSeasons(state: GameState, player: number): number {
+  return state.battlefield.filter((sid) => {
+    const s = state.cards[sid];
+    return !!s && s.controller === player && !s.suppressed && (opsDb ? cardData(opsDb, s).name : s.name) === "Doubling Season";
+  }).length;
 }
 
 /** Hardened Scales, Ozolith : un marqueur +1/+1 de plus. */
@@ -402,6 +421,8 @@ export function addCounters(state: GameState, iid: string, kind: string, n: numb
       return c?.name === "Innkeeper's Talent" && c.controller === inst.controller && (c.classLevel ?? 1) >= 3 && !c.suppressed;
     }).length;
     n *= 2 ** talents;
+    // Doubling Season : deux fois plus de marqueurs sur un permanent que l'on contrôle.
+    n *= 2 ** doublingSeasons(state, inst.controller);
     n *= 2 ** counterDoublers(state, inst, kind);
     n = vorinclexScale(state, resolver ?? inst.controller, n);
   }
@@ -701,6 +722,7 @@ function preventSome(db: CardDb, state: GameState, target: Target, amount: numbe
 /** Blessures prévenues par les murs (Fog Bank, Guard Gomazoa, Crystal Barricade). */
 function damagePrevented(state: GameState, db: CardDb, source: CardInstance | null, target: Target, combat: boolean): boolean {
   const active = (inst: CardInstance | null | undefined, name: string) => !!inst && inst.name === name && !inst.suppressed && inst.zone === "battlefield";
+  if (combat && state.combatFog === state.turn) return true; // Fog
   if (combat && active(source, "Fog Bank")) return true;
   if (target.kind !== "card") return false;
   const inst = state.cards[target.iid];

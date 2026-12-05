@@ -1236,7 +1236,7 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
       if (landAnimation(db, s, inst, ab.label) && !animationUseful(s, me, inst)) return;
       if (safe(() => cannotActivate(db, s, me, inst, index), "x") !== null) return;
       const cost = safe(() => costOf(db, s, ab, inst), undefined);
-      if (!cost) return;
+      if (!cost || cost.removeCounterFrom) return; // Power Conduit : l'IA ne retire pas ses marqueurs
       // Pas de sacrifice de son commandant ni de soi-même sans raison : la simulation jugera.
       const hasX = !!cost.mana && safe(() => parseCost(cost.mana!).x > 0, false);
       let x = 0;

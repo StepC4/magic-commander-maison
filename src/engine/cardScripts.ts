@@ -32,6 +32,8 @@ export interface AbilityCost {
   exileSelf?: boolean;
   /** Défausser cette carte (cyclage). */
   discardSelf?: boolean;
+  /** Retirer un marqueur (de la sorte de son choix) d'un permanent que l'on contrôle (Power Conduit) : le permanent est choisi comme un sacrifice. */
+  removeCounterFrom?: { label: string };
   /** Exiler des cartes de son cimetière (les plus anciennes). */
   exileFromGraveyard?: number;
   /** Engager des permanents dégagés que l'on contrôle : créatures (Supportive Parents, convocation) ou artefacts (Urza, improvisation). */
@@ -124,6 +126,8 @@ export type EventKind =
   | "activated"
   /** Un permanent se dégage (iid). */
   | "untapped"
+  /** Étape de dégagement d'un joueur : amount = nombre de permanents qu'il a dégagés. */
+  | "untapStep"
   /** Des marqueurs sont mis sur un permanent (iid, amount, from = type de marqueur). */
   | "counters"
   /** Une créature fusionne (mutation) : iid = créature résultante. */

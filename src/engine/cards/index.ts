@@ -19,3 +19,4 @@ import "./bristly3.ts";
 import "./davros.ts";
 import "./electro.ts";
 import "./kenrith.ts";
+import "./vorel.ts";

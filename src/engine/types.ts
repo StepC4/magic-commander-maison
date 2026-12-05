@@ -177,6 +177,8 @@ export interface CardInstance {
   adaptFresh?: number;
   /** Tour où la carte a été mise dans un cimetière depuis le champ de bataille (Thrilling Encore). */
   diedTurn?: number;
+  /** Types de créature gagnés durablement (Master Biomancer : Mutant). */
+  extraTypes?: string[];
 }
 
 export interface Playable {
@@ -425,6 +427,8 @@ export interface GameState {
   events: GameEvent[];
   /** Permanents « hors phase » (Teferi's Protection). */
   phased: string[];
+  /** Fog : tour pendant lequel toutes les blessures de combat sont prévenues. */
+  combatFog?: number;
   /** Joueur qui a l'initiative. */
   initiative?: number;
   /** Joueurs qui piochent une carte au début du prochain entretien (Mishra's Bauble, Urza's Bauble). */

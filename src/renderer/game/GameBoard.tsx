@@ -27,6 +27,7 @@ import {
   whoMustAct,
   decider,
   planTapAll,
+  hasAnyCounter,
 } from "../../engine/game.ts";
 import { cardData, isCreature, isLand, isPlaneswalker, power } from "../../engine/characteristics.ts";
 import { costOf, scriptFor } from "../../engine/cardScripts.ts";
@@ -387,6 +388,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     const cost = costOf(db, state, ab, src);
     if (mode.zone === "hand") return inst.iid !== src.iid && (!cost.discardFilter || cost.discardFilter(db, state, inst));
     if (cost.tapCreatures) return inst.controller === viewer && !inst.tapped && !(cost.tap && inst.iid === src.iid) && cost.tapCreatures.filter(db, state, inst);
+    if (cost.removeCounterFrom) return inst.controller === viewer && hasAnyCounter(inst);
     return inst.controller === viewer && !!cost.sacrifice?.filter(db, state, inst);
   };
   const confirmCost = () => {
@@ -437,15 +439,15 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     }
     const minPower = cost.tapCreatures?.minPower;
     // Selle : autant de créatures qu'on veut (jusqu'à toutes celles qui conviennent).
-    const need = minPower !== undefined ? state.battlefield.filter((i) => state.cards[i].controller === viewer && !state.cards[i].tapped && !(cost.tap && i === inst.iid) && cost.tapCreatures!.filter(db, state, state.cards[i])).length : (cost.sacrifice?.n ?? cost.tapCreatures?.n ?? cost.discard ?? 0);
+    const need = minPower !== undefined ? state.battlefield.filter((i) => state.cards[i].controller === viewer && !state.cards[i].tapped && !(cost.tap && i === inst.iid) && cost.tapCreatures!.filter(db, state, state.cards[i])).length : (cost.sacrifice?.n ?? cost.tapCreatures?.n ?? (cost.removeCounterFrom ? 1 : undefined) ?? cost.discard ?? 0);
     if (need > 0 && !step.costChoices) {
       setMode({
         kind: "cost",
         iid: inst.iid,
         index,
         n: need,
-        zone: cost.sacrifice || cost.tapCreatures ? "battlefield" : "hand",
-        label: cost.sacrifice ? `Choisis ${cost.sacrifice.label} à sacrifier` : cost.tapCreatures ? `Choisis ${cost.tapCreatures.label} à engager` : `Choisis ${need} carte(s) à défausser`,
+        zone: cost.sacrifice || cost.tapCreatures || cost.removeCounterFrom ? "battlefield" : "hand",
+        label: cost.removeCounterFrom ? cost.removeCounterFrom.label : cost.sacrifice ? `Choisis ${cost.sacrifice.label} à sacrifier` : cost.tapCreatures ? `Choisis ${cost.tapCreatures.label} à engager` : `Choisis ${need} carte(s) à défausser`,
         chosen: [],
         minPower,
       });

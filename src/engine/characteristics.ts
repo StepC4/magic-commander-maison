@@ -125,7 +125,7 @@ export function hasCreatureType(db: CardDb, state: GameState | null, inst: CardI
   if (all > none) return true;
   if (card.keywords.includes("Changeling")) return true;
   if (subtypes(card).includes(type)) return true;
-  if (inst.grants.includes(`type:${type}`)) return true;
+  if (inst.grants.includes(`type:${type}`) || inst.extraTypes?.includes(type)) return true;
   if (inst.name === "Metallic Mimic" && inst.chosenType === type) return true;
   // Effets du type "tous les permanents sont des Slivers" ou Morophon : non gérés ici.
   void state;
