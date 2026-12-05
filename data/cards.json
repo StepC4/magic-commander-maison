@@ -26820,6 +26820,28 @@
    "duel": true
   }
  },
+ "urabrask's forge": {
+  "id": "7c4b2203-a937-4d91-8e39-2283fe686b45",
+  "name": "Urabrask's Forge",
+  "manaCost": "{2}{R}",
+  "cmc": 3,
+  "typeLine": "Artifact",
+  "oracleText": "At the beginning of combat on your turn, put an oil counter on this artifact, then create an X/1 red Phyrexian Horror creature token with trample and haste, where X is the number of oil counters on this artifact. Sacrifice that token at the beginning of the next end step.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/8/68f9f9d8-9ea0-4608-a79c-a09a87918186.jpg?1783918022",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/8/68f9f9d8-9ea0-4608-a79c-a09a87918186.jpg?1783918022",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "urborg, tomb of yawgmoth": {
   "id": "db6174d7-211d-4817-b8e4-8384594c83f9",
   "name": "Urborg, Tomb of Yawgmoth",

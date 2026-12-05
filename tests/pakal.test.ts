@@ -17,7 +17,7 @@ const act = (s: GameState, a: Action) => applyAction(cards, s, a);
 
 const DECK = parseDeckList(readFileSync(new URL("../data/decks/anim-pakal-thousandth-moon.txt", import.meta.url), "utf8"));
 const NAMES = [...new Set(DECK.main.map((c) => c.name))].filter((n) => !["Plains", "Mountain"].includes(n));
-const me = { name: "Me", commanders: ["Anim Pakal, Thousandth Moon"], cards: [{ name: "Plains", count: 20 }, { name: "Mountain", count: 6 }, ...NAMES.map((name) => ({ name, count: 1 }))] };
+const me = { name: "Me", commanders: ["Anim Pakal, Thousandth Moon"], cards: [{ name: "Plains", count: 20 }, { name: "Mountain", count: 6 }, { name: "Urabrask's Forge", count: 1 }, ...NAMES.map((name) => ({ name, count: 1 }))] };
 const foe = { name: "Foe", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, { name: "Goldspan Dragon", count: 1 }, { name: "Llanowar Elves", count: 1 }, { name: "Sol Ring", count: 1 }] };
 
 function ready(): GameState {
@@ -468,5 +468,22 @@ describe("deck Anim Pakal : cartes", () => {
     s = toEndStep(s);
     expect(s.players[1].life).toBe(38);
     expect(s.players[2].life).toBe(38);
+  });
+});
+
+describe("Urabrask's Forge", () => {
+  it("chaque combat : un marqueur d'huile et un Horreur X/1, sacrifié à la fin du tour", () => {
+    let s = ready();
+    const forge = take(s, 0, "Urabrask's Forge", "battlefield");
+    let guard = 40;
+    while (s.step !== "beginCombat" && guard-- > 0) s = act(s, { type: "pass", player: s.priority });
+    s = resolveAll(s);
+    expect(s.cards[forge].counters.oil).toBe(1);
+    const horrors = () => Object.values(s.cards).filter((c) => c.name === "Phyrexian Horror" && c.zone === "battlefield");
+    expect(horrors()).toHaveLength(1);
+    expect(power(cards, s, horrors()[0])).toBe(1);
+    expect(hasKeyword(cards, s, horrors()[0], "Haste")).toBe(true);
+    s = toEndStep(s);
+    expect(horrors()).toHaveLength(0);
   });
 });

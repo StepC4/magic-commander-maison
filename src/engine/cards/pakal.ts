@@ -1160,3 +1160,26 @@ function attackedPlayers(db: CardDb, state: GameState, iids: string[] | undefine
   }
   return out;
 }
+
+// ───────────────────────── Ajout du 2026-12-05 (soir) : Urabrask's Forge ─────────────────────────
+
+defineCard("Urabrask's Forge", {
+  complete: true,
+  triggered: [
+    {
+      label: "Début du combat : un marqueur d'huile, puis un Horreur phyrexiane X/1 (X = marqueurs d'huile) sacrifiée à la prochaine étape de fin",
+      event: "beginCombat",
+      condition: (_db, _s, me, e) => e.player === me.controller,
+      resolve: ({ state, controller, source }) => {
+        const me = alive(state, source?.iid);
+        if (!me) return;
+        addCounters(state, me.iid, "oil", 1);
+        const x = me.counters.oil ?? 0;
+        const horror = tokenDef("Phyrexian Horror", "Token Creature — Phyrexian Horror", x, 1, ["R"], ["Trample", "Haste"]);
+        const ids = createToken(state, controller, horror, 1);
+        delay(state, "pkSacrifice", controller, { iids: ids });
+        log(state, `${playerName(state, controller)} crée un Horreur phyrexiane ${x}/1 avec piétinement et célérité.`);
+      },
+    },
+  ],
+});
