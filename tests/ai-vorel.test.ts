@@ -97,7 +97,8 @@ describe("IA : Vorel of the Hull Clade", () => {
     put(s, "Power Conduit", "battlefield");
     put(s, "Plaxcaster Frogling", "battlefield", { "+1/+1": 3 });
     const r = put(s, "Darksteel Reactor", "battlefield", { charge: 9 });
-    const end = aiPlay(s, endOfMain1);
+    // Petit budget : l'ordre ne doit pas dépendre du temps de calcul (machine lente).
+    const end = aiPlay(s, endOfMain1, 200, 30);
     expect(end.log.some((l) => l.text.includes("Power Conduit"))).toBe(true);
     expect(end.cards[r].counters.charge ?? 0).toBeGreaterThanOrEqual(20);
     expect(end.winner).toBe(0);

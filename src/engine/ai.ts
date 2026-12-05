@@ -42,7 +42,7 @@ import { possibleTargets, type TargetSpec } from "./targets.ts";
 import { MAX_LOOP_REPEAT } from "./loop.ts";
 import { saiForbidden, SAI_COMBOS, saiComboPending, saiComboPriority, saiComboValue, saiHandlesLoop } from "./aiSai.ts";
 import { SLIVER_COMBOS, sliverTypeChoice } from "./aiSliver.ts";
-import { counterChoice, counterSources, counterValue, VOREL_COMBOS } from "./aiVorel.ts";
+import { counterChoice, counterSources, counterValue, VOREL_COMBOS, vorelPriority } from "./aiVorel.ts";
 import { comboAttacks, comboChoice, comboHold, comboPriority } from "./aiCombo.ts";
 import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
 
@@ -1660,6 +1660,9 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   // Combos du deck Sai (Basalt Monolith + Rings of Brighthearth, Painter's Servant + Grindstone) : joués pas à pas.
   const saiCombo = saiComboPriority(db, s, me);
   if (saiCombo) return saiCombo;
+  // Deck Vorel : marqueurs de charge gratuits sur Darksteel Reactor avant de doubler.
+  const vorelFirst = safe(() => vorelPriority(db, s, me, permanentValue), null);
+  if (vorelFirst) return vorelFirst;
   const topIsMine = s.stack.length > 0 && s.stack[s.stack.length - 1].controller === me;
   if (topIsMine) return pass;
 
