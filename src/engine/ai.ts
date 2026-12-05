@@ -8,7 +8,7 @@
 
 import type { CardDb, Card } from "../shared/cards.ts";
 import { STARTING_LIFE } from "../shared/deckValidation.ts";
-import { battlefieldOf, cardData, hasKeyword, isCreature, isLand, isPlaneswalker, power, toughness, canBlock } from "./characteristics.ts";
+import { abilitiesLost, battlefieldOf, cardData, hasKeyword, isCreature, isLand, isPlaneswalker, power, toughness, canBlock } from "./characteristics.ts";
 import {
   abilityList,
   additionalCost,
@@ -42,8 +42,9 @@ import { possibleTargets, type TargetSpec } from "./targets.ts";
 import { MAX_LOOP_REPEAT } from "./loop.ts";
 import { saiForbidden, SAI_COMBOS, saiComboPending, saiComboPriority, saiComboValue, saiHandlesLoop } from "./aiSai.ts";
 import { SLIVER_COMBOS, sliverTypeChoice } from "./aiSliver.ts";
-import { counterChoice, counterSources, counterValue, VOREL_COMBOS, vorelPriority } from "./aiVorel.ts";
+import { counterChoice, counterSources, counterValue, storageBoosts, storageTaps, VOREL_COMBOS, vorelPriority } from "./aiVorel.ts";
 import { comboAttacks, comboChoice, comboHold, comboPriority } from "./aiCombo.ts";
+import { colorChoice } from "./aiColor.ts";
 import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
 
 // ───────────────────────── Réglages ─────────────────────────
@@ -80,6 +81,23 @@ const KEYWORD_VALUE: Record<string, number> = {
   Ward: 0.4,
 };
 
+/** Mots-clés qui font passer les blessures d'une grosse créature malgré les bloqueurs. */
+const EVASION = ["Trample", "Flying", "Menace", "Unblockable", "Shadow"];
+/** Endurance au-delà de laquelle une créature ne survit pas mieux (rendement décroissant). */
+const TOUGHNESS_CAP = 15;
+
+/** Valeur avec rendement décroissant au-delà de `cap` : chaque doublement ne rapporte plus qu'un demi-point. */
+function diminish(x: number, cap: number): number {
+  return x <= cap ? x : cap + 0.5 * Math.log2(x / cap);
+}
+
+/** Force utile d'une créature : de quoi tuer l'adversaire vivant qui a le plus de points de vie (au moins 10). */
+function powerCap(s: GameState, me: number): number {
+  let cap = 10;
+  for (const q of s.players) if (q.id !== me && !q.lost) cap = Math.max(cap, q.life);
+  return cap;
+}
+
 function safe<T>(f: () => T, fallback: T): T {
   try {
     return f();
@@ -101,18 +119,25 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
     // seulement par ce qu'ils font en combat (blessures infligées, créature qui survit).
     const p = Math.max(0, safe(() => power(db, s, inst), 0) - (inst.boost?.[0] ?? 0));
     const t = Math.max(0, safe(() => toughness(db, s, inst), 0) - (inst.boost?.[1] ?? 0));
-    v = 1 + 0.35 * card.cmc + 1.2 * p + 0.8 * t;
+    // Rendement décroissant : au-delà de ce qui tue un adversaire, la force (et l'endurance) ne rapporte presque plus
+    // (Bristly Bill ne double plus ses marqueurs sur des créatures 200/200 au lieu de jouer ses cartes).
+    const cap = powerCap(s, inst.controller);
+    v = 1 + 0.35 * card.cmc + 1.2 * diminish(p, cap) + 0.8 * diminish(t, TOUGHNESS_CAP);
     for (const k of safe(() => card.keywords, [] as string[])) v += KEYWORD_VALUE[k] ?? 0;
+    // Une grosse créature vaut surtout par les blessures qu'elle passe : piétinement, vol, imblocable.
+    if (p >= 6 && inst.zone === "battlefield" && EVASION.some((k) => safe(() => hasKeyword(db, s, inst, k), false))) v += 0.12 * Math.min(p, cap);
     if (safe(() => hasKeyword(db, s, inst, "Indestructible"), false) && !card.keywords.includes("Indestructible")) v += 1.5;
   } else if (isPlaneswalker(card)) {
     v = 3 + 1.2 * (inst.counters.loyalty ?? 0) + ultimateThreat(db, s, inst);
   } else {
     v = 1 + 0.6 * card.cmc;
   }
+  // Sans ses capacités (Kenrith's Transformation, Darksteel Mutation…), un commandant ou une pièce de combo ne fait plus rien.
+  const lost = inst.zone === "battlefield" && !!card.oracleText && safe(() => abilitiesLost(db, s, inst), false);
   // Le commandant est le moteur du deck : en jeu, il vaut plus que son corps.
-  if (inst.isCommander) v += inst.zone === "battlefield" ? 4 : 2;
+  if (inst.isCommander) v += lost ? 0 : inst.zone === "battlefield" ? 4 : 2;
   // Animar : chaque créature en main coûtera moins cher (et le fera grandir).
-  if (inst.zone === "battlefield" && inst.name === "Animar, Soul of Elements") {
+  if (!lost && inst.zone === "battlefield" && inst.name === "Animar, Soul of Elements") {
     const creatures = s.players[inst.controller].hand.filter((i) => safe(() => isCreature(cardData(db, s.cards[i])), false)).length;
     v += 0.8 * Math.min(creatures, 5);
   }
@@ -400,7 +425,8 @@ function comboNames(s: GameState, id: number): Set<string> {
     const n = iid ? s.cards[iid]?.name : undefined;
     if (n && COMBO_PIECES.has(n)) names.add(n);
   };
-  for (const iid of s.battlefield) if (s.cards[iid]?.controller === id) add(iid);
+  // Une pièce en jeu privée de ses capacités (Kenrith's Transformation…) ne compte plus.
+  for (const iid of s.battlefield) if (s.cards[iid]?.controller === id && !s.cards[iid].suppressed) add(iid);
   for (const iid of q.hand) add(iid);
   for (const iid of q.command) add(iid);
   add(q.library[0]);
@@ -897,7 +923,12 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
       if (p.key === "ozolithMove") return [{ type: "choose", player: me, yes: ozolithWantsMove(s, me, p.data) }];
       return [{ type: "choose", player: me, yes: true }];
     case "chooseMode":
-      return safe(() => sliverTypeChoice(db, s, p), null) ?? safe(() => revokerChoice(db, s, p), null) ?? [{ type: "choose", player: me, mode: 0 }];
+      return (
+        safe(() => sliverTypeChoice(db, s, p), null) ??
+        safe(() => revokerChoice(db, s, p), null) ??
+        safe(() => colorChoice(db, s, p), null) ??
+        safe(() => redirectChoice(db, s, p), null) ?? [{ type: "choose", player: me, mode: 0 }]
+      );
     case "choosePermanents": {
       // Défausse depuis sa main : les cartes les moins utiles (gros artefacts à ramener, terrains en trop), jamais les meilleurs sorts.
       if (isHandDiscard(s, p)) return [{ type: "choose", player: me, iids: handDiscardChoice(db, s, me, p.options, p.min, p.min > 0 ? p.min : p.max, LOOT_KEYS.has(p.key)) }];
@@ -1136,6 +1167,8 @@ export function manaBoosts(db: CardDb, s: GameState, me: number, limit = 16): Ma
     pre = [...pre, step];
     out.push({ pre, state: t });
   }
+  // Terrains de stockage (Rushwood Grove…) : retirer des marqueurs pour du mana, le moins possible d'abord.
+  out.push(...safe(() => storageBoosts(db, t, pre, me), []));
   return out;
 }
 
@@ -1718,6 +1751,12 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
     }
   }
 
+  // 1 ter. Terrains de stockage restés dégagés à la fin du tour du joueur qui nous précède : un marqueur de plus.
+  if (!active && s.step === "end" && nextPlayer(s, s.activePlayer) === me) {
+    const storage = safe(() => storageTaps(db, s, me), []);
+    if (storage.length) return storage;
+  }
+
   // 2. Quand agir à vitesse d'éphémère ?
   const opponentOnStack = s.stack.length > 0 && !topIsMine;
   const endOfOpponentTurn = !active && s.step === "end" && s.stack.length === 0;
@@ -1979,6 +2018,12 @@ function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
   if (hug) return hug;
   const named = safe(() => revokerChoice(db, s, p), null);
   if (named) return named;
+  // Couleur choisie pour de bon (Gauntlet of Power, Painter's Servant, Coldsteel Heart…) : celle qui profite au deck.
+  const color = safe(() => colorChoice(db, s, p, true), null);
+  if (color) return color;
+  // Spellskite : détourner le sort adverse qui vise son meilleur permanent.
+  const redirect = safe(() => redirectChoice(db, s, p), null);
+  if (redirect) return redirect;
   // Marqueurs (deck Vorel) : proliférer, doubler, Zimone, Energy Chamber, marqueur retiré pour Power Conduit.
   const counters = safe(() => counterChoice(db, s, p, permanentValue), null);
   if (counters) return counters;
@@ -2044,6 +2089,39 @@ function hugChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
     return [{ type: "choose", player: me, mode: who === top && clearTop && hasTarget ? 1 : 0 }];
   }
   return null;
+}
+
+/**
+ * Spellskite (« changer la cible d'un sort ou d'une capacité vers Spellskite ») : le sort ou la capacité adverse
+ * qui vise le permanent le plus précieux de l'IA (Animar, une pièce de combo…) ; « Aucune » si rien ne vaut le coup.
+ * Sans ce choix, la simulation prenait toujours « Aucune » et l'IA n'activait jamais Spellskite.
+ */
+export function redirectChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
+  if (p.kind !== "chooseMode" || p.key !== "redirect") return null;
+  const me = p.player;
+  const to = s.cards[p.data.to as string];
+  const items = (p.data.items as string[]) ?? [];
+  let best = 0;
+  let bestScore = 0;
+  items.forEach((id, k) => {
+    const item = s.stack.find((x) => x.id === id);
+    if (!item || item.controller === me) return;
+    const text = sourceText(db, s, item.ability ? item.source : item.iid) || item.label;
+    if (!HARMFUL.test(text) && !/becomes? (a|an) [^.]*\d+\/\d+|loses all abilities/i.test(text)) return;
+    let sc = 0;
+    for (const t of item.targets) {
+      if (t.kind !== "card") continue;
+      const inst = s.cards[t.iid];
+      if (!inst || inst.controller !== me || inst.zone !== "battlefield" || inst.iid === to?.iid) continue;
+      sc = Math.max(sc, permanentValue(db, s, inst) + (inst.isCommander ? 4 : 0) + (hasComboPartner(s, me, inst.iid) ? 4 : 0));
+    }
+    if (to) sc -= 0.6 * permanentValue(db, s, to);
+    if (sc > bestScore) {
+      best = k + 1;
+      bestScore = sc;
+    }
+  });
+  return [{ type: "choose", player: me, mode: best }];
 }
 
 const NAMERS = new Set(["Pithing Needle", "Phyrexian Revoker", "Sorcerous Spyglass"]);
