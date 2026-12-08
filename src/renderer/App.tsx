@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { db } from "./db.ts";
 import { loadDecks, saveDecks } from "./storage.ts";
 import { starterDecks } from "../shared/starterDecks.ts";
-import { newDeckId, type Deck } from "../shared/deckValidation.ts";
+import { canonicalizeDeck, newDeckId, type Deck } from "../shared/deckValidation.ts";
 import { DeckEditor } from "./DeckEditor.tsx";
 import { ImportDialog } from "./ImportDialog.tsx";
 import { lookupCard } from "../shared/cards.ts";
@@ -22,7 +22,7 @@ export function App() {
 
   useEffect(() => {
     loadDecks().then((saved) => {
-      const initial = saved && saved.length ? saved : starterDecks(db);
+      const initial = saved && saved.length ? saved.map((d) => canonicalizeDeck(db, d)) : starterDecks(db);
       setDecks(initial);
       setSelectedId(initial[0]?.id ?? null);
       loaded.current = true;
