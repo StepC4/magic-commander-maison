@@ -480,7 +480,7 @@ defineCard("Construct", {
   statics: [
     {
       label: "+1/+1 par artefact que tu contrôles",
-      appliesTo: (_db, _s, me, o) => o.iid === me.iid,
+      appliesTo: (db, _s, me, o) => o.iid === me.iid && /gets \+1\/\+1 for each artifact/i.test(cardData(db, me).oracleText),
       power: (db, state, me) => battlefieldOf(state, me.controller).filter((i) => isArtifact(cardData(db, i))).length,
       toughness: (db, state, me) => battlefieldOf(state, me.controller).filter((i) => isArtifact(cardData(db, i))).length,
     },
