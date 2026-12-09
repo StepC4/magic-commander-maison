@@ -818,6 +818,7 @@ defineCard("Lithoform Engine", {
       label: "{2}, {T} : copier une capacité activée ou déclenchée que tu contrôles",
       cost: { mana: "{2}", tap: true },
       restriction: abilityOnStack,
+      copiesAbility: true,
       resolve: ({ state, controller }) => copyAbility(state, controller, "Lithoform Engine"),
     },
     {
@@ -843,6 +844,7 @@ defineCard("Peter Parker's Camera", {
       label: "{2}, {T}, retirer un marqueur de pellicule : copier une capacité activée ou déclenchée que tu contrôles",
       cost: { mana: "{2}", tap: true, removeCounters: { kind: "film", n: 1 } },
       restriction: abilityOnStack,
+      copiesAbility: true,
       resolve: ({ state, controller }) => copyAbility(state, controller, "Peter Parker's Camera"),
     },
   ],
