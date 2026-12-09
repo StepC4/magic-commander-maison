@@ -14,6 +14,7 @@
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win --publish never",
     "fetch-cards": "node --env-file-if-exists=.env scripts/fetch-cards.ts",
+    "fetch-names": "node scripts/fetch-names.ts",
     "coverage": "node scripts/coverage.ts",
     "coverage:mes-decks": "node scripts/user-decks-check.ts",
     "test": "vitest run",

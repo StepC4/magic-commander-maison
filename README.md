@@ -39,7 +39,9 @@ Toutes les cartes de ces decks ont leur effet programmé (`npm run coverage` pou
 | Urza | Urza, Lord High Artificer |
 | Vorel | Vorel of the Hull Clade |
 
-D'autres cartes, hors de ces decks, sont aussi programmées et disponibles dans le deck building : la liste est dans `data/extra-cards.txt` (terrains bicolores et tricolores, cartes Animar et Slivers supplémentaires…). Pour en ajouter, il suffit de compléter ce fichier puis de lancer `npm run fetch-cards`.
+D'autres cartes, hors de ces decks, sont aussi programmées et disponibles dans le deck building : la liste est dans `data/extra-cards.txt` (terrains bicolores et tricolores, cartes Animar et Slivers supplémentaires…). Pour en ajouter, il suffit de compléter ce fichier puis de lancer `npm run fetch-cards` (puis `npm run fetch-names` pour les noms français, allemands, espagnols, italiens et portugais).
+
+Les listes importées peuvent utiliser les noms de cartes en français, allemand, espagnol, italien ou portugais : ils sont traduits en noms officiels anglais (`data/names-localized.json`) à l'import et au chargement des decks.
 
 ## Comment jouer
 

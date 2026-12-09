@@ -121,6 +121,19 @@ export function validateDeck(db: CardDb, deck: Deck): DeckProblem[] {
   return problems;
 }
 
+/** Remplace les noms localisés d'un deck par les noms Oracle (decks déjà enregistrés avant la prise en charge du français). */
+export function canonicalizeDeck(db: CardDb, deck: Deck): Deck {
+  const official = (n: string) => lookupCard(db, n)?.name ?? n;
+  const merged = new Map<string, number>();
+  for (const e of deck.cards) {
+    const n = official(e.name);
+    merged.set(n, (merged.get(n) ?? 0) + e.count);
+  }
+  const commanders = deck.commanders.map(official);
+  const same = commanders.every((c, i) => c === deck.commanders[i]) && merged.size === deck.cards.length && deck.cards.every((e) => official(e.name) === e.name);
+  return same ? deck : { ...deck, commanders, cards: [...merged].map(([name, count]) => ({ name, count })) };
+}
+
 export function newDeckId(): string {
   return `deck-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
