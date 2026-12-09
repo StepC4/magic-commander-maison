@@ -13,7 +13,7 @@ Télécharge `Magic-Commander-Maison-Setup-<version>.exe` depuis la [dernière v
 ## État d'avancement
 
 1. **Deck building** ✅ : recherche de cartes avec filtres, decks sauvegardés, import de listes (Moxfield, Archidekt, mtgtop8 .mwDeck), vérification Commander (100 cartes, singleton, identité couleur, cartes bannies en Duel ou en multijoueur).
-2. **Moteur de règles et table de jeu** ✅ : tours et phases, priorité et pile, mana (engagement automatique), combat avec les mots-clés courants, attaque des joueurs et des planeswalkers, règles Commander (taxe, retour en zone de commandement, 21 blessures de commandant), mulligan, actions basées sur l'état. Toutes les cartes des 16 decks fournis sont programmées.
+2. **Moteur de règles et table de jeu** ✅ : tours et phases, priorité et pile, mana (engagement automatique), combat avec les mots-clés courants, attaque des joueurs et des planeswalkers, règles Commander (taxe, retour en zone de commandement, 21 blessures de commandant), mulligan, actions basées sur l'état. Toutes les cartes des 17 decks fournis sont programmées.
 3. **Jeu en réseau** ✅ : un joueur héberge la partie sur son ordinateur, les autres le rejoignent.
 4. **Installateur Windows** ✅ : avec mises à jour automatiques.
 
@@ -35,11 +35,14 @@ Toutes les cartes de ces decks ont leur effet programmé (`npm run coverage` pou
 | Kenrith | Kenrith, the Returned King |
 | Sai | Sai, Master Thopterist |
 | The First Sliver | The First Sliver |
+| The Notary Hobbits | The Notary Hobbits |
 | The Ur-Dragon | The Ur-Dragon |
 | Urza | Urza, Lord High Artificer |
 | Vorel | Vorel of the Hull Clade |
 
 D'autres cartes, hors de ces decks, sont aussi programmées et disponibles dans le deck building : la liste est dans `data/extra-cards.txt` (terrains bicolores et tricolores, cartes Animar et Slivers supplémentaires…). Pour en ajouter, il suffit de compléter ce fichier puis de lancer `npm run fetch-cards`.
+
+Les jetons créés par les cartes ont leur image Scryfall (`src/shared/tokenImages.ts`). Quand une carte avec un nouveau jeton est programmée, `npm run fetch-token-images` récupère les images manquantes.
 
 ## Comment jouer
 

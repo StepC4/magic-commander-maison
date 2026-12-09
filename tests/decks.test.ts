@@ -23,7 +23,7 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 16 decks", () => {
+  it("contient les 17 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Anim Pakal, Thousandth Moon",
       "Animar, Soul of Elements",
@@ -37,6 +37,7 @@ describe("decks de départ", () => {
       "Kenrith, the Returned King",
       "Sai, Master Thopterist",
       "The First Sliver",
+      "The Notary Hobbits",
       "The Ur-Dragon",
       "Urza, Lord High Artificer",
       "Vorel of the Hull Clade",
