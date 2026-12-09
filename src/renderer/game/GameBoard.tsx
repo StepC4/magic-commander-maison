@@ -1004,10 +1004,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
               <select
                 value={keyOf(def)}
                 onChange={(e) => {
-                  const c = choices.find((x) => keyOf(x) === e.target.value)!;
+                  // Ne change que les créatures cliquées ensuite : celles déjà choisies gardent leur cible.
                   setDefaultTarget(e.target.value);
-                  // Le changement s'applique à toutes les créatures déjà choisies.
-                  applyTo(c, Object.keys(attacks));
                 }}
               >
                 {choices.map((c) => (
