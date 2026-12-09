@@ -6,6 +6,7 @@
 // Ce module donne une valeur à ces marqueurs (counterValue), choisit où les mettre et d'où les retirer
 // (proliférer, doubler, Energy Chamber, Zimone, Power Conduit), et décrit le combo du deck :
 // Vorel + Darksteel Reactor (chaque activation de Vorel double les marqueurs de charge : vingt = victoire).
+import { isActive } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { battlefieldOf, cardData, isCreature } from "./characteristics.ts";
 import { abilityList, applyAction } from "./game.ts";
@@ -234,7 +235,7 @@ function tryActions(db: CardDb, s: GameState, actions: Action[]): GameState | nu
 }
 
 const quietMain = (s: GameState, me: number) =>
-  s.activePlayer === me && (s.step === "main1" || s.step === "main2") && !s.stack.length && !s.pending && !s.queue.length && s.priority === me && s.winner === null;
+  isActive(s, me) && (s.step === "main1" || s.step === "main2") && !s.stack.length && !s.pending && !s.queue.length && s.priority === me && s.winner === null;
 
 /**
  * Darksteel Reactor et Vorel dégagé : les marqueurs de charge gratuits (Power Conduit, Coretapper) se mettent

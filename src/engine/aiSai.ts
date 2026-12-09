@@ -15,6 +15,7 @@
 //
 // Les pièces sont connues de l'IA (COMBOS dans ai.ts) : elle les garde en main et les cherche
 // avec ses tuteurs (Whir of Invention, Tezzeret, Arcum Dagsson, Trinket Mage, Tolaria West…).
+import { isActive, isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, power } from "./characteristics.ts";
 import { abilityList, applyAction, planManaPayment } from "./game.ts";
@@ -117,7 +118,7 @@ function quiet(s: GameState): boolean {
 }
 
 function livingOpponents(s: GameState, me: number): number[] {
-  return s.players.filter((q) => q.id !== me && !q.lost).map((q) => q.id);
+  return s.players.filter((q) => isOpponent(s, me, q.id) && !q.lost).map((q) => q.id);
 }
 
 /** Adversaires dans l'ordre où ils jouent après `me`. */
@@ -212,7 +213,7 @@ function monolithStep(db: CardDb, s: GameState, me: number): Action[] | null {
     const tap: Action = { type: "tapForMana", player: me, iid: mono.iid, color: "C" };
     return tryActions(db, s, [tap]) ? [tap] : null;
   }
-  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  const main = isActive(s, me) && (s.step === "main1" || s.step === "main2");
   if (!main || !quiet(s) || s.priority !== me) return null;
   if (!livingOpponents(s, me).length) return null;
 
@@ -318,8 +319,8 @@ function grindstoneStep(db: CardDb, s: GameState, me: number): Action[] | null {
   const grind = mine(s, me, GRINDSTONE);
   if (!grind || grind.tapped || !painterActive(s, me)) return null;
   // Pendant sa phase principale, ou à la fin du tour de l'adversaire qui joue juste avant nous (Grindstone se dégage aussitôt).
-  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
-  const lastEnd = s.activePlayer !== me && s.step === "end" && opponentsInTurnOrder(s, s.activePlayer)[0] === me;
+  const main = isActive(s, me) && (s.step === "main1" || s.step === "main2");
+  const lastEnd = !isActive(s, me) && s.step === "end" && opponentsInTurnOrder(s, s.activePlayer)[0] === me;
   if (!main && !lastEnd) return null;
   const idx = abilityIndex(db, s, grind, /meule/);
   if (idx < 0) return null;
@@ -371,7 +372,7 @@ function payGeneric(db: CardDb, s: GameState, me: number, n: number, reserved: s
  * quand le mana du tour suffit pour la lancer et l'activer aussitôt (la bibliothèque visée est vidée sur-le-champ).
  */
 function grindstoneTutorStep(db: CardDb, s: GameState, me: number): Action[] | null {
-  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  const main = isActive(s, me) && (s.step === "main1" || s.step === "main2");
   if (!main || !quiet(s) || s.priority !== me || !painterActive(s, me) || mine(s, me, GRINDSTONE)) return null;
   if (!opponentsInTurnOrder(s, me).some((id) => s.players[id].library.length > 0)) return null;
   const q = s.players[me];
@@ -482,7 +483,7 @@ function arcumWant(db: CardDb, s: GameState, me: number): string | null {
 
 /** Arcum engagé avec Paradox Engine en jeu : lancer un petit artefact pour tout dégager (et un Thopter de Sai). */
 function arcumUntapStep(db: CardDb, s: GameState, me: number): Action[] | null {
-  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  const main = isActive(s, me) && (s.step === "main1" || s.step === "main2");
   if (!main || !quiet(s) || s.priority !== me || !mine(s, me, PARADOX)) return null;
   const arcum = mine(s, me, ARCUM);
   if (!arcum?.tapped || !arcumWant(db, s, me)) return null;
@@ -501,7 +502,7 @@ function arcumUntapStep(db: CardDb, s: GameState, me: number): Action[] | null {
  * sinon Ornithopter ou Memnite pour relancer la chaîne d'Arcum (Paradox Engine en jeu, Arcum engagé, rien d'autre à lancer).
  */
 function fluteStep(db: CardDb, s: GameState, me: number): Action[] | null {
-  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  const main = isActive(s, me) && (s.step === "main1" || s.step === "main2");
   if (!main || !quiet(s) || s.priority !== me) return null;
   const flute = mine(s, me, FLUTE);
   if (!flute || flute.tapped) return null;
@@ -519,7 +520,7 @@ function fluteStep(db: CardDb, s: GameState, me: number): Action[] | null {
 
 /** Arcum Dagsson : sacrifier une de NOS créatures-artefacts (jeton d'abord) pour la pièce qui manque. */
 function arcumStep(db: CardDb, s: GameState, me: number): Action[] | null {
-  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  const main = isActive(s, me) && (s.step === "main1" || s.step === "main2");
   if (!main || !quiet(s) || s.priority !== me) return null;
   const arcum = mine(s, me, ARCUM);
   if (!arcum || arcum.tapped || !arcumWant(db, s, me)) return null;
@@ -582,7 +583,7 @@ function aetherfluxStep(db: CardDb, s: GameState, me: number): Action[] | null {
 function emryStep(db: CardDb, s: GameState, me: number): Action[] | null {
   const emry = mine(s, me, EMRY);
   if (!emry || !mine(s, me, PARADOX)) return null;
-  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  const main = isActive(s, me) && (s.step === "main1" || s.step === "main2");
   if (!main || !quiet(s) || s.priority !== me || !livingOpponents(s, me).length) return null;
   const q = s.players[me];
   const flux = !!mine(s, me, AETHERFLUX);
@@ -651,7 +652,7 @@ const KEEP_UNTAPPED = new Set([MONOLITH, GRINDSTONE, "Retrofitter Foundry", EMRY
 function urzaStep(db: CardDb, s: GameState, me: number): Action[] | null {
   const urza = mine(s, me, URZA);
   if (!urza) return null;
-  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  const main = isActive(s, me) && (s.step === "main1" || s.step === "main2");
   if (!main || !quiet(s) || s.priority !== me || !livingOpponents(s, me).length) return null;
   const q = s.players[me];
   const paradox = !!mine(s, me, PARADOX);

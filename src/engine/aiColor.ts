@@ -3,6 +3,7 @@
 //
 // La simulation ne voit pas la différence tout de suite (rien ne change avant le prochain paiement ou le prochain combat) :
 // sans ce module, l'IA prenait le premier choix de la liste, Blanc, quel que soit son deck.
+import { isActive, isOpponent } from "./teams.ts";
 import type { CardDb, Card } from "../shared/cards.ts";
 import { battlefieldOf, cardData, isCreature, isLand } from "./characteristics.ts";
 import type { Action, CardInstance, GameState, Pending } from "./types.ts";
@@ -77,7 +78,7 @@ function colorScores(db: CardDb, s: GameState, p: Extract<Pending, { kind: "choo
   const have = sources(db, s, me);
   const score: Record<Color, number> = { W: 0, U: 0, B: 0, R: 0, G: 0 };
   const mineAll = battlefieldOf(s, me);
-  const foes = s.players.filter((q) => q.id !== me && !q.lost).flatMap((q) => battlefieldOf(s, q.id));
+  const foes = s.players.filter((q) => isOpponent(s, me, q.id) && !q.lost).flatMap((q) => battlefieldOf(s, q.id));
   switch (p.key) {
     case "gauntletColor":
       // Créatures de la couleur : +1/+1 (chez tout le monde) ; terrains de base de la couleur : un mana de plus (chez tout le monde).

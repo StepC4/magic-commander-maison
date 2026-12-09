@@ -48,7 +48,7 @@ import { abilityByKey, abilityOf, emit, flushTriggers, processEvents, pushTrigge
 import { emptyPool, manaAbilities, parseCost, payCost, poolTotal, type ManaAbility, type ParsedCost } from "./mana.ts";
 import { addCounters, canBeSacrificed, changeLife, createToken, dealDamage, gainLife, knownTokens, lifeLocked, payLife, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
 import { isValidTarget, possibleTargets } from "./targets.ts";
-import { activeTeam, isActive, isOpponent, isTwoHeaded, sameTeam, teamName, teamOf, TWO_HEADED_LIFE, TWO_HEADED_POISON } from "./teams.ts";
+import { activeTeam, hasPriority, isActive, isOpponent, isTwoHeaded, sameTeam, teamName, teamOf, TWO_HEADED_LIFE, TWO_HEADED_POISON } from "./teams.ts";
 import type { TargetSpec } from "./targets.ts";
 import type { Action, Attack, CardInstance, GameState, ManaColor, Pending, PlayerSetup, RestrictedMana, StackItem, Step, Target } from "./types.ts";
 
@@ -1787,7 +1787,7 @@ function yardcastAlts(db: CardDb, card: Card): AltCost[] {
 }
 
 export function canCastNow(db: CardDb, state: GameState, player: number, inst: CardInstance, mode?: string): boolean {
-  if (state.pending || state.priority !== player) return false;
+  if (state.pending || !hasPriority(state, player)) return false;
   // Irencrag Feat : plus qu'un seul sort ce tour-ci.
   const limit = state.players[player].castLimit;
   if (limit?.turn === state.turn && state.players[player].spellsCast >= limit.n) return false;
@@ -2364,7 +2364,7 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
   const ab = activatedAbilities(db, state, inst)[index];
   if (!ab) return "Capacité inconnue.";
   if (state.pending) return "Un choix est en cours.";
-  if (state.priority !== player && !ab.isMana) return "Ce n'est pas à toi d'agir.";
+  if (!hasPriority(state, player) && !ab.isMana) return "Ce n'est pas à toi d'agir.";
   const zone = ab.zone ?? "battlefield";
   if (inst.zone !== zone) return "La carte n'est pas dans la bonne zone.";
   if (!ab.anyPlayer && (zone === "battlefield" ? inst.controller !== player : inst.owner !== player)) return "Ce n'est pas ta carte.";
@@ -3006,7 +3006,7 @@ export function whoMustAct(state: GameState): number | null {
 
 export function playableLands(db: CardDb, state: GameState, player: number): string[] {
   const p = state.players[player];
-  if (state.pending || state.priority !== player || !isSorcerySpeed(state, player) || p.landsPlayed >= landLimit(db, state, player)) return [];
+  if (state.pending || !hasPriority(state, player) || !isSorcerySpeed(state, player) || p.landsPlayed >= landLimit(db, state, player)) return [];
   const exiled = state.players.flatMap((q) => q.exile).filter((iid) => playableBy(state, player, state.cards[iid]) && !state.cards[iid].playable?.spellOnly);
   const extra = [...p.library.slice(0, 1), ...p.graveyard].filter((iid) => landSourceOk(db, state, player, state.cards[iid]));
   return [...p.hand, ...exiled, ...extra].filter((iid) => landFaces(db, state.cards[iid]).length > 0);

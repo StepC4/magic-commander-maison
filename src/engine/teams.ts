@@ -71,3 +71,11 @@ export function nextTurnNumberOf(state: GameState, player: number, includeCurren
   }
   return state.turn + n;
 }
+
+/**
+ * `player` peut-il agir avec la priorité ? En Troll à deux têtes, l'équipe reçoit la priorité ensemble (810.5) :
+ * le coéquipier de celui qui l'a peut aussi lancer un sort ou activer une capacité.
+ */
+export function hasPriority(state: GameState, player: number): boolean {
+  return state.priority === player || (isTwoHeaded(state) && sameTeam(state, state.priority, player) && !state.players[player]?.lost);
+}

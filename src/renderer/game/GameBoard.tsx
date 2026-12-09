@@ -41,6 +41,7 @@ import { STEP_LABELS, type Action, type Attack, type Block, type CardInstance, t
 import { CardView } from "./CardView.tsx";
 import { autoAction, passesUntilTurn } from "../../engine/autoPass.ts";
 import { askAi } from "./aiClient.ts";
+import { isActive, isOpponent, isTwoHeaded, sameTeam, teamName } from "../../engine/teams.ts";
 
 interface Props {
   initial: GameState;
@@ -348,11 +349,14 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   }
 
   const me = state.players[viewer];
-  const opponents = state.players.filter((p) => p.id !== viewer);
+  // Les autres joueurs ; en Troll à deux têtes, les deux adversaires d'abord (en haut), le coéquipier ensuite (à côté de moi).
+  const opponents = state.players.filter((p) => p.id !== viewer).sort((a, b) => Number(sameTeam(state, a.id, viewer)) - Number(sameTeam(state, b.id, viewer)));
+  /** Troll à deux têtes : le coéquipier a la priorité, et je peux jouer avec lui (sans passer à sa place). */
+  const teamPriority = actor !== null && actor !== viewer && !state.pending && isTwoHeaded(state) && sameTeam(state, actor, viewer) && !aiActs(state, viewer);
   // Cibles d'attaque possibles : chaque adversaire en vie et chacun de ses planeswalkers.
   const attackChoices = (): Attack[] =>
     opponents
-      .filter((o) => !o.lost)
+      .filter((o) => !o.lost && isOpponent(state, viewer, o.id))
       .flatMap((f) => [
         { attacker: "", defender: f.id },
         ...state.battlefield
@@ -581,7 +585,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       return;
     }
     // Premier clic : la liste de ce qu'on peut faire avec la carte (sinon, les outils manuels).
-    const uses = actor === viewer && !state.pending ? usesOf(inst) : [];
+    const uses = (actor === viewer || teamPriority) && !state.pending ? usesOf(inst) : [];
     if (uses.length) (setRepeat(1), setMenu({ x: 0, y: 0, iid: `use:${inst.iid}` }));
     else if (mode.kind === "idle") openManual(inst.iid);
   };
@@ -620,7 +624,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
         else setSelectedBlocker(selectedBlocker === inst.iid ? null : inst.iid);
         return;
       }
-      const attack = state.combat?.attacks.find((a) => a.attacker === inst.iid && a.defender === viewer);
+      // Troll à deux têtes : on peut bloquer les créatures qui attaquent son coéquipier.
+      const attack = state.combat?.attacks.find((a) => a.attacker === inst.iid && sameTeam(state, a.defender, viewer));
       if (attack && selectedBlocker) {
         if (!blockersFor(db, state, viewer, inst.iid).includes(selectedBlocker)) {
           setError(`${state.cards[selectedBlocker].name} ne peut pas bloquer ${inst.name}.`);
@@ -631,7 +636,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       }
       return;
     }
-    if (inst.controller === viewer && actor === viewer && !state.pending && usesOf(inst).length) {
+    if (inst.controller === viewer && (actor === viewer || teamPriority) && !state.pending && usesOf(inst).length) {
       (setRepeat(1), setMenu({ x: 0, y: 0, iid: `use:${inst.iid}` }));
       return;
     }
@@ -667,7 +672,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       const spec = mode.specs[mode.chosen.length];
       if (isValidTarget(state, db, spec, { kind: "card", iid: inst.iid }, viewer, mode.iid || undefined)) return "target";
     }
-    if (actor === viewer && !state.pending) {
+    if ((actor === viewer || teamPriority) && !state.pending) {
       if (inst.zone === "hand" && (lands.has(inst.iid) || (canCastNow(db, state, viewer, inst) && planAutoTap(db, state, viewer, inst.iid) !== null))) return "playable";
       if (inst.zone === "command" && canCastNow(db, state, viewer, inst) && planAutoTap(db, state, viewer, inst.iid) !== null) return "playable";
       if ((inst.zone === "exile" || inst.zone === "graveyard") && (lands.has(inst.iid) || canCastNow(db, state, viewer, inst))) return "playable";
@@ -805,7 +810,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     const cmdDamage = Object.entries(p.commanderDamage).filter(([, d]) => d > 0);
     return (
       <div
-        className={`player-panel ${targetable ? "hl-target clickable" : ""} ${hoveredTargets.some((t) => t.kind === "player" && t.player === pid) ? "hl-targeted" : ""} ${state.activePlayer === pid ? "active" : ""} ${p.lost ? "lost" : ""}`}
+        className={`player-panel ${targetable ? "hl-target clickable" : ""} ${hoveredTargets.some((t) => t.kind === "player" && t.player === pid) ? "hl-targeted" : ""} ${isActive(state, pid) ? "active" : ""} ${p.lost ? "lost" : ""}`}
         onClick={() => targetable && chooseTarget({ kind: "player", player: pid })}
         onContextMenu={(e) => {
           e.preventDefault();
@@ -813,11 +818,12 @@ export function GameBoard({ initial, net, onQuit }: Props) {
         }}
       >
         <div className="pname">
-          {p.name} {state.activePlayer === pid && <span className="turn-dot" title="Joueur actif">●</span>}
+          {p.name} {isActive(state, pid) && <span className="turn-dot" title="Joueur actif">●</span>}
+          {isTwoHeaded(state) && pid !== viewer && sameTeam(state, pid, viewer) && <span className="muted" title="Troll à deux têtes : ton coéquipier"> 🤝</span>}
           {p.lost && " (éliminé)"}
           {passesUntilTurn(state, pid) && <span title="Passe tout jusqu'à son prochain tour"> ⏭</span>}
         </div>
-        <div className="life">{p.life}</div>
+        <div className="life" title={isTwoHeaded(state) ? "Points de vie de l'équipe (partagés)" : undefined}>{p.life}</div>
         <div className="pstats">
           <span title="Main">✋ {p.hand.length}</span>
           <span title="Bibliothèque" className="link" onClick={(e) => (e.stopPropagation(), pid === viewer && setZoneView({ player: pid, zone: "library" }))}>
@@ -893,14 +899,16 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     if (state.winner !== null) {
       return (
         <div className="action-bar">
-          <strong>{state.winner >= 0 ? `${state.players[state.winner].name} gagne la partie !` : "Partie terminée."}</strong>
+          <strong>{state.winner >= 0 ? (isTwoHeaded(state) ? `${teamName(state, state.winner)} gagnent la partie !` : `${state.players[state.winner].name} gagne la partie !`) : "Partie terminée."}</strong>
           <button className="primary" onClick={onQuit}>
             Retour
           </button>
         </div>
       );
     }
-    if (actor !== viewer || aiActs(state, actor))
+    if (teamPriority && mode.kind === "idle")
+      return <div className="action-bar">{`${state.players[actor!].name} (ton coéquipier) a la priorité : tu peux jouer avec lui, ou attendre qu'il passe.`}</div>;
+    if ((actor !== viewer && !teamPriority) || aiActs(state, actor))
       return <div className="action-bar">{aiActs(state, actor) ? `🤖 ${state.players[decider(state, actor!)].name} réfléchit…` : `En attente de ${state.players[actor!].name}…`}</div>;
     if (mode.kind === "x") {
       return (
@@ -1519,7 +1527,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
               const inst = state.cards[iid];
               // The Great Work : on peut aussi lancer depuis le cimetière des autres joueurs.
               const yours = zoneView.player === viewer || state.players[viewer]?.anyGraveyardTurn === state.turn;
-              const uses = yours && zoneView.zone === "graveyard" && actor === viewer && !state.pending ? usesOf(inst) : [];
+              const uses = yours && zoneView.zone === "graveyard" && (actor === viewer || teamPriority) && !state.pending ? usesOf(inst) : [];
               return (
                 <CardView
                   key={iid}
@@ -1545,14 +1553,25 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   };
 
   // Disposition : à 3 joueurs, deux adversaires côte à côte en haut ; à 4, une grille 2×2 (moi en bas à gauche).
+  // En Troll à deux têtes : l'équipe adverse en haut, mon coéquipier à côté de moi en bas.
   const oppArea = (o: (typeof opponents)[number]) => (
     <div key={o.id} className={`opp-area ${o.lost ? "lost" : ""}`}>
       {playerPanel(o.id)}
       <div className="opp-right">
         <div className="opp-hand">
-          {o.hand.map((iid) => (
-            <div key={iid} className="mini-back" />
-          ))}
+          {isTwoHeaded(state) && sameTeam(state, o.id, viewer)
+            ? // Troll à deux têtes : les coéquipiers peuvent regarder la main l'un de l'autre (810.5).
+              o.hand.map((iid) => (
+                <img
+                  key={iid}
+                  className="mini-card"
+                  src={cardData(db, state.cards[iid]).imageSmall ?? cardData(db, state.cards[iid]).image}
+                  alt={state.cards[iid].name}
+                  title={state.cards[iid].name}
+                  onMouseEnter={() => setPreview(cardData(db, state.cards[iid]))}
+                />
+              ))
+            : o.hand.map((iid) => <div key={iid} className="mini-back" />)}
         </div>
         {battlefield(o.id, false)}
       </div>
@@ -1636,7 +1655,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
       </div>
       <aside className="board-side">
         <div className="turn-info">
-          Tour {state.turn} · {state.players[state.activePlayer].name}
+          Tour {state.turn} · {isTwoHeaded(state) ? teamName(state, state.activePlayer) : state.players[state.activePlayer].name}
           <div className="steps">
             {(["upkeep", "draw", "main1", "beginCombat", "declareAttackers", "declareBlockers", "combatDamage", "endCombat", "main2", "end"] as const).map((s) => (
               <span key={s} className={state.step === s || (s === "combatDamage" && state.step === "firstStrikeDamage") ? "on" : ""}>
