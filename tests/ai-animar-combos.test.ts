@@ -12,7 +12,7 @@ const act = (s: GameState, a: Action) => applyAction(cards, s, a);
 const COMBO_CARDS = [
   "Kiki-Jiki, Mirror Breaker", "Pestermite", "Deceiver Exarch", "Ancestral Statue", "Walking Ballista", "Purphoros, God of the Forge",
   "Aluren", "Shrieking Drake", "Trinket Mage", "Worldly Tutor", "Painter's Servant",
-  "Fyndhorn Elves", "Llanowar Elves", "Wood Elves", "Mulldrifter", "Taiga", "Volcanic Island", "Steam Vents",
+  "Fyndhorn Elves", "Llanowar Elves", "Wood Elves", "Mulldrifter", "Fauna Shaman", "Survival of the Fittest", "Taiga", "Volcanic Island", "Steam Vents",
 ];
 const foe = (commander: string, creature: string) => ({ name: commander, commanders: [commander], cards: [{ name: "Forest", count: 50 }, { name: creature, count: 1 }] });
 
@@ -157,4 +157,19 @@ describe("IA Animar : combos gagnants à 4 joueurs", () => {
     expect(s.cards[painter].chosenColor).toBe("W");
     expect(s.players.filter((p) => p.lost).length).toBe(1);
   }, 120_000);
+
+  // 0.2.44 : l'IA lançait Mulldrifter avant Fauna Shaman, puis n'avait plus que Walking Ballista à défausser.
+  for (const tutor of ["Fauna Shaman", "Survival of the Fittest"])
+    it(`${tutor} cherche la Statue en défaussant une créature qui n'est pas une pièce du combo`, () => {
+      let s = table4();
+      const animar = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Animar, Soul of Elements")!.iid;
+      put(s, "Animar, Soul of Elements", "battlefield");
+      s.cards[animar].counters["+1/+1"] = 3;
+      for (const n of ["Taiga", "Volcanic Island", tutor]) put(s, n, "battlefield");
+      put(s, "Forest", "battlefield");
+      put(s, "Walking Ballista", "hand");
+      put(s, "Mulldrifter", "hand");
+      s = playTurn(s);
+      expect(s.winner).toBe(0);
+    }, 120_000);
 });

@@ -44,7 +44,7 @@ import { MAX_LOOP_REPEAT } from "./loop.ts";
 import { saiForbidden, SAI_COMBOS, saiComboPending, saiComboPriority, saiComboValue, saiHandlesLoop } from "./aiSai.ts";
 import { SLIVER_COMBOS, sliverTypeChoice } from "./aiSliver.ts";
 import { counterChoice, counterSources, counterValue, storageBoosts, storageTaps, VOREL_COMBOS, vorelPriority } from "./aiVorel.ts";
-import { comboAttacks, comboChoice, comboHold, comboPriority } from "./aiCombo.ts";
+import { animarSearch, comboAttacks, comboChoice, comboHold, comboPriority } from "./aiCombo.ts";
 import { colorChoice } from "./aiColor.ts";
 import { planBonus } from "./aiPlan.ts";
 import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
@@ -2220,6 +2220,9 @@ function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
   if (p.kind === "chooseMode" && p.key === "tezzeretX") return tezzeretX(db, s, p);
   // Recherche qui complète un combo (une seule pièce manque) : on prend cette pièce, sans simuler (le gain n'apparaît qu'au coup suivant).
   if (p.kind === "search" && p.max >= 1 && p.min <= 1) {
+    // Animar prêt : la pièce qui fait gagner (Statue, puis Walking Ballista), avant Painter's Servant.
+    const animar = safe(() => animarSearch(db, s, p), null);
+    if (animar) return animar;
     const finisher = [...p.options].sort((a, b) => comboPieceScore(s, p.player, s.cards[b]?.name ?? "") - comboPieceScore(s, p.player, s.cards[a]?.name ?? ""))[0];
     if (finisher && comboPieceScore(s, p.player, s.cards[finisher]?.name ?? "") >= 10) return [{ type: "choose", player: p.player, iids: [finisher] }];
     return null;

@@ -12,7 +12,7 @@
 import { isActive, isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { battlefieldOf, cardData, isCreature, power } from "./characteristics.ts";
-import { applyAction, canAttack, planAutoTap } from "./game.ts";
+import { abilityList, applyAction, canAttack, planAutoTap, planManaPayment } from "./game.ts";
 import { MAX_LOOP_REPEAT } from "./loop.ts";
 import { sliverComboChoice, sliverComboPlan } from "./aiSliver.ts";
 import type { Action, Attack, CardInstance, GameState, Pending } from "./types.ts";
@@ -234,6 +234,60 @@ function bounceLoopPlan(db: CardDb, s: GameState, me: number): Action[] | null {
   return null;
 }
 
+/** Recherches de créature qui défaussent une créature : elles trouvent la pièce qui manque au combo d'Animar. */
+const CREATURE_TUTORS = ["Survival of the Fittest", "Fauna Shaman"];
+/** Créatures à ne jamais défausser pour une recherche : les pièces du combo. */
+const KEEP = new Set([STATUE, BALLISTA, PURPHOROS, KIKI, ...UNTAPPERS, ANIMAR]);
+
+/** Pièce qui manque au combo d'Animar (3 marqueurs ou plus) et qu'on peut aller chercher dans la bibliothèque. */
+function animarWanted(db: CardDb, s: GameState, me: number): string | null {
+  const animar = mine(db, s, me, ANIMAR)[0];
+  if (!animar || animarCounters(s, animar) < 3) return null;
+  const here = (name: string) => !!inHand(s, me, name) || mine(db, s, me, name).length > 0;
+  let wanted: string | null = null;
+  if (!here(STATUE)) wanted = STATUE;
+  else if (!here(BALLISTA) && !hasPurphoros(db, s, me)) wanted = BALLISTA;
+  return wanted && s.players[me].library.some((i) => s.cards[i]?.name === wanted) ? wanted : null;
+}
+
+/** Recherche pendant que le combo d'Animar se prépare : la pièce qui manque (et pas Painter's Servant, moins décisif). */
+export function animarSearch(db: CardDb, s: GameState, p: Pending): Action[] | null {
+  if (p.kind !== "search" || p.max < 1 || p.min > 1) return null;
+  const wanted = animarWanted(db, s, p.player);
+  const pick = wanted && p.options.find((i) => s.cards[i]?.name === wanted);
+  if (!pick) return null;
+  const a: Action[] = [{ type: "choose", player: p.player, iids: [pick] }];
+  return tryActions(db, s, a) ? a : null;
+}
+
+/**
+ * Animar a ses marqueurs : on cherche d'abord la pièce qui manque (Ancestral Statue, puis Walking Ballista)
+ * avec Survival of the Fittest ou Fauna Shaman, en défaussant une créature qui n'est pas une pièce du combo.
+ * Sans cela, l'IA lançait d'abord ses autres créatures (Mulldrifter…) et n'avait plus que Walking Ballista à défausser.
+ */
+function animarTutorPlan(db: CardDb, s: GameState, me: number): Action[] | null {
+  if (!quietMain(s, me) || !animarWanted(db, s, me)) return null;
+  const q = s.players[me];
+  const fodder = q.hand
+    .filter((i) => !KEEP.has(s.cards[i]?.name ?? "") && safe(() => isCreature(cardData(db, s.cards[i])), false))
+    .sort((a, b) => safe(() => cardData(db, s.cards[a]).cmc - cardData(db, s.cards[b]).cmc, 0));
+  if (!fodder.length) return null;
+  for (const name of CREATURE_TUTORS) {
+    for (const inst of mine(db, s, me, name)) {
+      const index = safe(() => abilityList(db, s, inst), []).findIndex(({ ab }) => !ab.isMana && /défausser une créature : chercher une créature/.test(ab.label));
+      if (index < 0) continue;
+      const taps = safe(() => planManaPayment(db, s, me, "{G}", 0, { abilitySource: inst }), null);
+      if (!taps) continue;
+      const a: Action[] = [
+        ...taps.map((m): Action => ({ type: "tapForMana", player: me, iid: m.iid, color: m.color })),
+        { type: "activate", player: me, iid: inst.iid, ability: index, targets: [], costChoices: [fodder[0]] },
+      ];
+      if (tryActions(db, s, a)) return a;
+    }
+  }
+  return null;
+}
+
 /** Le renvoyeur arrive : il se renvoie lui-même (boucle), ou renvoie Walking Ballista pour la relancer avec un gros X. */
 function loopBounce(db: CardDb, s: GameState, p: Pending): Action[] | null {
   const me = p.player;
@@ -357,7 +411,7 @@ export function comboHold(db: CardDb, s: GameState, me: number, iid: string): bo
 
 /** Coup de combo à jouer quand l'IA a la priorité (ou null s'il n'y en a pas). */
 export function comboPriority(db: CardDb, s: GameState, me: number): Action[] | null {
-  return kikiPlan(db, s, me) ?? bounceLoopPlan(db, s, me) ?? safe(() => sliverComboPlan(db, s, me), null);
+  return kikiPlan(db, s, me) ?? animarTutorPlan(db, s, me) ?? bounceLoopPlan(db, s, me) ?? safe(() => sliverComboPlan(db, s, me), null);
 }
 
 /** Choix en attente pendant un combo (cible du déclenchement, carte renvoyée…). */
