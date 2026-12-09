@@ -81,6 +81,8 @@ export interface ActivatedAbility {
   copiesAbility?: boolean;
   /** Condition d'activation : renvoie la raison du refus, ou null. */
   restriction?(db: CardDb, state: GameState, inst: CardInstance): string | null;
+  /** Vérifie les choix de coût par rapport aux cibles (Kozilek, the Great Distortion : la carte défaussée a la valeur de mana du sort ciblé) ; renvoie la raison du refus, ou null. */
+  checkCost?(db: CardDb, state: GameState, inst: CardInstance, targets: Target[], costMv: number[]): string | null;
   resolve(ctx: EffectCtx): void;
 }
 

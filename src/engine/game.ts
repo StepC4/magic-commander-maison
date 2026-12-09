@@ -22,6 +22,7 @@ import {
   isSliverCard,
   subtypes,
   hasFlash,
+  hasCreatureType,
   hasKeyword,
   isCreature,
   isInstant,
@@ -1329,6 +1330,20 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     battlefieldOf(state, inst.controller).some((r) => cardData(db, r).name === "Rishkar, Peema Renegade" && !abilitiesLost(db, state, r))
   )
     out.push({ colors: ["G"], amount: 1 });
+  // The Notary Hobbits : {C} par Halfelin que l'on contrôle.
+  if (/^\{T\}: Add \{C\} for each Halfling you control\./m.test(text)) {
+    const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasCreatureType(db, state, i, "Halfling")).length;
+    if (n > 0) out.push({ colors: ["C"], amount: n });
+  }
+  // Jeton Mélange d'Eldrazi : se sacrifie pour {C} (sans s'engager).
+  if (/^Sacrifice this (?:creature|token): Add \{C\}\./m.test(text)) out.push({ colors: ["C"], amount: 1, sacrifice: true });
+  // Marvin, Murderous Mimic : les capacités de mana des autres créatures que son contrôleur contrôle.
+  if (inst.zone === "battlefield" && card.name === "Marvin, Murderous Mimic") {
+    for (const o of battlefieldOf(state, inst.controller)) {
+      if (o.iid === inst.iid || o.isToken || !isCreature(cardData(db, o)) || cardData(db, o).name === card.name || abilitiesLost(db, state, o)) continue;
+      out.push(...manaOptions(db, state, { ...inst, name: o.name, copied: o.copied, counters: inst.counters }));
+    }
+  }
   // Gaea's Cradle : {G} par créature que l'on contrôle.
   if (/^\{T\}: Add \{G\} for each creature you control\./m.test(text)) {
     const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i))).length;
@@ -1404,9 +1419,11 @@ function badgermole(db: CardDb, state: GameState, player: number) {
 function tapForMana(db: CardDb, state: GameState, player: number, iid: string, color: ManaColor, mix?: Partial<Record<ManaColor, number>>) {
   const inst = getCard(state, iid);
   if (inst.zone !== "battlefield" || inst.controller !== player) throw new RuleError("Tu ne contrôles pas ce permanent.");
-  if (inst.tapped) throw new RuleError(`${inst.name} est déjà engagé.`);
   const card = cardData(db, inst);
-  if (isCreature(card) && inst.sick && !hasKeyword(db, state, inst, "Haste")) throw new RuleError(`${inst.name} vient d'arriver (mal d'invocation).`);
+  // Mélange d'Eldrazi : « Sacrifice this creature: Add {C} » ne demande ni dégagement ni absence de mal d'invocation.
+  const sacOnly = /^Sacrifice this (?:creature|token): Add \{C\}\./m.test(card.oracleText);
+  if (inst.tapped && !sacOnly) throw new RuleError(`${inst.name} est déjà engagé.`);
+  if (isCreature(card) && inst.sick && !sacOnly && !hasKeyword(db, state, inst, "Haste")) throw new RuleError(`${inst.name} vient d'arriver (mal d'invocation).`);
   if (revoked(db, state, inst)) throw new RuleError(`Les capacités de ${inst.name} ne peuvent pas être activées (Phyrexian Revoker).`);
   // On préfère une capacité sans restriction ni coût en points de vie.
   const ability = manaOptions(db, state, inst)
@@ -2233,7 +2250,27 @@ export function abilityList(db: CardDb, state: GameState, inst: CardInstance): {
     const def = emblemAbility(e);
     return def && def.appliesTo(db, state, inst) ? [{ ab: def.ability, key: `@emblem:${e}` }] : [];
   });
-  return [...own, ...merged, ...granted, ...cauldronAbilities(db, state, inst), ...emblems];
+  // Capacités d'emblème données jusqu'à la fin du tour (The Grand Evolution) : la créature porte « @emblem:nom » dans ses effets du tour.
+  const tempEmblems = inst.zone !== "battlefield" ? [] : inst.grants.filter((g) => g.startsWith("@emblem:")).flatMap((g) => {
+    const def = emblemAbility(g.slice(8));
+    return def && def.appliesTo(db, state, inst) ? [{ ab: def.ability, key: g }] : [];
+  });
+  return [...own, ...merged, ...granted, ...cauldronAbilities(db, state, inst), ...emblems, ...tempEmblems, ...marvinAbilities(db, state, inst)];
+}
+
+/** Marvin, Murderous Mimic : toutes les capacités activées des créatures que son contrôleur contrôle et qui n'ont pas le même nom. */
+function marvinAbilities(db: CardDb, state: GameState, inst: CardInstance): { ab: ActivatedAbility; key: string }[] {
+  if (inst.zone !== "battlefield" || abilitiesLost(db, state, inst) || cardData(db, inst).name !== "Marvin, Murderous Mimic") return [];
+  const out: { ab: ActivatedAbility; key: string }[] = [];
+  for (const o of battlefieldOf(state, inst.controller)) {
+    if (o.iid === inst.iid || o.isToken || abilitiesLost(db, state, o) || !isCreature(cardData(db, o))) continue;
+    const card = cardData(db, o);
+    if (card.name === "Marvin, Murderous Mimic") continue;
+    scriptFor(db, card).activated.forEach((ab, i) => {
+      if ((ab.zone ?? "battlefield") === "battlefield" && !ab.isMana) out.push({ ab, key: `${o.name}#n${i}` });
+    });
+  }
+  return out;
 }
 
 /** Agatha's Soul Cauldron : vos créatures avec un marqueur +1/+1 ont les capacités des créatures exilées avec lui. */
@@ -2367,6 +2404,8 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     if (!ok) throw new RuleError(`Choisis ${c.tapCreatures.label} à engager.`);
   }
   const costMv = choices.map((i) => (state.cards[i] ? cardData(db, state.cards[i]).cmc : 0));
+  const costProblem = ab.checkCost?.(db, state, inst, targets, costMv);
+  if (costProblem) throw new RuleError(costProblem);
   const poolBefore = { ...state.players[player].manaPool };
   if (c.mana) payMana(db, state, player, anyColorCost(db, state, inst, c.mana), parseCost(c.mana).x * (action.x ?? 0), inst.name, { abilitySource: inst });
   const spentColors = (Object.keys(poolBefore) as ManaColor[]).filter((k) => poolBefore[k] > state.players[player].manaPool[k]);

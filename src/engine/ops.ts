@@ -3,6 +3,7 @@
 import type { CardDb } from "../shared/cards.ts";
 import type { Card } from "../shared/cards.ts";
 import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isPlaneswalker, isSliverCard, power as powerOf, protectedFrom } from "./characteristics.ts";
+import { TOKEN_IMAGES, TOKEN_IMAGES_BY_NAME } from "../shared/tokenImages.ts";
 import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
 
 export function log(state: GameState, text: string, manual = false) {
@@ -313,6 +314,17 @@ export function tokenDef(name: string, typeLine: string, power: number | null, t
 }
 
 function makeTokenDef(name: string, typeLine: string, power: number | null, toughness: number | null, colors: Card["colors"], keywords: string[], oracleText: string): Card {
+  const def = baseTokenDef(name, typeLine, power, toughness, colors, keywords, oracleText);
+  // Image du jeton (Scryfall) : celle de son nom, de sa force/endurance et de ses couleurs, sinon une image du même nom.
+  const image = TOKEN_IMAGES[tokenKey(def)] ?? TOKEN_IMAGES_BY_NAME[name];
+  if (image) {
+    def.image = image;
+    def.imageSmall = image.replace("/normal/", "/small/");
+  }
+  return def;
+}
+
+function baseTokenDef(name: string, typeLine: string, power: number | null, toughness: number | null, colors: Card["colors"], keywords: string[], oracleText: string): Card {
   return {
     id: `token-${name}`,
     name,
@@ -779,6 +791,8 @@ function preventSome(db: CardDb, state: GameState, target: Target, amount: numbe
 function damagePrevented(state: GameState, db: CardDb, source: CardInstance | null, target: Target, combat: boolean): boolean {
   const active = (inst: CardInstance | null | undefined, name: string) => !!inst && inst.name === name && !inst.suppressed && inst.zone === "battlefield";
   if (combat && state.combatFog === state.turn) return true; // Fog
+  // Maze of Ith : les blessures de combat infligées à cette créature et par elle sont prévenues ce tour-ci.
+  if (combat && (source?.grants.includes("NoCombatDamage") || (target.kind === "card" && state.cards[target.iid]?.grants.includes("NoCombatDamage")))) return true;
   if (combat && active(source, "Fog Bank")) return true;
   if (target.kind === "player") return state.players[target.player]?.preventTurn === state.turn; // The Needs of the Many
   if (target.kind !== "card") return false;

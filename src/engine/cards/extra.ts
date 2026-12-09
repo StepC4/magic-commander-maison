@@ -81,12 +81,12 @@ function tap(state: GameState, inst: CardInstance) {
 }
 
 /** « Quand vous lancez ce sort » (la carte sur la pile voit son propre lancement). */
-function onCast(label: string, resolve: TriggeredAbility["resolve"], targets?: TriggeredAbility["targets"]): TriggeredAbility {
+export function onCast(label: string, resolve: TriggeredAbility["resolve"], targets?: TriggeredAbility["targets"]): TriggeredAbility {
   return { label, event: "cast", fromGraveyard: true, condition: (_db, _s, me, e) => e.iid === me.iid, targets, resolve };
 }
 
 /** Annihilateur N : le joueur défenseur sacrifie N permanents de son choix. */
-function annihilator(n: number): TriggeredAbility {
+export function annihilator(n: number): TriggeredAbility {
   return {
     label: `Annihilateur ${n}`,
     event: "attacks",

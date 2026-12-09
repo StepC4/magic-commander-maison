@@ -16,6 +16,7 @@
     "fetch-cards": "node --env-file-if-exists=.env scripts/fetch-cards.ts",
     "fetch-names": "node scripts/fetch-names.ts",
     "coverage": "node scripts/coverage.ts",
+    "fetch-token-images": "node scripts/fetch-token-images.ts",
     "coverage:mes-decks": "node scripts/user-decks-check.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
