@@ -1682,6 +1682,18 @@ export function GameBoard({ initial, net, onQuit }: Props) {
           ))}
         </div>
         <div className="side-actions">
+          {!net && humans.length === 0 && state.players.length > 1 && (
+            <label title="Choisis de quel ordinateur tu vois le plateau et la main ; tu peux changer à tout moment">
+              👁 Point de vue :{" "}
+              <select value={seatView} onChange={(e) => setViewer(Number(e.target.value))}>
+                {state.players.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {!guest && (
             <button
               onClick={undo}
