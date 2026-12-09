@@ -240,7 +240,10 @@ export function counterItem(db: CardDb, state: GameState, item: StackItem): bool
 export function applyAction(db: CardDb, prev: GameState, action: Action): GameState {
   if (action.type === "repeatLoop") return repeatLoop(db, prev, action.player, action.times);
   const next = applyCore(db, prev, action);
-  trackLoop(prev, next, action, (iid) => next.cards[iid]?.name ?? prev.cards[iid]?.name);
+  trackLoop(prev, next, action, (iid) => next.cards[iid]?.name ?? prev.cards[iid]?.name, (iid, ability) => {
+    const inst = next.cards[iid];
+    return !!inst && !!activatedAbilities(db, next, inst)[ability]?.oncePerTurn;
+  });
   return next;
 }
 

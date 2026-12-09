@@ -99,8 +99,16 @@ export function loopsBack(old: LoopCheckpoint, now: LoopCheckpoint, s: GameState
   return progress;
 }
 
+/** Capacité de loyauté ou « une fois par tour » déjà utilisée ce tour : elle ne peut pas être répétée. */
+function limitedPerTurn(s: GameState, iid: string, ability: number, oncePerTurn: (iid: string, ability: number) => boolean): boolean {
+  const act = s.cards[iid]?.activations;
+  if (!act) return false;
+  if (Object.keys(act).some((k) => k.startsWith("loyalty"))) return true;
+  return !!act[`a${ability}`] && oncePerTurn(iid, ability);
+}
+
 /** Après une action ordinaire : met à jour l'enregistrement et propose une boucle si on en a bouclé une. */
-export function trackLoop(prev: GameState, next: GameState, action: Action, describe: (iid: string) => string | undefined) {
+export function trackLoop(prev: GameState, next: GameState, action: Action, describe: (iid: string) => string | undefined, oncePerTurn: (iid: string, ability: number) => boolean = () => false) {
   next.loopOffer = undefined;
   let w = next.loopWatch;
   if (w && (next.turn !== w.turn || next.step !== w.step || prev.turn !== w.turn || prev.step !== w.step)) w = undefined;
@@ -127,6 +135,7 @@ export function trackLoop(prev: GameState, next: GameState, action: Action, desc
       const old = w.checkpoints[i];
       const seq = w.actions.slice(old.at);
       if (!seq.some((a) => a.type === "cast" || a.type === "activate")) continue;
+      if (seq.some((a) => a.type === "activate" && limitedPerTurn(next, a.iid, a.ability, oncePerTurn))) continue;
       if (!loopsBack(old, cp, next, w.player)) continue;
       const names = [...new Set(seq.flatMap((a) => (a.type === "cast" || a.type === "activate" ? [describe(a.iid)] : [])).filter((n): n is string => !!n))];
       next.loopOffer = { player: w.player, actions: seq, startId: old.nextId, label: names.join(", ") };
