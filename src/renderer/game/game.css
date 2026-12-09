@@ -167,3 +167,7 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .token-group:not(.open) .gcard { box-shadow: calc(var(--n) * 2px) calc(var(--n) * 2px) 0 #3a3f4c, calc(var(--n) * 4px) calc(var(--n) * 4px) 0 #2a2e38; }
 .token-group.open { flex-wrap: wrap; border: 1px dashed var(--border); border-radius: 6px; padding: 14px 4px 2px; }
 .group-chip { position: absolute; left: 2px; top: 0; z-index: 5; font-size: 11px; font-weight: 700; padding: 0 6px; line-height: 16px; background: var(--accent); color: #1a1406; border: none; border-radius: 8px; cursor: pointer; }
+
+/* Vis-à-vis de combat du bloqueur / attaquant survolé : clignote en cyan, au-dessus des autres cartes. */
+.gcard.combat-linked { box-shadow: 0 0 0 4px #00e5ff, 0 0 18px 4px #00e5ff; z-index: 20; animation: combat-linked-pulse 0.9s ease-in-out infinite alternate; }
+@keyframes combat-linked-pulse { from { box-shadow: 0 0 0 4px #00e5ff, 0 0 6px 2px #00e5ff; } to { box-shadow: 0 0 0 4px #00e5ff, 0 0 22px 8px #00e5ff; } }

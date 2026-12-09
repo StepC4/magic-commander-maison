@@ -128,6 +128,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const [selectedBlocker, setSelectedBlocker] = useState<string | null>(null);
   const [selection, setSelection] = useState<string[]>([]);
   const [hoverStack, setHoverStack] = useState<string | null>(null);
+  /** Carte survolée : ses vis-à-vis de combat (bloqueurs / attaquants) sont mis en évidence. */
+  const [hoverCombat, setHoverCombat] = useState<string | null>(null);
   const [zoneView, setZoneView] = useState<{ player: number; zone: "graveyard" | "exile" | "library" } | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -658,6 +660,15 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   /** Cibles de l'élément de la pile survolé : surlignées sur la table. */
   const hoveredTargets = state.stack.find((x) => x.id === hoverStack)?.targets ?? [];
 
+  const allBlocks = [...(state.combat?.blocks ?? []), ...blocks];
+  const combatLinked = new Set<string>();
+  if (hoverCombat) {
+    for (const b of allBlocks) {
+      if (b.blocker === hoverCombat) combatLinked.add(b.attacker);
+      if (b.attacker === hoverCombat) combatLinked.add(b.blocker);
+    }
+  }
+
   const highlightFor = (inst: CardInstance): "playable" | "selected" | "attacking" | "blocking" | "target" | "targeted" | null => {
     if (hoveredTargets.some((t) => t.kind === "card" && t.iid === inst.iid)) return "targeted";
     if (selection.includes(inst.iid)) return "selected";
@@ -716,8 +727,9 @@ export function GameBoard({ initial, net, onQuit }: Props) {
           key={inst.iid}
           state={state}
           inst={inst}
-          className={className}
+          className={`${className ?? ""} ${combatLinked.has(inst.iid) ? "combat-linked" : ""}`}
           highlight={highlightFor(inst)}
+          onMouseLeave={() => setHoverCombat(null)}
           onClick={() => {
             // Pile de jetons identiques pendant la déclaration d'attaque : envoie le nombre choisi d'un coup.
             if (stack && stack.length > 1 && pending?.kind === "declareAttackers" && inst.controller === viewer && canAttack(db, state, inst)) {
@@ -733,7 +745,10 @@ export function GameBoard({ initial, net, onQuit }: Props) {
             clickBattlefield(inst);
           }}
           onContextMenu={contextFor(inst)}
-          onHover={() => setPreview(cardData(db, inst))}
+          onHover={() => {
+            setPreview(cardData(db, inst));
+            setHoverCombat(inst.iid);
+          }}
           badge={badge}
         />
       );

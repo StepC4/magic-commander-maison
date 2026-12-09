@@ -13,11 +13,12 @@ interface Props {
   onClick?(): void;
   onContextMenu?(e: React.MouseEvent): void;
   onHover?(): void;
+  onMouseLeave?(): void;
   badge?: string;
   className?: string;
 }
 
-export function CardView({ inst, state, faceDown, size = "small", highlight, onClick, onContextMenu, onHover, badge, className }: Props) {
+export function CardView({ inst, state, faceDown, size = "small", highlight, onClick, onContextMenu, onHover, onMouseLeave, badge, className }: Props) {
   const card = inst.token ?? cardData(db, inst);
   const img = faceDown ? null : size === "small" ? (card?.imageSmall ?? card?.image) : card?.image;
   const onField = inst.zone === "battlefield";
@@ -38,6 +39,7 @@ export function CardView({ inst, state, faceDown, size = "small", highlight, onC
         }
       }}
       onMouseEnter={onHover}
+      onMouseLeave={onMouseLeave}
       title={faceDown ? "" : inst.name}
     >
       {img ? <img src={img} alt={inst.name} draggable={false} /> : <div className="card-back">{faceDown ? "" : inst.name}</div>}
