@@ -56,10 +56,13 @@ export class HostSession {
   }
 
   /** Ajoute une place jouée par l'ordinateur de l'hôte ; renvoie un message d'erreur ou null. */
-  addAi(deck: DeckInput): string | null {
+  addAi(deck: DeckInput, chosenName?: string): string | null {
     if (this.started) return "La partie a déjà commencé.";
     if (this.seats.length >= MAX_PLAYERS) return "La partie est complète (4 joueurs au maximum).";
-    const name = pickAiName(this.seats.map((s) => s.name));
+    const taken = this.seats.map((s) => s.name);
+    const wanted = chosenName?.trim();
+    if (wanted && taken.some((n) => n.trim().toLowerCase() === wanted.toLowerCase())) return "Ce nom est déjà pris par un autre joueur.";
+    const name = wanted || pickAiName(taken);
     this.seats.push({ name, deck, clientId: null, ai: true });
     this.notice.emit(`${name} (${deck.name}) a rejoint la partie.`);
     this.sendLobby();

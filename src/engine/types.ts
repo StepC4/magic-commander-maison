@@ -371,6 +371,8 @@ export interface Combat {
   /** Défenseurs qui ont déjà déclaré leurs bloqueurs. */
   blockersDeclared: number[];
   attackersDeclared: boolean;
+  /** Troll à deux têtes : joueurs actifs qui ont déjà déclaré leurs attaquants (chacun déclare les siens). */
+  declaredBy?: number[];
   /** Créatures ayant infligé des dégâts à l'étape d'initiative. */
   struckFirst: string[];
 }
@@ -473,6 +475,8 @@ export interface GameState {
   turnControls?: { by: number; target: number }[];
   /** Orzhov Advokist : les créatures de `attacker` ne peuvent pas attaquer `defender` (ni ses planeswalkers) jusqu'à son prochain tour. */
   attackBans?: { attacker: number; defender: number }[];
+  /** Troll à deux têtes : les équipes (sièges). Points de vie et poison partagés, tours d'équipe. */
+  teams?: number[][];
 }
 
 export interface LogEntry {
@@ -530,4 +534,6 @@ export interface PlayerSetup {
   deck: DeckInput;
   /** Joueur tenu par l'ordinateur (IA locale). */
   ai?: boolean;
+  /** Troll à deux têtes : équipe du joueur (0 ou 1). */
+  team?: number;
 }

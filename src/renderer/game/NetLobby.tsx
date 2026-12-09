@@ -5,6 +5,7 @@ import { createGame } from "../../engine/game.ts";
 import { FORMAT_LABELS, type Deck, type Format } from "../../shared/deckValidation.ts";
 import type { DeckInput, GameState } from "../../engine/types.ts";
 import { GuestSession, HostSession, type NetSession } from "../net/session.ts";
+import { freeAiNames } from "../../shared/aiNames.ts";
 import { DEFAULT_PORT, MAX_PLAYERS, type LobbyPlayer } from "../net/protocol.ts";
 import { canHost } from "../net/transport.ts";
 
@@ -73,7 +74,13 @@ export function NetHost({ decks, onStart }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [format, setFormat] = useState<Format>("duel");
   const [formatTouched, setFormatTouched] = useState(false);
+  /** Troll à deux têtes (4 joueurs) : équipe de chaque place. */
+  const [twoHeaded, setTwoHeaded] = useState(false);
+  const [teams, setTeams] = useState([0, 0, 1, 1]);
+  const thg = twoHeaded && players.length === 4;
+  const teamsOk = !thg || [0, 1].every((t) => teams.filter((x) => x === t).length === 2);
   /** Deck de la prochaine IA ajoutée à la table. */
+  const [aiName, setAiName] = useState("");
   const [aiDeckId, setAiDeckId] = useState(decks[1]?.id ?? decks[0]?.id ?? "");
   const started = useRef(false);
   const deck = decks.find((d) => d.id === deckId);
@@ -109,7 +116,8 @@ export function NetHost({ decks, onStart }: Props) {
   const launch = () => {
     if (!session) return;
     started.current = true;
-    onStart(createGame(db, session.start(), format), session);
+    const setups = session.start().map((x, i) => (thg ? { ...x, team: teams[i] } : x));
+    onStart(createGame(db, setups, thg ? "multi" : format), session);
   };
 
   if (!canHost()) return <p className="warn">Pour héberger une partie, utilise l'application installée sur Windows.</p>;
@@ -165,13 +173,42 @@ export function NetHost({ decks, onStart }: Props) {
                   </option>
                 ))}
               </select>
-              <button disabled={!aiDeck} onClick={() => aiDeck && setError(session.addAi(deckInput(aiDeck)))}>
+              <select value={aiName} onChange={(e) => setAiName(e.target.value)} title="Nom de l'ordinateur">
+                <option value="">Nom au hasard</option>
+                {freeAiNames(players.map((p) => p.name)).map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+              <button disabled={!aiDeck} onClick={() => aiDeck && (setError(session.addAi(deckInput(aiDeck), aiName || undefined)), setAiName(""))}>
                 🤖 Ajouter un ordinateur
               </button>
               <span className="muted small-text">L'IA joue sur ton ordinateur : garde l'application ouverte pendant la partie.</span>
             </div>
           )}
           {notices.length > 0 && <div className="muted small-text">{notices[notices.length - 1]}</div>}
+          {players.length === 4 && (
+            <div className="net-box">
+              <label title="Deux équipes de deux : 60 points de vie partagés par équipe, les coéquipiers jouent leur tour ensemble.">
+                <input type="checkbox" checked={twoHeaded} onChange={(e) => setTwoHeaded(e.target.checked)} /> 🤝 Troll à deux têtes (2 contre 2)
+              </label>
+              {thg && (
+                <ul className="net-players">
+                  {players.map((p, i) => (
+                    <li key={i}>
+                      <b>{p.name}</b>{" "}
+                      <select value={teams[i]} onChange={(e) => setTeams((t) => t.map((x, j) => (j === i ? Number(e.target.value) : x)))}>
+                        <option value={0}>Équipe A</option>
+                        <option value={1}>Équipe B</option>
+                      </select>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!teamsOk && <div className="warn">Il faut deux joueurs dans chaque équipe.</div>}
+            </div>
+          )}
           <div className="row">
             <select
               value={format}
@@ -186,8 +223,8 @@ export function NetHost({ decks, onStart }: Props) {
                 </option>
               ))}
             </select>
-            <button className="primary big" disabled={players.length < 2} onClick={launch}>
-              {players.length < 2 ? "En attente d'un autre joueur…" : `Lancer la partie à ${players.length}`}
+            <button className="primary big" disabled={players.length < 2 || !teamsOk} onClick={launch}>
+              {players.length < 2 ? "En attente d'un autre joueur…" : thg ? "Lancer la partie en Troll à deux têtes" : `Lancer la partie à ${players.length}`}
             </button>
           </div>
         </>

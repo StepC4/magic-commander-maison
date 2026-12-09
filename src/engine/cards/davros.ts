@@ -7,6 +7,7 @@
 //   auras « Enchant player », Foreboding Ruins (révéler), Tainted Isle/Peak, jetons Or ;
 // - events.ts : l'Anneau (capacités du porteur), ward « défausser » / « sacrifier », auras qui voient mourir leur créature ;
 // - characteristics.ts : Maha (endurance de base 1), porteur de l'Anneau (légendaire, blocage), face convertie (Blitzwing).
+import { isActive, nextTurnNumberOf, isOpponent } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { lookupCard } from "../../shared/cards.ts";
 import { choiceHandler, defineCard, defineChoice, defineKeywordAbility, scriptFor, type ActivatedAbility, type TriggeredAbility } from "../cardScripts.ts";
@@ -117,16 +118,7 @@ function flipCoin(state: GameState, player: number): boolean {
 
 /** Prochain tour d'un joueur (numéro de tour), en comptant les joueurs encore en vie. */
 function nextTurnOf(state: GameState, player: number): number {
-  const n = state.players.length;
-  let turn = state.turn;
-  let seat = state.activePlayer;
-  for (let k = 0; k < n * 2; k++) {
-    seat = (seat + 1) % n;
-    if (state.players[seat].lost) continue;
-    turn++;
-    if (seat === player) return turn;
-  }
-  return state.turn + n;
+  return nextTurnNumberOf(state, player);
 }
 
 // ───────────────────────── L'Anneau ─────────────────────────
@@ -494,7 +486,7 @@ defineCard("Humble Defector", {
       label: "{T} : piocher deux cartes, un adversaire prend le contrôle de cette créature (pendant ton tour)",
       cost: { tap: true },
       targets: [{ kind: "opponent", label: "Cible : un adversaire" }],
-      restriction: (_db, state, inst) => (state.activePlayer === inst.controller ? null : "Seulement pendant ton tour."),
+      restriction: (_db, state, inst) => (isActive(state, inst.controller) ? null : "Seulement pendant ton tour."),
       resolve: ({ state, controller, targets, source }) => {
         drawCards(state, controller, 2);
         const me = alive(state, source?.iid);
@@ -758,7 +750,7 @@ defineCard("Psychosis Crawler", {
 
 defineCard("Razorkin Needlehead", {
   complete: true,
-  statics: [{ label: "Initiative pendant ton tour", appliesTo: (_db, state, me, o) => o.iid === me.iid && state.activePlayer === me.controller, keywords: ["First strike"] }],
+  statics: [{ label: "Initiative pendant ton tour", appliesTo: (_db, state, me, o) => o.iid === me.iid && isActive(state, me.controller), keywords: ["First strike"] }],
   triggered: [
     {
       label: "Un adversaire pioche une carte : 1 blessure à ce joueur",
@@ -845,7 +837,7 @@ defineCard("Tectonic Giant", {
     {
       label: "Ciblé par un sort d'un adversaire : choisir un mode",
       event: "targeted",
-      condition: (_db, state, me, e) => e.iid === me.iid && e.controller !== undefined && e.controller !== me.controller && !!state.stack.find((s) => s.id === e.item && !s.ability),
+      condition: (_db, state, me, e) => e.iid === me.iid && e.controller !== undefined && isOpponent(state, me.controller, e.controller) && !!state.stack.find((s) => s.id === e.item && !s.ability),
       resolve: ({ state, controller, source }) => tectonicModes(state, controller, source?.iid),
     },
   ],
@@ -874,7 +866,7 @@ defineChoice("tectonic", (db, state, player, answer, data) => {
 defineChoice("tectonicPick", (_db, state, player, answer) => {
   const iid = answer.iids?.[0];
   if (!iid || state.cards[iid]?.zone !== "exile") return;
-  state.cards[iid].playable = { player, until: state.activePlayer === player ? nextTurnOf(state, player) : nextTurnOf(state, player) };
+  state.cards[iid].playable = { player, until: nextTurnOf(state, player) };
   log(state, `${state.cards[iid].name} est jouable jusqu'à la fin du prochain tour de ${playerName(state, player)}.`);
 });
 

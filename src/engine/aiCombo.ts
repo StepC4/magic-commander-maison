@@ -9,6 +9,7 @@
 //  - Animar (3 marqueurs ou plus) + Ancestral Statue : la Statue gratuite se renvoie elle-même en boucle,
 //    chaque lancement ajoute un marqueur à Animar ; puis Walking Ballista avec un X énorme (gratuite grâce
 //    à Animar) retire ses marqueurs pour tuer chaque adversaire. Avec Purphoros, la boucle tue directement.
+import { isActive, isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { battlefieldOf, cardData, isCreature, power } from "./characteristics.ts";
 import { applyAction, canAttack, planAutoTap } from "./game.ts";
@@ -51,11 +52,11 @@ function tryActions(db: CardDb, s: GameState, actions: Action[]): GameState | nu
 const nameOf = (db: CardDb, inst: CardInstance | undefined) => (inst ? safe(() => cardData(db, inst).name, inst.name) : "");
 const mine = (db: CardDb, s: GameState, me: number, name: string) => battlefieldOf(s, me).filter((i) => nameOf(db, i) === name);
 const inHand = (s: GameState, me: number, name: string) => s.players[me].hand.find((i) => s.cards[i]?.name === name);
-const foes = (s: GameState, me: number) => s.players.filter((q) => q.id !== me && !q.lost);
+const foes = (s: GameState, me: number) => s.players.filter((q) => isOpponent(s, me, q.id) && !q.lost);
 const totalLife = (s: GameState, me: number) => foes(s, me).reduce((n, q) => n + Math.max(0, q.life), 0);
 const hasPurphoros = (db: CardDb, s: GameState, me: number) => mine(db, s, me, PURPHOROS).length > 0;
 const quietMain = (s: GameState, me: number) =>
-  s.activePlayer === me && (s.step === "main1" || s.step === "main2") && !s.stack.length && !s.pending && s.winner === null;
+  isActive(s, me) && (s.step === "main1" || s.step === "main2") && !s.stack.length && !s.pending && s.winner === null;
 
 // ───────────────────────── Kiki-Jiki ─────────────────────────
 

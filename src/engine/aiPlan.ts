@@ -1,0 +1,201 @@
+// Plan de jeu de chaque deck : une direction à court, moyen et long terme pour l'IA.
+//
+// - Court terme (« se développer ») : peu de mana en jeu. Les sources de mana (elfes, rochers) comptent plus.
+// - Moyen terme (« installer le moteur ») : le commandant et les cartes-moteurs du deck en jeu comptent plus.
+// - Long terme (« gagner ») : selon le style du deck. Un deck agressif cherche les blessures,
+//   un deck combo assemble ses pièces, un deck de valeur accumule les cartes et garde son moteur.
+//
+// Le plan s'ajoute à la note de la position (playerValue dans ai.ts) : il ne remplace pas la simulation,
+// il oriente les choix serrés (poser un elfe au tour 2 plutôt qu'une créature moyenne, garder Doubling Season…).
+
+import type { CardDb } from "../shared/cards.ts";
+import { battlefieldOf, cardData, isCreature, isLand, power } from "./characteristics.ts";
+import { manaOptions } from "./game.ts";
+import type { GameState } from "./types.ts";
+
+export type PlanStyle = "aggro" | "combo" | "value" | "hug";
+export type PlanPhase = "early" | "mid" | "late";
+
+export interface GamePlan {
+  style: PlanStyle;
+  /** Ce que le deck cherche à faire, en une phrase. */
+  summary: string;
+  /** Cartes-moteurs : à poser et à garder en jeu à partir du moyen terme. */
+  engine: string[];
+}
+
+/** Plans des decks de départ, par commandant. */
+export const PLANS: Record<string, GamePlan> = {
+  "Animar, Soul of Elements": {
+    style: "combo",
+    summary: "accélérer, poser Animar tôt, enchaîner les créatures de moins en moins chères puis assembler un combo",
+    engine: ["Animar, Soul of Elements", "Ancestral Statue", "Fauna Shaman", "Birthing Pod", "Seedborn Muse", "Beast Whisperer"],
+  },
+  "Sai, Master Thopterist": {
+    style: "combo",
+    summary: "artefacts à bas coût et thopters, puis un combo (Basalt Monolith + Rings, Painter + Grindstone)",
+    engine: ["Sai, Master Thopterist", "Mystic Forge", "Skullclamp", "Rings of Brighthearth", "Urza, Lord High Artificer", "Steel Overseer"],
+  },
+  "Vorel of the Hull Clade": {
+    style: "combo",
+    summary: "accélérer, doubler les marqueurs avec Vorel et les proliférateurs, puis Darksteel Reactor",
+    engine: ["Vorel of the Hull Clade", "Doubling Season", "Darksteel Reactor", "Power Conduit", "Coretapper", "Master Biomancer", "Evolution Sage"],
+  },
+  "Urza, Lord High Artificer": {
+    style: "combo",
+    summary: "artefacts de mana, contresorts pour protéger, puis une boucle de mana infinie",
+    engine: ["Urza, Lord High Artificer", "Isochron Scepter", "Power Artifact", "Basalt Monolith", "Grim Monolith", "Mystic Remora"],
+  },
+  "Jhoira, Weatherlight Captain": {
+    style: "combo",
+    summary: "artefacts à bas coût, piocher avec Jhoira à chaque artefact, puis Aetherflux Reservoir ou Grapeshot",
+    engine: ["Jhoira, Weatherlight Captain", "Paradox Engine", "Aetherflux Reservoir", "Etherium Sculptor", "Foundry Inspector", "Krark-Clan Ironworks"],
+  },
+  "The First Sliver": {
+    style: "aggro",
+    summary: "poser beaucoup de Slivers qui se renforcent les uns les autres, puis attaquer en masse",
+    engine: ["The First Sliver", "Morophon, the Boundless", "Herald's Horn", "Urza's Incubator", "Sliver Queen", "Heart Sliver", "Crystalline Sliver"],
+  },
+  "The Ur-Dragon": {
+    style: "aggro",
+    summary: "accélérer, poser les dragons à moindre coût et frapper fort dans les airs",
+    engine: ["The Ur-Dragon", "Goldspan Dragon", "Glorybringer", "Old Gnawbone", "Utvara Hellkite"],
+  },
+  "Bristly Bill, Spine Sower": {
+    style: "aggro",
+    summary: "elfes de mana, terrains à chaque tour pour les marqueurs, puis doubler et attaquer",
+    engine: ["Bristly Bill, Spine Sower", "Kalonian Hydra", "Kodama of the West Tree", "Avatar of the Resolute", "Walking Ballista"],
+  },
+  "Anim Pakal, Thousandth Moon": {
+    style: "aggro",
+    summary: "créer des Gnomes en attaquant, multiplier les jetons et les blessures",
+    engine: ["Anim Pakal, Thousandth Moon", "Mondrak, Glory Dominus", "Krenko, Tin Street Kingpin", "Impact Tremors", "Iroas, God of Victory", "Elspeth, Storm Slayer"],
+  },
+  "Arcades, the Strategist": {
+    style: "aggro",
+    summary: "murs qui piochent en arrivant, puis attaquer avec leur endurance",
+    engine: ["Arcades, the Strategist", "Assault Formation", "Crashing Drawbridge", "Wakestone Gargoyle", "Rolling Stones"],
+  },
+  "Daretti, Scrap Savant": {
+    style: "value",
+    summary: "défausser les gros artefacts, les ramener avec Daretti et le Welder, puis dominer la table",
+    engine: ["Daretti, Scrap Savant", "Goblin Welder", "Goblin Engineer", "Feldon of the Third Path", "Krark-Clan Ironworks"],
+  },
+  "Jhoira, Ageless Innovator": {
+    style: "value",
+    summary: "accumuler les marqueurs d'ingéniosité et poser gratuitement les gros artefacts",
+    engine: ["Jhoira, Ageless Innovator", "Paradox Engine", "Krark-Clan Ironworks", "Emry, Lurker of the Loch"],
+  },
+  "Brago, King Eternal": {
+    style: "value",
+    summary: "faire revenir ses créatures à effet d'arrivée (Brago, clignotements) pour prendre l'avantage",
+    engine: ["Brago, King Eternal", "Soulherder", "Displacer Kitten", "Restoration Angel", "Panharmonicon"],
+  },
+  "Electro, Assaulting Battery": {
+    style: "value",
+    summary: "garder le mana rouge d'un tour à l'autre, puis un énorme sort X ou un combo de mana",
+    engine: ["Electro, Assaulting Battery", "Ashling, Flame Dancer", "Doubling Cube", "Nykthos, Shrine to Nyx", "Lithoform Engine"],
+  },
+  "The Notary Hobbits": {
+    style: "value",
+    summary: "accélérer fort, piocher, puis lancer les Eldrazi et les gros planeswalkers",
+    engine: ["The Notary Hobbits", "The One Ring", "Up the Beanstalk", "Nykthos, Shrine to Nyx", "Ugin, the Spirit Dragon"],
+  },
+  "Kenrith, the Returned King": {
+    style: "hug",
+    summary: "aider tout le monde (group hug) et gagner par une victoire alternative",
+    engine: ["Kenrith, the Returned King", "Howling Mine", "Rites of Flourishing", "Laboratory Maniac", "Revel in Riches"],
+  },
+};
+
+const planCache = new Map<string, { plan: GamePlan; iid?: string; name?: string }>();
+
+/** Plan du joueur : celui de son commandant, ou un plan « valeur » autour de son commandant (deck personnel inconnu). */
+export function planOf(s: GameState, id: number): GamePlan {
+  const q = s.players[id];
+  const key = `${s.seed}|${id}|${q?.name}`;
+  const hit = planCache.get(key);
+  // Vérification : le commandant retenu est toujours là (même graine et même nom, mais autre deck).
+  if (hit && (hit.iid === undefined || (s.cards[hit.iid]?.name === hit.name && s.cards[hit.iid]?.owner === id))) return hit.plan;
+  const commanders = Object.values(s.cards).filter((c) => c.owner === id && c.isCommander);
+  const known = commanders.find((c) => PLANS[c.name]);
+  const plan = known ? PLANS[known.name] : { style: "value" as const, summary: "se développer, poser son commandant et prendre l'avantage", engine: commanders.map((c) => c.name) };
+  if (planCache.size > 200) planCache.clear();
+  const ref = known ?? commanders[0];
+  planCache.set(key, { plan, iid: ref?.iid, name: ref?.name });
+  return plan;
+}
+
+function safe<T>(f: () => T, fallback: T): T {
+  try {
+    return f();
+  } catch {
+    return fallback;
+  }
+}
+
+/** Sources de mana en jeu qui ne sont pas des terrains (elfes, rochers, Trésors exclus). */
+function manaRocks(db: CardDb, s: GameState, id: number): number {
+  let n = 0;
+  for (const inst of battlefieldOf(s, id)) {
+    const card = safe(() => cardData(db, inst), undefined);
+    if (!card || isLand(card) || inst.isToken) continue;
+    if (safe(() => manaOptions(db, s, inst).length > 0, false)) n++;
+  }
+  return n;
+}
+
+/**
+ * Où en est le joueur : court terme tant qu'il a moins de 4 sources de mana,
+ * long terme à partir de 7 (ou au 8e tour de table), moyen terme entre les deux.
+ */
+export function planPhase(db: CardDb, s: GameState, id: number): PlanPhase {
+  const lands = battlefieldOf(s, id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length;
+  const mana = lands + manaRocks(db, s, id);
+  const round = Math.ceil(s.turn / Math.max(1, s.players.length));
+  if (mana >= 7 || round >= 8) return "late";
+  if (mana < 4 && round <= 4) return "early";
+  return "mid";
+}
+
+/** Sources de mana comptées en plus au court terme (au-delà, elles ne valent que ce qu'elles sont). */
+const EARLY_ROCK_BONUS = 1.2;
+const EARLY_ROCK_CAP = 4;
+/** Carte-moteur en jeu, à partir du moyen terme. */
+const ENGINE_BONUS = 1.2;
+const ENGINE_CAP = 4;
+/** Long terme, deck agressif : force totale des créatures (la pression sur la table). */
+const AGGRO_PRESSURE = 0.12;
+/** Long terme, deck de valeur : chaque carte en main compte un peu plus. */
+const VALUE_HAND = 0.3;
+
+/**
+ * Bonus du plan de jeu pour la position du joueur `id`.
+ * `combo` : la valeur de ses combos en cours (comboValue de ai.ts), renforcée au long terme pour un deck combo.
+ */
+export function planBonus(db: CardDb, s: GameState, id: number, combo: number): number {
+  const plan = planOf(s, id);
+  if (plan.style === "hug") return 0; // Kenrith a déjà sa propre façon de juger (isGroupHug dans ai.ts).
+  const phase = planPhase(db, s, id);
+  let v = 0;
+  if (phase === "early") {
+    v += EARLY_ROCK_BONUS * Math.min(manaRocks(db, s, id), EARLY_ROCK_CAP);
+    return v;
+  }
+  const engine = new Set(plan.engine);
+  let pieces = 0;
+  // Le commandant compte déjà comme moteur du deck (permanentValue) : ici, les autres cartes-moteurs.
+  for (const inst of battlefieldOf(s, id)) if (engine.has(inst.name) && !inst.isCommander && !inst.suppressed) pieces++;
+  v += ENGINE_BONUS * Math.min(pieces, ENGINE_CAP);
+  // Deck combo : dès le moyen terme, un combo assemblé (ou presque) passe avant le reste du moteur.
+  if (plan.style === "combo") v += 0.5 * combo;
+  if (phase === "late") {
+    if (plan.style === "aggro") {
+      let total = 0;
+      for (const inst of battlefieldOf(s, id)) if (safe(() => isCreature(cardData(db, inst)), false)) total += Math.max(0, safe(() => power(db, s, inst), 0));
+      v += AGGRO_PRESSURE * Math.min(total, 40);
+    } else if (plan.style === "combo") v += 0.5 * combo;
+    else if (plan.style === "value") v += VALUE_HAND * Math.min(s.players[id].hand.length, 7);
+  }
+  return v;
+}

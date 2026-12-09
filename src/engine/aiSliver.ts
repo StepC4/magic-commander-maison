@@ -6,6 +6,7 @@
 //   (Basal Sliver : le jeton se sacrifie pour {B}{B} ; ou Mana Echoes : chaque jeton rapporte au moins 3 mana)
 //   + Lavabelly Sliver (chaque Sliver qui arrive inflige 1 blessure à la cible de son choix) = une blessure par tour
 //   de boucle, que le moteur (loop.ts) répète ensuite autant de fois que l'adversaire a de points de vie.
+import { isActive, isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { battlefieldOf, cardData, hasCreatureType, isCreature } from "./characteristics.ts";
 import { abilityList, applyAction, planManaPayment } from "./game.ts";
@@ -39,9 +40,9 @@ function tryActions(db: CardDb, s: GameState, actions: Action[]): GameState | nu
 }
 
 const mine = (s: GameState, me: number, name: string) => battlefieldOf(s, me).find((i) => i.name === name && !i.suppressed && !i.isToken);
-const foes = (s: GameState, me: number) => s.players.filter((q) => q.id !== me && !q.lost);
+const foes = (s: GameState, me: number) => s.players.filter((q) => isOpponent(s, me, q.id) && !q.lost);
 const quietMain = (s: GameState, me: number) =>
-  s.activePlayer === me && (s.step === "main1" || s.step === "main2") && !s.stack.length && !s.pending && !s.queue.length && s.priority === me && s.winner === null;
+  isActive(s, me) && (s.step === "main1" || s.step === "main2") && !s.stack.length && !s.pending && !s.queue.length && s.priority === me && s.winner === null;
 const poolTotal = (s: GameState, me: number) => Object.values(s.players[me].manaPool).reduce((a, b) => a + b, 0);
 
 // ───────────────────────── Type de créature ─────────────────────────

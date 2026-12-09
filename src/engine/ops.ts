@@ -5,6 +5,7 @@ import type { Card } from "../shared/cards.ts";
 import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isPlaneswalker, isSliverCard, power as powerOf, protectedFrom } from "./characteristics.ts";
 import { TOKEN_IMAGES, TOKEN_IMAGES_BY_NAME } from "../shared/tokenImages.ts";
 import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
+import { isActive, isOpponent, teamOf } from "./teams.ts";
 
 export function log(state: GameState, text: string, manual = false) {
   state.log.push({ turn: state.turn, text, ...(manual ? { manual } : {}) });
@@ -442,7 +443,17 @@ export function vorinclexScale(state: GameState, who: number, n: number): number
 /** Marqueurs poison donnés à un joueur (`who` = celui qui les pose ; Vorinclex). */
 export function addPoison(state: GameState, player: number, who: number | undefined, n: number) {
   if (n > 0 && who === player) n += laezels(state, player); // Lae'zel : « sur vous-même »
-  state.players[player].poison += who === undefined ? n : vorinclexScale(state, who, n);
+  const add = who === undefined ? n : vorinclexScale(state, who, n);
+  // Troll à deux têtes : les marqueurs poison sont partagés par l'équipe (810.10).
+  for (const id of teamOf(state, player)) state.players[id].poison += add;
+}
+
+/**
+ * Change le total de points de vie d'un joueur. En Troll à deux têtes, le total est partagé :
+ * chaque coéquipier garde le même total, celui de l'équipe (810.9).
+ */
+export function changeLife(state: GameState, player: number, delta: number) {
+  for (const id of teamOf(state, player)) if (state.players[id]) state.players[id].life += delta;
 }
 
 /**
@@ -515,14 +526,14 @@ export function drawCards(state: GameState, player: number, n = 1) {
       break;
     }
     // La première pioche de l'étape de pioche du joueur actif (Hullbreacher ne la remplace pas).
-    const drawStep = state.step === "draw" && state.activePlayer === player && p.drawStepTurn !== state.turn;
+    const drawStep = state.step === "draw" && isActive(state, player) && p.drawStepTurn !== state.turn;
     if (drawStep) p.drawStepTurn = state.turn;
     if (original && !drawStep && insights > 0) {
       const extra = 2 ** insights - 1;
       n += extra;
       log(state, `Teferi's Ageless Insight : ${p.name} pioche ${extra + 1} cartes au lieu d'une.`);
     }
-    const breacher = drawStep ? undefined : state.battlefield.map((b) => state.cards[b]).find((c) => c?.name === "Hullbreacher" && !c.suppressed && c.controller !== player);
+    const breacher = drawStep ? undefined : state.battlefield.map((b) => state.cards[b]).find((c) => c?.name === "Hullbreacher" && !c.suppressed && isOpponent(state, c.controller, player));
     if (breacher) {
       createToken(state, breacher.controller, HULL_TREASURE, 1);
       log(state, `Hullbreacher : au lieu que ${p.name} pioche, ${playerName(state, breacher.controller)} crée un Trésor.`);
@@ -549,14 +560,14 @@ export function drawCards(state: GameState, player: number, n = 1) {
 export function winGame(state: GameState, player: number, source: string) {
   if (state.players[player]?.lost) return;
   log(state, `${playerName(state, player)} gagne la partie grâce à ${source} !`);
-  for (const q of state.players) if (q.id !== player && !q.lost) q.lostReason = `${playerName(state, player)} gagne la partie (${source})`;
+  for (const q of state.players) if (isOpponent(state, q.id, player) && !q.lost) q.lostReason = `${playerName(state, player)} gagne la partie (${source})`;
 }
 
 /** Narset, Parter of Veils : un adversaire de ce joueur la contrôle (et elle a ses capacités). */
 function narsetLocks(state: GameState, player: number): boolean {
   return state.battlefield.some((i) => {
     const c = state.cards[i];
-    if (!c || c.suppressed || c.controller === player) return false;
+    if (!c || c.suppressed || !isOpponent(state, c.controller, player)) return false;
     const name = opsDb ? cardData(opsDb, c).name : c.name;
     return name === "Narset, Parter of Veils";
   });
@@ -578,16 +589,19 @@ export function sacrifice(state: GameState, iid: string) {
   moveCard(state, iid, "graveyard");
 }
 
+/** Adversaires encore en jeu (en Troll à deux têtes, le coéquipier n'est pas un adversaire). */
 export function opponents(state: GameState, player: number): number[] {
-  return state.players.filter((p) => !p.lost && p.id !== player).map((p) => p.id);
+  return state.players.filter((p) => !p.lost && isOpponent(state, player, p.id)).map((p) => p.id);
 }
 
 /** Le total de points de vie de ce joueur ne peut pas changer (protection totale, Platinum Emperion). */
 export function lifeLocked(state: GameState, player: number): boolean {
-  if (state.players[player]?.protectedUntilNextTurn) return true;
+  // Troll à deux têtes : si le total d'un joueur ne peut pas changer, celui de l'équipe non plus (810.9g-h).
+  const team = teamOf(state, player);
+  if (team.some((id) => state.players[id]?.protectedUntilNextTurn)) return true;
   return state.battlefield.some((i) => {
     const c = state.cards[i];
-    return c?.name === "Platinum Emperion" && c.controller === player && !c.suppressed;
+    return c?.name === "Platinum Emperion" && team.includes(c.controller) && !c.suppressed;
   });
 }
 
@@ -595,7 +609,7 @@ export function lifeLocked(state: GameState, player: number): boolean {
 export function cantGainLife(state: GameState, player: number): boolean {
   return state.battlefield.some((i) => {
     const c = state.cards[i];
-    return !!c && !c.suppressed && c.enchantedPlayer === player && (opsDb ? cardData(opsDb, c).name : c.name) === "Grievous Wound";
+    return !!c && !c.suppressed && c.enchantedPlayer !== undefined && teamOf(state, player).includes(c.enchantedPlayer) && (opsDb ? cardData(opsDb, c).name : c.name) === "Grievous Wound";
   });
 }
 
@@ -605,7 +619,7 @@ export function gainLife(state: GameState, player: number, amount: number) {
     log(state, `${state.players[player].name} ne peut pas gagner de points de vie (Grievous Wound).`);
     return;
   }
-  state.players[player].life += amount;
+  changeLife(state, player, amount);
   if (amount > 0) {
     const p = state.players[player];
     p.lifeGained = { turn: state.turn, n: (p.lifeGained?.turn === state.turn ? p.lifeGained.n : 0) + amount };
@@ -638,7 +652,7 @@ function lossMultiplier(state: GameState, player: number): number {
   let m = 1;
   for (const i of state.battlefield) {
     const c = state.cards[i];
-    if (!c || c.suppressed || c.controller === player || c.controller !== state.activePlayer) continue;
+    if (!c || c.suppressed || !isOpponent(state, c.controller, player) || !isActive(state, c.controller)) continue;
     if ((opsDb ? cardData(opsDb, c).name : c.name) === "Bloodletter of Aclazotz") m *= 2;
   }
   return m;
@@ -648,7 +662,7 @@ function lossMultiplier(state: GameState, player: number): number {
 export function loseLife(state: GameState, player: number, amount: number): number {
   if (amount <= 0 || lifeLocked(state, player)) return 0;
   amount *= lossMultiplier(state, player);
-  state.players[player].life -= amount;
+  changeLife(state, player, -amount);
   recordLoss(state, player, amount);
   return amount;
 }
@@ -656,7 +670,7 @@ export function loseLife(state: GameState, player: number, amount: number): numb
 /** Paiement de points de vie (coût) : compté comme une perte de vie, sans être modifié. */
 export function payLife(state: GameState, player: number, amount: number) {
   if (amount <= 0) return;
-  state.players[player].life -= amount;
+  changeLife(state, player, -amount);
   recordLoss(state, player, amount);
 }
 
