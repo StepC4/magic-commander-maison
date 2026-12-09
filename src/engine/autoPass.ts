@@ -1,3 +1,4 @@
+import { isActive } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { cardData, isLand } from "./characteristics.ts";
 import { costOf } from "./cardScripts.ts";
@@ -69,7 +70,7 @@ function canTapSourceInResponse(db: CardDb, s: GameState, player: number, source
 export function shouldAutoPass(db: CardDb, s: GameState): boolean {
   if (s.pending || s.winner !== null) return false;
   const player = s.priority;
-  const active = player === s.activePlayer;
+  const active = isActive(s, player);
   const canRespond = () => hasPlayableSpell(db, s, player, true);
   if (s.stack.length) {
     const top = s.stack[s.stack.length - 1];

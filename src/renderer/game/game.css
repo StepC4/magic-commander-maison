@@ -20,6 +20,7 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .bottom-row.with-opp > .my-area { border-right: 2px solid var(--border); }
 .opp-hand { display: flex; gap: 2px; }
 .mini-back { width: 14px; height: 20px; border-radius: 2px; background: linear-gradient(135deg, #5a3a1a, #8a5a2a); border: 1px solid #2a1a0a; }
+.mini-card { width: 34px; height: 47px; border-radius: 2px; object-fit: cover; }
 
 .player-panel {
   width: 170px; flex-shrink: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 8px;

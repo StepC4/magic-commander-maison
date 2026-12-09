@@ -1,5 +1,6 @@
 // Cartes du deck Bristly Bill, Spine Sower : marqueurs +1/+1 (doubler, proliférer),
 // atterrissage, terrains-créatures, Nourriture, équipements.
+import { isOpponent } from "../teams.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type SpellScript, type StaticAbility, type TriggeredAbility } from "../cardScripts.ts";
 import {
@@ -728,7 +729,7 @@ defineCard("Surrak, Elusive Hunter", {
       event: "targeted",
       condition: (db, state, me, e) => {
         const t = e.iid ? state.cards[e.iid] : undefined;
-        return !!t && (t.zone === "battlefield" || t.zone === "stack") && t.controller === me.controller && e.controller !== me.controller && isCreature(cardData(db, t));
+        return !!t && (t.zone === "battlefield" || t.zone === "stack") && t.controller === me.controller && e.controller !== undefined && isOpponent(state, me.controller, e.controller) && isCreature(cardData(db, t));
       },
       resolve: ({ state, controller }) => drawCards(state, controller, 1),
     },
@@ -938,7 +939,7 @@ defineCard("Shadowspear", {
       label: "{1} : les permanents adverses perdent défense talismanique et indestructible",
       cost: { mana: "{1}" },
       resolve: ({ state, controller }) => {
-        for (const iid of state.battlefield) if (state.cards[iid].controller !== controller) state.cards[iid].grants.push("NoProtection");
+        for (const iid of state.battlefield) if (isOpponent(state, controller, state.cards[iid].controller)) state.cards[iid].grants.push("NoProtection");
         log(state, "Les permanents adverses perdent la défense talismanique et l'indestructible jusqu'à la fin du tour.");
       },
     },

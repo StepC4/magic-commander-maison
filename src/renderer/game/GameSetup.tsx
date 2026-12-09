@@ -23,6 +23,9 @@ export function GameSetup({ decks, onStart, onNetStart }: Props) {
   const [names, setNames] = useState(DEFAULT_NAMES);
   const [deckIds, setDeckIds] = useState(() => [0, 1, 2, 3].map((i) => playable[i % Math.max(1, playable.length)]?.id ?? ""));
   const [format, setFormat] = useState<Format>("duel");
+  /** Troll à deux têtes (4 joueurs) : équipe de chaque siège. */
+  const [twoHeaded, setTwoHeaded] = useState(false);
+  const [teams, setTeams] = useState([0, 0, 1, 1]);
   /** Joueurs tenus par l'ordinateur. */
   const [ai, setAi] = useState([false, false, false, false]);
   const toggleAi = (i: number) => {
@@ -39,7 +42,9 @@ export function GameSetup({ decks, onStart, onNetStart }: Props) {
 
   const chosen = deckIds.slice(0, count).map((id) => playable.find((d) => d.id === id));
   const problems = chosen.map((d) => (d ? validateDeck(db, d).filter((p) => p.level === "error") : []));
-  const ready = chosen.every(Boolean);
+  const thg = twoHeaded && count === 4;
+  const teamsOk = !thg || [0, 1].every((t) => teams.filter((x) => x === t).length === 2);
+  const ready = chosen.every(Boolean) && teamsOk;
 
   const start = () => {
     onStart(
@@ -47,6 +52,7 @@ export function GameSetup({ decks, onStart, onNetStart }: Props) {
         name: names[i].trim() || DEFAULT_NAMES[i],
         deck: { name: d!.name, commanders: d!.commanders, cards: d!.cards },
         ai: ai[i],
+        ...(thg ? { team: teams[i] } : {}),
       })),
       format,
     );
@@ -103,10 +109,25 @@ export function GameSetup({ decks, onStart, onNetStart }: Props) {
               ))}
             </select>
           </div>
+          {count === 4 && (
+            <div className="row">
+              <label title="Deux équipes de deux : 60 points de vie partagés par équipe, les coéquipiers jouent leur tour ensemble.">
+                <input type="checkbox" checked={twoHeaded} onChange={(e) => (setTwoHeaded(e.target.checked), e.target.checked && setFormat("multi"))} /> 🤝 Troll à deux
+                têtes (2 contre 2)
+              </label>
+            </div>
+          )}
+          {thg && <p className="hint">Choisis l'équipe de chaque joueur : deux joueurs par équipe. Chaque équipe a 60 points de vie partagés.</p>}
           <div className="setup-players">
             {Array.from({ length: count }, (_, i) => (
               <div key={i} className="setup-player">
                 <input value={names[i]} onChange={(e) => setNames((n) => n.map((x, j) => (j === i ? e.target.value : x)))} />
+                {thg && (
+                  <select value={teams[i]} onChange={(e) => setTeams((t) => t.map((x, j) => (j === i ? Number(e.target.value) : x)))} title="Équipe">
+                    <option value={0}>Équipe A</option>
+                    <option value={1}>Équipe B</option>
+                  </select>
+                )}
                 {ai[i] && (
                   <select
                     value=""
@@ -135,6 +156,7 @@ export function GameSetup({ decks, onStart, onNetStart }: Props) {
               </div>
             ))}
           </div>
+          {!teamsOk && <div className="warn">Il faut deux joueurs dans chaque équipe.</div>}
           {ai.slice(0, count).every(Boolean) && <div className="warn">Tous les joueurs sont des IA : tu regarderas la partie sans jouer.</div>}
           <button className="primary big" disabled={!ready} onClick={start}>
             Lancer la partie

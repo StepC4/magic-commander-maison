@@ -3,6 +3,7 @@
 // Les règles générales sont dans le moteur : étape de dégagement (Orbs, Back to Basics), Trinisphere (coût des sorts),
 // High Tide (mana des Îles), Narset (pioches des adversaires), Karn (capacités des artefacts adverses),
 // Mana Drain (mana à la prochaine phase principale), Chrome Mox et Saprazzan Skerry (mana), Power Artifact (coût des capacités).
+import { isActive, isOpponent } from "../teams.ts";
 import { lookupCard, type Card, type CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, scriptFor, type ActivatedAbility, type AltCost, type SpellScript } from "../cardScripts.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, isEnchantment, isInstant, isLand, isSorcery } from "../characteristics.ts";
@@ -141,7 +142,7 @@ spell("Force of Negation", {
       cost: "",
       targets: [NONCREATURE_SPELL],
       instant: true,
-      available: (_db, state, player) => state.activePlayer !== player,
+      available: (_db, state, player) => !isActive(state, player),
       additional: { label: "une carte bleue de ta main à exiler", zone: "hand", filter: (db, _s, inst) => cardData(db, inst).colors.includes("U") },
       resolve: negationResolve,
     },
@@ -263,7 +264,7 @@ const trapResolve: SpellScript["resolve"] = ({ state, targets }) => {
     log(state, `${item.name} est exilé (Mindbreak Trap).`);
   }
 };
-const trapFree = (_db: CardDb, state: GameState, player: number) => state.players.some((p) => p.id !== player && !p.lost && p.spellsCast >= 3);
+const trapFree = (_db: CardDb, state: GameState, player: number) => state.players.some((p) => isOpponent(state, p.id, player) && !p.lost && p.spellsCast >= 3);
 const trapModes: AltCost[] = [];
 for (let n = 1; n <= 5; n++) {
   if (n > 1) trapModes.push({ key: `t${n}`, label: `${n} sorts ciblés`, cost: "{2}{U}{U}", targets: trapTargets(n), instant: true, resolve: trapResolve });

@@ -1,5 +1,6 @@
 // Cartes du deck Sai, Master Thopterist : artefacts, Thopters, mana d'artefacts,
 // recherches d'artefacts et pièces de verrouillage.
+import { isActive } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, scriptFor, type ActivatedAbility, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, isLand, isLegendary, isPlaneswalker, power, subtypes } from "../characteristics.ts";
@@ -819,7 +820,7 @@ defineCard("Retrofitter Foundry", {
 
 defineCard("Defense Grid", {
   complete: true,
-  costReductions: [{ label: "Les sorts coûtent {3} de plus hors du tour de leur contrôleur", global: true, amount: (_db, state, _me, spell) => (state.activePlayer === spell.owner ? 0 : -3) }],
+  costReductions: [{ label: "Les sorts coûtent {3} de plus hors du tour de leur contrôleur", global: true, amount: (_db, state, _me, spell) => (isActive(state, spell.owner) ? 0 : -3) }],
 });
 
 defineCard("Mirrodin Besieged", {
@@ -841,7 +842,7 @@ defineCard("Mirrodin Besieged", {
     {
       label: "Phyrexian : piocher, défausser, puis vérifier 15 artefacts au cimetière",
       event: "endStep",
-      condition: (_db, state, me) => me.chosenName === "Phyrexian" && state.activePlayer === me.controller,
+      condition: (_db, state, me) => me.chosenName === "Phyrexian" && isActive(state, me.controller),
       resolve: ({ state, controller }) => {
         drawCards(state, controller, 1);
         choose(state, controller, "Mirrodin Besieged : défausse une carte.", state.players[controller].hand, 1, 1, "besiegedDiscard");

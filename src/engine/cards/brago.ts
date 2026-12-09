@@ -2,6 +2,7 @@
 // monarque, présage, suspension, Classe, véhicule, donjon et terrains Azorius.
 // Les règles générales (monarque, tours supplémentaires, Panharmonicon, présage, suspension,
 // marqueurs de vase) sont dans le moteur (game.ts, ops.ts, events.ts, characteristics.ts).
+import { isActive } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, type ActivatedAbility, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isEnchantment, isInstant, isLand, isLegendary, isPlaneswalker, isSorcery, power, subtypes } from "../characteristics.ts";
@@ -97,7 +98,7 @@ export const foretell: ActivatedAbility = {
   zone: "hand",
   cost: { mana: "{2}" },
   immediate: true,
-  restriction: (_db, state, inst) => (state.activePlayer === inst.owner ? null : "On présage seulement pendant son tour."),
+  restriction: (_db, state, inst) => (isActive(state, inst.owner) ? null : "On présage seulement pendant son tour."),
   resolve: ({ state, source }) => {
     if (!source || source.zone !== "hand") return;
     foretellCard(state, source.iid);
