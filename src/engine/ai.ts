@@ -45,6 +45,7 @@ import { SLIVER_COMBOS, sliverTypeChoice } from "./aiSliver.ts";
 import { counterChoice, counterSources, counterValue, storageBoosts, storageTaps, VOREL_COMBOS, vorelPriority } from "./aiVorel.ts";
 import { comboAttacks, comboChoice, comboHold, comboPriority } from "./aiCombo.ts";
 import { colorChoice } from "./aiColor.ts";
+import { planBonus } from "./aiPlan.ts";
 import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
 
 // ───────────────────────── Réglages ─────────────────────────
@@ -209,7 +210,10 @@ function playerValue(db: CardDb, s: GameState, id: number, view?: HugView): numb
     if (pl?.player === id && (pl.until === undefined || pl.until >= s.turn)) v += pl.free ? 0.6 + 0.3 * safe(() => cardData(db, s.cards[iid]).cmc, 0) : 0.8;
   }
   v += graveyardValue(db, s, id);
-  v += comboValue(s, id);
+  const combo = comboValue(s, id);
+  v += combo;
+  // Plan de jeu du deck (court, moyen, long terme : src/engine/aiPlan.ts).
+  if (!view) v += safe(() => planBonus(db, s, id, combo), 0);
   v += winProgress(db, s, id);
   v += saiComboValue(s, id);
   // Bibliothèque vide : la défaite à la prochaine pioche… sauf avec Laboratory Maniac, qui la change en victoire.
