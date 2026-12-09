@@ -1,4 +1,5 @@
 // Événements de partie et capacités déclenchées.
+import { isActive, isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
 import { emblemAbility, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
@@ -122,16 +123,16 @@ export function processEvents(db: CardDb, state: GameState) {
       const grants = grantsFor(db, state, t);
       const ward = Math.max(lost || !own ? 0 : parseInt(own[1], 10), ...grants.map((g) => g.st.ward ?? 0));
       const wardLife = Math.max(lost || !ownLife ? 0 : parseInt(ownLife[1], 10), ...grants.map((g) => g.st.wardLife ?? 0));
-      if (ward > 0 && event.controller !== t.controller) {
+      if (ward > 0 && event.controller !== undefined && isOpponent(state, event.controller, t.controller)) {
         state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward {${ward}}`, event, t.iid), data: { event, ward } });
       }
-      if (wardLife > 0 && event.controller !== t.controller) {
+      if (wardLife > 0 && event.controller !== undefined && isOpponent(state, event.controller, t.controller)) {
         state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward (payer ${wardLife} PV)`, event, t.iid), data: { event, wardLife } });
       }
-      if (!lost && ownDiscard && event.controller !== t.controller) {
+      if (!lost && ownDiscard && event.controller !== undefined && isOpponent(state, event.controller, t.controller)) {
         state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward (défausser une carte)`, event, t.iid), data: { event, wardDiscard: true } });
       }
-      if (!lost && ownSacrifice && event.controller !== t.controller) {
+      if (!lost && ownSacrifice && event.controller !== undefined && isOpponent(state, event.controller, t.controller)) {
         state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward (sacrifier un artefact ou une créature légendaire)`, event, t.iid), data: { event, wardSacrifice: true } });
       }
     }
@@ -392,6 +393,8 @@ export function flushTriggers(db: CardDb, state: GameState) {
     order.push(id);
     id = nextPlayer(state, id);
   }
+  // Troll à deux têtes : l'équipe active d'abord (APNAP par équipe).
+  order.sort((a, b) => Number(!isActive(state, a)) - Number(!isActive(state, b)));
   const sorted = [...state.triggers].sort((a, b) => order.indexOf(a.controller) - order.indexOf(b.controller));
   state.triggers = [];
   for (let i = 0; i < sorted.length; i++) {

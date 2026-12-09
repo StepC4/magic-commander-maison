@@ -46,8 +46,9 @@ import { ask as askChoice, finishSearch } from "./effects.ts";
 import { isQuiet, MAX_LOOP_REPEAT, shiftIds, trackLoop } from "./loop.ts";
 import { abilityByKey, abilityOf, emit, flushTriggers, processEvents, pushTrigger } from "./events.ts";
 import { emptyPool, manaAbilities, parseCost, payCost, poolTotal, type ManaAbility, type ParsedCost } from "./mana.ts";
-import { addCounters, canBeSacrificed, createToken, dealDamage, gainLife, knownTokens, lifeLocked, payLife, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
+import { addCounters, canBeSacrificed, changeLife, createToken, dealDamage, gainLife, knownTokens, lifeLocked, payLife, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
 import { isValidTarget, possibleTargets } from "./targets.ts";
+import { activeTeam, isActive, isOpponent, isTwoHeaded, sameTeam, teamName, teamOf, TWO_HEADED_LIFE, TWO_HEADED_POISON } from "./teams.ts";
 import type { TargetSpec } from "./targets.ts";
 import type { Action, Attack, CardInstance, GameState, ManaColor, Pending, PlayerSetup, RestrictedMana, StackItem, Step, Target } from "./types.ts";
 
@@ -95,6 +96,10 @@ export function newInstance(iid: string, name: string, owner: number, zone: Card
 
 export function createGame(db: CardDb, setups: PlayerSetup[], format: Format, seed = Date.now()): GameState {
   if (setups.length < 2 || setups.length > 4) throw new RuleError("Une partie se joue de 2 à 4 joueurs.");
+  // Troll à deux têtes : deux équipes de deux (champ `team` de chaque siège).
+  const twoHeaded = setups.some((x) => x.team !== undefined);
+  const teams = [0, 1].map((t) => setups.flatMap((x, id) => (x.team === t ? [id] : [])));
+  if (twoHeaded && (setups.length !== 4 || teams.some((t) => t.length !== 2))) throw new RuleError("Le Troll à deux têtes se joue à 4 : deux équipes de deux joueurs.");
   const state: GameState = {
     format,
     seed,
@@ -123,7 +128,7 @@ export function createGame(db: CardDb, setups: PlayerSetup[], format: Format, se
     state.players.push({
       id,
       name: setup.name,
-      life: STARTING_LIFE[format],
+      life: twoHeaded ? TWO_HEADED_LIFE : STARTING_LIFE[format],
       poison: 0,
       library: [],
       hand: [],
@@ -155,13 +160,16 @@ export function createGame(db: CardDb, setups: PlayerSetup[], format: Format, se
 
   const ai = setups.flatMap((setup, id) => (setup.ai ? [id] : []));
   if (ai.length) state.ai = ai;
-  state.activePlayer = Math.floor(random(state) * state.players.length);
+  if (twoHeaded) state.teams = teams;
+  // Troll à deux têtes : on tire l'équipe qui commence ; son premier joueur est le joueur actif « principal ».
+  state.activePlayer = twoHeaded ? teams[random(state) < 0.5 ? 0 : 1][0] : Math.floor(random(state) * state.players.length);
   for (const p of state.players) {
     shuffle(state, p.library);
     drawCards(state, p.id, 7);
   }
   state.events = [];
-  log(state, `${playerName(state, state.activePlayer)} commence.`);
+  if (twoHeaded) log(state, `Troll à deux têtes : ${teamName(state, teams[0][0])} contre ${teamName(state, teams[1][0])} (${TWO_HEADED_LIFE} points de vie par équipe).`);
+  log(state, `${twoHeaded ? teamName(state, state.activePlayer) : playerName(state, state.activePlayer)} commence${twoHeaded ? "nt" : ""}.`);
   state.pending = { kind: "mulligan", player: state.activePlayer };
   state.priority = state.activePlayer;
   return state;
@@ -308,6 +316,8 @@ function applyCore(db: CardDb, prev: GameState, action: Action): GameState {
     return state;
   }
 
+  // Troll à deux têtes : une équipe reçoit la priorité ensemble (810.5) ; le coéquipier de celui qui l'a peut agir à sa place.
+  if (state.priority !== action.player && isTwoHeaded(state) && sameTeam(state, state.priority, action.player) && action.type !== "pass") state.priority = action.player;
   if (state.priority !== action.player) throw new RuleError(`Ce n'est pas à ${p.name} d'agir.`);
 
   switch (action.type) {
@@ -325,7 +335,7 @@ function applyCore(db: CardDb, prev: GameState, action: Action): GameState {
         }
         else advanceStep(db, state);
       } else {
-        state.priority = nextPlayer(state, state.priority);
+        state.priority = nextPriority(state, state.priority);
       }
       settle(db, state);
       return state;
@@ -373,13 +383,19 @@ function manualAction(db: CardDb, state: GameState, action: Action): boolean {
       return true;
     }
     case "concede":
-      p.lost = true;
       log(state, `${p.name} abandonne.`);
-      removePlayerCards(state, p.id);
-      afterPlayerLeft(db, state, p.id);
+      // Troll à deux têtes : si un joueur abandonne, son équipe perd (810.8b).
+      for (const id of teamOf(state, p.id)) {
+        if (state.players[id].lost) continue;
+        state.players[id].lost = true;
+        if (id !== p.id) log(state, `${state.players[id].name} perd la partie avec son coéquipier.`);
+        removePlayerCards(state, id);
+        afterPlayerLeft(db, state, id);
+      }
+      checkStateBased(db, state);
       return true;
     case "manualLife":
-      state.players[action.target].life += action.delta;
+      changeLife(state, action.target, action.delta);
       log(state, `${p.name} ajuste la vie de ${playerName(state, action.target)} (${action.delta > 0 ? "+" : ""}${action.delta}).`, true);
       return true;
     case "manualMove": {
@@ -540,7 +556,7 @@ function handlePending(db: CardDb, state: GameState, action: Action) {
         for (const iid of action.iids) moveCard(state, iid, "graveyard");
         log(state, `${p.name} se défausse de ${action.iids.map((i) => state.cards[i].name).join(", ")}.`);
         state.pending = null;
-        finishCleanup(db, state);
+        cleanupDiscards(db, state);
         return;
       }
       break;
@@ -626,7 +642,7 @@ function keepHand(db: CardDb, state: GameState, player: number) {
   beginTurn(db, state);
   // Gemstone Caverns : un joueur qui ne commence pas peut le mettre en jeu depuis sa main de départ.
   for (const q of state.players) {
-    const gem = q.id !== state.activePlayer ? q.hand.find((i) => state.cards[i].name === "Gemstone Caverns") : undefined;
+    const gem = !isActive(state, q.id) ? q.hand.find((i) => state.cards[i].name === "Gemstone Caverns") : undefined;
     if (gem) askYesNo(state, q.id, "Gemstone Caverns : le mettre sur le champ de bataille avec un marqueur de chance (en exilant une carte de ta main) ?", "gemstone", { iid: gem });
     // Leyline : un joueur peut commencer la partie avec elle sur le champ de bataille.
     for (const ley of q.hand.filter((i) => /^If this card is in your opening hand, you may begin the game with it on the battlefield\./m.test(cardData(db, state.cards[i]).oracleText))) {
@@ -650,14 +666,15 @@ export function decider(state: GameState, player: number): number {
 
 /** Métal vivant (Blitzwing) : pendant le tour de son contrôleur, ce véhicule est aussi une créature (jusqu'au nettoyage). */
 export function livingMetal(db: CardDb, state: GameState, inst: CardInstance) {
-  if (inst.zone !== "battlefield" || state.activePlayer !== inst.controller || inst.animated) return;
+  if (inst.zone !== "battlefield" || !isActive(state, inst.controller) || inst.animated) return;
   const card = cardData(db, inst);
   if (!/^Living metal/m.test(card.oracleText) || !card.typeLine.includes("Vehicle") || abilitiesLost(db, state, inst)) return;
   inst.animated = { power: parseInt(card.power ?? "0", 10) || 0, toughness: parseInt(card.toughness ?? "0", 10) || 0, type: card.typeLine.split(" — ")[1] ?? "", keywords: [], artifact: true };
 }
 
-function beginTurn(db: CardDb, state: GameState) {
-  const p = state.players[state.activePlayer];
+/** Début du tour d'un joueur actif : fin des effets « jusqu'à votre prochain tour », compteurs du tour. */
+function beginPlayerTurn(state: GameState, pid: number) {
+  const p = state.players[pid];
   // Mindslaver : le tour du joueur visé commence sous le contrôle de l'autre ; il prend fin au tour suivant.
   if (state.mindslaver?.turn !== undefined && state.mindslaver.turn < state.turn) delete state.mindslaver;
   // Cruel Entertainment : contrôle du prochain tour d'un joueur (le plus récent l'emporte, comme Mindslaver).
@@ -686,7 +703,6 @@ function beginTurn(db: CardDb, state: GameState) {
   p.landsPlayed = 0;
   p.extraLands = 0;
   p.attackedLastTurn = [];
-  state.diedThisTurn = 0;
   // Fin des effets « jusqu'à votre prochain tour » (provocation, défense talismanique de l'Undercity).
   for (const inst of Object.values(state.cards)) {
     if (inst.goadedBy === p.id && !inst.goadForever) delete inst.goadedBy;
@@ -705,12 +721,18 @@ function beginTurn(db: CardDb, state: GameState) {
     state.attackBans = state.attackBans.filter((b) => b.defender !== p.id);
     if (!state.attackBans.length) delete state.attackBans;
   }
+}
+
+function beginTurn(db: CardDb, state: GameState) {
+  state.diedThisTurn = 0;
+  // Troll à deux têtes : les deux joueurs de l'équipe active commencent leur tour ensemble (810.4).
+  for (const pid of activeTeam(state)) beginPlayerTurn(state, pid);
   for (const q of state.players) q.spellsCast = 0;
   for (const q of state.players) q.drawnThisTurn = 0;
   for (const inst of Object.values(state.cards)) inst.activations = {};
-  log(state, `— Tour ${state.turn} : ${p.name} —`);
+  log(state, `— Tour ${state.turn} : ${isTwoHeaded(state) ? teamName(state, state.activePlayer) : state.players[state.activePlayer].name} —`);
   // Métal vivant : pendant le tour de son contrôleur, le véhicule est aussi une créature.
-  for (const inst of battlefieldOf(state, p.id)) livingMetal(db, state, inst);
+  for (const pid of activeTeam(state)) for (const inst of battlefieldOf(state, pid)) livingMetal(db, state, inst);
   enterStep(db, state, "untap");
 }
 
@@ -743,65 +765,67 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
 
   switch (step) {
     case "untap":
-      // Les permanents hors phase reviennent avant le dégagement.
-      for (const iid of [...state.phased]) {
-        if (state.cards[iid]?.controller !== active.id) continue;
-        state.phased.splice(state.phased.indexOf(iid), 1);
-        state.battlefield.push(iid);
-      }
-      // Winter Orb (dégagé) : un seul terrain se dégage. Static Orb (dégagé) : deux permanents au plus.
-      const orb = (name: string) => state.battlefield.some((i) => state.cards[i] && cardData(db, state.cards[i]).name === name && !state.cards[i].tapped && !abilitiesLost(db, state, state.cards[i]));
-      const winterOrb = orb("Winter Orb");
-      const staticOrb = orb("Static Orb");
-      // Back to Basics : les terrains non-base ne se dégagent pas pendant l'étape de dégagement de leur contrôleur.
-      const backToBasics = state.battlefield.some((i) => state.cards[i] && cardData(db, state.cards[i]).name === "Back to Basics" && !abilitiesLost(db, state, state.cards[i]));
-      const intruderAlarm = state.battlefield.some((i) => state.cards[i]?.name === "Intruder Alarm" && !abilitiesLost(db, state, state.cards[i]));
-      /** Permanents engagés qui se dégageraient (le joueur choisit lesquels si un Orb limite le nombre). */
-      const toUntap: CardInstance[] = [];
-      for (const inst of battlefieldOf(state, active.id)) {
-        inst.sick = false;
-        if (intruderAlarm && isCreature(cardData(db, inst))) continue; // Intruder Alarm : les créatures ne se dégagent pas
-        if (backToBasics && inst.tapped && isLand(cardData(db, inst)) && !cardData(db, inst).typeLine.includes("Basic")) continue;
-        if (/doesn't untap during your untap step/i.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst)) continue;
-        if (inst.frozen) {
-          delete inst.frozen; // Frostwalk Bastion
-          continue;
+      for (const active of activeTeam(state).map((id) => state.players[id])) {
+        // Les permanents hors phase reviennent avant le dégagement.
+        for (const iid of [...state.phased]) {
+          if (state.cards[iid]?.controller !== active.id) continue;
+          state.phased.splice(state.phased.indexOf(iid), 1);
+          state.battlefield.push(iid);
         }
-        // Meekstone : les créatures de force 3 ou plus ne se dégagent pas.
-        if (isCreature(cardData(db, inst)) && power(db, state, inst) >= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Meekstone" && !abilitiesLost(db, state, state.cards[i]))) continue;
-        // Vedalken Shackles : son contrôleur choisit de le dégager ou non tant qu'il garde une créature.
-        if (inst.name === "Vedalken Shackles" && inst.tapped && state.battlefield.some((i) => state.cards[i]?.heldBy === inst.iid)) {
-          const held = state.battlefield.filter((i) => state.cards[i]?.heldBy === inst.iid).map((i) => state.cards[i].name);
-          askYesNo(state, active.id, `Dégager Vedalken Shackles ? Si oui, tu perds le contrôle de ${held.join(", ")}.`, "shacklesUntap", { iid: inst.iid });
-          continue;
+        // Winter Orb (dégagé) : un seul terrain se dégage. Static Orb (dégagé) : deux permanents au plus.
+        const orb = (name: string) => state.battlefield.some((i) => state.cards[i] && cardData(db, state.cards[i]).name === name && !state.cards[i].tapped && !abilitiesLost(db, state, state.cards[i]));
+        const winterOrb = orb("Winter Orb");
+        const staticOrb = orb("Static Orb");
+        // Back to Basics : les terrains non-base ne se dégagent pas pendant l'étape de dégagement de leur contrôleur.
+        const backToBasics = state.battlefield.some((i) => state.cards[i] && cardData(db, state.cards[i]).name === "Back to Basics" && !abilitiesLost(db, state, state.cards[i]));
+        const intruderAlarm = state.battlefield.some((i) => state.cards[i]?.name === "Intruder Alarm" && !abilitiesLost(db, state, state.cards[i]));
+        /** Permanents engagés qui se dégageraient (le joueur choisit lesquels si un Orb limite le nombre). */
+        const toUntap: CardInstance[] = [];
+        for (const inst of battlefieldOf(state, active.id)) {
+          inst.sick = false;
+          if (intruderAlarm && isCreature(cardData(db, inst))) continue; // Intruder Alarm : les créatures ne se dégagent pas
+          if (backToBasics && inst.tapped && isLand(cardData(db, inst)) && !cardData(db, inst).typeLine.includes("Basic")) continue;
+          if (/doesn't untap during your untap step/i.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst)) continue;
+          if (inst.frozen) {
+            delete inst.frozen; // Frostwalk Bastion
+            continue;
+          }
+          // Meekstone : les créatures de force 3 ou plus ne se dégagent pas.
+          if (isCreature(cardData(db, inst)) && power(db, state, inst) >= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Meekstone" && !abilitiesLost(db, state, state.cards[i]))) continue;
+          // Vedalken Shackles : son contrôleur choisit de le dégager ou non tant qu'il garde une créature.
+          if (inst.name === "Vedalken Shackles" && inst.tapped && state.battlefield.some((i) => state.cards[i]?.heldBy === inst.iid)) {
+            const held = state.battlefield.filter((i) => state.cards[i]?.heldBy === inst.iid).map((i) => state.cards[i].name);
+            askYesNo(state, active.id, `Dégager Vedalken Shackles ? Si oui, tu perds le contrôle de ${held.join(", ")}.`, "shacklesUntap", { iid: inst.iid });
+            continue;
+          }
+          if (inst.exerted) {
+            delete inst.exerted; // épuisé : ne se dégage pas cette fois
+            continue;
+          }
+          if (inst.tapped && (inst.counters.stun ?? 0) > 0) {
+            inst.counters.stun--; // marqueur d'étourdissement retiré à la place
+            continue;
+          }
+          if (inst.tapped) toUntap.push(inst);
         }
-        if (inst.exerted) {
-          delete inst.exerted; // épuisé : ne se dégage pas cette fois
-          continue;
+        const lands = toUntap.filter((i) => isLand(cardData(db, i)));
+        const max = staticOrb ? 2 : Infinity;
+        const maxLands = winterOrb ? 1 : Infinity;
+        if (toUntap.length <= max && lands.length <= maxLands) untapNow(state, toUntap.map((i) => i.iid), active.id);
+        else if (!staticOrb) {
+          // Winter Orb seul : tout se dégage sauf les terrains, dont un seul, choisi par le joueur.
+          untapNow(state, toUntap.filter((i) => !lands.includes(i)).map((i) => i.iid), active.id);
+          askUntap(state, active.id, lands.map((i) => i.iid), 1, 0, "Winter Orb : quel terrain dégager ?");
+        } else {
+          const n = Math.min(max, toUntap.length - Math.max(0, lands.length - maxLands));
+          const why = winterOrb ? "Static Orb et Winter Orb : choisis deux permanents à dégager (un seul terrain au plus)." : "Static Orb : choisis deux permanents à dégager.";
+          askUntap(state, active.id, toUntap.map((i) => i.iid), n, winterOrb ? 1 : n, why);
         }
-        if (inst.tapped && (inst.counters.stun ?? 0) > 0) {
-          inst.counters.stun--; // marqueur d'étourdissement retiré à la place
-          continue;
-        }
-        if (inst.tapped) toUntap.push(inst);
-      }
-      const lands = toUntap.filter((i) => isLand(cardData(db, i)));
-      const max = staticOrb ? 2 : Infinity;
-      const maxLands = winterOrb ? 1 : Infinity;
-      if (toUntap.length <= max && lands.length <= maxLands) untapNow(state, toUntap.map((i) => i.iid), active.id);
-      else if (!staticOrb) {
-        // Winter Orb seul : tout se dégage sauf les terrains, dont un seul, choisi par le joueur.
-        untapNow(state, toUntap.filter((i) => !lands.includes(i)).map((i) => i.iid), active.id);
-        askUntap(state, active.id, lands.map((i) => i.iid), 1, 0, "Winter Orb : quel terrain dégager ?");
-      } else {
-        const n = Math.min(max, toUntap.length - Math.max(0, lands.length - maxLands));
-        const why = winterOrb ? "Static Orb et Winter Orb : choisis deux permanents à dégager (un seul terrain au plus)." : "Static Orb : choisis deux permanents à dégager.";
-        askUntap(state, active.id, toUntap.map((i) => i.iid), n, winterOrb ? 1 : n, why);
       }
       // Seedborn Muse : les permanents de son contrôleur se dégagent pendant l'étape de dégagement des autres.
       // Bender's Waterskin : se dégage pendant l'étape de dégagement des autres joueurs.
       for (const q of state.players) {
-        if (q.id === active.id || q.lost) continue;
+        if (isActive(state, q.id) || q.lost) continue;
         const muse = battlefieldOf(state, q.id).some((i) => i.name === "Seedborn Muse" && !abilitiesLost(db, state, i));
         // Unwinding Clock : les artefacts de son contrôleur se dégagent pendant l'étape de dégagement des autres joueurs.
         const clock = battlefieldOf(state, q.id).some((i) => i.name === "Unwinding Clock" && !abilitiesLost(db, state, i));
@@ -817,50 +841,58 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       }
       return enterStep(db, state, "upkeep");
     case "upkeep":
-      state.events.push({ kind: "upkeep", player: active.id });
-      // Suspension : on retire un marqueur de temps ; au dernier, la carte est lancée sans payer son coût (avec la célérité).
-      for (const iid of [...active.exile]) {
-        const c = state.cards[iid];
-        if (c?.suspendedBy !== active.id || !(c.counters.time > 0)) continue;
-        c.counters.time--;
-        log(state, `${c.name} : un marqueur de temps retiré (${c.counters.time} restant${c.counters.time > 1 ? "s" : ""}).`);
-        if (c.counters.time > 0) continue;
-        delete c.suspendedBy;
-        if (castWithoutPaying(db, state, active.id, iid)) {
-          const item = state.stack.find((x) => x.iid === iid);
-          if (item && isCreature(cardData(db, c))) item.data = { ...item.data, haste: true };
+      for (const active of activeTeam(state).map((id) => state.players[id])) {
+        state.events.push({ kind: "upkeep", player: active.id });
+        // Suspension : on retire un marqueur de temps ; au dernier, la carte est lancée sans payer son coût (avec la célérité).
+        for (const iid of [...active.exile]) {
+          const c = state.cards[iid];
+          if (c?.suspendedBy !== active.id || !(c.counters.time > 0)) continue;
+          c.counters.time--;
+          log(state, `${c.name} : un marqueur de temps retiré (${c.counters.time} restant${c.counters.time > 1 ? "s" : ""}).`);
+          if (c.counters.time > 0) continue;
+          delete c.suspendedBy;
+          if (castWithoutPaying(db, state, active.id, iid)) {
+            const item = state.stack.find((x) => x.iid === iid);
+            if (item && isCreature(cardData(db, c))) item.data = { ...item.data, haste: true };
+          }
         }
       }
       return;
     case "draw": {
-      const skip = state.turn === 1 && state.players.length === 2;
-      if (!skip) drawCards(state, active.id, 1);
-      state.events.push({ kind: "drawStep", player: active.id });
+      // En duel et en Troll à deux têtes (810.6), le joueur ou l'équipe qui commence ne pioche pas à son premier tour.
+      const skip = state.turn === 1 && (state.players.length === 2 || isTwoHeaded(state));
+      for (const id of activeTeam(state)) {
+        if (!skip) drawCards(state, id, 1);
+        state.events.push({ kind: "drawStep", player: id });
+      }
       return;
     }
     case "main1":
-      mainPhaseMana(state, active.id);
-      state.events.push({ kind: "mainPhase", player: active.id });
-      // Sagas : un marqueur de savoir après la pioche.
-      for (const inst of battlefieldOf(state, active.id)) {
-        if (!scriptFor(db, cardData(db, inst)).etb.saga) continue;
-        addCounters(state, inst.iid, "lore", 1);
-        state.events.push({ kind: "lore", iid: inst.iid, player: active.id, amount: inst.counters.lore });
+      for (const id of activeTeam(state)) {
+        mainPhaseMana(state, id);
+        state.events.push({ kind: "mainPhase", player: id });
+        // Sagas : un marqueur de savoir après la pioche.
+        for (const inst of battlefieldOf(state, id)) {
+          if (!scriptFor(db, cardData(db, inst)).etb.saga) continue;
+          addCounters(state, inst.iid, "lore", 1);
+          state.events.push({ kind: "lore", iid: inst.iid, player: id, amount: inst.counters.lore });
+        }
       }
       return;
     case "main2":
-      mainPhaseMana(state, active.id);
+      for (const id of activeTeam(state)) mainPhaseMana(state, id);
       return;
     case "beginCombat":
       state.combat = { attacks: [], blocks: [], blockersDeclared: [], attackersDeclared: false, struckFirst: [] };
       // Maximum Carnage : chaque créature attaque à chaque combat si elle le peut, un autre joueur que celui qui l'a lancé.
       for (const who of state.carnage ?? []) {
         if (state.players[who]?.lost) continue;
-        for (const inst of battlefieldOf(state, active.id)) if (inst.goadedBy === undefined && isCreature(cardData(db, inst))) inst.goadedBy = who;
+        for (const id of activeTeam(state)) for (const inst of battlefieldOf(state, id)) if (inst.goadedBy === undefined && isCreature(cardData(db, inst))) inst.goadedBy = who;
       }
-      state.events.push({ kind: "beginCombat", player: active.id });
+      for (const id of activeTeam(state)) state.events.push({ kind: "beginCombat", player: id });
       return;
     case "declareAttackers":
+      // Troll à deux têtes : chaque joueur actif déclare ses propres attaquants, l'un après l'autre.
       state.pending = { kind: "declareAttackers", player: active.id };
       return;
     case "declareBlockers": {
@@ -908,28 +940,35 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       }
       // Effets retardés « au début de la prochaine étape de fin ».
       for (const d of state.delayed?.splice(0) ?? []) choiceHandler(d.key)?.(db, state, d.controller, {}, d.data);
-      state.events.push({ kind: "endStep", player: active.id });
+      for (const id of activeTeam(state)) state.events.push({ kind: "endStep", player: id });
       // Le monarque pioche une carte au début de son étape de fin.
-      if (state.monarch === active.id) {
-        drawCards(state, active.id, 1);
-        log(state, `${active.name} est le monarque : il pioche une carte.`);
+      if (state.monarch !== undefined && isActive(state, state.monarch) && !state.players[state.monarch].lost) {
+        drawCards(state, state.monarch, 1);
+        log(state, `${playerName(state, state.monarch)} est le monarque : il pioche une carte.`);
       }
       return;
-    case "cleanup": {
-      const noMax =
-        battlefieldOf(state, active.id).some((i) => /^You have no maximum hand size\.$/m.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i)) ||
-        // Folio of Fancies : les joueurs n'ont pas de taille maximale de main.
-        state.battlefield.some((iid) => state.cards[iid] && /^Players have no maximum hand size\.$/m.test(cardData(db, state.cards[iid]).oracleText) && !abilitiesLost(db, state, state.cards[iid]));
-      // Twenty-Toed Toad : taille maximale de main de vingt cartes.
-      const maxHand = battlefieldOf(state, active.id).some((i) => /^Your maximum hand size is twenty\.$/m.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i)) ? 20 : 7;
-      const excess = noMax ? 0 : active.hand.length - maxHand;
-      if (excess > 0) {
-        state.pending = { kind: "discard", player: active.id, count: excess };
-        return;
-      }
-      return finishCleanup(db, state);
+    case "cleanup":
+      return cleanupDiscards(db, state);
+  }
+}
+
+/** Nettoyage : chaque joueur actif se défausse jusqu'à sa taille maximale de main, puis le tour se termine. */
+function cleanupDiscards(db: CardDb, state: GameState) {
+  for (const id of activeTeam(state)) {
+    const active = state.players[id];
+    const noMax =
+      battlefieldOf(state, active.id).some((i) => /^You have no maximum hand size\.$/m.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i)) ||
+      // Folio of Fancies : les joueurs n'ont pas de taille maximale de main.
+      state.battlefield.some((iid) => state.cards[iid] && /^Players have no maximum hand size\.$/m.test(cardData(db, state.cards[iid]).oracleText) && !abilitiesLost(db, state, state.cards[iid]));
+    // Twenty-Toed Toad : taille maximale de main de vingt cartes.
+    const maxHand = battlefieldOf(state, active.id).some((i) => /^Your maximum hand size is twenty\.$/m.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i)) ? 20 : 7;
+    const excess = noMax ? 0 : active.hand.length - maxHand;
+    if (excess > 0) {
+      state.pending = { kind: "discard", player: active.id, count: excess };
+      return;
     }
   }
+  return finishCleanup(db, state);
 }
 
 function finishCleanup(db: CardDb, state: GameState) {
@@ -966,9 +1005,25 @@ function finishCleanup(db: CardDb, state: GameState) {
   if (extra !== undefined && !state.players[extra]?.lost) {
     state.activePlayer = extra;
     log(state, `${state.players[extra].name} joue un tour supplémentaire.`);
-  } else state.activePlayer = nextPlayer(state, state.activePlayer);
+  } else state.activePlayer = nextTurnPlayer(state, state.activePlayer);
   state.turn++;
   beginTurn(db, state);
+}
+
+/** Joueur suivant pour la priorité ; en Troll à deux têtes, le coéquipier d'abord, puis l'autre équipe. */
+function nextPriority(state: GameState, from: number): number {
+  if (!isTwoHeaded(state)) return nextPlayer(state, from);
+  const order = [...activeTeam(state), ...state.players.filter((p) => !p.lost && !isActive(state, p.id)).map((p) => p.id)];
+  const i = order.indexOf(from);
+  return order[(i + 1) % order.length] ?? nextPlayer(state, from);
+}
+
+/** Joueur qui joue le tour suivant ; en Troll à deux têtes, le premier joueur encore en jeu de l'équipe suivante. */
+function nextTurnPlayer(state: GameState, from: number): number {
+  if (!isTwoHeaded(state)) return nextPlayer(state, from);
+  let id = nextPlayer(state, from);
+  for (let i = 0; i < state.players.length && sameTeam(state, id, from); i++) id = nextPlayer(state, id);
+  return teamOf(state, id).find((p) => !state.players[p].lost) ?? id;
 }
 
 function advanceStep(db: CardDb, state: GameState) {
@@ -1024,7 +1079,8 @@ defineChoice("orbUntap", (db, state, player, answer, data) => {
 
 function defendersToAsk(state: GameState): number[] {
   const combat = state.combat!;
-  const attacked = [...new Set(combat.attacks.map((a) => a.defender))];
+  // Troll à deux têtes : chaque joueur de l'équipe attaquée peut bloquer, même les créatures qui attaquent son coéquipier.
+  const attacked = [...new Set(combat.attacks.flatMap((a) => (isTwoHeaded(state) ? teamOf(state, a.defender) : [a.defender])))].filter((p) => !state.players[p]?.lost);
   const order: number[] = [];
   let id = state.activePlayer;
   for (let i = 0; i < state.players.length; i++) {
@@ -1037,7 +1093,7 @@ function defendersToAsk(state: GameState): number[] {
 // ───────────────────────── Terrains et mana ─────────────────────────
 
 export function isSorcerySpeed(state: GameState, player: number): boolean {
-  return state.activePlayer === player && (state.step === "main1" || state.step === "main2") && state.stack.length === 0;
+  return isActive(state, player) && (state.step === "main1" || state.step === "main2") && state.stack.length === 0;
 }
 
 /** Règles d'arrivée sur le champ de bataille (engagé, shockland, marqueurs). */
@@ -1767,8 +1823,8 @@ function anyPlayerFlash(db: CardDb, state: GameState): boolean {
 }
 /** Tidal Barracuda : les adversaires de son contrôleur ne peuvent pas lancer de sorts pendant son tour. */
 export function barracudaLocked(db: CardDb, state: GameState, player: number): boolean {
-  if (player === state.activePlayer) return false;
-  return battlefieldOf(state, state.activePlayer).some((i) => barracudaLock.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i));
+  if (!isOpponent(state, player, state.activePlayer)) return false;
+  return activeTeam(state).flatMap((id) => battlefieldOf(state, id)).some((i) => barracudaLock.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i));
 }
 
 /** Applique les réductions (générique négatif, mana coloré retiré) à un coût. */
@@ -2475,7 +2531,9 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
 // ───────────────────────── Combat ─────────────────────────
 
 export function canAttack(db: CardDb, state: GameState, inst: CardInstance): boolean {
-  if (inst.zone !== "battlefield" || inst.controller !== state.activePlayer || inst.tapped || inst.stolenBy) return false;
+  if (inst.zone !== "battlefield" || !isActive(state, inst.controller) || inst.tapped || inst.stolenBy) return false;
+  // Troll à deux têtes : un joueur actif qui a déjà déclaré ses attaquants ne peut plus en ajouter.
+  if (state.combat?.declaredBy?.includes(inst.controller)) return false;
   if (!isCreature(cardData(db, inst))) return false;
   if (/can't attack unless you control four or more artifacts/.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst)) {
     if (battlefieldOf(state, inst.controller).filter((i) => isArtifact(cardData(db, i))).length < 4) return false;
@@ -2497,7 +2555,7 @@ export function canAttack(db: CardDb, state: GameState, inst: CardInstance): boo
 /** Weathered Sentinels : joueurs qu'il peut attaquer malgré le défenseur (ceux qui ont attaqué son contrôleur à leur dernier tour). */
 function sentinelsMayAttack(db: CardDb, state: GameState, inst: CardInstance): number[] {
   if (inst.name !== "Weathered Sentinels" || inst.suppressed) return [];
-  return state.players.filter((q) => !q.lost && q.id !== inst.controller && q.attackedLastTurn?.includes(inst.controller)).map((q) => q.id);
+  return state.players.filter((q) => !q.lost && isOpponent(state, q.id, inst.controller) && q.attackedLastTurn?.includes(inst.controller)).map((q) => q.id);
 }
 
 /** Orzhov Advokist : les créatures de `attacker` ne peuvent pas attaquer `defender` ni ses planeswalkers. */
@@ -2546,7 +2604,7 @@ export function publicEnemies(db: CardDb, state: GameState): number[] {
 /** Joueurs que cette créature doit attaquer si elle le peut (Public Enemy), en tenant compte de ses interdits. */
 export function requiredDefenders(db: CardDb, state: GameState, inst: CardInstance): number[] {
   return publicEnemies(db, state).filter(
-    (d) => d !== inst.controller && !inst.cantAttack?.includes(d) && !(cantAttackOwner(db, state, inst) && d === inst.owner) && !cantBeAttacked(db, state, d) && attackTaxFor(db, state, d) === 0 && !attackBanned(state, inst.controller, d),
+    (d) => isOpponent(state, d, inst.controller) && !inst.cantAttack?.includes(d) && !(cantAttackOwner(db, state, inst) && d === inst.owner) && !cantBeAttacked(db, state, d) && attackTaxFor(db, state, d) === 0 && !attackBanned(state, inst.controller, d),
   );
 }
 
@@ -2559,14 +2617,14 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
       // Attaquer un planeswalker : le joueur défenseur est son contrôleur.
       const pw = state.cards[a.planeswalker];
       if (!pw || pw.zone !== "battlefield" || !isPlaneswalker(cardData(db, pw))) throw new RuleError("Planeswalker attaqué invalide.");
-      if (pw.controller === player) throw new RuleError(`${inst.name} ne peut pas attaquer ton propre planeswalker.`);
+      if (!isOpponent(state, pw.controller, player)) throw new RuleError(`${inst.name} ne peut pas attaquer ton propre planeswalker ni celui de ton coéquipier.`);
       a.defender = pw.controller;
     } else delete a.planeswalker;
     if (seen.has(a.attacker)) throw new RuleError(`${inst.name} attaque déjà.`);
     seen.add(a.attacker);
-    if (!canAttack(db, state, inst)) throw new RuleError(`${inst.name} ne peut pas attaquer.`);
+    if (inst.controller !== player || !canAttack(db, state, inst)) throw new RuleError(`${inst.name} ne peut pas attaquer.`);
     const def = state.players[a.defender];
-    if (!def || def.lost || a.defender === player) throw new RuleError("Joueur attaqué invalide.");
+    if (!def || def.lost || !isOpponent(state, a.defender, player)) throw new RuleError("Joueur attaqué invalide.");
     if (inst.cantAttack?.includes(a.defender)) throw new RuleError(`${inst.name} ne peut pas attaquer ${def.name} ce combat-ci.`);
     if (cantAttackOwner(db, state, inst) && a.defender === inst.owner) throw new RuleError(`${inst.name} ne peut pas attaquer son propriétaire ni ses planeswalkers.`);
     if (attackBanned(state, player, a.defender)) throw new RuleError(`Tes créatures ne peuvent pas attaquer ${def.name} ni ses planeswalkers jusqu'à son prochain tour (Orzhov Advokist).`);
@@ -2576,7 +2634,7 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
     }
     // Provocation : un autre joueur que celui qui a provoqué, s'il y en a un qu'on peut vraiment attaquer (pas protégé par Blazing Archon, Orzhov Advokist, Ghostly Prison…).
     const others = livingPlayers(state).filter(
-      (q) => q.id !== player && q.id !== inst.goadedBy && !inst.cantAttack?.includes(q.id) && !(cantAttackOwner(db, state, inst) && q.id === inst.owner) && !cantBeAttacked(db, state, q.id) && attackTaxFor(db, state, q.id) === 0 && !attackBanned(state, player, q.id),
+      (q) => isOpponent(state, q.id, player) && q.id !== inst.goadedBy && !inst.cantAttack?.includes(q.id) && !(cantAttackOwner(db, state, inst) && q.id === inst.owner) && !cantBeAttacked(db, state, q.id) && attackTaxFor(db, state, q.id) === 0 && !attackBanned(state, player, q.id),
     );
     if (inst.goadedBy === a.defender && others.length) {
       throw new RuleError(`${inst.name} est provoqué : il doit attaquer un autre joueur que ${def.name}.`);
@@ -2592,7 +2650,7 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
       (/attacks each combat if able(?:\.| and)/.test(cardData(db, inst).oracleText.replace(/\([^)]*\)/g, "")) && !/^Delirium/m.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst));
     // Une attaque qui demande de payer un coût (Ghostly Prison) n'est jamais obligatoire.
     const foes = livingPlayers(state).filter(
-      (q) => q.id !== player && !inst.cantAttack?.includes(q.id) && !(cantAttackOwner(db, state, inst) && q.id === inst.owner) && !cantBeAttacked(db, state, q.id) && attackTaxFor(db, state, q.id) === 0 && !attackBanned(state, player, q.id),
+      (q) => isOpponent(state, q.id, player) && !inst.cantAttack?.includes(q.id) && !(cantAttackOwner(db, state, inst) && q.id === inst.owner) && !cantBeAttacked(db, state, q.id) && attackTaxFor(db, state, q.id) === 0 && !attackBanned(state, player, q.id),
     );
     if (must && foes.length) throw new RuleError(`${inst.name} doit attaquer ce combat-ci.`);
   }
@@ -2609,8 +2667,11 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
     }
   }
   const combat = state.combat!;
-  combat.attacks = attacks;
-  combat.attackersDeclared = true;
+  combat.attacks = [...(combat.declaredBy?.length ? combat.attacks : []), ...attacks];
+  // Troll à deux têtes : le coéquipier déclare ensuite ses propres attaquants.
+  combat.declaredBy = [...(combat.declaredBy ?? []), player];
+  const nextAttacker = activeTeam(state).find((id) => !combat.declaredBy!.includes(id));
+  combat.attackersDeclared = nextAttacker === undefined;
   state.players[player].attackedLastTurn = [...new Set(attacks.map((a) => a.defender))];
   for (const a of attacks) {
     const inst = state.cards[a.attacker];
@@ -2638,7 +2699,7 @@ function declareAttackers(db: CardDb, state: GameState, player: number, attacks:
   } else {
     log(state, `${playerName(state, player)} n'attaque pas.`);
   }
-  state.pending = null;
+  state.pending = nextAttacker === undefined ? null : { kind: "declareAttackers", player: nextAttacker };
   state.priority = state.activePlayer;
   state.passes = 0;
 }
@@ -2653,12 +2714,19 @@ function declareBlockers(db: CardDb, state: GameState, player: number, blocks: {
     if (used.has(b.blocker)) throw new RuleError(`${blocker.name} bloque déjà.`);
     used.add(b.blocker);
     const attack = combat.attacks.find((a) => a.attacker === b.attacker);
-    if (!attack || attack.defender !== player) throw new RuleError(`${attacker.name} ne t'attaque pas.`);
+    if (!attack || !sameTeam(state, attack.defender, player)) throw new RuleError(`${attacker.name} ne t'attaque pas.`);
     if (!canBlock(db, state, blocker, attacker)) throw new RuleError(`${blocker.name} ne peut pas bloquer ${attacker.name}.`);
   }
+  // Troll à deux têtes : les bloqueurs des deux défenseurs comptent ensemble pour la menace ; le premier peut bloquer seul si son coéquipier n'a pas encore déclaré.
+  const teammateLater = defendersToAsk(state).some((d) => d !== player && sameTeam(state, d, player));
   for (const a of combat.attacks) {
-    const n = blocks.filter((b) => b.attacker === a.attacker).length;
-    if (n === 1 && hasKeyword(db, state, state.cards[a.attacker], "Menace")) throw new RuleError(`${state.cards[a.attacker].name} a la menace : il faut au moins deux bloqueurs.`);
+    const n = blocks.filter((b) => b.attacker === a.attacker).length + combat.blocks.filter((b) => b.attacker === a.attacker).length;
+    if (n !== 1 || teammateLater || !hasKeyword(db, state, state.cards[a.attacker], "Menace")) continue;
+    const earlier = combat.blocks.find((b) => b.attacker === a.attacker);
+    if (!earlier) throw new RuleError(`${state.cards[a.attacker].name} a la menace : il faut au moins deux bloqueurs.`);
+    // Le coéquipier a bloqué seul une créature avec la menace et personne ne l'a rejoint : ce blocage n'est pas permis.
+    combat.blocks = combat.blocks.filter((b) => b !== earlier);
+    log(state, `${state.cards[earlier.blocker].name} ne peut pas bloquer seul ${state.cards[a.attacker].name} (menace).`);
   }
   combat.blocks.push(...blocks);
   combat.blockersDeclared.push(player);
@@ -2673,7 +2741,7 @@ function declareBlockers(db: CardDb, state: GameState, player: number, blocks: {
     state.priority = state.activePlayer;
     state.passes = 0;
     // Créatures attaquantes non bloquées (frénésie).
-    for (const a of combat.attacks) if (!combat.blocks.some((b) => b.attacker === a.attacker)) state.events.push({ kind: "unblocked", iid: a.attacker, player: state.activePlayer, defender: a.defender });
+    for (const a of combat.attacks) if (!combat.blocks.some((b) => b.attacker === a.attacker)) state.events.push({ kind: "unblocked", iid: a.attacker, player: state.cards[a.attacker]?.controller ?? state.activePlayer, defender: a.defender });
   }
 }
 
@@ -2807,8 +2875,8 @@ export function checkStateBased(db: CardDb, state: GameState) {
     for (const p of state.players) {
       if (p.lost) continue;
       const reasons: string[] = [];
-      if (p.life <= 0) reasons.push("n'a plus de points de vie");
-      if (p.poison >= 10) reasons.push("a 10 marqueurs poison");
+      if (p.life <= 0) reasons.push(isTwoHeaded(state) ? "son équipe n'a plus de points de vie" : "n'a plus de points de vie");
+      if (p.poison >= (isTwoHeaded(state) ? TWO_HEADED_POISON : 10)) reasons.push(isTwoHeaded(state) ? `son équipe a ${TWO_HEADED_POISON} marqueurs poison` : "a 10 marqueurs poison");
       if (p.drewFromEmpty) reasons.push("a dû piocher dans une bibliothèque vide");
       if (p.lostReason) reasons.push(p.lostReason);
       const cmd = Object.entries(p.commanderDamage).find(([, d]) => d >= 21);
@@ -2817,8 +2885,14 @@ export function checkStateBased(db: CardDb, state: GameState) {
         p.lost = true;
         changed = true;
         log(state, `${p.name} perd la partie : ${reasons[0]}.`);
-        removePlayerCards(state, p.id);
-        afterPlayerLeft(db, state, p.id);
+        // Troll à deux têtes : une équipe gagne ou perd ensemble (810.8a).
+        const mates = teamOf(state, p.id).filter((id) => id !== p.id && !state.players[id].lost);
+        for (const id of mates) {
+          state.players[id].lost = true;
+          log(state, `${state.players[id].name} perd la partie avec son coéquipier.`);
+        }
+        for (const id of [p.id, ...mates]) removePlayerCards(state, id);
+        for (const id of [p.id, ...mates]) afterPlayerLeft(db, state, id);
       }
     }
     // Vedalken Shackles : le contrôle prend fin quand il se dégage ou quitte le champ de bataille.
@@ -2852,12 +2926,13 @@ export function checkStateBased(db: CardDb, state: GameState) {
     }
   }
   const alive = livingPlayers(state);
-  if (alive.length <= 1 && state.winner === null && state.step !== "mulligan") {
+  const aliveTeams = new Set(alive.map((p) => teamOf(state, p.id)[0]));
+  if (aliveTeams.size <= 1 && state.winner === null && state.step !== "mulligan") {
     state.winner = alive[0]?.id ?? -1;
     state.step = "gameOver";
     state.pending = null;
     state.queue = [];
-    if (alive[0]) log(state, `${alive[0].name} gagne la partie !`);
+    if (alive[0]) log(state, isTwoHeaded(state) ? `${teamName(state, alive[0].id)} gagnent la partie !` : `${alive[0].name} gagne la partie !`);
   }
 }
 
@@ -2898,7 +2973,7 @@ function removePlayerCards(state: GameState, player: number) {
 }
 
 function afterPlayerLeft(db: CardDb, state: GameState, player: number) {
-  if (livingPlayers(state).length <= 1) return;
+  if (new Set(livingPlayers(state).map((p) => teamOf(state, p.id)[0])).size <= 1) return;
   state.queue = state.queue.filter((q) => q.player !== player);
   if (state.pending?.player === player) {
     state.pending = null;
@@ -2910,7 +2985,7 @@ function afterPlayerLeft(db: CardDb, state: GameState, player: number) {
   if (state.activePlayer === player) {
     state.combat = null;
     state.stack = [];
-    state.activePlayer = nextPlayer(state, player);
+    state.activePlayer = nextTurnPlayer(state, player);
     state.turn++;
     beginTurn(db, state);
     return;

@@ -1,4 +1,5 @@
 // Cartes du deck The First Sliver (et effets communs : cascade, types choisis, mana spécial…).
+import { isOpponent } from "../teams.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import {
   defineCard,
@@ -405,7 +406,7 @@ defineCard("Diffusion Sliver", {
       event: "targeted",
       condition: (db, state, self, e) => {
         const t = sourceCard(state, e.iid);
-        return !!t && e.controller !== undefined && e.controller !== self.controller && t.controller === self.controller && isSliverCreature(db, state, t);
+        return !!t && e.controller !== undefined && isOpponent(state, self.controller, e.controller) && t.controller === self.controller && isSliverCreature(db, state, t);
       },
       resolve: ({ state, event }) => {
         const item = state.stack.find((s) => s.id === event.item);

@@ -1,5 +1,6 @@
 // Cartes du deck The Ur-Dragon, et mécaniques qu'elles amènent :
 // Trésors, aventures, cartes jouables depuis l'exil, initiative (Undercity), sagas, regard/surveillance…
+import { isOpponent } from "../teams.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
 import {
@@ -469,7 +470,7 @@ spell("Fanged Flames", {
 
 defineCard("Ghostfire Slice", {
   complete: true,
-  selfReduction: (db, state, player) => (state.battlefield.some((i) => state.cards[i].controller !== player && cardData(db, state.cards[i]).colors.length >= 2) ? 2 : 0),
+  selfReduction: (db, state, player) => (state.battlefield.some((i) => isOpponent(state, player, state.cards[i].controller) && cardData(db, state.cards[i]).colors.length >= 2) ? 2 : 0),
   spell: {
     targets: [{ kind: "any", label: "Cible : créature, planeswalker ou joueur" }],
     summary: "4 blessures à n'importe quelle cible.",
@@ -1085,7 +1086,7 @@ defineCard("Glorybringer", {
         if (!source || source.zone !== "battlefield") return;
         const options = state.battlefield.filter((i) => {
           const c = state.cards[i];
-          return c.controller !== controller && isCreature(cardData(db, c)) && !hasCreatureType(db, state, c, "Dragon");
+          return isOpponent(state, controller, c.controller) && isCreature(cardData(db, c)) && !hasCreatureType(db, state, c, "Dragon");
         });
         if (options.length) askYesNo(state, controller, "Glorybringer : l'épuiser pour infliger 4 blessures à une créature non-Dragon ?", "gloryExert", { src: source.iid, options });
       },
@@ -1257,7 +1258,7 @@ defineCard("Obsidian Charmaw", {
   selfReduction: (db, state, player) =>
     state.battlefield.filter((i) => {
       const c = state.cards[i];
-      return c.controller !== player && isLand(cardData(db, c)) && manaOptions(db, state, c).some((a) => a.colors.includes("C"));
+      return isOpponent(state, player, c.controller) && isLand(cardData(db, c)) && manaOptions(db, state, c).some((a) => a.colors.includes("C"));
     }).length,
   triggered: [
     {
@@ -1421,7 +1422,7 @@ defineCard("Smaug, Wicked Worm", {
       event: "etb",
       condition: self,
       resolve: ({ db, state, controller }) =>
-        createTreasures(state, controller, state.battlefield.filter((i) => state.cards[i].controller !== controller && isArtifact(cardData(db, state.cards[i]))).length, true),
+        createTreasures(state, controller, state.battlefield.filter((i) => isOpponent(state, controller, state.cards[i].controller) && isArtifact(cardData(db, state.cards[i]))).length, true),
     },
     {
       label: "Sort payé avec un Trésor : piocher, perdre 1 PV",
@@ -1546,7 +1547,7 @@ defineCard("Thunderbreak Regent", {
       event: "targeted",
       condition: (db, state, me, e) => {
         const t = e.iid ? state.cards[e.iid] : undefined;
-        return !!t && t.controller === me.controller && e.controller !== undefined && e.controller !== me.controller && isDragon(db, state, t);
+        return !!t && t.controller === me.controller && e.controller !== undefined && isOpponent(state, me.controller, e.controller) && isDragon(db, state, t);
       },
       resolve: ({ db, state, source, event }) => dealDamage(state, db, source ?? null, { kind: "player", player: event.controller! }, 3),
     },

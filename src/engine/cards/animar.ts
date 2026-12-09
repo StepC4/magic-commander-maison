@@ -1,5 +1,6 @@
 // Cartes du deck Animar, Soul of Elements : créatures à bas coût, recherches de créatures,
 // évocation et distorsion, copies, contre-sorts et protections.
+import { isOpponent } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type AltCost, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isEnchantment, isInstant, isLand, isLegendary, isPlaneswalker, isSorcery, power } from "../characteristics.ts";
@@ -147,7 +148,7 @@ defineChoice("fightWith", (db, state, _p, answer, data) => {
 });
 
 const oppCreatures = (db: CardDb, state: GameState, player: number) =>
-  state.battlefield.filter((i) => state.cards[i].controller !== player && isCreature(cardData(db, state.cards[i])) && isValidTarget(state, db, { kind: "creatureOpponent", label: "" }, { kind: "card", iid: i }, player));
+  state.battlefield.filter((i) => isOpponent(state, player, state.cards[i].controller) && isCreature(cardData(db, state.cards[i])) && isValidTarget(state, db, { kind: "creatureOpponent", label: "" }, { kind: "card", iid: i }, player));
 
 /** Changer la cible d'un sort ou d'une capacité vers ce permanent (Spellskite, Hydroelectric Specimen). */
 function redirect(db: CardDb, state: GameState, player: number, to: string, filter: (item: StackItem) => boolean, who: string) {

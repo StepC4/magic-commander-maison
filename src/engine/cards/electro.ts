@@ -7,13 +7,14 @@
 // - ops.ts : blessures doublées ou triplées (Dictate of the Twin Gods, Fiery Emancipation, Solphim), +2 (Artist's Talent),
 //   blessures reçues par tour (Spinerock Knoll) ;
 // - events.ts : prouesse, miracle, emblème de Koth, Fire of Resistance ; magie (magecraft) quand un sort est copié.
+import { nextTurnNumberOf, isOpponent } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { lookupCard } from "../../shared/cards.ts";
 import { choiceHandler, defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type EffectCtx, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
 import { addedLandTypes, battlefieldOf, cardData, hasKeyword, isArtifact, isCreature, isInstant, isLand, isSorcery, power as powerOf } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, pump, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo, autoPay, castWithoutPaying, copySpell, costReduction, landLimit, newInstance, offerNewTargets, planManaPayment, targetChoiceLabel } from "../game.ts";
-import { addCounters, canBeSacrificed, createToken, dealDamage, destroy, drawCards, log, moveCard, nextPlayer, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
+import { addCounters, canBeSacrificed, createToken, dealDamage, destroy, drawCards, log, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
 import type { TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor, StackItem, Target } from "../types.ts";
 import { alive, classLevel, levelUp, self, targetCard } from "./brago.ts";
@@ -71,14 +72,7 @@ const castFrom = (state: GameState, item: StackItem, zone: string) => !item.copy
 
 /** Prochain numéro de tour de ce joueur (Galvanic Relay). */
 function nextTurnOf(state: GameState, player: number): number {
-  let t = state.turn;
-  let p = state.activePlayer;
-  for (let i = 0; i < 20; i++) {
-    p = nextPlayer(state, p);
-    t++;
-    if (p === player) return t;
-  }
-  return state.turn + 1;
+  return nextTurnNumberOf(state, player);
 }
 
 /** Défausser des cartes (au choix du joueur), puis enchaîner sur un autre choix. */
@@ -1528,7 +1522,7 @@ defineCard("Mana Geyser", {
     resolve: ({ db, state, controller }) => {
       const n = state.battlefield.filter((i) => {
         const c = state.cards[i];
-        return c && c.controller !== controller && c.tapped && isLand(cardData(db, c));
+        return c && isOpponent(state, controller, c.controller) && c.tapped && isLand(cardData(db, c));
       }).length;
       addMana(state, controller, "R", n, "Mana Geyser");
     },

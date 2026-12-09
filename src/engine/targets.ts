@@ -1,4 +1,5 @@
 // Cibles des sorts et capacités.
+import { isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isEnchantment, isLand, isPlaneswalker, protectedFrom } from "./characteristics.ts";
 import type { GameState, Target } from "./types.ts";
@@ -59,10 +60,10 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     const p = state.players[t.player];
     if (!p || p.lost) return false;
     if (p.protectedUntilNextTurn || p.ringProtection) return false; // protection contre tout
-    if (p.hexproofTurn === state.turn && t.player !== caster) return false; // The Needs of the Many
+    if (p.hexproofTurn === state.turn && isOpponent(state, caster, t.player)) return false; // The Needs of the Many
     // Crystal Barricade : son contrôleur a la défense talismanique.
-    if (t.player !== caster && state.battlefield.some((i) => state.cards[i]?.name === "Crystal Barricade" && state.cards[i].controller === t.player && !state.cards[i].suppressed)) return false;
-    if (spec.kind === "opponent" || spec.kind === "opponentOrPlaneswalker") return t.player !== caster;
+    if (isOpponent(state, caster, t.player) && state.battlefield.some((i) => state.cards[i]?.name === "Crystal Barricade" && state.cards[i].controller === t.player && !state.cards[i].suppressed)) return false;
+    if (spec.kind === "opponent" || spec.kind === "opponentOrPlaneswalker") return isOpponent(state, caster, t.player);
     return spec.kind === "any" || spec.kind === "player" || spec.kind === "playerOrPlaneswalker";
   }
   const inst = state.cards[t.iid];
@@ -76,20 +77,20 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
   }
   if (spec.kind === "spellOrNonlandPermanentOpponent" && inst.zone === "stack") {
     const item = state.stack.find((s) => s.iid === t.iid && !s.ability);
-    return !!item && item.controller !== caster;
+    return !!item && isOpponent(state, caster, item.controller);
   }
   if (spec.kind === "graveyardCard") return inst.zone === "graveyard";
   if (spec.kind === "yourGraveyardCard") return inst.zone === "graveyard" && inst.owner === caster;
   if (spec.kind === "yourGraveyardOrExileCard") return (inst.zone === "graveyard" || inst.zone === "exile") && inst.owner === caster;
 
   if (inst.zone !== "battlefield") return false;
-  if (inst.controller !== caster && (hasKeyword(db, state, inst, "Hexproof") || hasKeyword(db, state, inst, "Shroud"))) return false;
+  if (isOpponent(state, caster, inst.controller) && (hasKeyword(db, state, inst, "Hexproof") || hasKeyword(db, state, inst, "Shroud"))) return false;
   if (inst.controller === caster && hasKeyword(db, state, inst, "Shroud")) return false;
   if (sourceIid && state.cards[sourceIid] && protectedFrom(db, inst, cardData(db, state.cards[sourceIid]).colors, state)) return false;
   // Skrelv : défense talismanique contre une couleur.
-  if (inst.controller !== caster && sourceIid && state.cards[sourceIid] && inst.grants.some((g) => g.startsWith("HexproofFrom:") && cardData(db, state.cards[sourceIid]).colors.includes(g.slice(13) as never))) return false;
+  if (isOpponent(state, caster, inst.controller) && sourceIid && state.cards[sourceIid] && inst.grants.some((g) => g.startsWith("HexproofFrom:") && cardData(db, state.cards[sourceIid]).colors.includes(g.slice(13) as never))) return false;
   // Tam, Mindful First-Year : les autres créatures ont la défense talismanique contre chacune de leurs couleurs.
-  if (inst.controller !== caster && sourceIid && state.cards[sourceIid] && isCreature(card) && inst.name !== "Tam, Mindful First-Year") {
+  if (isOpponent(state, caster, inst.controller) && sourceIid && state.cards[sourceIid] && isCreature(card) && inst.name !== "Tam, Mindful First-Year") {
     const tam = state.battlefield.some((i) => state.cards[i]?.name === "Tam, Mindful First-Year" && state.cards[i].controller === inst.controller && !state.cards[i].suppressed);
     const src = state.cards[sourceIid];
     const srcColors: string[] = src.grants.includes("AllColors") ? ["W", "U", "B", "R", "G"] : cardData(db, src).colors;
@@ -97,7 +98,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     if (tam && srcColors.some((c) => mine.includes(c))) return false;
   }
   // Thrun : ne peut pas être ciblé par les sorts et capacités non-verts des adversaires.
-  if (inst.name === "Thrun, Breaker of Silence" && !inst.suppressed && inst.controller !== caster && !(sourceIid && state.cards[sourceIid] && cardData(db, state.cards[sourceIid]).colors.includes("G"))) return false;
+  if (inst.name === "Thrun, Breaker of Silence" && !inst.suppressed && isOpponent(state, caster, inst.controller) && !(sourceIid && state.cards[sourceIid] && cardData(db, state.cards[sourceIid]).colors.includes("G"))) return false;
 
   switch (spec.kind) {
     case "any":
@@ -106,10 +107,10 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     case "creature":
       return isCreature(card);
     case "creatureOpponent":
-      return isCreature(card) && inst.controller !== caster;
+      return isCreature(card) && isOpponent(state, caster, inst.controller);
     case "nonlandPermanentOpponent":
     case "spellOrNonlandPermanentOpponent":
-      return !isLand(card) && inst.controller !== caster;
+      return !isLand(card) && isOpponent(state, caster, inst.controller);
     case "artifactOrCreature":
       return isArtifact(card) || isCreature(card);
     case "playerOrPlaneswalker":
@@ -120,17 +121,17 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     case "artifactCreaturePlaneswalker":
       return isArtifact(card) || isCreature(card) || isPlaneswalker(card);
     case "nonbasicLandOpponent":
-      return isLand(card) && !card.typeLine.includes("Basic") && inst.controller !== caster;
+      return isLand(card) && !card.typeLine.includes("Basic") && isOpponent(state, caster, inst.controller);
     case "humanOrArtifactOpponent":
-      return inst.controller !== caster && (isArtifact(card) || (isCreature(card) && hasCreatureType(db, state, inst, "Human")));
+      return isOpponent(state, caster, inst.controller) && (isArtifact(card) || (isCreature(card) && hasCreatureType(db, state, inst, "Human")));
     case "creatureOrPlaneswalkerOpponent":
-      return inst.controller !== caster && (isCreature(card) || isPlaneswalker(card));
+      return isOpponent(state, caster, inst.controller) && (isCreature(card) || isPlaneswalker(card));
     case "enchantment":
       return isEnchantment(card);
     case "artifactOrCreatureYouControl":
       return inst.controller === caster && (isArtifact(card) || isCreature(card));
     case "artifactEnchantmentNonbasicOpponent":
-      return inst.controller !== caster && (isArtifact(card) || isEnchantment(card) || (isLand(card) && !card.typeLine.includes("Basic")));
+      return isOpponent(state, caster, inst.controller) && (isArtifact(card) || isEnchantment(card) || (isLand(card) && !card.typeLine.includes("Basic")));
     case "creatureYouControl":
       return isCreature(card) && inst.controller === caster;
     case "nonlandPermanentYouControl":
@@ -147,7 +148,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     case "artifact":
       return isArtifact(card);
     case "artifactOpponent":
-      return isArtifact(card) && inst.controller !== caster;
+      return isArtifact(card) && isOpponent(state, caster, inst.controller);
     case "artifactOrEnchantment":
       return isArtifact(card) || isEnchantment(card);
     case "land":

@@ -1,5 +1,6 @@
 // Caractéristiques d'un exemplaire en jeu : force, endurance, types, mots-clés.
 // Elles tiennent compte des effets continus des autres permanents (seigneurs, équipements…).
+import { isActive } from "./teams.ts";
 import { lookupCard, type Card, type CardDb } from "../shared/cards.ts";
 import { scriptFor, type StaticAbility } from "./cardScripts.ts";
 import type { CardInstance, GameState } from "./types.ts";
@@ -302,7 +303,7 @@ export function keywords(db: CardDb, state: GameState | null, inst: CardInstance
   // Emblème de Nissa, Who Shakes the World : les terrains de son propriétaire sont indestructibles.
   if (inst.zone === "battlefield" && state?.players[inst.controller]?.emblems?.includes("nissa") && card.typeLine.includes("Land")) all.push("Indestructible");
   // Thrun : indestructible pendant le tour de son contrôleur.
-  if (inst.name === "Thrun, Breaker of Silence" && state?.activePlayer === inst.controller && !inst.suppressed) all.push("Indestructible");
+  if (inst.name === "Thrun, Breaker of Silence" && state && isActive(state, inst.controller) && !inst.suppressed) all.push("Indestructible");
   return all;
 }
 

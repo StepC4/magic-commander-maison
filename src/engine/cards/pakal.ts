@@ -8,12 +8,13 @@
 // - characteristics.ts / targets.ts : protection contre l'incolore (Giver of Runes), « ne peut pas être bloquée par
 //   des créatures de cette couleur » et défense talismanique contre une couleur (Skrelv), Skrelv ne bloque pas ;
 // - game.ts : Iroas (dévotion au rouge et au blanc d'au moins sept), sorts non-créature lancés ce tour-ci.
+import { nextTurnNumberOf } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type SpellScript, type StaticAbility, type TriggeredAbility } from "../cardScripts.ts";
 import { basePower, battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isLand, isPlaneswalker, power, subtypes } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, pump } from "../effects.ts";
 import { applyEtbRules, askYesNo, autoPay } from "../game.ts";
-import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, lifeGainedThisTurn, log, loseLife, moveCard, nextPlayer, opponents, playerName, tokenDef } from "../ops.ts";
+import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, lifeGainedThisTurn, log, loseLife, moveCard, opponents, playerName, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, creaturesOf, filterMana, karoo, targetCard } from "./brago.ts";
 import { unearth } from "./extra.ts";
@@ -44,13 +45,7 @@ const COLOR_LETTERS = ["W", "U", "B", "R", "G"];
 
 /** Jusqu'à la fin de l'étape de fin de ce joueur ; renvoie le dernier tour où la carte est jouable. */
 function untilYourNextEndStep(state: GameState, player: number): number {
-  let turn = state.turn;
-  let who = state.activePlayer;
-  for (let guard = 0; who !== player && guard < 16; guard++) {
-    who = nextPlayer(state, who);
-    turn++;
-  }
-  return turn;
+  return nextTurnNumberOf(state, player, true);
 }
 
 /** Les adversaires encore en jeu et leurs planeswalkers : défenseurs possibles pour des jetons « engagés et attaquants ». */
