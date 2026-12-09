@@ -3,6 +3,7 @@
 // Les règles générales qu'elles amènent sont dans le moteur : prévention (Cautery, Lymph),
 // Pulmonic Sliver, Hullbreacher, Aluren, Intruder Alarm, Urborg / Prismatic Omen / Leyline,
 // Gaea's Cradle, Reflecting Pool, Purphoros (dévotion), Hall of Echoes, Phantasmal Image.
+import { isOpponent } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, setActivationCostHook, type ActivatedAbility, type AbilityCost, type SpellScript, type StaticAbility, type TriggeredAbility } from "../cardScripts.ts";
 import {
@@ -1122,7 +1123,7 @@ defineCard("Opaline Sliver", {
         {
           label: "Ciblé par un sort adverse : piocher une carte",
           event: "targeted",
-          condition: (_db, state, me, e) => e.iid === me.iid && e.controller !== undefined && e.controller !== me.controller && !!state.stack.find((s) => s.id === e.item && !s.ability),
+          condition: (_db, state, me, e) => e.iid === me.iid && e.controller !== undefined && isOpponent(state, me.controller, e.controller) && !!state.stack.find((s) => s.id === e.item && !s.ability),
           resolve: ({ state, controller }) => drawCards(state, controller, 1),
         },
       ],

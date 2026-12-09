@@ -6,6 +6,7 @@
 // puis note la position obtenue. Elle joue le coup qui donne la meilleure note.
 // Rien ne sort de l'ordinateur : tout est calculé ici.
 
+import { isActive, isOpponent, isTwoHeaded, nextTurnNumberOf, sameTeam, teammateOf } from "./teams.ts";
 import type { CardDb, Card } from "../shared/cards.ts";
 import { STARTING_LIFE } from "../shared/deckValidation.ts";
 import { abilitiesLost, battlefieldOf, cardData, hasKeyword, isArtifact, isCreature, isLand, isPlaneswalker, power, toughness, canBlock } from "./characteristics.ts";
@@ -45,6 +46,7 @@ import { SLIVER_COMBOS, sliverTypeChoice } from "./aiSliver.ts";
 import { counterChoice, counterSources, counterValue, storageBoosts, storageTaps, VOREL_COMBOS, vorelPriority } from "./aiVorel.ts";
 import { comboAttacks, comboChoice, comboHold, comboPriority } from "./aiCombo.ts";
 import { colorChoice } from "./aiColor.ts";
+import { planBonus } from "./aiPlan.ts";
 import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
 
 // ───────────────────────── Réglages ─────────────────────────
@@ -104,7 +106,7 @@ function diminish(x: number, cap: number): number {
 /** Force utile d'une créature : de quoi tuer l'adversaire vivant qui a le plus de points de vie (au moins 10). */
 function powerCap(s: GameState, me: number): number {
   let cap = 10;
-  for (const q of s.players) if (q.id !== me && !q.lost) cap = Math.max(cap, q.life);
+  for (const q of s.players) if (isOpponent(s, me, q.id) && !q.lost) cap = Math.max(cap, q.life);
   return cap;
 }
 
@@ -196,6 +198,16 @@ export function cardValue(db: CardDb, s: GameState, inst: CardInstance): number 
   return 1 + 0.5 * card.cmc;
 }
 
+/** Part de la note d'un joueur due à ses points de vie et poison (partagés en Troll à deux têtes). */
+function lifeValue(s: GameState, id: number): number {
+  return lifeScore(s.players[id].life) - s.players[id].poison * 3;
+}
+
+/** `me` joue-t-il le prochain tour ? (En Troll à deux têtes, son équipe.) */
+function playsNext(s: GameState, me: number): boolean {
+  return isTwoHeaded(s) ? nextTurnNumberOf(s, me) === s.turn + 1 : nextPlayer(s, s.activePlayer) === me;
+}
+
 function lifeScore(life: number): number {
   if (life <= 0) return -60;
   // Chaque point de vie compte davantage quand on en a peu.
@@ -229,7 +241,10 @@ function playerValue(db: CardDb, s: GameState, id: number, view?: HugView): numb
     if (pl?.player === id && (pl.until === undefined || pl.until >= s.turn)) v += pl.free ? 0.6 + 0.3 * safe(() => cardData(db, s.cards[iid]).cmc, 0) : 0.8;
   }
   v += graveyardValue(db, s, id);
-  v += comboValue(s, id);
+  const combo = comboValue(s, id);
+  v += combo;
+  // Plan de jeu du deck (court, moyen, long terme : src/engine/aiPlan.ts).
+  if (!view) v += safe(() => planBonus(db, s, id, combo), 0);
   v += winProgress(db, s, id);
   v += saiComboValue(s, id);
   // Bibliothèque vide : la défaite à la prochaine pioche… sauf avec Laboratory Maniac, qui la change en victoire.
@@ -576,7 +591,7 @@ export function threatOf(db: CardDb, s: GameState, id: number): number {
 let focus: { me: number; weights: Record<number, number> } | null = null;
 
 export function opponentWeights(s: GameState, me: number, db?: CardDb): Record<number, number> {
-  const opps = s.players.filter((q) => q.id !== me && !q.lost);
+  const opps = s.players.filter((q) => isOpponent(s, me, q.id) && !q.lost);
   const weights: Record<number, number> = {};
   const weakest = Math.min(...opps.map((q) => q.life - q.poison * 4 - Math.max(0, ...Object.values(q.commanderDamage))));
   const grudge = s.grudges?.[me] ?? {};
@@ -604,13 +619,17 @@ export function evaluate(db: CardDb, s: GameState, me: number): number {
   // Tour contrôlé (Mindslaver, Cruel Entertainment) : on joue pour le joueur visé, mais c'est le contrôleur qui juge.
   if (judging && me === judging.acting) me = judging.judge;
   if (s.players[me].lost) return -100000;
-  if (s.winner === me) return 100000;
+  // Troll à deux têtes : l'équipe gagne ou perd ensemble.
+  if (s.winner !== null && sameTeam(s, s.winner, me)) return 100000;
   if (s.winner !== null) return -100000;
-  const opps = s.players.filter((q) => q.id !== me && !q.lost);
+  const opps = s.players.filter((q) => isOpponent(s, me, q.id) && !q.lost);
   if (!opps.length) return 100000;
   const weights = focus?.me === me ? focus.weights : opponentWeights(s, me, db);
   const hug = isGroupHug(s, me);
-  const mine = playerValue(db, s, me, hug ? "hugSelf" : undefined);
+  let mine = playerValue(db, s, me, hug ? "hugSelf" : undefined);
+  // Troll à deux têtes : le jeu du coéquipier compte presque autant que le sien (sans compter deux fois la vie partagée).
+  const mate = teammateOf(s, me);
+  if (mate !== undefined && !s.players[mate].lost) mine += 0.8 * (playerValue(db, s, mate, hug ? "hugSelf" : undefined) - lifeValue(s, mate));
   let total = 0;
   let wsum = 0;
   let top = -Infinity;
@@ -623,7 +642,7 @@ export function evaluate(db: CardDb, s: GameState, me: number): number {
   }
   // Les adversaires éliminés comptent beaucoup (plus encore celui qu'on visait).
   let dead = 0;
-  for (const q of s.players) if (q.id !== me && q.lost) dead += 60 * (weights[q.id] ?? 1);
+  for (const q of s.players) if (isOpponent(s, me, q.id) && q.lost) dead += 60 * (weights[q.id] ?? 1);
   return mine - 0.8 * (total / wsum) - 0.2 * top + dead;
 }
 
@@ -637,19 +656,20 @@ function sourceText(db: CardDb, s: GameState, iid: string | undefined): string {
 }
 
 function livingOpponents(s: GameState, me: number) {
-  return s.players.filter((q) => q.id !== me && !q.lost);
+  return s.players.filter((q) => isOpponent(s, me, q.id) && !q.lost);
 }
 
 /** Note rapide d'une cible : plus c'est haut, mieux c'est (selon que l'effet est nuisible ou bénéfique). */
 function quickTargetScore(db: CardDb, s: GameState, me: number, t: Target, harmful: boolean): number {
   if (t.kind === "player") {
-    const mine = t.player === me;
+    // Troll à deux têtes : le coéquipier est traité comme soi-même.
+    const mine = sameTeam(s, t.player, me);
     if (harmful) return mine ? -50 : 20 - s.players[t.player].life * 0.2;
     return mine ? 20 : -50;
   }
   const inst = s.cards[t.iid];
   if (!inst) return -100;
-  const mine = inst.controller === me;
+  const mine = sameTeam(s, inst.controller, me);
   const value = inst.zone === "battlefield" ? permanentValue(db, s, inst) : cardValue(db, s, inst);
   if (inst.zone === "stack") return mine ? -50 : 10 + value;
   if (inst.zone === "graveyard") return mine ? value : value * 0.5; // la plupart des effets ciblant un cimetière profitent au lanceur
@@ -805,7 +825,8 @@ function quickBlocks(db: CardDb, s: GameState, me: number): Block[] {
   if (!combat) return [];
   // Les attaques sur nos planeswalkers se bloquent aussi (bon blocage ou échange), sans compter dans les dégâts au joueur.
   // Sans ça, les simulations d'attaque croyaient qu'un planeswalker n'est jamais défendu, et l'IA y envoyait ses créatures se faire tuer.
-  const incoming = combat.attacks.filter((a) => a.defender === me);
+  // Troll à deux têtes : on bloque aussi les créatures qui attaquent son coéquipier (la vie est partagée).
+  const incoming = combat.attacks.filter((a) => sameTeam(s, a.defender, me));
   const blockers = battlefieldOf(s, me).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false));
   const used = new Set<string>();
   const blocks: Block[] = [];
@@ -982,7 +1003,7 @@ function ozolithWantsMove(s: GameState, me: number, data: Record<string, unknown
   const target = s.cards[data.to as string];
   if (!target || target.zone !== "battlefield") return false;
   const balance = counterBalance(s.cards[data.from as string]);
-  const mine = target.controller === me;
+  const mine = sameTeam(s, target.controller, me);
   return balance > 0 ? mine : balance < 0 ? !mine : false;
 }
 
@@ -1234,7 +1255,7 @@ function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boole
     // Garde-fou : un même sort relancé sans fin dans le tour (boucle gratuite qui ne mène nulle part).
     if (castsThisTurn(s, me, inst.name) >= 12) continue;
     // Maximum Carnage force aussi nos propres créatures à attaquer ce tour-ci : on le garde pour après le combat.
-    if (inst.name === "Maximum Carnage" && s.activePlayer === me && s.step === "main1" && battlefieldOf(s, me).some((c) => safe(() => canAttack(db, s, c), false))) continue;
+    if (inst.name === "Maximum Carnage" && isActive(s, me) && s.step === "main1" && battlefieldOf(s, me).some((c) => safe(() => canAttack(db, s, c), false))) continue;
     const modes: (string | undefined)[] = [undefined, ...safe(() => altModes(db, s, me, inst).map((a) => a.key), [] as string[])];
     for (const mode of modes) {
       if (!safe(() => canCastNow(db, s, me, inst, mode), false)) continue;
@@ -1283,8 +1304,8 @@ function landAnimation(db: CardDb, s: GameState, inst: CardInstance, label: stri
 function animationUseful(s: GameState, me: number, inst: CardInstance): boolean {
   // Engagé, il ne pourrait ni attaquer ni bloquer.
   if (inst.tapped) return false;
-  if (s.activePlayer === me) return s.step === "main1" && !inst.sick;
-  return s.step === "declareAttackers" && !!s.combat?.attacks.some((a) => a.defender === me);
+  if (isActive(s, me)) return s.step === "main1" && !inst.sick;
+  return s.step === "declareAttackers" && !!s.combat?.attacks.some((a) => sameTeam(s, a.defender, me));
 }
 
 function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: boolean, boosts: ManaBoost[] = [{ pre: [], state: s }]): Candidate[] {
@@ -1538,7 +1559,7 @@ function simulateBlocks(db: CardDb, s: GameState, me: number, blocks: Block[]): 
 function chooseBlocks(db: CardDb, s: GameState, me: number, deadline: number): Block[] {
   const combat = s.combat;
   if (!combat) return [];
-  const incoming = combat.attacks.filter((a) => a.defender === me);
+  const incoming = combat.attacks.filter((a) => sameTeam(s, a.defender, me));
   const blockers = battlefieldOf(s, me).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false));
   if (!incoming.length || !blockers.length) return [];
   const can = new Map<string, string[]>();
@@ -1659,7 +1680,7 @@ function decidePending(db: CardDb, s: GameState, p: Pending, deadline: number): 
   if (!tried.length) return quickChoice(db, s, p);
   // Pendant sa phase principale, un choix peut préparer le coup suivant sans rien rapporter tout de suite
   // (Pestermite qui dégage Kiki-Jiki, Peregrine Drake qui dégage les terrains…) : on regarde le meilleur coup d'après.
-  const main = s.activePlayer === me && (s.step === "main1" || s.step === "main2");
+  const main = isActive(s, me) && (s.step === "main1" || s.step === "main2");
   if (main && tried.length > 1) {
     // Les choix identiques (même réponse proposée deux fois) ne sont regardés qu'une fois.
     const seen = new Set<string>();
@@ -1675,7 +1696,7 @@ function decidePending(db: CardDb, s: GameState, p: Pending, deadline: number): 
     for (const t of promising) {
       if (now() >= deadline) break;
       const e = t.end;
-      if (e.priority !== me || e.activePlayer !== me || e.pending || e.stack.length || e.step !== s.step || e.winner !== null) continue;
+      if (e.priority !== me || !isActive(e, me) || e.pending || e.stack.length || e.step !== s.step || e.winner !== null) continue;
       const follow = bestFollowUp(db, e, me, deadline);
       if (follow > 0) t.score += 0.9 * follow;
     }
@@ -1751,7 +1772,7 @@ function newColorsBonus(db: CardDb, after: GameState, me: number, landIid: strin
 function decidePriority(db: CardDb, s: GameState, me: number, deadline: number): Action[] {
   const startedAt = now();
   const pass: Action[] = [{ type: "pass", player: me }];
-  const active = s.activePlayer === me;
+  const active = isActive(s, me);
   const main = active && (s.step === "main1" || s.step === "main2") && s.stack.length === 0;
   // Combos du deck Sai (Basalt Monolith + Rings of Brighthearth, Painter's Servant + Grindstone) : joués pas à pas.
   const saiCombo = saiComboPriority(db, s, me);
@@ -1810,7 +1831,7 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   // 1 bis. Electro, Ashling : à l'étape de fin, on engage les sources de mana rouge restées inutilisées.
   // Le mana reste dans la réserve (sorts X, éphémères, déclenchement d'Electro s'il meurt pendant le tour adverse)
   // et les terrains se dégagent à notre prochain tour : le mana d'un tour n'est jamais perdu.
-  if (s.step === "end" && s.stack.length === 0 && !s.pending && (active || nextPlayer(s, s.activePlayer) === me)) {
+  if (s.step === "end" && s.stack.length === 0 && !s.pending && (active || playsNext(s, me))) {
     const taps = redStorageTaps(db, s, me);
     if (taps.length) {
       const stored = tryActions(db, simCopy(s), taps);
@@ -1819,7 +1840,7 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   }
 
   // 1 ter. Terrains de stockage restés dégagés à la fin du tour du joueur qui nous précède : un marqueur de plus.
-  if (!active && s.step === "end" && nextPlayer(s, s.activePlayer) === me) {
+  if (!active && s.step === "end" && playsNext(s, me)) {
     const storage = safe(() => storageTaps(db, s, me), []);
     if (storage.length) return storage;
   }
@@ -1891,7 +1912,7 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   if (main) {
     const promising = [...tried].sort((a, b) => b.gain - a.gain).slice(0, 6);
     const own = (t: (typeof tried)[number]) =>
-      t.end.priority === me && t.end.activePlayer === me && !t.end.pending && !t.end.stack.length && t.end.step === s.step;
+      t.end.priority === me && isActive(t.end, me) && !t.end.pending && !t.end.stack.length && t.end.step === s.step;
     const immediate = new Map(promising.map((t) => [t, t.gain]));
     const follows = new Map<(typeof tried)[number], number>();
     for (const t of promising) {
@@ -1984,7 +2005,7 @@ function worstBlocks(db: CardDb, s: GameState, defender: number): Block[] {
 
 /** C'est la fin du tour du joueur qui nous précède (on joue juste après). */
 function isLastMoment(s: GameState, me: number): boolean {
-  return s.activePlayer !== me && (s.step === "end" || s.step === "cleanup") && safe(() => nextPlayer(s, s.activePlayer), -1) === me;
+  return !isActive(s, me) && (s.step === "end" || s.step === "cleanup") && safe(() => playsNext(s, me), false);
 }
 
 /** Ce que coûte une capacité de dernier moment jouée maintenant : un peu de souplesse, et les blessures qu'on ne pourra plus bloquer. */
@@ -1997,7 +2018,7 @@ function lastMomentCost(db: CardDb, end: GameState, me: number, refDanger: numbe
 function kills(before: GameState, after: GameState, me: number): boolean {
   if (after.players[me]?.lost) return false;
   if (after.winner === me) return true;
-  return after.players.some((q) => q.id !== me && q.lost && !before.players[q.id].lost);
+  return after.players.some((q) => isOpponent(after, me, q.id) && q.lost && !before.players[q.id].lost);
 }
 
 /** Joue un coup candidat sur une copie et laisse la situation se dénouer. */
@@ -2052,7 +2073,7 @@ function bestFollowUp(db: CardDb, s: GameState, me: number, deadline: number, de
     for (const r of results.sort((a, b) => b.gain - a.gain).slice(0, 3)) {
       if (now() >= deadline) break;
       const e = r.end;
-      if (e.priority !== me || e.activePlayer !== me || e.pending || e.stack.length || e.step !== s.step) continue;
+      if (e.priority !== me || !isActive(e, me) || e.pending || e.stack.length || e.step !== s.step) continue;
       const follow = bestFollowUp(db, e, me, deadline, depth - 1);
       // Seule une vraie suite compte (un sort qui devient possible…) : pas une chaîne de petits gains de capacités.
       if (follow > DEEP_MIN_GAIN && r.gain + 0.9 * follow > best) best = r.gain + 0.9 * follow;
@@ -2154,7 +2175,7 @@ export function damagePlan(db: CardDb, s: GameState, me: number, candidates: Tar
   }
   // 2. Les permanents adverses qu'on peut détruire : le plus de valeur par copie.
   const perms = cands
-    .filter((t) => t.kind === "card" && s.cards[t.iid]?.controller !== me)
+    .filter((t) => t.kind === "card" && s.cards[t.iid] && isOpponent(s, me, s.cards[t.iid].controller))
     .map((t) => ({ t, n: need(t), v: t.kind === "card" ? permanentValue(db, s, s.cards[t.iid]) : 0 }))
     .filter((x): x is { t: Target; n: number; v: number } => x.n !== null && x.n > 0 && x.v > 0)
     .sort((a, b) => b.v / b.n - a.v / a.n);
@@ -2341,7 +2362,7 @@ export function revokerChoice(db: CardDb, s: GameState, p: Pending): Action[] | 
     if (COMBO_PIECES.has(card.name)) v += 4 + (hasComboPartner(s, owner, inst.iid) ? 6 : 0);
     if (inst.isCommander) v += 3;
     if (inst.zone === "command") v *= 0.4;
-    const sign = owner === me ? -1.5 : s.players[owner]?.lost ? 0 : (weights[owner] ?? 1);
+    const sign = sameTeam(s, owner, me) ? -1.5 : s.players[owner]?.lost ? 0 : (weights[owner] ?? 1);
     scores.set(card.name, (scores.get(card.name) ?? 0) + sign * v);
   }
   let best = 0;

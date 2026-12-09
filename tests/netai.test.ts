@@ -36,9 +36,11 @@ function fakeTransport() {
 
 describe("noms des ordinateurs", () => {
   it("premier nom libre, puis « Ordinateur N » quand les quatre sont pris", () => {
-    expect(pickAiName(["Stéphane"])).toBe("Stef Shin Han");
-    expect(pickAiName(["stef shin han", "Paul"])).toBe("YajiroJ-B");
+    expect(pickAiName(["Stéphane"], () => 0)).toBe("Stef Shin Han");
+    expect(pickAiName(["stef shin han", "Paul"], () => 0)).toBe("YajiroJ-B");
     expect(pickAiName([...AI_NAMES])).toBe("Ordinateur 1");
+    // Au hasard par défaut, sans jamais prendre un nom déjà utilisé.
+    for (let i = 0; i < 20; i++) expect(AI_NAMES.slice(0, 3)).not.toContain(pickAiName(AI_NAMES.slice(0, 3)));
   });
 });
 
@@ -47,7 +49,8 @@ describe("places IA en réseau", () => {
     const net = fakeTransport();
     const host = new HostSession("Stéphane", deck("Bristly Bill, Spine Sower"), net.transport);
     await host.open();
-    expect(host.addAi(deck("The Ur-Dragon"))).toBeNull();
+    expect(host.addAi(deck("The Ur-Dragon"), "Stef Shin Han")).toBeNull();
+    expect(host.addAi(deck("The Ur-Dragon"), "stef shin han")).toMatch(/déjà pris/);
     net.join(1, "Paul");
     const players = host.players();
     expect(players.map((p) => p.name)).toEqual(["Stéphane", "Stef Shin Han", "Paul"]);
@@ -90,12 +93,15 @@ describe("places IA en réseau", () => {
     host.addAi(deck("The Ur-Dragon"));
     host.addAi(deck("The Ur-Dragon"));
     host.addAi(deck("The Ur-Dragon"));
-    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", "Stef Shin Han", "YajiroJ-B", "Vegector"]);
+    const names = host.players().map((p) => p.name);
+    expect(names[0]).toBe("Stéphane");
+    expect(new Set(names).size).toBe(4);
+    expect(names.slice(1).every((n) => AI_NAMES.includes(n))).toBe(true);
     expect(host.addAi(deck("The Ur-Dragon"))).toContain("complète");
     host.kick(2);
-    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", "Stef Shin Han", "Vegector"]);
+    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", names[1], names[3]]);
     expect(host.addAi(deck("The Ur-Dragon"))).toBeNull();
-    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", "Stef Shin Han", "Vegector", "YajiroJ-B"]);
+    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", names[1], names[3], names[2]]);
   });
 
   it("dans la partie, l'IA de l'hôte décide pour son siège et les invités voient qui est une IA", async () => {

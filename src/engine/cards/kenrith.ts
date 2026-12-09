@@ -6,6 +6,7 @@
 // - ops.ts : victoire imposée par une carte (winGame), Laboratory Maniac ;
 // - extra.ts : réduction des coûts d'activation de Biomancer's Familiar et de Zirda ;
 // - effects.ts : adaptation partagée (Biomancer's Familiar).
+import { hasPriority } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { STARTING_LIFE } from "../../shared/deckValidation.ts";
 import { defineCard, defineChoice } from "../cardScripts.ts";
@@ -809,7 +810,7 @@ defineCard("Selvala, Explorer Returned", {
       cost: { tap: true },
       isMana: true,
       // « Activate only as an instant » : seulement quand on a la priorité.
-      restriction: (_db, state, inst) => (state.priority === inst.controller ? null : "Seulement quand tu as la priorité (comme un éphémère)."),
+      restriction: (_db, state, inst) => (hasPriority(state, inst.controller) ? null : "Seulement quand tu as la priorité (comme un éphémère)."),
       resolve: ({ db, state, controller }) => {
         const tops = livingPlayers(state).flatMap((p) => (p.library[0] ? [p.library[0]] : []));
         const nonland = tops.filter((i) => !isLand(cardData(db, state.cards[i]))).length;

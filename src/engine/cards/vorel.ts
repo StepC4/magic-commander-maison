@@ -11,7 +11,7 @@ import { defineCard, defineChoice, type ActivatedAbility, type SpellScript, type
 import { battlefieldOf, cardData, isArtifact, isCreature, isLand, isLegendary, power, subtypes, toughness } from "../characteristics.ts";
 import { adapt, ask, grantUntilEndOfTurn, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo, copySpell, offerNewTargets } from "../game.ts";
-import { addCounters, addPoison, createToken, destroy, drawCards, log, loseLife, moveCard, opponents, playerName, shuffle, tokenDef, vorinclexScale, winGame } from "../ops.ts";
+import { addCounters, addPoison, gainLife, createToken, destroy, drawCards, log, loseLife, moveCard, opponents, playerName, shuffle, tokenDef, vorinclexScale, winGame } from "../ops.ts";
 import type { TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, filterMana, targetCard } from "./brago.ts";
@@ -357,7 +357,7 @@ defineCard("Staff of Domination", {
   complete: true,
   activated: [
     { label: "{1} : dégager cet artefact", cost: { mana: "{1}" }, resolve: ({ state, source }) => source?.zone === "battlefield" && untap(state, source) },
-    { label: "{2}, {T} : gagne 1 PV", cost: { mana: "{2}", tap: true }, resolve: ({ state, controller }) => void (state.players[controller].life += 1) },
+    { label: "{2}, {T} : gagne 1 PV", cost: { mana: "{2}", tap: true }, resolve: ({ state, controller }) => gainLife(state, controller, 1) },
     {
       label: "{3}, {T} : dégager une créature ciblée",
       cost: { mana: "{3}", tap: true },
