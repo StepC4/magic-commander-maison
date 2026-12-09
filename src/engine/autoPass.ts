@@ -28,6 +28,15 @@ export function hasInstantAbility(db: CardDb, s: GameState, player: number): boo
   });
 }
 
+/** Peut-on copier maintenant une capacité sur la pile (Lithoform Engine, Peter Parker's Camera) ? */
+function canCopyAbility(db: CardDb, s: GameState, player: number): boolean {
+  return s.battlefield.some((iid) => {
+    const inst = s.cards[iid];
+    if (inst.controller !== player) return false;
+    return activatedAbilities(db, s, inst).some((ab, i) => ab.copiesAbility && cannotActivate(db, s, player, inst, i) === null && canPayAbility(db, s, player, inst, ab));
+  });
+}
+
 /** Le coût en mana de la capacité est-il payable (réserve + sources disponibles) ? */
 function canPayAbility(db: CardDb, s: GameState, player: number, inst: GameState["cards"][string], ab: ReturnType<typeof activatedAbilities>[number]): boolean {
   try {
@@ -68,9 +77,10 @@ export function shouldAutoPass(db: CardDb, s: GameState): boolean {
       // Son propre sort au-dessus de la pile : on garde la main (règle 117.3c) si l'on peut y répondre
       // soi-même (le copier, lancer autre chose par-dessus…) ; sinon on passe tout de suite aux adversaires.
       if (!top.ability) return !canRespond();
-      // Sa propre capacité : on laisse les adversaires répondre… sauf si elle vient d'un permanent dégagé
-      // qui produit du mana : on garde la main pour l'engager en réponse (boucle Basalt Monolith + Rings).
-      return !canTapSourceInResponse(db, s, player, top.source, top.ability);
+      // Sa propre capacité : on laisse les adversaires répondre… sauf si on peut la copier
+      // (Lithoform Engine, Peter Parker's Camera) ou si elle vient d'un permanent dégagé qui produit
+      // du mana : on garde la main pour l'engager en réponse (boucle Basalt Monolith + Rings).
+      return !canCopyAbility(db, s, player) && !canTapSourceInResponse(db, s, player, top.source, top.ability);
     }
     return !canRespond();
   }

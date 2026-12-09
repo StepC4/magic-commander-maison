@@ -77,6 +77,8 @@ export interface ActivatedAbility {
   costFor?(db: CardDb, state: GameState, inst: CardInstance): AbilityCost;
   /** « N'importe quel joueur peut activer cette capacité » (Xantcha). */
   anyPlayer?: boolean;
+  /** Copie une capacité activée ou déclenchée sur la pile (Lithoform Engine) : on garde la main pour y répondre. */
+  copiesAbility?: boolean;
   /** Condition d'activation : renvoie la raison du refus, ou null. */
   restriction?(db: CardDb, state: GameState, inst: CardInstance): string | null;
   resolve(ctx: EffectCtx): void;
