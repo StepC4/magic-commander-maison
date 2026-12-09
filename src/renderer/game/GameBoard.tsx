@@ -121,6 +121,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   // Cible d'attaque par défaut (clé « p:joueur » ou « pw:planeswalker »), appliquée aux nouveaux attaquants.
   const [defaultTarget, setDefaultTarget] = useState<string | null>(null);
   const [attackDetail, setAttackDetail] = useState(false);
+  /** Nombre de créatures envoyées par clic sur une pile de jetons identiques. */
+  const [stackBatch, setStackBatch] = useState(1);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [selectedBlocker, setSelectedBlocker] = useState<string | null>(null);
   const [selection, setSelection] = useState<string[]>([]);
@@ -691,7 +693,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     const others = loose.filter((c) => !isLand(cardData(db, c)) && !isCreature(cardData(db, c)));
     const attachmentsOf = (host: string) =>
       state.battlefield.map((i) => state.cards[i]).filter((c) => c && attachedTo(c) === host);
-    const cardFor = (inst: CardInstance, className?: string) => {
+    const cardFor = (inst: CardInstance, className?: string, stack?: CardInstance[]) => {
       const att = state.combat?.attacks.find((a) => a.attacker === inst.iid);
       const blk = state.combat?.blocks.find((b) => b.blocker === inst.iid);
       const badge =
@@ -711,7 +713,20 @@ export function GameBoard({ initial, net, onQuit }: Props) {
           inst={inst}
           className={className}
           highlight={highlightFor(inst)}
-          onClick={() => clickBattlefield(inst)}
+          onClick={() => {
+            // Pile de jetons identiques pendant la déclaration d'attaque : envoie le nombre choisi d'un coup.
+            if (stack && stack.length > 1 && pending?.kind === "declareAttackers" && inst.controller === viewer && canAttack(db, state, inst)) {
+              const d = defaultAttack();
+              const n = Math.max(1, stackBatch);
+              setAttacks((a) => {
+                const next = { ...a };
+                for (const g of stack.slice(0, n)) next[g.iid] = { attacker: g.iid, defender: d.defender, ...(d.planeswalker ? { planeswalker: d.planeswalker } : {}) };
+                return next;
+              });
+              return;
+            }
+            clickBattlefield(inst);
+          }}
           onContextMenu={contextFor(inst)}
           onHover={() => setPreview(cardData(db, inst))}
           badge={badge}
@@ -759,7 +774,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
             return (
               <div key={inst.iid} className="token-group" style={{ ["--n" as string]: Math.min(grp.length - 1, 3) }}>
                 {chip}
-                {cardFor(inst)}
+                {cardFor(inst, undefined, grp)}
               </div>
             );
           }
@@ -1060,6 +1075,10 @@ export function GameBoard({ initial, net, onQuit }: Props) {
               </select>
             </label>
           )}
+          <label title="Un clic sur une pile de jetons identiques (×N) envoie ce nombre de jetons">
+            Par clic sur une pile :{" "}
+            <input type="number" min={1} value={stackBatch} style={{ width: 56 }} onChange={(e) => setStackBatch(Math.max(1, Math.floor(Number(e.target.value)) || 1))} />
+          </label>
           <button onClick={() => applyTo(def, mine.map((c) => c.iid))} disabled={!mine.length}>
             Tout attaquer ({mine.length})
           </button>
