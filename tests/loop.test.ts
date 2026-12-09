@@ -270,3 +270,26 @@ describe("outils manuels", () => {
     expect(() => act(s, { type: "manualMana", player: 0, target: 0, color: "R", amount: 0 })).toThrow();
   });
 });
+
+describe("boucles : capacités limitées par tour", () => {
+  it("ne propose pas de boucle après une capacité de loyauté (Koth + Montagne)", () => {
+    const deck = { name: "K", commanders: ["The First Sliver"], cards: [{ name: "Mountain", count: 40 }, { name: "Koth of the Hammer", count: 1 }] };
+    let s = createGame(cards, [{ name: "Alice", deck }, { name: "Bob", deck: foe }], "duel", 5);
+    s = act(s, { type: "keep", player: s.pending!.player });
+    s = act(s, { type: "keep", player: s.pending!.player });
+    let guard = 60;
+    while ((s.activePlayer !== 0 || s.step !== "main1") && guard-- > 0) {
+      if (s.pending?.kind === "declareAttackers") s = act(s, { type: "declareAttackers", player: s.pending.player, attacks: [] });
+      else s = act(s, { type: "pass", player: s.priority });
+    }
+    const koth = take(s, 0, "Koth of the Hammer");
+    const mtn = take(s, 0, "Mountain");
+    s.cards[koth].counters.loyalty = 4;
+    s = act(s, { type: "tapForMana", player: 0, iid: mtn, color: "R" });
+    s = act(s, { type: "activate", player: 0, iid: koth, ability: 0, targets: [{ kind: "card", iid: mtn }] });
+    let g = 10;
+    while (s.stack.length && g-- > 0) s = act(s, { type: "pass", player: s.priority });
+    expect(s.cards[mtn].tapped).toBe(false);
+    expect(s.loopOffer).toBeUndefined();
+  });
+});
