@@ -138,19 +138,35 @@ defineCard("Forgotten Ancient", {
         const me = alive(state, source?.iid);
         if (!me) return;
         const opts = targetOptions(db, state, { kind: "creature", label: "" }, controller, me.iid).filter((i) => i !== me.iid);
-        choose(state, controller, "Forgotten Ancient : sur quelles créatures déplacer un marqueur +1/+1 chacune ? (aucune = garder)", opts, 0, me.counters["+1/+1"] ?? 0, "ancientMove", { iid: me.iid });
+        choose(state, controller, "Forgotten Ancient : sur quelles créatures déplacer des marqueurs +1/+1 ? (aucune = garder ; tu choisiras ensuite combien pour chacune)", opts, 0, me.counters["+1/+1"] ?? 0, "ancientMove", { iid: me.iid });
       },
     },
   ],
 });
 defineChoice("ancientMove", (_db, state, _p, answer, data) => {
+  const iids = (answer.iids ?? []).filter((i) => alive(state, i));
+  ancientAsk(state, data.iid as string, iids, 0);
+});
+// Pour chaque créature choisie, le joueur dit combien de marqueurs lui déplacer (0 à ce qu'il reste).
+function ancientAsk(state: GameState, src: string, iids: string[], i: number) {
+  const me = alive(state, src);
+  if (!me || i >= iids.length) return;
+  const left = me.counters["+1/+1"] ?? 0;
+  if (left <= 0) return;
+  const modes = Array.from({ length: left + 1 }, (_, k) => String(k));
+  ask(state, { kind: "chooseMode", player: me.controller, prompt: `Forgotten Ancient : combien de marqueurs +1/+1 déplacer sur ${state.cards[iids[i]]?.name ?? "?"} ? (il reste ${left})`, modes, key: "ancientAmount", data: { iid: src, iids, i } });
+}
+defineChoice("ancientAmount", (_db, state, _p, answer, data) => {
   const me = alive(state, data.iid as string);
+  const iids = data.iids as string[];
+  const i = data.i as number;
   if (!me) return;
-  for (const iid of answer.iids ?? []) {
-    if ((me.counters["+1/+1"] ?? 0) <= 0 || !alive(state, iid)) continue;
-    me.counters["+1/+1"]--;
-    addCounters(state, iid, "+1/+1", 1);
+  const n = Math.min(answer.mode ?? 0, me.counters["+1/+1"] ?? 0);
+  if (n > 0 && alive(state, iids[i])) {
+    me.counters["+1/+1"] -= n;
+    addCounters(state, iids[i], "+1/+1", n);
   }
+  ancientAsk(state, me.iid, iids, i + 1);
 });
 
 defineCard("Beast Whisperer", {
