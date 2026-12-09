@@ -195,7 +195,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     // Un planeswalker arrive avec sa loyauté de départ, quelle que soit la façon dont il arrive.
     if (opsDb && isPlaneswalker(cardData(opsDb, inst))) {
       const start = parseInt(cardData(opsDb, inst).loyalty ?? "0", 10) || 0;
-      inst.counters.loyalty = vorinclexScale(state, inst.controller, start > 0 ? start + laezels(state, inst.controller) : start);
+      inst.counters.loyalty = loyaltyGain(state, inst.controller, start);
     }
     if (opsDb && isArtifact(cardData(opsDb, inst))) state.players[inst.controller].artifactTurn = state.turn;
     mimicBonus(state, inst);
@@ -429,6 +429,14 @@ function extraCounters(state: GameState, inst: CardInstance): number {
  * Vorinclex, Monstrous Raider : son contrôleur pose deux fois plus de marqueurs (permanents et joueurs),
  * ses adversaires deux fois moins (arrondi à l'inférieur). `who` = le joueur qui pose les marqueurs.
  */
+/** Marqueurs de loyauté posés (arrivée, capacité +) : Lae'zel, Doubling Season (×2 chacun), Vorinclex. Les coûts − ne passent pas ici. */
+export function loyaltyGain(state: GameState, player: number, n: number): number {
+  if (n <= 0) return n;
+  n += laezels(state, player);
+  n *= 2 ** doublingSeasons(state, player);
+  return vorinclexScale(state, player, n);
+}
+
 export function vorinclexScale(state: GameState, who: number, n: number): number {
   if (n <= 0 || !opsDb) return n;
   for (const sid of state.battlefield) {

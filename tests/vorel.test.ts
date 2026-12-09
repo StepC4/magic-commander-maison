@@ -7,7 +7,7 @@ import { activatedAbilities, applyAction, createGame } from "../src/engine/game.
 import { power } from "../src/engine/characteristics.ts";
 import { scriptFor } from "../src/engine/cardScripts.ts";
 import "../src/engine/cards/index.ts";
-import { addCounters, createToken, dealDamage, tokenDef } from "../src/engine/ops.ts";
+import { addCounters, moveCard, createToken, dealDamage, tokenDef } from "../src/engine/ops.ts";
 import type { Action, GameState, Step } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
@@ -15,8 +15,8 @@ const act = (s: GameState, a: Action) => applyAction(cards, s, a);
 
 const DECK = parseDeckList(readFileSync(new URL("../data/decks/vorel-of-the-hull-clade.txt", import.meta.url), "utf8"));
 const NAMES = [...new Set(DECK.main.map((c) => c.name))].filter((n) => !["Forest", "Island"].includes(n));
-const me = { name: "Me", commanders: ["Vorel of the Hull Clade"], cards: [{ name: "Forest", count: 20 }, { name: "Island", count: 10 }, ...NAMES.map((name) => ({ name, count: 1 }))] };
-const foe = { name: "Foe", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, { name: "Goldspan Dragon", count: 1 }, { name: "Llanowar Elves", count: 1 }, { name: "Sol Ring", count: 1 }] };
+const me = { name: "Me", commanders: ["Vorel of the Hull Clade"], cards: [{ name: "Forest", count: 20 }, { name: "Island", count: 10 }, ...NAMES.map((name) => ({ name, count: 1 })), { name: "Nissa, Who Shakes the World", count: 1 }] };
+const foe = { name: "Foe", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, { name: "Goldspan Dragon", count: 1 }, { name: "Llanowar Elves", count: 1 }, { name: "Sol Ring", count: 1 }, { name: "Nissa, Who Shakes the World", count: 1 }] };
 
 function ready(): GameState {
   let s = createGame(cards, [{ name: "Alice", deck: me }, { name: "Bob", deck: foe }, { name: "Carl", deck: foe }], "multi", 11);
@@ -102,6 +102,16 @@ describe("deck Vorel : moteur", () => {
     const foeCard = take(s, 1, "Sol Ring", "battlefield");
     addCounters(s, foeCard, "charge", 3);
     expect(s.cards[foeCard].counters.charge).toBe(3);
+  });
+
+  it("Doubling Season : un planeswalker arrive avec le double de loyauté, les capacités + aussi", () => {
+    const s = ready();
+    take(s, 0, "Doubling Season", "battlefield");
+    const pw = take(s, 0, "Nissa, Who Shakes the World", "library"); moveCard(s, pw, "battlefield");
+    const base = 5;
+    expect(s.cards[pw].counters.loyalty).toBe(base * 2);
+    const foe = take(s, 1, "Nissa, Who Shakes the World", "library"); moveCard(s, foe, "battlefield");
+    expect(s.cards[foe].counters.loyalty).toBe(base);
   });
 
   it("Master Biomancer : une créature arrive avec des marqueurs +1/+1 égaux à sa force, et comme Mutant", () => {
