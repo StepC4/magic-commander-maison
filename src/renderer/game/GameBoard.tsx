@@ -89,6 +89,7 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   /** Outils manuels : recherche de jeton, nombre de jetons, nom d'un autre marqueur. */
   const [tokenQuery, setTokenQuery] = useState("");
   const [tokenCount, setTokenCount] = useState(1);
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const [otherCounter, setOtherCounter] = useState("");
   /** Outils manuels : nombre de marqueurs ajoutés ou retirés à chaque clic, mana à ajouter. */
   const [counterQty, setCounterQty] = useState(1);
@@ -693,9 +694,51 @@ export function GameBoard({ initial, net, onQuit }: Props) {
         />
       );
     };
-    const renderRow = (list: CardInstance[], cls: string) => (
+    // Jetons identiques (même état, rien d'attaché, pas en combat) : empilés avec un compteur ×N.
+    const groupKey = (inst: CardInstance): string | null => {
+      if (!inst.isToken || attachmentsOf(inst.iid).length) return null;
+      const h = highlightFor(inst);
+      if (h && h !== "playable") return null;
+      if (inst.iid in attacks || blocks.some((b) => b.blocker === inst.iid) || state.combat?.attacks.some((a) => a.attacker === inst.iid) || state.combat?.blocks.some((b) => b.blocker === inst.iid)) return null;
+      return JSON.stringify([player, inst.name, inst.tapped, inst.sick, inst.damage, inst.counters, inst.boost, inst.grants, inst.chosenColor, inst.chosenType, inst.chosenName, h]);
+    };
+    const renderRow = (rawList: CardInstance[], cls: string) => {
+      const groups = new Map<string, CardInstance[]>();
+      const list: CardInstance[] = [];
+      for (const inst of rawList) {
+        const k = groupKey(inst);
+        if (k === null) { list.push(inst); continue; }
+        const g = groups.get(k);
+        if (g) g.push(inst);
+        else { groups.set(k, [inst]); list.push(inst); }
+      }
+      const toggle = (k: string) => setOpenGroups((prev) => { const n = new Set(prev); n.has(k) ? n.delete(k) : n.add(k); return n; });
+      return (
       <div key={cls} className={`bf-row ${cls}`}>
         {list.map((inst) => {
+          const k = groupKey(inst);
+          const grp = k !== null ? groups.get(k)! : null;
+          if (grp && grp.length > 1) {
+            const open = openGroups.has(k!);
+            const chip = (
+              <button className="group-chip" title={open ? "Réempiler ces jetons" : "Voir chaque jeton séparément"} onClick={(e) => (e.stopPropagation(), toggle(k!))}>
+                {open ? "▴" : `×${grp.length}`}
+              </button>
+            );
+            if (open)
+              return (
+                <div key={inst.iid} className="token-group open">
+                  {chip}
+                  {grp.map((g) => cardFor(g))}
+                </div>
+              );
+            return (
+              <div key={inst.iid} className="token-group" style={{ ["--n" as string]: Math.min(grp.length - 1, 3) }}>
+                {chip}
+                {cardFor(inst)}
+              </div>
+            );
+          }
           const under = attachmentsOf(inst.iid);
           if (!under.length) return cardFor(inst);
           return (
@@ -710,7 +753,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
           );
         })}
       </div>
-    );
+      );
+    };
     const front = renderRow([...creatures, ...others], "nonlands");
     const back = renderRow(landsRow, "lands");
     return <div className={`battlefield ${mine ? "mine" : "theirs"}`}>{mine ? [front, back] : [back, front]}</div>;
