@@ -72,9 +72,23 @@ export function nameKey(name: string): string {
     .trim();
 }
 
+/** Noms localisés (français, allemand…) vers le nom Oracle anglais, clés passées par nameKey. */
+let localizedNames: Record<string, string> = {};
+
+export function registerLocalizedNames(map: Record<string, string>): void {
+  localizedNames = map;
+}
+
+/** Nom Oracle anglais d'un nom localisé (ou le nom lui-même s'il n'est pas localisé). */
+export function oracleName(name: string): string {
+  return localizedNames[nameKey(name.replace(/[‘’]/g, "'"))] ?? name;
+}
+
 export function lookupCard(db: CardDb, name: string): Card | undefined {
   const key = nameKey(name);
   if (db[key]) return db[key];
+  const english = localizedNames[nameKey(name.replace(/[‘’]/g, "'"))];
+  if (english) return lookupCard(db, english);
   // Cartes doubles : "Delver of Secrets" doit trouver "Delver of Secrets // Insectile Aberration"
   for (const card of Object.values(db)) {
     if (nameKey(card.name.split(" // ")[0]) === key) return card;
