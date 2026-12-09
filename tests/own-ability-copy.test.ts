@@ -8,7 +8,7 @@ import type { Action, GameState } from "../src/engine/types.ts";
 /** Copier sa propre capacité sur la pile (Lithoform Engine) : on garde la main pour y répondre. */
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
-const deck = { name: "Test", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, { name: "Lithoform Engine", count: 1 }, { name: "Mind Stone", count: 1 }] };
+const deck = { name: "Test", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, { name: "Lithoform Engine", count: 1 }, { name: "Mind Stone", count: 1 }, { name: "Rings of Brighthearth", count: 1 }] };
 
 function ready(): GameState {
   let s = createGame(cards, [{ name: "Alice", deck }, { name: "Bob", deck }], "duel", 7);
@@ -60,5 +60,19 @@ describe("répondre à sa propre capacité pour la copier", () => {
     s = act(s, { type: "tapForMana", player: 0, iid: land, color: "R" });
     s = auto(act(s, { type: "activate", player: 0, iid: stone, ability: 0 }));
     expect(s.stack.length).toBe(0);
+  });
+
+  it("Rings of Brighthearth ne demande de copier que si {2} est payable", () => {
+    for (const extra of [0, 2]) {
+      let s = ready();
+      put(s, 0, "Rings of Brighthearth");
+      const stone = put(s, 0, "Mind Stone");
+      const lands = Array.from({ length: 1 + extra }, () => put(s, 0, "Mountain"));
+      s = act(s, { type: "tapForMana", player: 0, iid: lands[0], color: "R" });
+      s = act(s, { type: "activate", player: 0, iid: stone, ability: 0 });
+      let guard = 20;
+      while (!s.pending && s.stack.length > 1 && guard-- > 0) s = act(s, { type: "pass", player: s.priority });
+      expect(s.pending?.kind === "yesNo").toBe(extra > 0);
+    }
   });
 });

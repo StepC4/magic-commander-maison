@@ -4,7 +4,7 @@ import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, scriptFor, type ActivatedAbility, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, isLand, isLegendary, isPlaneswalker, power, subtypes } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
-import { askYesNo, autoPay, offerNewTargets } from "../game.ts";
+import { askYesNo, autoPay, offerNewTargets, planManaPayment } from "../game.ts";
 import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, moveCard, opponents, playerName, random, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, ManaColor, StackItem, Target } from "../types.ts";
 import { choose, scry } from "./urdragon.ts";
@@ -716,9 +716,10 @@ defineCard("Rings of Brighthearth", {
       label: "Tu actives une capacité : payer {2} pour la copier",
       event: "activated",
       condition: (_db, _s, me, e) => e.player === me.controller,
-      resolve: ({ state, controller, event }) => {
+      resolve: ({ db, state, controller, event }) => {
         const item = state.stack.find((s) => s.id === event.item);
-        if (item) askYesNo(state, controller, `Rings of Brighthearth : payer {2} pour copier « ${item.label} » ?`, "ringsCopy", { item: item.id });
+        // On ne pose la question que si {2} est payable.
+        if (item && planManaPayment(db, state, controller, "{2}", 0)) askYesNo(state, controller, `Rings of Brighthearth : payer {2} pour copier « ${item.label} » ?`, "ringsCopy", { item: item.id });
       },
     },
   ],
