@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isAiName, pickAiName } from "../../shared/aiNames.ts";
+import { AI_NAMES, isAiName, pickAiName } from "../../shared/aiNames.ts";
 import { db } from "../db.ts";
 import { validateDeck, FORMAT_LABELS, type Deck, type Format } from "../../shared/deckValidation.ts";
 import type { GameState, PlayerSetup } from "../../engine/types.ts";
@@ -126,6 +126,20 @@ export function GameSetup({ decks, onStart, onNetStart }: Props) {
                   <select value={teams[i]} onChange={(e) => setTeams((t) => t.map((x, j) => (j === i ? Number(e.target.value) : x)))} title="Équipe">
                     <option value={0}>Équipe A</option>
                     <option value={1}>Équipe B</option>
+                  </select>
+                )}
+                {ai[i] && (
+                  <select
+                    value=""
+                    title="Choisir un nom d'ordinateur"
+                    onChange={(e) => e.target.value && setNames((n) => n.map((x, j) => (j === i ? e.target.value : x)))}
+                  >
+                    <option value="">Choisir un nom…</option>
+                    {AI_NAMES.filter((a) => !names.some((x, j) => j !== i && j < count && x.trim().toLowerCase() === a.toLowerCase())).map((a) => (
+                      <option key={a} value={a}>
+                        {a}
+                      </option>
+                    ))}
                   </select>
                 )}
                 <label className="setup-ai" title="Ce joueur est joué par l'ordinateur">

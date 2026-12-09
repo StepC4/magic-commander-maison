@@ -5,6 +5,7 @@ import { createGame } from "../../engine/game.ts";
 import { FORMAT_LABELS, type Deck, type Format } from "../../shared/deckValidation.ts";
 import type { DeckInput, GameState } from "../../engine/types.ts";
 import { GuestSession, HostSession, type NetSession } from "../net/session.ts";
+import { freeAiNames } from "../../shared/aiNames.ts";
 import { DEFAULT_PORT, MAX_PLAYERS, type LobbyPlayer } from "../net/protocol.ts";
 import { canHost } from "../net/transport.ts";
 
@@ -79,6 +80,7 @@ export function NetHost({ decks, onStart }: Props) {
   const thg = twoHeaded && players.length === 4;
   const teamsOk = !thg || [0, 1].every((t) => teams.filter((x) => x === t).length === 2);
   /** Deck de la prochaine IA ajoutée à la table. */
+  const [aiName, setAiName] = useState("");
   const [aiDeckId, setAiDeckId] = useState(decks[1]?.id ?? decks[0]?.id ?? "");
   const started = useRef(false);
   const deck = decks.find((d) => d.id === deckId);
@@ -171,7 +173,15 @@ export function NetHost({ decks, onStart }: Props) {
                   </option>
                 ))}
               </select>
-              <button disabled={!aiDeck} onClick={() => aiDeck && setError(session.addAi(deckInput(aiDeck)))}>
+              <select value={aiName} onChange={(e) => setAiName(e.target.value)} title="Nom de l'ordinateur">
+                <option value="">Nom au hasard</option>
+                {freeAiNames(players.map((p) => p.name)).map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+              <button disabled={!aiDeck} onClick={() => aiDeck && (setError(session.addAi(deckInput(aiDeck), aiName || undefined)), setAiName(""))}>
                 🤖 Ajouter un ordinateur
               </button>
               <span className="muted small-text">L'IA joue sur ton ordinateur : garde l'application ouverte pendant la partie.</span>
