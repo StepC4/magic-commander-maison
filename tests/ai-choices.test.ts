@@ -124,6 +124,8 @@ describe("IA : Bristly Bill, rendement décroissant", () => {
     put(s, "Bristly Bill, Spine Sower", "battlefield", 0, { "+1/+1": 200 });
     put(s, "Llanowar Elves", "battlefield", 0, { "+1/+1": 200 });
     const endurance = put(s, "Endurance", "hand");
+    // Créatures arrivées ce tour-ci : pas d'attaque mortelle (sinon l'IA passe directement au combat).
+    for (const c of Object.values(s.cards)) if (c.zone === "battlefield" && c.controller === 0) c.sick = true;
     const a = aiDecide(cards, s, 0, { budgetMs: BUDGET });
     const last = a[a.length - 1];
     expect(last.type === "activate" && last.iid === bill.iid).toBe(false);
