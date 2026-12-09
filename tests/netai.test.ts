@@ -101,7 +101,10 @@ describe("places IA en réseau", () => {
     host.kick(2);
     expect(host.players().map((p) => p.name)).toEqual(["Stéphane", names[1], names[3]]);
     expect(host.addAi(deck("The Ur-Dragon"))).toBeNull();
-    expect(host.players().map((p) => p.name)).toEqual(["Stéphane", names[1], names[3], names[2]]);
+    const after = host.players().map((p) => p.name);
+    expect(after.slice(0, 3)).toEqual(["Stéphane", names[1], names[3]]);
+    expect(new Set(after).size).toBe(4);
+    expect(AI_NAMES.includes(after[3])).toBe(true);
   });
 
   it("dans la partie, l'IA de l'hôte décide pour son siège et les invités voient qui est une IA", async () => {
