@@ -114,6 +114,8 @@ describe("IA : Morophon, tutorat et parties", () => {
     put(s, "Sliver Queen", "battlefield");
     put(s, "Basal Sliver", "battlefield");
     put(s, "Sliver Overlord", "battlefield");
+    // Créatures arrivées ce tour-ci : pas d'attaque mortelle possible (sinon l'IA gagne tout de suite au combat).
+    for (const c of Object.values(s.cards)) if (c.zone === "battlefield" && c.controller === 0) c.sick = true;
     const lava = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Lavabelly Sliver")!.iid;
     const t0 = s.turn;
     s = aiPlay(s, (t) => t.turn > t0 || t.winner !== null || t.cards[lava].zone === "hand", 200, 500);

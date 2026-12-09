@@ -8,7 +8,7 @@
 
 import type { CardDb, Card } from "../shared/cards.ts";
 import { STARTING_LIFE } from "../shared/deckValidation.ts";
-import { abilitiesLost, battlefieldOf, cardData, hasKeyword, isCreature, isLand, isPlaneswalker, power, toughness, canBlock } from "./characteristics.ts";
+import { abilitiesLost, battlefieldOf, cardData, hasKeyword, isArtifact, isCreature, isLand, isPlaneswalker, power, toughness, canBlock } from "./characteristics.ts";
 import {
   abilityList,
   additionalCost,
@@ -59,6 +59,12 @@ const DEFAULT_BUDGET = 1500;
 const ROLLOUT_STEPS = 120;
 /** Gain minimal pour qu'une capacité activée vaille la peine (évite les activations inutiles). */
 const ABILITY_MIN_GAIN = 0.2;
+/** Coût d'une capacité « de dernier moment » jouée trop tôt (bloqueur perdu, souplesse perdue). */
+const LAST_MOMENT_PENALTY = 1.0;
+/** Profondeur maximale des coups enchaînés regardés en phase principale (le coup joué + 3 coups suivants). */
+const MAX_FOLLOW_DEPTH = 3;
+/** Gain minimal d'un coup suivant pour qu'il compte au-delà du deuxième coup. */
+const DEEP_MIN_GAIN = 1.0;
 
 /** Horloge simple (tests et navigateur). */
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -85,6 +91,10 @@ const KEYWORD_VALUE: Record<string, number> = {
 const EVASION = ["Trample", "Flying", "Menace", "Unblockable", "Shadow"];
 /** Endurance au-delà de laquelle une créature ne survit pas mieux (rendement décroissant). */
 const TOUGHNESS_CAP = 15;
+/** Bibelots : des artefacts à 0 qu'on sacrifie pour piocher une carte (tout de suite ou au prochain entretien). */
+const BAUBLES = new Set(["Mishra's Bauble", "Urza's Bauble", "Conjurer's Bauble", "Lodestone Bauble"]);
+/** Carte à piocher au prochain entretien (bibelots) : presque une carte en main. */
+const UPKEEP_DRAW_VALUE = 1.0;
 
 /** Valeur avec rendement décroissant au-delà de `cap` : chaque doublement ne rapporte plus qu'un demi-point. */
 function diminish(x: number, cap: number): number {
@@ -129,6 +139,9 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
     if (safe(() => hasKeyword(db, s, inst, "Indestructible"), false) && !card.keywords.includes("Indestructible")) v += 1.5;
   } else if (isPlaneswalker(card)) {
     v = 3 + 1.2 * (inst.counters.loyalty ?? 0) + ultimateThreat(db, s, inst);
+  } else if (BAUBLES.has(inst.name)) {
+    // Bibelot : il ne vaut que par la carte qu'il fera piocher une fois sacrifié.
+    v = 0.4;
   } else {
     v = 1 + 0.6 * card.cmc;
   }
@@ -143,6 +156,11 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
   }
   // Jhoira, Ageless Innovator : chaque marqueur d'ingéniosité rapproche d'un gros artefact posé gratuitement.
   v += 0.45 * Math.min(inst.counters.ingenuity ?? 0, 10);
+  // … et plus encore quand un gros artefact attend en main : les marqueurs sont le chemin vers lui.
+  if (inst.counters.ingenuity && inst.zone === "battlefield") {
+    const target = Math.max(0, ...s.players[inst.controller].hand.map((i) => safe(() => (isArtifact(cardData(db, s.cards[i])) ? cardData(db, s.cards[i]).cmc : 0), 0)));
+    v += 0.8 * Math.min(inst.counters.ingenuity, target);
+  }
   if (inst.isToken && !isCreature(card)) v = Math.min(v, 1.2);
   // Marqueurs de charge, de temps, de stockage (Darksteel Reactor, Titan Forge, The Millennium Calendar…).
   v += safe(() => counterValue(db, s, inst), 0);
@@ -203,6 +221,8 @@ function playerValue(db: CardDb, s: GameState, id: number, view?: HugView): numb
   const cmdr = Math.max(0, ...Object.values(q.commanderDamage));
   if (cmdr >= 8) v -= (cmdr - 7) * 1.5;
   v += Math.min(q.hand.length, 8) * (view === "hugSelf" ? 1.6 : view === "hugOpp" ? 1.1 * HUG_OPP_RESOURCES + 0.15 : 1.1);
+  // Pioches promises au prochain entretien (Mishra's Bauble, Urza's Bauble).
+  v += (s.upkeepDraws ?? []).filter((who) => who === id).length * UPKEEP_DRAW_VALUE;
   // Cartes jouables ailleurs que dans la main ce tour-ci (Urza, aventure, présage…) : presque comme en main.
   for (const z of [q.exile, q.graveyard]) for (const iid of z) {
     const pl = s.cards[iid]?.playable;
@@ -1070,6 +1090,14 @@ interface Candidate {
   actions: Action[];
   /** Capacité activée : il faut un gain net pour la jouer. */
   ability?: boolean;
+  /**
+   * Capacité à garder pour le dernier moment : à vitesse d'éphémère, elle engage ou sacrifie une de nos créatures
+   * (on perdrait un bloqueur) ou sacrifie son permanent (bibelot, Sakura-Tribe Elder). Le meilleur moment est la fin
+   * du tour du joueur qui nous précède : la créature se dégage aussitôt, et la carte piochée arrive à notre entretien.
+   */
+  lastMoment?: boolean;
+  /** La capacité engage la créature qui la porte ({T}) : elle ne pourrait plus attaquer ni bloquer. */
+  tapsCreature?: boolean;
 }
 
 /** Choix des cartes à payer en coût supplémentaire : les moins précieuses. */
@@ -1319,6 +1347,13 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
       // Power Conduit : retirer un marqueur d'un de ses permanents (ceux où il coûte le moins ; la simulation tranche).
       const choiceSets = cost.removeCounterFrom ? safe(() => counterSources(db, s, me, permanentValue), [] as string[]).map((i) => [i]) : [costChoices];
       const taps = manaActions;
+      const creature = (iid: string) => safe(() => isCreature(cardData(db, s.cards[iid])), false);
+      const lastMoment =
+        !ab.sorcery &&
+        inst.zone === "battlefield" &&
+        (!!cost.sacrificeSelf ||
+          (!!cost.tap && inst.controller === me && creature(inst.iid)) ||
+          ((!!cost.tapCreatures || !!cost.sacrifice) && costChoices.some(creature)));
       for (const targets of targetOptions(db, s, me, ab.targets ?? [], inst.iid, 6)) {
         if (saiForbidden(s, me, { type: "activate", player: me, iid: inst.iid, ability: index, targets })) continue;
         for (const choices of choiceSets)
@@ -1326,6 +1361,8 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
             label: `${inst.name} : ${ab.label}`,
             actions: [...taps, { type: "activate", player: me, iid: inst.iid, ability: index, x, targets, costChoices: choices }],
             ability: true,
+            lastMoment,
+            tapsCreature: !!cost.tap && inst.controller === me && creature(inst.iid),
           });
       }
     });
@@ -1373,11 +1410,35 @@ function combatScore(db: CardDb, s: GameState, me: number): number {
   return v;
 }
 
-function simulateAttack(db: CardDb, s: GameState, me: number, attacks: Attack[]): number | null {
+function simulateAttack(db: CardDb, s: GameState, me: number, attacks: Attack[], reserve?: Map<string, number>): number | null {
   const next = tryActions(db, simCopy(s), [{ type: "declareAttackers", player: me, attacks }]);
   if (!next) return null;
   const end = rollout(db, next, pastStep({ ...next, step: "declareAttackers" }), 200);
-  return combatScore(db, end, me) - (isGroupHug(s, me) ? hugAttackPenalty(s, end, attacks) : 0);
+  // Une créature qui attaque (sans vigilance) reste engagée : elle ne pourra plus utiliser sa capacité {T} plus tard.
+  let lost = 0;
+  if (reserve?.size) for (const a of attacks) if (reserve.has(a.attacker) && !safe(() => hasKeyword(db, s, s.cards[a.attacker], "Vigilance"), false)) lost += reserve.get(a.attacker)!;
+  return combatScore(db, end, me) - lost - (isGroupHug(s, me) ? hugAttackPenalty(s, end, attacks) : 0);
+}
+
+/**
+ * Ce que rapporterait la capacité {T} de chaque attaquant possible si elle restait à la maison
+ * (Jhoira, Ageless Innovator : deux marqueurs à la fin du tour adverse) : estimé en l'activant sur une copie, hors combat.
+ */
+function tapReserve(db: CardDb, s: GameState, me: number, attackers: CardInstance[], deadline: number): Map<string, number> {
+  const reserve = new Map<string, number>();
+  const ids = new Set(attackers.map((i) => i.iid));
+  const st: GameState = { ...simCopy(s), pending: null, step: "main2", priority: me, combat: null };
+  const base = safe(() => evaluate(db, rollout(db, simCopy(st), settledAt(0)), me), 0);
+  for (const c of safe(() => abilityCandidates(db, st, me, true), [] as Candidate[])) {
+    if (now() >= deadline) break;
+    const last = c.actions[c.actions.length - 1];
+    if (!c.tapsCreature || last.type !== "activate" || !ids.has(last.iid)) continue;
+    const r = safe(() => simulateCandidate(db, st, me, c, 0, settledAt(0)), null);
+    if (!r) continue;
+    const gain = safe(() => evaluate(db, r.end, me), base) - base - ABILITY_MIN_GAIN;
+    if (gain > (reserve.get(last.iid) ?? 0)) reserve.set(last.iid, gain);
+  }
+  return reserve;
 }
 
 /**
@@ -1388,6 +1449,7 @@ function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: number): 
   const attackers = battlefieldOf(s, me).filter((i) => safe(() => canAttack(db, s, i), false));
   const foes = livingOpponents(s, me);
   if (!attackers.length || !foes.length) return [];
+  const reserve = safe(() => tapReserve(db, s, me, attackers, now() + (deadline - now()) / 4), new Map<string, number>());
   // Cible d'une attaque : « p2 » pour le joueur 2, « w<iid> » pour un planeswalker.
   const walkers = foes.flatMap((q) => battlefieldOf(s, q.id)).filter((i) => safe(() => isPlaneswalker(cardData(db, i)), false));
   const options = (inst: CardInstance): (string | null)[] => {
@@ -1436,7 +1498,7 @@ function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: number): 
   let bestScore = -Infinity;
   for (const st of starts) {
     if (now() >= deadline && bestScore > -Infinity) break;
-    const sc = simulateAttack(db, s, me, toAttacks(st));
+    const sc = simulateAttack(db, s, me, toAttacks(st), reserve);
     if (sc !== null && sc > bestScore) {
       bestScore = sc;
       best = st;
@@ -1453,7 +1515,7 @@ function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: number): 
         if (best.get(inst.iid) === d) continue;
         const trial = new Map(best);
         trial.set(inst.iid, d);
-        const sc = simulateAttack(db, s, me, toAttacks(trial));
+        const sc = simulateAttack(db, s, me, toAttacks(trial), reserve);
         if (sc !== null && sc > bestScore + 0.01) {
           bestScore = sc;
           best = trial;
@@ -1687,6 +1749,7 @@ function newColorsBonus(db: CardDb, after: GameState, me: number, landIid: strin
 
 /** Ce que l'IA fait quand elle a la priorité. */
 function decidePriority(db: CardDb, s: GameState, me: number, deadline: number): Action[] {
+  const startedAt = now();
   const pass: Action[] = [{ type: "pass", player: me }];
   const active = s.activePlayer === me;
   const main = active && (s.step === "main1" || s.step === "main2") && s.stack.length === 0;
@@ -1710,6 +1773,10 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
     const loop = bestLoop(db, s, me, deadline);
     if (loop) return loop;
   }
+
+  // 0 ter. Avant le combat : si une attaque tue un adversaire dès maintenant, on y va tout de suite
+  // (inutile de poser ses autres cartes d'abord ; elles attendront la deuxième phase principale).
+  if (main && s.step === "main1" && safe(() => lethalAttack(db, s, me, deadline), false)) return pass;
 
   // 1. Phase principale : un terrain d'abord.
   if (main) {
@@ -1798,26 +1865,54 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   candidates.length = 0;
   candidates.push(...primary, ...secondary);
 
+  // Fin du tour du joueur qui nous précède : le dernier moment pour engager ou sacrifier nos créatures
+  // (elles se dégagent aussitôt) et pour casser un bibelot (la carte arrive à notre entretien).
+  const lastMomentNow = isLastMoment(s, me);
+  const refDanger = lastMomentNow ? 0 : safe(() => crackBack(db, main ? s : base, me), 0);
+  const baseKills = kills(s, base, me);
   const tried: { c: Candidate; play: Action[]; end: GameState; gain: number }[] = [];
   for (const c of candidates) {
     if (now() >= deadline) break;
     const r = simulateCandidate(db, s, me, c, depth, horizon);
     if (!r) continue;
+    // Un adversaire tué (ou la partie gagnée) : on le fait tout de suite, sans chercher plus loin.
+    if (!baseKills && kills(s, r.end, me)) return r.play;
     let gain = evaluate(db, r.end, me) - baseScore;
     if (c.ability) gain -= ABILITY_MIN_GAIN;
+    if (c.lastMoment && !lastMomentNow) gain -= lastMomentCost(db, r.end, me, refDanger);
     tried.push({ c, play: r.play, end: r.end, gain });
   }
 
   // Deuxième coup : en phase principale, un coup sans gain immédiat peut préparer le suivant
   // (Urza : payer {5} pour une carte gratuite, Paradox Engine qui dégage tout…). On regarde,
   // pour les coups les plus prometteurs, le meilleur coup qu'ils permettent ensuite.
+  // S'il reste plus de la moitié du temps, on regarde plus loin (jusqu'à quatre coups à la suite)
+  // pour les trois meilleurs : approfondissement progressif, jamais au-delà du temps donné.
   if (main) {
     const promising = [...tried].sort((a, b) => b.gain - a.gain).slice(0, 6);
+    const own = (t: (typeof tried)[number]) =>
+      t.end.priority === me && t.end.activePlayer === me && !t.end.pending && !t.end.stack.length && t.end.step === s.step;
+    const immediate = new Map(promising.map((t) => [t, t.gain]));
+    const follows = new Map<(typeof tried)[number], number>();
     for (const t of promising) {
       if (now() >= deadline) break;
-      if (t.end.priority !== me || t.end.activePlayer !== me || t.end.pending || t.end.stack.length || t.end.step !== s.step) continue;
+      if (!own(t)) continue;
       const follow = bestFollowUp(db, t.end, me, deadline);
+      follows.set(t, follow);
       if (follow > 0) t.gain += 0.9 * follow;
+    }
+    for (let level = 2; level <= MAX_FOLLOW_DEPTH; level++) {
+      if (now() >= startedAt + (deadline - startedAt) / 2) break;
+      // Un niveau n'est retenu que s'il est fini pour tous : sinon les coups déjà approfondis seraient avantagés.
+      const top = [...follows.keys()].sort((a, b) => b.gain - a.gain).slice(0, 3);
+      const deeper = top.map((t) => bestFollowUp(db, t.end, me, deadline, level));
+      if (now() >= deadline) break;
+      top.forEach((t, k) => {
+        if (deeper[k] > (follows.get(t) ?? 0) + DEEP_MIN_GAIN / 2) {
+          follows.set(t, deeper[k]);
+          t.gain = immediate.get(t)! + 0.9 * deeper[k];
+        }
+      });
     }
   }
 
@@ -1825,6 +1920,84 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   for (const t of tried) if (t.gain > (best?.gain ?? 0) + 1e-6) best = t;
   if (best) return best.play;
   return pass;
+}
+
+/**
+ * Depuis la phase principale 1 : une attaque simple (tout le monde sur un adversaire, ou l'attaque rapide)
+ * tue-t-elle un adversaire, bloqueurs compris ?
+ */
+function lethalAttack(db: CardDb, s: GameState, me: number, deadline: number): boolean {
+  const attackers = battlefieldOf(s, me).filter((i) => safe(() => canAttack(db, s, i), false));
+  if (!attackers.length) return false;
+  const total = attackers.reduce((n, i) => n + Math.max(0, safe(() => power(db, s, i), 0)), 0);
+  const commander = Math.max(0, ...attackers.filter((i) => i.isCommander).map((i) => safe(() => power(db, s, i), 0)));
+  const foes = livingOpponents(s, me);
+  // Filtre rapide : assez de force pour les points de vie d'un adversaire (ou pour finir aux blessures de commandant).
+  if (!foes.some((q) => total >= q.life || (commander > 0 && commander + Math.max(0, ...Object.values(q.commanderDamage)) >= 21))) return false;
+  const combatSteps = ["declareBlockers", "firstStrikeDamage", "combatDamage", "endCombat", "main2", "end", "cleanup"];
+  const atCombat = rollout(db, simCopy(s), (t) => t.pending?.kind === "declareAttackers" || t.turn !== s.turn || combatSteps.includes(t.step), 40);
+  if (atCombat.pending?.kind !== "declareAttackers" || atCombat.pending.player !== me) return false;
+  const able = battlefieldOf(atCombat, me).filter((i) => safe(() => canAttack(db, atCombat, i), false));
+  const plans: Attack[][] = [quickAttacks(db, atCombat, me)];
+  for (const q of foes) {
+    if (safe(() => cantBeAttacked(db, atCombat, q.id), false) || attackBanned(atCombat, me, q.id)) continue;
+    plans.push(able.filter((i) => !i.cantAttack?.includes(q.id)).map((i) => ({ attacker: i.iid, defender: forcedDefender(atCombat, i, me) ?? q.id })));
+  }
+  for (const attacks of plans) {
+    if (now() >= deadline) return false;
+    if (!attacks.length) continue;
+    let t = tryActions(db, simCopy(atCombat), [{ type: "declareAttackers", player: me, attacks }]);
+    if (!t) continue;
+    // Les défenseurs bloquent au pire pour nous : chaque bloqueur arrête le plus gros attaquant qu'il peut bloquer
+    // (bloqueurs sacrifiés compris), pour ne pas renoncer à ses cartes sur une attaque qui ne tuera pas.
+    const done = pastStep({ ...t, step: "declareAttackers" });
+    for (let k = 0; k < 6 && t; k++) {
+      t = rollout(db, t, (u) => done(u) || u.pending?.kind === "declareBlockers", 200);
+      if (t.pending?.kind !== "declareBlockers") break;
+      const blocks = worstBlocks(db, t, t.pending.player);
+      t = tryActions(db, t, [{ type: "declareBlockers", player: t.pending.player, blocks }]) ?? tryActions(db, t, quickChoice(db, t, t.pending));
+    }
+    if (!t) continue;
+    const end = rollout(db, t, done, 200);
+    if (kills(s, end, me)) return true;
+  }
+  return false;
+}
+
+/** Blocages les plus gênants pour l'attaquant : chaque créature bloque le plus gros attaquant qu'elle peut arrêter. */
+function worstBlocks(db: CardDb, s: GameState, defender: number): Block[] {
+  const attackers = (s.combat?.attacks ?? [])
+    .filter((a) => a.defender === defender && !a.planeswalker)
+    .map((a) => s.cards[a.attacker])
+    .filter(Boolean)
+    .sort((a, b) => safe(() => power(db, s, b), 0) - safe(() => power(db, s, a), 0));
+  const free = new Set(attackers.map((a) => a.iid));
+  const blocks: Block[] = [];
+  for (const b of battlefieldOf(s, defender).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false))) {
+    const target = attackers.find((a) => free.has(a.iid) && safe(() => canBlock(db, s, b, a), false));
+    if (!target) continue;
+    free.delete(target.iid);
+    blocks.push({ blocker: b.iid, attacker: target.iid });
+  }
+  return blocks;
+}
+
+/** C'est la fin du tour du joueur qui nous précède (on joue juste après). */
+function isLastMoment(s: GameState, me: number): boolean {
+  return s.activePlayer !== me && (s.step === "end" || s.step === "cleanup") && safe(() => nextPlayer(s, s.activePlayer), -1) === me;
+}
+
+/** Ce que coûte une capacité de dernier moment jouée maintenant : un peu de souplesse, et les blessures qu'on ne pourra plus bloquer. */
+function lastMomentCost(db: CardDb, end: GameState, me: number, refDanger: number): number {
+  const danger = safe(() => crackBack(db, end, me), refDanger);
+  return LAST_MOMENT_PENALTY + 0.35 * Math.max(0, danger - refDanger);
+}
+
+/** Le coup a tué un adversaire encore en vie avant, ou gagné la partie. */
+function kills(before: GameState, after: GameState, me: number): boolean {
+  if (after.players[me]?.lost) return false;
+  if (after.winner === me) return true;
+  return after.players.some((q) => q.id !== me && q.lost && !before.players[q.id].lost);
 }
 
 /** Joue un coup candidat sur une copie et laisse la situation se dénouer. */
@@ -1847,8 +2020,11 @@ function simulateCandidate(db: CardDb, s: GameState, me: number, c: Candidate, d
   return { play, end: rollout(db, next, horizon) };
 }
 
-/** Meilleur gain d'un coup joué juste après (sans aller plus loin). */
-function bestFollowUp(db: CardDb, s: GameState, me: number, deadline: number): number {
+/**
+ * Meilleur gain d'une suite de coups joués juste après : un seul coup (depth = 1),
+ * ou jusqu'à `depth` coups à la suite (pour les 3 meilleurs de chaque niveau), chaque coup suivant compté à 90 %.
+ */
+function bestFollowUp(db: CardDb, s: GameState, me: number, deadline: number, depth = 1): number {
   const base = evaluate(db, s, me);
   const boosts = manaBoosts(db, s, me);
   const options = [...castCandidates(db, s, me, false, boosts), ...abilityCandidates(db, s, me, false, boosts)];
@@ -1862,12 +2038,25 @@ function bestFollowUp(db: CardDb, s: GameState, me: number, deadline: number): n
     return true;
   });
   let best = 0;
+  const results: { gain: number; end: GameState }[] = [];
   for (const c of list.slice(0, 10)) {
     if (now() >= deadline) break;
     const r = simulateCandidate(db, s, me, c, 0, settledAt(0));
     if (!r) continue;
-    const gain = evaluate(db, r.end, me) - base - (c.ability ? ABILITY_MIN_GAIN : 0);
+    if (kills(s, r.end, me)) return evaluate(db, r.end, me) - base;
+    const gain = evaluate(db, r.end, me) - base - (c.ability ? ABILITY_MIN_GAIN : 0) - (c.lastMoment ? LAST_MOMENT_PENALTY : 0);
     if (gain > best) best = gain;
+    results.push({ gain, end: r.end });
+  }
+  if (depth > 1) {
+    for (const r of results.sort((a, b) => b.gain - a.gain).slice(0, 3)) {
+      if (now() >= deadline) break;
+      const e = r.end;
+      if (e.priority !== me || e.activePlayer !== me || e.pending || e.stack.length || e.step !== s.step) continue;
+      const follow = bestFollowUp(db, e, me, deadline, depth - 1);
+      // Seule une vraie suite compte (un sort qui devient possible…) : pas une chaîne de petits gains de capacités.
+      if (follow > DEEP_MIN_GAIN && r.gain + 0.9 * follow > best) best = r.gain + 0.9 * follow;
+    }
   }
   return best;
 }
