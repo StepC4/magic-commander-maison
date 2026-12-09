@@ -4,6 +4,7 @@ import type { CardDb } from "../src/shared/cards.ts";
 import { activatedAbilities, applyAction, canAttack, canCastNow, createGame, manaOptions } from "../src/engine/game.ts";
 import { cardData, power, toughness } from "../src/engine/characteristics.ts";
 import type { Action, GameState } from "../src/engine/types.ts";
+import { createToken, tokenDef } from "../src/engine/ops.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
@@ -109,6 +110,15 @@ describe("Sai et les artefacts", () => {
     s = act(s, { type: "activate", player: 0, iid: urza, ability: abilityIndex(s, urza, /Engager un artefact/), costChoices: [petal] });
     expect(s.players[0].manaPool.U).toBe(1);
     expect(s.cards[petal].tapped).toBe(true);
+  });
+
+  it("un Construct 1/1 sans capacité ne grandit pas avec les artefacts", () => {
+    const s = ready();
+    take(s, 0, "Lotus Petal", "battlefield");
+    take(s, 0, "Expedition Map", "battlefield");
+    const [c] = createToken(s, 0, tokenDef("Construct", "Token Artifact Creature — Construct", 1, 1, []));
+    expect(power(cards, s, s.cards[c])).toBe(1);
+    expect(toughness(cards, s, s.cards[c])).toBe(1);
   });
 
   it("Thoughtcast coûte {1} de moins par artefact (affinité)", () => {
