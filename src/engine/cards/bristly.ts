@@ -23,7 +23,7 @@ import {
 } from "../characteristics.ts";
 import { ask, landFilter, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo } from "../game.ts";
-import { addCounters, addPoison, createToken, dealDamage, destroy, drawCards, gainLife, log, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
+import { addCounters, addPoison, createToken, dealDamage, destroy, drawCards, gainLife, log, mill, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, ManaColor, Target } from "../types.ts";
 import { choose, createTreasures } from "./urdragon.ts";
 
@@ -516,8 +516,7 @@ defineCard("Icetill Explorer", {
       event: "landfall",
       condition: yourLandfall,
       resolve: ({ state, controller }) => {
-        const top = state.players[controller].library[0];
-        if (top) moveCard(state, top, "graveyard");
+        mill(state, controller, 1);
       },
     },
   ],

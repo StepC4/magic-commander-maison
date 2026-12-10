@@ -26,7 +26,7 @@ import {
 } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, landFilter, pump, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askCreatureType, askYesNo, counterItem, landManaBonus } from "../game.ts";
-import { addCounters, becomeMonarch, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, sacrifice, shuffle, tokenDef } from "../ops.ts";
+import { addCounters, becomeMonarch, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, mill, moveCard, opponents, playerName, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import { possibleTargets } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
 import { convoke } from "./animar.ts";
@@ -1180,10 +1180,7 @@ defineCard("Screeching Sliver", {
           resolve: ({ state, targets }) => {
             const t = targets[0];
             if (t?.kind !== "player") return;
-            const top = state.players[t.player].library[0];
-            if (!top) return;
-            moveCard(state, top, "graveyard");
-            log(state, `${playerName(state, t.player)} meule ${state.cards[top].name}.`);
+            mill(state, t.player, 1);
           },
         },
       ],

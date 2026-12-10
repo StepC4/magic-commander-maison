@@ -179,6 +179,34 @@ describe("deck Zellix : meule", () => {
     expect(onBf(s, 0).filter((c) => c.name === "Horror")).toHaveLength(0);
   });
 
+  it("Altar of the Brood + Zellix : chaque adversaire qui meule une créature donne un Horreur", () => {
+    let s = ready();
+    take(s, 0, "Zellix, Sanity Flayer", "battlefield");
+    take(s, 0, "Altar of the Brood", "battlefield");
+    // Sous la créature, des Montagnes : les Horreurs qui arrivent redéclenchent Altar (2 × 2 meules de plus).
+    const [elves] = topOf(s, 1, ["Llanowar Elves", "Mountain", "Mountain"]);
+    const [birds] = topOf(s, 2, ["Birds of Paradise", "Mountain", "Mountain"]);
+    const before = s.players[1].graveyard.length + s.players[2].graveyard.length;
+    // Un autre permanent arrive : Altar fait meuler une carte à chaque adversaire, Zellix voit les deux meules.
+    moveCard(s, take(s, 0, "Sol Ring", "hand"), "battlefield");
+    s = settle(s);
+    expect(s.cards[elves].zone).toBe("graveyard");
+    expect(s.cards[birds].zone).toBe("graveyard");
+    expect(s.players[1].graveyard.length + s.players[2].graveyard.length).toBe(before + 6);
+    expect(onBf(s, 0).filter((c) => c.name === "Horror")).toHaveLength(2);
+  });
+
+  it("Altar of the Brood + Zellix : pas d'Horreur si les cartes meulées ne sont pas des créatures", () => {
+    let s = ready();
+    take(s, 0, "Zellix, Sanity Flayer", "battlefield");
+    take(s, 0, "Altar of the Brood", "battlefield");
+    topOf(s, 1, ["Mountain"]);
+    topOf(s, 2, ["Mountain"]);
+    moveCard(s, take(s, 0, "Sol Ring", "hand"), "battlefield");
+    s = settle(s);
+    expect(onBf(s, 0).filter((c) => c.name === "Horror")).toHaveLength(0);
+  });
+
   it("Hedron Crab (un joueur) et Ruin Crab (chaque adversaire) : atterrissage", () => {
     let s = ready();
     take(s, 0, "Hedron Crab", "battlefield");

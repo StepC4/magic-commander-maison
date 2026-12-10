@@ -8,7 +8,7 @@ import { defineCard, defineChoice, type ActivatedAbility, type SpellScript, type
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isEnchantment, isInstant, isLand, isLegendary, isPlaneswalker, isSorcery, power, subtypes } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo, castWithoutPaying, counterItem, isSorcerySpeed } from "../game.ts";
-import { addCounters, becomeMonarch, createToken, dealDamage, destroy, drawCards, gainEnergy, gainLife, log, loseLife, moveCard, opponents, playerName, sacrifice, tokenDef } from "../ops.ts";
+import { addCounters, becomeMonarch, createToken, dealDamage, destroy, drawCards, gainEnergy, gainLife, log, loseLife, mill, moveCard, opponents, playerName, sacrifice, tokenDef } from "../ops.ts";
 import { isValidTarget, possibleTargets, type TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor, Target } from "../types.ts";
 import { warpSpell } from "./animar.ts";
@@ -1223,11 +1223,8 @@ defineCard("Altar of the Brood", {
       event: "etb",
       condition: (_db, state, me, e) => e.iid !== me.iid && mine(state, me, e.iid),
       resolve: ({ state, controller }) => {
-        for (const o of opponents(state, controller).map((i) => state.players[i])) {
-          const top = o.library[0];
-          if (top) moveCard(state, top, "graveyard");
-        }
         log(state, "Chaque adversaire meule une carte (Altar of the Brood).");
+        for (const o of opponents(state, controller)) mill(state, o, 1);
       },
     },
   ],

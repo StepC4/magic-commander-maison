@@ -20,7 +20,7 @@ import {
 } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo, castWithoutPaying, copySpell, manaOptions, offerNewTargets } from "../game.ts";
-import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, random, sacrifice, shuffle, tokenDef } from "../ops.ts";
+import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, mill, moveCard, opponents, playerName, random, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, Target } from "../types.ts";
 
 // ───────────────────────── Aides ─────────────────────────
@@ -692,8 +692,7 @@ defineCard("Blood Spatter Analysis", {
       condition: (db, state, me, e) => !!e.snapshot && isCreature(cardData(db, e.snapshot)) && !alreadyTriggered(state, me, "marqueur de sang"),
       resolve: ({ state, controller, source }) => {
         if (!source || source.zone !== "battlefield") return;
-        const top = state.players[controller].library[0];
-        if (top) moveCard(state, top, "graveyard");
+        mill(state, controller, 1);
         addCounters(state, source.iid, "bloodstain", 1);
         if ((source.counters.bloodstain ?? 0) < 5) return;
         moveCard(state, source.iid, "graveyard");

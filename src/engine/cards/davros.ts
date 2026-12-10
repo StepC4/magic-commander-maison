@@ -34,6 +34,7 @@ import {
   sacrifice,
   shuffle,
   tokenDef,
+  mill as opsMill,
 } from "../ops.ts";
 import { possibleTargets, isValidTarget } from "../targets.ts";
 import type { CardInstance, GameState, Pending, StackItem, Target } from "../types.ts";
@@ -82,9 +83,7 @@ function villainousChoice(state: GameState, opponent: number, prompt: string, a:
 
 /** Meule N : les N cartes du dessus de la bibliothèque vont au cimetière. */
 function mill(state: GameState, player: number, n: number) {
-  const top = state.players[player].library.slice(0, n);
-  for (const iid of top) moveCard(state, iid, "graveyard");
-  log(state, `${playerName(state, player)} meule ${top.length} carte(s).`);
+  opsMill(state, player, n);
 }
 
 /** Amasser des Orcs N : un marqueur +1/+1 sur une Armée (créée 0/0 si on n'en a pas). */

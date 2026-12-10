@@ -13,7 +13,7 @@ import { defineCard, defineChoice } from "../cardScripts.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, isEnchantment, isLand, isPlaneswalker } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askLandManaBonus, askYesNo, autoPay, planManaPayment } from "../game.ts";
-import { addCounters, canBeSacrificed, createToken, dealDamage, drawCards, gainLife, lifeLostThisTurn, livingPlayers, log, moveCard, nextPlayer, opponents, playerName, tokenDef, winGame } from "../ops.ts";
+import { addCounters, canBeSacrificed, createToken, dealDamage, drawCards, gainLife, lifeLostThisTurn, livingPlayers, log, mill, moveCard, nextPlayer, opponents, playerName, tokenDef, winGame } from "../ops.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
 import { alive, targetCard, thriving } from "./brago.ts";
 import { choose, createTreasures } from "./urdragon.ts";
@@ -251,8 +251,7 @@ defineCard("Folio of Fancies", {
         for (const o of opponents(state, controller)) {
           const p = state.players[o];
           const n = Math.min(p.hand.length, p.library.length);
-          for (const iid of p.library.slice(0, n)) moveCard(state, iid, "graveyard");
-          log(state, `${p.name} meule ${n} carte${n > 1 ? "s" : ""} (Folio of Fancies).`);
+          mill(state, o, n);
         }
       },
     },
