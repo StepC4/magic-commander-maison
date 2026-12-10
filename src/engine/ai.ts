@@ -47,6 +47,7 @@ import { counterChoice, counterSources, counterValue, storageBoosts, storageTaps
 import { animarSearch, comboAttacks, comboChoice, comboHold, comboPriority } from "./aiCombo.ts";
 import { colorChoice } from "./aiColor.ts";
 import { planBonus } from "./aiPlan.ts";
+import { CHAIN_VALUE, chainCount, chainHold } from "./aiChain.ts";
 import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
 
 // ───────────────────────── Réglages ─────────────────────────
@@ -151,10 +152,11 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
   const lost = inst.zone === "battlefield" && !!card.oracleText && safe(() => abilitiesLost(db, s, inst), false);
   // Le commandant est le moteur du deck : en jeu, il vaut plus que son corps.
   if (inst.isCommander) v += lost ? 0 : inst.zone === "battlefield" ? 4 : 2;
-  // Animar : chaque créature en main coûtera moins cher (et le fera grandir).
+  // Animar : chaque créature en main coûtera moins cher (et le fera grandir), chaque marqueur rend les suivantes moins chères.
+  // Le bonus par créature en main reste petit : sinon lancer une créature (qui quitte la main) ferait baisser la note.
   if (!lost && inst.zone === "battlefield" && inst.name === "Animar, Soul of Elements") {
     const creatures = s.players[inst.controller].hand.filter((i) => safe(() => isCreature(cardData(db, s.cards[i])), false)).length;
-    v += 0.8 * Math.min(creatures, 5);
+    v += 0.3 * Math.min(creatures, 5) + 0.5 * Math.min(inst.counters["+1/+1"] ?? 0, 6);
   }
   // Jhoira, Ageless Innovator : chaque marqueur d'ingéniosité rapproche d'un gros artefact posé gratuitement.
   v += 0.45 * Math.min(inst.counters.ingenuity ?? 0, 10);
@@ -1252,6 +1254,8 @@ function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boole
     if (!card || (isLand(card) && !card.faces)) continue;
     // Pièce de combo gardée pour le combo (Ancestral Statue avant qu'Animar ait ses marqueurs, Walking Ballista…).
     if (safe(() => comboHold(db, s, me, iid), false)) continue;
+    // Petit sort qui attend son commandant moteur (Ornithopter avant Sai, un elfe avant Animar).
+    if (safe(() => chainHold(db, s, me, iid), false)) continue;
     // Garde-fou : un même sort relancé sans fin dans le tour (boucle gratuite qui ne mène nulle part).
     if (castsThisTurn(s, me, inst.name) >= 12) continue;
     // Maximum Carnage force aussi nos propres créatures à attaquer ce tour-ci : on le garde pour après le combat.
@@ -1891,6 +1895,8 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   const lastMomentNow = isLastMoment(s, me);
   const refDanger = lastMomentNow ? 0 : safe(() => crackBack(db, main ? s : base, me), 0);
   const baseKills = kills(s, base, me);
+  // Animar, Sai : combien de sorts déclencheurs on peut encore enchaîner ce tour (voir aiChain.ts).
+  const chainBase = main ? safe(() => chainCount(db, s, me), 0) : 0;
   const tried: { c: Candidate; play: Action[]; end: GameState; gain: number }[] = [];
   for (const c of candidates) {
     if (now() >= deadline) break;
@@ -1900,6 +1906,7 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
     if (!baseKills && kills(s, r.end, me)) return r.play;
     let gain = evaluate(db, r.end, me) - baseScore;
     if (c.ability) gain -= ABILITY_MIN_GAIN;
+    if (main) gain += CHAIN_VALUE * (safe(() => chainCount(db, r.end, me), 0) - chainBase);
     if (c.lastMoment && !lastMomentNow) gain -= lastMomentCost(db, r.end, me, refDanger);
     tried.push({ c, play: r.play, end: r.end, gain });
   }
