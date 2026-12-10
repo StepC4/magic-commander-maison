@@ -16,8 +16,10 @@ import { applyEtbRules, askYesNo, autoPay, counterItem, planManaPayment } from "
 import { addCounters, cardsToGraveyardThisTurn, createToken, destroy, drawCards, gainLife, lifeLostThisTurn, log, loseLife, mill, moveCard, opponents, playerName, random, sacrifice, shuffle, tokenDef, winGame } from "../ops.ts";
 import type { TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState, StackItem, Target } from "../types.ts";
-import { alive, karoo, onHost, self, targetCard } from "./brago.ts";
-import { choose, delay, orderCards, scry } from "./urdragon.ts";
+import { alive, choose, delay, onHost, self, targetCard } from "./lib/base.ts";
+import { karoo } from "./lib/lands.ts";
+import { orderCards, scry } from "./lib/library.ts";
+import { fixEtbController, reanimate, takeControl } from "./lib/zones.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -50,38 +52,6 @@ function targetSpell(state: GameState, t: Target | undefined): StackItem | undef
   return iid ? state.stack.find((s) => s.iid === iid && !s.ability) : undefined;
 }
 const ANY_SPELL: TargetSpec = { kind: "spell", label: "Cible : un sort" };
-
-/** Mène l'événement d'arrivée de la carte au bon contrôleur (la carte arrive d'abord chez son propriétaire). */
-function fixEtbController(state: GameState, iid: string, player: number) {
-  for (const e of state.events) if (e.kind === "etb" && e.iid === iid) e.player = player;
-}
-
-/**
- * Met une carte de n'importe quel cimetière sur le champ de bataille sous le contrôle de `player`.
- * Renvoie la carte, ou null si elle n'est plus au cimetière.
- */
-export function reanimate(db: CardDb, state: GameState, iid: string | null | undefined, player: number, opts: { tapped?: boolean } = {}): CardInstance | null {
-  if (!iid || state.cards[iid]?.zone !== "graveyard") return null;
-  moveCard(state, iid, "battlefield");
-  const inst = state.cards[iid];
-  if (!inst || inst.zone !== "battlefield") return null;
-  inst.controller = player;
-  fixEtbController(state, iid, player);
-  applyEtbRules(db, state, iid, 0, opts.tapped);
-  if (opts.tapped) inst.tapped = true;
-  log(state, `${inst.name} arrive sur le champ de bataille sous le contrôle de ${playerName(state, player)}.`);
-  return inst;
-}
-
-/** Prend le contrôle d'un permanent tant qu'une source reste en jeu (voir CardInstance.controlSource). */
-export function takeControl(state: GameState, inst: CardInstance, player: number, sourceIid: string, opts: { aura?: boolean; whileControlled?: boolean } = {}) {
-  if (inst.controller !== player) {
-    inst.controller = player;
-    inst.sick = true;
-    log(state, `${playerName(state, player)} prend le contrôle de ${inst.name}.`);
-  }
-  inst.controlSource = { iid: sourceIid, player, ...opts };
-}
 
 /** Dévotion : symboles de mana de ces couleurs dans le coût des permanents du joueur. */
 function devotion(db: CardDb, state: GameState, player: number, symbol: RegExp): number {

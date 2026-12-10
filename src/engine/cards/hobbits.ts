@@ -12,16 +12,13 @@ import { ask } from "../effects.ts";
 import { applyEtbRules, askYesNo, autoPay, castWithoutPaying, copySpell, counterItem, offerNewTargets, RuleError } from "../game.ts";
 import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, mill, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
 import type { TargetSpec } from "../targets.ts";
-import type { CardInstance, GameState, StackItem } from "../types.ts";
-import { alive, creaturesOf, targetCard, targetOptions } from "./brago.ts";
-import { annihilator, onCast } from "./extra.ts";
-import { choose, createTreasures, scry } from "./urdragon.ts";
+import type { GameState, StackItem } from "../types.ts";
+import { copyTokens } from "./lib/actions.ts";
+import { alive, choose, createTreasures, creaturesOf, nothing, self, spell, targetCard, targetOptions } from "./lib/base.ts";
+import { annihilator, onCast } from "./lib/keywords.ts";
+import { scry } from "./lib/library.ts";
 
 // ───────────────────────── Aides ─────────────────────────
-
-const spell = (name: string, s: SpellScript) => defineCard(name, { complete: true, spell: s });
-const self = (_db: CardDb, _s: GameState, me: CardInstance, e: { iid?: string }) => e.iid === me.iid;
-const nothing = (summary: string): SpellScript => ({ targets: [], summary, resolve: () => undefined });
 
 const BEAR = tokenDef("Bear", "Token Creature — Bear", 2, 2, ["G"]);
 const ELEPHANT = tokenDef("Elephant", "Token Creature — Elephant", 3, 3, ["G"]);
@@ -39,16 +36,6 @@ function spellMv(db: CardDb, state: GameState, iid: string): number {
   const xs = (card.manaCost.split(" // ")[0].match(/\{X\}/g) ?? []).length;
   const item = state.stack.find((s) => s.iid === iid && !s.ability);
   return card.cmc + xs * (item?.x ?? inst.castX ?? 0);
-}
-
-/** Jetons copies d'un permanent (jeton ou carte), éventuellement non légendaires. */
-export function copyTokens(db: CardDb, state: GameState, controller: number, inst: CardInstance, n: number, notLegendary = false): string[] {
-  const card = structuredClone(cardData(db, { ...inst, animated: undefined }));
-  const def: Card = { ...card, typeLine: notLegendary ? card.typeLine.replace("Legendary ", "") : card.typeLine, layout: card.layout === "token" ? "token" : "copy" };
-  const ids = createToken(state, controller, def, n);
-  for (const iid of ids) applyEtbRules(db, state, iid, 0);
-  log(state, `${playerName(state, controller)} crée ${ids.length} jeton(s) copie(s) de ${inst.name}.`);
-  return ids;
 }
 
 /** Les cartes de la liste vont au-dessous de la bibliothèque dans un ordre aléatoire. */

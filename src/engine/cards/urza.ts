@@ -8,17 +8,16 @@ import { lookupCard, type Card, type CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, scriptFor, type ActivatedAbility, type AltCost, type SpellScript } from "../cardScripts.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, isEnchantment, isInstant, isLand, isSorcery } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
-import { applyEtbRules, autoPay, castWithoutPaying, counterItem, cantBeCountered, finishPermanentSpell, newInstance, offerNewTargets, RuleError } from "../game.ts";
+import { applyEtbRules, autoPay, counterItem, cantBeCountered, finishPermanentSpell, newInstance, offerNewTargets, RuleError } from "../game.ts";
 export { offerNewTargets };
 import { addCounters, createToken, dealDamage, describeTarget, destroy, drawCards, log, loseLife, moveCard, playerName, shuffle, tokenDef } from "../ops.ts";
 import { possibleTargets, type TargetSpec } from "../targets.ts";
 import type { GameState, StackItem, Target } from "../types.ts";
-import { alive, self, targetCard } from "./brago.ts";
-import { choose, orderCards } from "./urdragon.ts";
+import { castCardCopy } from "./lib/actions.ts";
+import { alive, choose, self, spell, targetCard } from "./lib/base.ts";
+import { orderCards } from "./lib/library.ts";
 
 // ───────────────────────── Aides ─────────────────────────
-
-const spell = (name: string, s: SpellScript, extra: Parameters<typeof defineCard>[1] = {}) => defineCard(name, { complete: true, spell: s, ...extra });
 
 const APE = tokenDef("Ape", "Token Creature — Ape", 3, 3, ["G"]);
 const ELEMENTAL = tokenDef("Elemental", "Token Creature — Elemental", 4, 4, ["U", "R"]);
@@ -748,20 +747,6 @@ defineChoice("scepterCast", (db, state, player, answer, data) => {
   if (!answer.yes) return;
   castCardCopy(db, state, player, data.name as string);
 });
-
-/** Copie d'une carte (pas d'un sort) lancée sans payer son coût de mana : elle cesse d'exister en quittant la pile. */
-export function castCardCopy(db: CardDb, state: GameState, player: number, name: string) {
-  const card = lookupCard(db, name);
-  if (!card) return;
-  const iid = `t${state.nextId++}`;
-  state.cards[iid] = { ...newInstance(iid, card.name, player, "exile", false), isToken: true, token: { ...structuredClone(card), layout: "copy" } };
-  state.players[player].exile.push(iid);
-  log(state, `${playerName(state, player)} copie ${card.name}.`);
-  if (!castWithoutPaying(db, state, player, iid)) {
-    state.players[player].exile = state.players[player].exile.filter((i) => i !== iid);
-    delete state.cards[iid];
-  }
-}
 
 defineCard("Sensei's Divining Top", {
   complete: true,

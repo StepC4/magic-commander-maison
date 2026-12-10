@@ -15,8 +15,8 @@ import { ask, grantUntilEndOfTurn, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askLandManaBonus, askYesNo, autoPay, planManaPayment } from "../game.ts";
 import { addCounters, canBeSacrificed, createToken, dealDamage, drawCards, gainLife, lifeLostThisTurn, livingPlayers, log, mill, moveCard, nextPlayer, opponents, playerName, tokenDef, winGame } from "../ops.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
-import { alive, targetCard, thriving } from "./brago.ts";
-import { choose, createTreasures } from "./urdragon.ts";
+import { alive, choose, createTreasures, targetCard } from "./lib/base.ts";
+import { thriving } from "./lib/lands.ts";
 
 const WUBRG: ManaColor[] = ["W", "U", "B", "R", "G"];
 const COLOR_NAMES = ["Blanc", "Bleu", "Noir", "Rouge", "Vert"];

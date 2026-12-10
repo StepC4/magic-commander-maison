@@ -103,6 +103,7 @@ Le moteur (`src/engine/`) est indépendant de l'interface : l'état de la partie
 - `mana.ts` : coûts et capacités de mana.
 - `compile.ts` : capacités reconnues automatiquement à partir du texte des cartes.
 - `cards/` : effets programmés à la main, un fichier par deck.
+- `cards/lib/` : bibliothèque commune des scripts de cartes (cibles, Trésors, regard/surveillance, clignoter, réanimer, équiper, équipage, suspension, présage, Classe, donjons, terrains filtres, pile…). Un nouveau fichier de deck importe ces aides depuis `./lib/index.ts` au lieu de les réécrire ou de les importer d'un autre deck.
 
 ### Ajouter des cartes ou un deck
 

@@ -2,41 +2,17 @@
 // Trésors, aventures, cartes jouables depuis l'exil, initiative (Undercity), sagas, regard/surveillance…
 import { isOpponent } from "../teams.ts";
 import type { CardDb } from "../../shared/cards.ts";
-import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
-import {
-  basePower,
-  battlefieldOf,
-  cardData,
-  cardHasType,
-  hasCreatureType,
-  isArtifact,
-  isCreature,
-  isInstant,
-  isLand,
-  isPermanentCard,
-  isPlaneswalker,
-  isSorcery,
-  power,
-} from "../characteristics.ts";
+import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type TriggeredAbility } from "../cardScripts.ts";
+import { basePower, battlefieldOf, cardData, cardHasType, hasCreatureType, isArtifact, isCreature, isInstant, isLand, isPermanentCard, isPlaneswalker, isSorcery, power } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo, castWithoutPaying, copySpell, manaOptions, offerNewTargets } from "../game.ts";
 import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, mill, moveCard, opponents, playerName, random, sacrifice, shuffle, tokenDef } from "../ops.ts";
-import type { CardInstance, GameState, Target } from "../types.ts";
+import type { CardInstance, GameState } from "../types.ts";
+import { choose, createTreasures, delay, nothing, self, spell, targetCard } from "./lib/base.ts";
+import { scry, surveil } from "./lib/library.ts";
 
-// ───────────────────────── Aides ─────────────────────────
-
-export const TREASURE = tokenDef("Treasure", "Token Artifact — Treasure", null, null, [], [], "{T}, Sacrifice this artifact: Add one mana of any color.");
 const DRAGON_TOKEN = tokenDef("Dragon", "Token Creature — Dragon", 4, 4, ["R"], ["Flying"]);
 const SKELETON_TOKEN = tokenDef("Skeleton", "Token Creature — Skeleton", 4, 1, ["B"], ["Menace"]);
-
-export function createTreasures(state: GameState, player: number, n: number, tapped = false) {
-  if (n <= 0) return;
-  const ids = createToken(state, player, TREASURE, n);
-  if (tapped) for (const i of ids) state.cards[i].tapped = true;
-  log(state, `${playerName(state, player)} crée ${n > 1 ? `${n} Trésors` : "un Trésor"}${tapped ? " engagé(s)" : ""}.`);
-}
-
-const self = (_db: CardDb, _s: GameState, me: CardInstance, e: { iid?: string }) => e.iid === me.iid;
 
 function isDragon(db: CardDb, state: GameState, inst: CardInstance | undefined): boolean {
   return !!inst && inst.zone === "battlefield" && isCreature(cardData(db, inst)) && hasCreatureType(db, state, inst, "Dragon");
@@ -54,83 +30,6 @@ const yourDragonEnters =
     return !!c && c.controller === me.controller && (!other || c.iid !== me.iid) && isDragon(db, state, c);
   };
 
-export function choose(state: GameState, player: number, prompt: string, options: string[], min: number, max: number, key: string, data: Record<string, unknown> = {}) {
-  if (!options.length) return;
-  ask(state, { kind: "choosePermanents", player, prompt, options, min: Math.min(min, options.length), max: Math.min(max, options.length), key, data });
-}
-
-export function delay(state: GameState, key: string, controller: number, data: Record<string, unknown>) {
-  (state.delayed ??= []).push({ key, controller, data });
-}
-
-/** Regard N : le joueur choisit les cartes à mettre au-dessous. */
-export function scry(state: GameState, player: number, n: number, then: Record<string, unknown> = {}) {
-  const top = state.players[player].library.slice(0, n);
-  if (!top.length) return afterLook(state, player, then);
-  choose(state, player, `Regard ${n} : choisis les cartes à mettre au-dessous de ta bibliothèque (les autres restent dessus).`, top, 0, top.length, "scryBottom", { top, then });
-}
-
-/** Surveillance N : le joueur choisit les cartes à mettre au cimetière. */
-export function surveil(state: GameState, player: number, n: number) {
-  const top = state.players[player].library.slice(0, n);
-  choose(state, player, `Surveillance ${n} : choisis les cartes à mettre au cimetière (les autres restent dessus).`, top, 0, top.length, "surveilYard", { top });
-}
-
-defineChoice("scryBottom", (_db, state, player, answer, data) => {
-  const chosen = answer.iids ?? [];
-  if (chosen.length > 1) orderCards(state, player, chosen, "bottom", data.then as Record<string, unknown>, (data.top as string[] | undefined) ?? []);
-  else {
-    for (const iid of chosen) moveCard(state, iid, "library", "bottom");
-    orderTop(state, player, ((data.top as string[] | undefined) ?? []).filter((i) => !chosen.includes(i)), (data.then as Record<string, unknown>) ?? {});
-  }
-  log(state, `${playerName(state, player)} met ${chosen.length} carte(s) au-dessous de sa bibliothèque.`);
-});
-
-defineChoice("surveilYard", (_db, state, player, answer, data) => {
-  const chosen = answer.iids ?? [];
-  for (const iid of chosen) moveCard(state, iid, "graveyard");
-  log(state, `${playerName(state, player)} met ${answer.iids?.map((i) => state.cards[i]?.name).join(", ") || "aucune carte"} au cimetière.`);
-  orderTop(state, player, ((data.top as string[] | undefined) ?? []).filter((i) => !chosen.includes(i)), {});
-});
-
-/**
- * Le joueur range les cartes regardées : une par une, de la plus haute à la plus basse.
- * `where` = "top" : elles restent sur le dessus ; "bottom" : elles vont au-dessous, dans l'ordre choisi.
- */
-export function orderCards(state: GameState, player: number, cards: string[], where: "top" | "bottom", then: Record<string, unknown> = {}, top: string[] = [], placed: string[] = []) {
-  const lib = state.players[player].library;
-  const left = cards.filter((i) => lib.includes(i) && !placed.includes(i));
-  if (left.length <= 1) {
-    const order = [...placed, ...left].filter((i) => lib.includes(i));
-    for (const iid of order) lib.splice(lib.indexOf(iid), 1);
-    if (where === "top") lib.unshift(...order);
-    else lib.push(...order);
-    // Après le dessous (regard) : ranger aussi celles qui restent dessus.
-    if (where === "bottom") return orderTop(state, player, top.filter((i) => !cards.includes(i)), then);
-    return afterLook(state, player, then);
-  }
-  const prompt =
-    where === "top"
-      ? placed.length ? "Quelle carte juste en dessous ?" : "Quelle carte mettre tout en haut de ta bibliothèque ?"
-      : placed.length ? "Quelle carte ensuite (vers le bas) ?" : "Au-dessous de ta bibliothèque : quelle carte en premier (la plus haute des cartes du dessous) ?";
-  choose(state, player, prompt, left, 1, 1, "orderLook", { cards, where, then, top, placed });
-}
-
-function orderTop(state: GameState, player: number, cards: string[], then: Record<string, unknown>) {
-  orderCards(state, player, cards, "top", then);
-}
-
-defineChoice("orderLook", (_db, state, player, answer, data) => {
-  const pick = answer.iids?.[0];
-  const placed = [...(data.placed as string[]), ...(pick ? [pick] : [])];
-  orderCards(state, player, data.cards as string[], data.where as "top" | "bottom", data.then as Record<string, unknown>, data.top as string[], placed);
-});
-
-/** Suite d'un regard (Omen of the Sea : on pioche après avoir regardé). */
-function afterLook(state: GameState, player: number, then: Record<string, unknown> = {}) {
-  if (typeof then.draw === "number" && then.draw > 0) drawCards(state, player, then.draw);
-}
-
 /** Exile le dessus de la bibliothèque ; les cartes deviennent jouables. */
 function exileTopPlayable(state: GameState, player: number, n: number, until?: number): string[] {
   const out: string[] = [];
@@ -145,16 +44,8 @@ function exileTopPlayable(state: GameState, player: number, n: number, until?: n
   return out;
 }
 
-function targetCard(t: Target | undefined): string | null {
-  return t?.kind === "card" ? t.iid : null;
-}
-
 function damageEachOpponent(db: CardDb, state: GameState, source: CardInstance | null, controller: number, n: number) {
   for (const o of opponents(state, controller)) dealDamage(state, db, source, { kind: "player", player: o }, n);
-}
-
-function nothing(summary: string, targets: SpellScript["targets"] = []): SpellScript {
-  return { targets, summary, resolve: () => undefined };
 }
 
 /** Le dernier déclenchement en attente de cette carte (pour « une ou plusieurs » : un seul déclenchement). */
@@ -433,8 +324,6 @@ defineCard("Temple of Malice", {
 });
 
 // ───────────────────────── Éphémères et rituels ─────────────────────────
-
-const spell = (name: string, s: SpellScript) => defineCard(name, { complete: true, spell: s });
 
 spell("Anger of the Gods", {
   targets: [],

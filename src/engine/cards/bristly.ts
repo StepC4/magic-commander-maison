@@ -2,30 +2,12 @@
 // atterrissage, terrains-créatures, Nourriture, équipements.
 import { isOpponent } from "../teams.ts";
 import type { CardDb } from "../../shared/cards.ts";
-import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type SpellScript, type StaticAbility, type TriggeredAbility } from "../cardScripts.ts";
-import {
-  battlefieldOf,
-  cardData,
-  hasCreatureType,
-  isArtifact,
-  isCreature,
-  isEnchantment,
-  isForest,
-  isInstant,
-  isLand,
-  isLegendary,
-  isModified,
-  isPlaneswalker,
-  isSorcery,
-  power,
-  subtypes,
-  toughness,
-} from "../characteristics.ts";
+import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type StaticAbility, type TriggeredAbility } from "../cardScripts.ts";
+import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isEnchantment, isForest, isInstant, isLand, isLegendary, isModified, isPlaneswalker, isSorcery, power, subtypes, toughness } from "../characteristics.ts";
 import { ask, landFilter, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo } from "../game.ts";
-import { addCounters, addPoison, createToken, dealDamage, destroy, drawCards, gainLife, log, mill, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
-import type { CardInstance, GameState, ManaColor, Target } from "../types.ts";
-import { choose, createTreasures } from "./urdragon.ts";
+import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, mill, moveCard, playerName, shuffle, tokenDef } from "../ops.ts";
+import type { CardInstance, GameState, ManaColor } from "../types.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -34,17 +16,7 @@ const BEAST = tokenDef("Beast", "Token Creature — Beast", 3, 3, ["G"]);
 const WURM = tokenDef("Wurm", "Token Creature — Wurm", 6, 6, ["G"]);
 const CONSTRUCT = tokenDef("Construct", "Token Artifact Creature — Construct", 0, 0, [], [], "This token gets +1/+1 for each artifact you control.");
 
-const self = (_db: CardDb, _s: GameState, me: CardInstance, e: { iid?: string }) => e.iid === me.iid;
 const yourLandfall: TriggeredAbility["condition"] = (_db, _s, me, e) => e.player === me.controller;
-
-function targetCard(t: Target | undefined): string | null {
-  return t?.kind === "card" ? t.iid : null;
-}
-
-function alive(state: GameState, iid: string | null | undefined): CardInstance | null {
-  const inst = iid ? state.cards[iid] : undefined;
-  return inst && inst.zone === "battlefield" ? inst : null;
-}
 
 function createFood(state: GameState, player: number) {
   createToken(state, player, FOOD, 1);
@@ -62,28 +34,10 @@ function doubleAll(db: CardDb, state: GameState, player: number) {
   log(state, `${playerName(state, player)} double les marqueurs +1/+1 de ses créatures.`);
 }
 
-/** Proliférer : le joueur choisit les permanents ; les adversaires empoisonnés reçoivent un marqueur de plus. */
-export function proliferate(state: GameState, player: number) {
-  for (const o of opponents(state, player)) {
-    if (state.players[o].poison > 0) {
-      addPoison(state, o, player, 1);
-      log(state, `${playerName(state, o)} reçoit un marqueur poison de plus.`);
-    }
-  }
-  const options = state.battlefield.filter((i) => Object.values(state.cards[i].counters).some((n) => n > 0));
-  choose(state, player, "Proliférer : choisis les permanents qui reçoivent un marqueur de chaque sorte.", options, 0, options.length, "proliferate");
-}
-
 defineChoice("proliferate", (_db, state, player, answer) => {
   for (const iid of answer.iids ?? []) for (const [k, n] of Object.entries(state.cards[iid].counters)) if (n > 0) addCounters(state, iid, k, 1);
   log(state, `${playerName(state, player)} prolifère (${answer.iids?.length ?? 0} permanent(s)).`);
 });
-
-/** Earthbend N : un terrain que vous contrôlez devient une créature 0/0 avec la célérité et N marqueurs. */
-export function earthbend(db: CardDb, state: GameState, player: number, n: number) {
-  const lands = battlefieldOf(state, player).filter((i) => isLand(cardData(db, i))).map((i) => i.iid);
-  choose(state, player, `Earthbend ${n} : quel terrain devient une créature ?`, lands, 1, 1, "earthbend", { n });
-}
 
 defineChoice("earthbend", (_db, state, _p, answer, data) => {
   const inst = alive(state, answer.iids?.[0]);
@@ -94,11 +48,8 @@ defineChoice("earthbend", (_db, state, _p, answer, data) => {
   log(state, `${inst.name} devient une créature 0/0 avec la célérité et des marqueurs +1/+1.`);
 });
 
-
 const basicTapped = (db: CardDb, state: GameState, player: number, prompt = "Choisis un terrain de base (il arrive engagé).") =>
   searchLibrary(db, state, player, (c) => isLand(c) && c.typeLine.includes("Basic"), { to: "battlefield", tapped: true, prompt });
-
-const spell = (name: string, s: SpellScript) => defineCard(name, { complete: true, spell: s });
 
 /** Créatures « avec un marqueur +1/+1 » que vous contrôlez. */
 const yourCountered: StaticAbility["appliesTo"] = (db, _s, me, other) =>
@@ -852,6 +803,8 @@ spell("Ram Through", {
 });
 
 import { hasKeyword as hasKw } from "../characteristics.ts";
+import { earthbend, proliferate } from "./lib/actions.ts";
+import { alive, choose, createTreasures, self, spell, targetCard } from "./lib/base.ts";
 
 spell("Worldly Tutor", {
   targets: [],

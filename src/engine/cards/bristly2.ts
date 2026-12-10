@@ -12,9 +12,8 @@ import { applyEtbRules, askYesNo } from "../game.ts";
 import { addCounters, createToken, dealDamage, drawCards, gainLife, log, moveCard, playerName, shuffle, tokenDef } from "../ops.ts";
 import { possibleTargets } from "../targets.ts";
 import type { CardInstance, GameState } from "../types.ts";
-import { warpSpell } from "./animar.ts";
-import { alive, self, targetCard } from "./brago.ts";
-import { choose, createTreasures } from "./urdragon.ts";
+import { alive, choose, createTreasures, self, targetCard } from "./lib/base.ts";
+import { warpSpell } from "./lib/keywords.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 

@@ -8,9 +8,9 @@ import { costOf, scriptFor } from "../src/engine/cardScripts.ts";
 import { power } from "../src/engine/characteristics.ts";
 import "../src/engine/cards/index.ts";
 import { createToken, drawCards, moveCard } from "../src/engine/ops.ts";
-import { TREASURE as TREASURE_DEF } from "../src/engine/cards/urdragon.ts";
 import type { Action, GameState, Step } from "../src/engine/types.ts";
 import { aiDecide, evaluate } from "../src/engine/ai.ts";
+import { TREASURE as TREASURE_DEF } from "../src/engine/cards/lib/base.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);

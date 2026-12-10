@@ -9,44 +9,23 @@
 // - characteristics.ts : Maha (endurance de base 1), porteur de l'Anneau (légendaire, blocage), face convertie (Blitzwing).
 import { isActive, nextTurnNumberOf, isOpponent } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
-import { lookupCard } from "../../shared/cards.ts";
-import { choiceHandler, defineCard, defineChoice, defineKeywordAbility, scriptFor, type ActivatedAbility, type TriggeredAbility } from "../cardScripts.ts";
+import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isEnchantment, isInstant, isLand, isLegendary, isRingBearer, isSorcery, power } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, searchLibrary } from "../effects.ts";
-import { applyEtbRules, askYesNo, autoPay, castWithoutPaying, copySpell, counterItem, finishPermanentSpell, livingMetal, offerNewTargets, stackItemSpecs, targetChoiceLabel } from "../game.ts";
-import {
-  addCounters,
-  canBeSacrificed,
-  createToken,
-  dealDamage,
-  describeTarget,
-  destroy,
-  drawCards,
-  gainLife,
-  lifeLostThisTurn,
-  log,
-  loseLife,
-  moveCard,
-  opponents,
-  payLife,
-  playerName,
-  random,
-  sacrifice,
-  shuffle,
-  tokenDef,
-  mill as opsMill,
-} from "../ops.ts";
-import { possibleTargets, isValidTarget } from "../targets.ts";
+import { applyEtbRules, askYesNo, autoPay, castWithoutPaying, copySpell, counterItem, finishPermanentSpell, livingMetal, offerNewTargets } from "../game.ts";
+import { addCounters, canBeSacrificed, createToken, dealDamage, describeTarget, destroy, drawCards, gainLife, lifeLostThisTurn, log, loseLife, moveCard, opponents, payLife, playerName, random, sacrifice, shuffle, tokenDef, mill as opsMill } from "../ops.ts";
+import { isValidTarget } from "../targets.ts";
 import type { CardInstance, GameState, Pending, StackItem, Target } from "../types.ts";
-import { alive, creaturesOf, crew, filterMana, karoo, self, targetCard, targetOptions } from "./brago.ts";
-import { unearth } from "./extra.ts";
-import { choose, createTreasures, delay } from "./urdragon.ts";
+import { amassOrcs, ringTempts } from "./lib/actions.ts";
+import { alive, choose, createTreasures, creaturesOf, delay, self, targetCard, targetOptions } from "./lib/base.ts";
+import { crew, unearth } from "./lib/keywords.ts";
+import { filterMana, karoo } from "./lib/lands.ts";
+import { changeTarget, isInstantOrSorceryItem, itemSpecs, stackChoices } from "./lib/stack.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
 const DALEK = tokenDef("Dalek", "Token Artifact Creature — Dalek", 3, 3, ["B"], ["Menace"]);
 const WRAITH = tokenDef("Wraith", "Token Creature — Wraith", 3, 3, ["B"], ["Menace"]);
-const ORC_ARMY = tokenDef("Orc Army", "Token Creature — Orc Army", 0, 0, ["B"]);
 const GOLD = tokenDef("Gold", "Token Artifact — Gold", null, null, [], [], "Sacrifice this artifact: Add one mana of any color.");
 /** Face cachée de Missy : une créature artefact Cyberman 2/2 sans nom ni capacités. */
 const CYBERMAN: Card = {
@@ -86,15 +65,6 @@ function mill(state: GameState, player: number, n: number) {
   opsMill(state, player, n);
 }
 
-/** Amasser des Orcs N : un marqueur +1/+1 sur une Armée (créée 0/0 si on n'en a pas). */
-export function amassOrcs(db: CardDb, state: GameState, player: number, n: number) {
-  let army = battlefieldOf(state, player).find((i) => isCreature(cardData(db, i)) && hasCreatureType(db, state, i, "Army"));
-  if (!army) army = state.cards[createToken(state, player, ORC_ARMY, 1)[0]];
-  else if (!hasCreatureType(db, state, army, "Orc")) army.grants.push("Orc");
-  addCounters(state, army.iid, "+1/+1", n);
-  log(state, `${playerName(state, player)} amasse des Orcs ${n}.`);
-}
-
 /** Pile : l'élément de la pile qui porte cet id. */
 const stackItem = (state: GameState, id: string | undefined) => state.stack.find((s) => s.id === id);
 
@@ -119,31 +89,6 @@ function flipCoin(state: GameState, player: number): boolean {
 function nextTurnOf(state: GameState, player: number): number {
   return nextTurnNumberOf(state, player);
 }
-
-// ───────────────────────── L'Anneau ─────────────────────────
-
-/** L'Anneau tente le joueur : son niveau monte (4 au plus) et il choisit un porteur parmi ses créatures. */
-export function ringTempts(db: CardDb, state: GameState, player: number, then?: { key: string; data: Record<string, unknown> }) {
-  const p = state.players[player];
-  p.ringLevel = Math.min(4, (p.ringLevel ?? 0) + 1);
-  log(state, `L'Anneau tente ${p.name} (niveau ${p.ringLevel}).`);
-  state.events.push({ kind: "ringTempts", player });
-  const creatures = creaturesOf(db, state, player).map((i) => i.iid);
-  if (creatures.length) {
-    choose(state, player, "L'Anneau te tente : choisis ton porteur de l'Anneau.", creatures, 1, 1, "ringBearer", { then });
-    return;
-  }
-  if (then) choiceHandler(then.key)?.(db, state, player, {}, then.data);
-}
-defineChoice("ringBearer", (db, state, player, answer, data) => {
-  const c = alive(state, answer.iids?.[0]);
-  if (c && c.controller === player) {
-    state.players[player].ringBearer = c.iid;
-    log(state, `${c.name} est le porteur de l'Anneau de ${playerName(state, player)}.`);
-  }
-  const then = data.then as { key: string; data: Record<string, unknown> } | undefined;
-  if (then) choiceHandler(then.key)?.(db, state, player, {}, then.data);
-});
 
 defineKeywordAbility("ringLoot", {
   label: "Porteur de l'Anneau : piocher puis défausser",
@@ -1021,24 +966,6 @@ defineCard("Slaughter Pact", {
   },
 });
 
-/** Éléments de la pile (hors celui qui se résout) qui conviennent. */
-export function stackChoices(state: GameState, filter: (s: StackItem) => boolean): StackItem[] {
-  return state.stack.filter(filter);
-}
-
-/** Spécifications des cibles d'un élément de la pile (sort, copie ou capacité). */
-export function itemSpecs(db: CardDb, state: GameState, item: StackItem) {
-  if (item.ability || item.iid) return stackItemSpecs(db, state, item);
-  const card = lookupCard(db, item.name);
-  return card ? (scriptFor(db, card).spell?.targets ?? []) : [];
-}
-
-export const isInstantOrSorceryItem = (db: CardDb, state: GameState, s: StackItem) => {
-  if (s.ability) return false;
-  const card = s.iid && state.cards[s.iid] ? cardData(db, state.cards[s.iid]) : lookupCard(db, s.name);
-  return !!card && (isInstant(card) || isSorcery(card));
-};
-
 // Return the Favor (variété) : copier un sort éphémère/rituel ou une capacité, et/ou changer la cible d'un sort ou d'une capacité.
 defineCard("Return the Favor", {
   complete: true,
@@ -1083,18 +1010,6 @@ defineChoice("returnFavor", (db, state, player, answer, data) => {
   returnTheFavor(db, state, player, data.rest as string[]);
 });
 
-/** Changer la cible d'un sort ou d'une capacité à une seule cible (une autre cible valide, s'il y en a une). */
-export function changeTarget(db: CardDb, state: GameState, player: number, item: StackItem) {
-  const spec = itemSpecs(db, state, item)[0];
-  const current = item.targets[0];
-  if (!spec) return;
-  const options = possibleTargets(state, db, spec, item.controller, item.source ?? item.iid).filter((t) => JSON.stringify(t) !== JSON.stringify(current));
-  if (!options.length) {
-    log(state, `${item.name} n'a pas d'autre cible possible.`);
-    return;
-  }
-  ask1(state, { kind: "chooseMode", player, prompt: `Nouvelle cible pour ${item.label} ?`, modes: options.map((t) => targetChoiceLabel(state, t)), key: "changeTarget", data: { item: item.id, options } });
-}
 defineChoice("changeTarget", (_db, state, _p, answer, data) => {
   const item = stackItem(state, data.item as string);
   const t = (data.options as Target[])[answer.mode ?? 0];

@@ -14,15 +14,13 @@ import { applyEtbRules, askYesNo, copySpell, offerNewTargets } from "../game.ts"
 import { addCounters, addPoison, gainLife, createToken, destroy, drawCards, log, loseLife, moveCard, opponents, playerName, shuffle, tokenDef, vorinclexScale, winGame } from "../ops.ts";
 import type { TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState } from "../types.ts";
-import { alive, filterMana, targetCard } from "./brago.ts";
-import { proliferate } from "./bristly.ts";
-import { choose } from "./urdragon.ts";
+import { proliferate } from "./lib/actions.ts";
+import { alive, choose, self, spell, targetCard } from "./lib/base.ts";
+import { filterMana } from "./lib/lands.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
-const self = (_db: CardDb, _s: GameState, me: CardInstance, e: { iid?: string }) => e.iid === me.iid;
 const yours: TriggeredAbility["condition"] = (_db, _s, me, e) => e.player === me.controller;
-const spell = (name: string, s: SpellScript) => defineCard(name, { complete: true, spell: s });
 
 /** Dégage un permanent. */
 function untap(state: GameState, inst: CardInstance) {

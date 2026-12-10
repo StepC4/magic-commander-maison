@@ -9,8 +9,8 @@ import { ask, grantUntilEndOfTurn, pump, searchLibrary } from "../effects.ts";
 import { applyEtbRules } from "../game.ts";
 import { dealDamage, destroy, drawCards, gainLife, log, moveCard, opponents, playerName, random, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
-import { alive, becomeCreature, make, self, targetCard, targetOptions } from "./brago.ts";
-import { choose, createTreasures, delay } from "./urdragon.ts";
+import { alive, choose, createTreasures, delay, make, self, spell, targetCard, targetOptions } from "./lib/base.ts";
+import { becomeCreature } from "./lib/keywords.ts";
 
 const COLOR_NAMES = ["Blanc", "Bleu", "Noir", "Rouge", "Vert"];
 const WUBRG: ManaColor[] = ["W", "U", "B", "R", "G"];
@@ -375,8 +375,6 @@ defineChoice("putManyFromHand", (db, state, player, answer) => {
 });
 
 // ───────────────────────── Éphémères et rituels ─────────────────────────
-
-const spell = (name: string, s: NonNullable<Parameters<typeof defineCard>[1]["spell"]>, extra: Parameters<typeof defineCard>[1] = {}) => defineCard(name, { complete: true, spell: s, ...extra });
 
 spell("All Is Dust", {
   targets: [],

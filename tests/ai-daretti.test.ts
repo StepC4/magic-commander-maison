@@ -3,8 +3,8 @@ import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
 import { applyAction, createGame } from "../src/engine/game.ts";
 import { aiDecide } from "../src/engine/ai.ts";
-import { choose } from "../src/engine/cards/urdragon.ts";
 import type { Action, GameState } from "../src/engine/types.ts";
+import { choose } from "../src/engine/cards/lib/base.ts";
 
 // Choix de défausse de l'IA avec le +2 de Daretti (défausser jusqu'à deux cartes, puis piocher autant) :
 // situations posées directement, sans jouer de partie.

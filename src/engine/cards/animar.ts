@@ -9,29 +9,18 @@ import { askYesNo, autoPay, counterItem, stackItemSpecs } from "../game.ts";
 import { addCounters, createToken, dealDamage, drawCards, gainLife, log, moveCard, payLife, playerName, tokenDef } from "../ops.ts";
 import { isValidTarget } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor, StackItem, Target } from "../types.ts";
-import { earthbend } from "./bristly.ts";
-import { choose, delay } from "./urdragon.ts";
+import { earthbend } from "./lib/actions.ts";
+import { alive, choose, creaturesOf, self, spell, targetCard } from "./lib/base.ts";
+import { convoke, warpSpell } from "./lib/keywords.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
-const self = (_db: CardDb, _s: GameState, me: CardInstance, e: { iid?: string }) => e.iid === me.iid;
 const WUBRG: ManaColor[] = ["W", "U", "B", "R", "G"];
 const COLOR_NAMES = ["Blanc", "Bleu", "Noir", "Rouge", "Vert"];
 
 const BIRD = tokenDef("Bird", "Token Creature — Bird", 1, 1, ["W"], ["Flying"]);
 const SHAPESHIFTER = tokenDef("Shapeshifter", "Token Creature — Shapeshifter", 1, 1, [], ["Changeling"]);
 const MUTAGEN = tokenDef("Mutagen", "Token Artifact — Mutagen", null, null, [], [], "{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. Activate only as a sorcery.");
-
-function targetCard(t: Target | undefined): string | null {
-  return t?.kind === "card" ? t.iid : null;
-}
-
-function alive(state: GameState, iid: string | null | undefined): CardInstance | null {
-  const inst = iid ? state.cards[iid] : undefined;
-  return inst && inst.zone === "battlefield" ? inst : null;
-}
-
-const creaturesOf = (db: CardDb, state: GameState, player: number) => battlefieldOf(state, player).filter((i) => isCreature(cardData(db, i)));
 
 /** Nombre de couleurs parmi les permanents que vous contrôlez (Vivid). */
 function colorsAmong(db: CardDb, state: GameState, player: number): ManaColor[] {
@@ -61,19 +50,6 @@ const evokeSacrifice: TriggeredAbility = {
     log(state, `${source.name} (évoquée) est sacrifiée.`);
   },
 };
-
-/** Distorsion : lancée pour son coût de distorsion depuis la main, exilée à la prochaine étape de fin. */
-export function warpSpell(cost: string, summary: string): SpellScript {
-  return {
-    targets: [],
-    summary,
-    alt: [{ key: "warp", label: `Distorsion ${cost}`, cost, targets: [], available: (_db, _s, _p, inst) => inst.zone === "hand" }],
-    resolve: ({ state, controller, item }) => {
-      const inst = item.iid ? state.cards[item.iid] : undefined;
-      if (inst?.zone === "battlefield" && inst.castMode === "warp") delay(state, "warpExile", controller, { iid: inst.iid });
-    },
-  };
-}
 
 function spiritGuide(color: ManaColor): ActivatedAbility {
   return {
@@ -1023,31 +999,6 @@ defineCard("Yoshimaru, Scrappy Stray", {
 });
 
 // ───────────────────────── Éphémères et rituels ─────────────────────────
-
-const spell = (name: string, s: SpellScript, extra: Parameters<typeof defineCard>[1] = {}) => defineCard(name, { complete: true, spell: s, ...extra });
-
-/** Convocation : depuis la main, engager une créature ajoute un mana réservé à ce sort. */
-export const convoke: ActivatedAbility = {
-  label: "Convocation : engager une créature pour payer {1} ou un mana de sa couleur",
-  zone: "hand",
-  cost: { tapCreatures: { n: 1, label: "une créature dégagée", filter: (db, _s, i) => isCreature(cardData(db, i)) } },
-  isMana: true,
-  resolve: ({ db, state, controller, item, source }) => {
-    const iid = ((item.data?.costChoices as string[] | undefined) ?? [])[0];
-    const creature = iid ? state.cards[iid] : undefined;
-    if (!creature || !source) return;
-    const colors = cardData(db, creature).colors as ManaColor[];
-    // On prend de préférence une couleur dont le sort a besoin.
-    const need = cardData(db, source).manaCost;
-    const color: ManaColor = colors.find((c) => need.includes(`{${c}}`)) ?? colors[0] ?? "C";
-    const p = state.players[controller];
-    const only = `card:${source.iid}`;
-    const entry = p.restricted.find((r) => r.color === color && r.only === only);
-    if (entry) entry.n++;
-    else p.restricted.push({ color, n: 1, only });
-    log(state, `${playerName(state, controller)} engage ${creature.name} pour convoquer (${source.name}).`);
-  },
-};
 
 spell(
   "Chord of Calling",
