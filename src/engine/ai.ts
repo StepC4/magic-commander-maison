@@ -1168,7 +1168,7 @@ function targetOptions(db: CardDb, s: GameState, me: number, specs: TargetSpec[]
 
 /** Plus grande valeur de X qu'on peut payer. */
 function maxX(db: CardDb, s: GameState, me: number, iid: string, mode?: string): number {
-  const sources = battlefieldOf(s, me).filter((i) => !i.tapped).length + Object.values(s.players[me].manaPool).reduce((a, b) => a + b, 0);
+  const sources = battlefieldOf(s, me).filter((i) => !i.tapped).length + Object.values(s.players[me].manaPool).reduce((a, b) => a + b, 0) + s.players[me].restricted.reduce((a, r) => a + r.n, 0);
   for (let x = Math.min(sources, 20); x >= 1; x--) if (planAutoTap(db, s, me, iid, x, mode)) return x;
   return 0;
 }
@@ -1224,6 +1224,55 @@ export function manaBoosts(db: CardDb, s: GameState, me: number, limit = 16): Ma
   return out;
 }
 
+/**
+ * Convocation et improvisation : capacités de mana d'une carte en main (« engager une créature / un artefact
+ * pour payer {1} »), réservées à ce sort (Chief Engineer, Chord of Calling, Whir of Invention, Kappa Cannoneer…).
+ * Pour chaque état de départ, on ajoute 1, 2, 3… permanents engagés. Les artefacts « gratuits » (ni créature,
+ * ni source de mana, ni capacité {T}) passent avant les terrains ; les créatures seulement s'il en faut.
+ */
+export function handTapBoosts(db: CardDb, s: GameState, me: number, iid: string, base: ManaBoost[]): ManaBoost[] {
+  const inst = s.cards[iid];
+  if (!inst || inst.zone !== "hand") return base;
+  const list = safe(() => abilityList(db, s, inst), []);
+  const index = list.findIndex(({ ab }) => ab.isMana && ab.zone === "hand" && !!safe(() => costOf(db, s, ab, inst), undefined)?.tapCreatures);
+  if (index < 0) return base;
+  const card = safe(() => cardData(db, inst), undefined as Card | undefined);
+  if (!card) return base;
+  const cmc = Math.max(card.cmc ?? 0, safe(() => parseCost(card.manaCost ?? "").generic, 0));
+  const hasX = safe(() => parseCost(card.manaCost ?? "").x > 0, false);
+  const max = hasX ? 10 : cmc;
+  if (max <= 0) return base;
+  const tapAbility = (t: GameState, i: CardInstance) => safe(() => abilityList(db, t, i).some(({ ab }) => !ab.isMana && !!costOf(db, t, ab, i)?.tap), false);
+  const free = (t: GameState, i: CardInstance) => !safe(() => isCreature(cardData(db, i)), false) && !tapAbility(t, i);
+  const extend = (b: ManaBoost): ManaBoost[] => {
+    const steps: ManaBoost[] = [];
+    let t = b.state;
+    let pre = b.pre;
+    for (let k = 0; k < max; k++) {
+      const ab = safe(() => abilityList(db, t, t.cards[iid]), [])[index]?.ab;
+      const cost = ab && safe(() => costOf(db, t, ab, t.cards[iid]), undefined);
+      if (!cost?.tapCreatures) break;
+      const pick = battlefieldOf(t, me)
+        .filter((i) => !i.tapped && safe(() => cost.tapCreatures!.filter(db, t, i), false))
+        // Les sources de mana servent déjà au paiement normal.
+        .filter((i) => !safe(() => manaOptions(db, t, i).length > 0, false))
+        .sort((a, c) => (free(t, a) ? 0 : 1) - (free(t, c) ? 0 : 1) || (tapAbility(t, a) ? 1 : 0) - (tapAbility(t, c) ? 1 : 0) || permanentValue(db, t, a) - permanentValue(db, t, c))[0];
+      if (!pick) break;
+      const step: Action = { type: "activate", player: me, iid, ability: index, costChoices: [pick.iid] };
+      const next = tryActions(db, t, [step]);
+      if (!next) break;
+      t = next;
+      pre = [...pre, step];
+      steps.push({ pre, state: t, free: free(b.state, pick) } as ManaBoost & { free: boolean });
+    }
+    // D'abord tous les permanents gratuits (on garde les terrains), puis le moins de créatures possible.
+    const nFree = (steps as (ManaBoost & { free: boolean })[]).filter((x) => x.free).length;
+    return nFree > 0 && !hasX ? [steps[nFree - 1], b, ...steps.slice(nFree)] : [b, ...steps];
+  };
+  const last = base.length > 1 ? [base[base.length - 1]] : [];
+  return [...extend(base[0]), ...base.slice(1, -1), ...last.flatMap(extend)];
+}
+
 /** Paie avec le moins de mana supplémentaire possible : renvoie les actions de mana, ou null. */
 function payWith(boosts: ManaBoost[], plan: (t: GameState) => Action[] | null): Action[] | null {
   for (const b of boosts) {
@@ -1271,9 +1320,10 @@ function castCandidates(db: CardDb, s: GameState, me: number, instantOnly: boole
       seenNames.add(key);
       const cost = safe(() => spellManaCost(db, inst, mode), "");
       const hasX = safe(() => parseCost(cost).x > 0, false);
-      const x = hasX ? Math.max(...boosts.map((b) => maxX(db, b.state, me, iid, mode))) : 0;
+      const spellBoosts = safe(() => handTapBoosts(db, s, me, iid, boosts), boosts);
+      const x = hasX ? Math.max(...spellBoosts.map((b) => maxX(db, b.state, me, iid, mode))) : 0;
       if (hasX && x === 0) continue;
-      const taps = payWith(boosts, (t) => planAutoTap(db, t, me, iid, x, mode)?.map((m): Action => ({ type: "tapForMana", player: me, iid: m.iid, color: m.color })) ?? null);
+      const taps = payWith(spellBoosts, (t) => planAutoTap(db, t, me, iid, x, mode)?.map((m): Action => ({ type: "tapForMana", player: me, iid: m.iid, color: m.color })) ?? null);
       if (!taps) continue;
       let costChoices: string[] | undefined;
       const extra = safe(() => additionalCost(db, inst, mode), undefined);
