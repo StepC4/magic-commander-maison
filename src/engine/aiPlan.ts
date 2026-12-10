@@ -13,6 +13,10 @@ import { battlefieldOf, cardData, isCreature, isLand, power } from "./characteri
 import { manaOptions } from "./game.ts";
 import { sameTeam } from "./teams.ts";
 import type { GameState } from "./types.ts";
+import type { Card } from "../shared/cards.ts";
+import { ongoingValue } from "./ai/ongoing.ts";
+import { possibleCombos, COMBOS } from "./ai/combos.ts";
+import { isGroupHug } from "./ai/groupHug.ts";
 
 export type PlanStyle = "aggro" | "combo" | "value" | "hug" | "mill";
 export type PlanPhase = "early" | "mid" | "late";
@@ -126,16 +130,46 @@ export const PLANS: Record<string, GamePlan> = {
 
 const planCache = new Map<string, { plan: GamePlan; iid?: string; name?: string }>();
 
-/** Plan du joueur : celui de son commandant, ou un plan « valeur » autour de son commandant (deck personnel inconnu). */
-export function planOf(s: GameState, id: number): GamePlan {
+/** Valeur durable à partir de laquelle une carte compte comme moteur du deck (pioche, plusieurs mana, jetons + drain…). */
+const ENGINE_MIN = 1.5;
+/** Part de créatures (hors terrains) au-delà de laquelle le deck est agressif. */
+const AGGRO_SHARE = 0.45;
+/** Cartes qui meulent à partir desquelles le deck est un deck de meule. */
+const MILL_CARDS = 6;
+
+/**
+ * Plan déduit du deck lui-même, sans réglage : combo s'il contient toutes les pièces d'un combo connu,
+ * meule s'il a beaucoup de cartes qui meulent, agressif s'il a surtout des créatures, valeur sinon.
+ * Moteur : le commandant, les pièces de ses combos et les cartes dont le texte rapporte à chaque tour.
+ */
+export function inferPlan(db: CardDb, s: GameState, id: number): GamePlan {
+  const owned = Object.values(s.cards).filter((c) => c.owner === id);
+  const cards = owned.map((c) => safe(() => cardData(db, c), undefined as Card | undefined)).filter((c): c is Card => !!c);
+  const spells = cards.filter((c) => !isLand(c));
+  const creatures = spells.filter((c) => isCreature(c)).length;
+  const mill = spells.filter((c) => /\bmills?\b/i.test(c.oracleText)).length;
+  const combos = possibleCombos(s, id);
+  const pieces = new Set<string>();
+  for (const k of combos) for (const piece of COMBOS[k]) for (const n of piece) pieces.add(n);
+  const engine = new Set<string>(owned.filter((c) => c.isCommander).map((c) => c.name));
+  for (const c of spells) if (pieces.has(c.name) || ongoingValue(c) >= ENGINE_MIN) engine.add(c.name);
+  const style: PlanStyle = isGroupHug(s, id) ? "hug" : combos.size ? "combo" : mill >= MILL_CARDS ? "mill" : creatures >= AGGRO_SHARE * spells.length ? "aggro" : "value";
+  return { style, summary: "plan déduit du deck", engine: [...engine] };
+}
+
+/**
+ * Plan du joueur : celui écrit pour son commandant (PLANS) s'il existe, sinon le plan déduit de son deck (inferPlan).
+ * Un nouveau deck n'a donc pas besoin de plan écrit à la main : PLANS ne sert qu'à affiner un deck connu.
+ */
+export function planOf(s: GameState, id: number, db?: CardDb): GamePlan {
   const q = s.players[id];
-  const key = `${s.seed}|${id}|${q?.name}`;
+  const key = `${db ? "db|" : ""}${s.seed}|${id}|${q?.name}`;
   const hit = planCache.get(key);
   // Vérification : le commandant retenu est toujours là (même graine et même nom, mais autre deck).
   if (hit && (hit.iid === undefined || (s.cards[hit.iid]?.name === hit.name && s.cards[hit.iid]?.owner === id))) return hit.plan;
   const commanders = Object.values(s.cards).filter((c) => c.owner === id && c.isCommander);
   const known = commanders.find((c) => PLANS[c.name]);
-  const plan = known ? PLANS[known.name] : { style: "value" as const, summary: "se développer, poser son commandant et prendre l'avantage", engine: commanders.map((c) => c.name) };
+  const plan = known ? PLANS[known.name] : db ? inferPlan(db, s, id) : { style: "value" as const, summary: "se développer, poser son commandant et prendre l'avantage", engine: commanders.map((c) => c.name) };
   if (planCache.size > 200) planCache.clear();
   const ref = known ?? commanders[0];
   planCache.set(key, { plan, iid: ref?.iid, name: ref?.name });
@@ -193,7 +227,7 @@ const VALUE_HAND = 0.3;
  * `combo` : la valeur de ses combos en cours (comboValue de ai.ts), renforcée au long terme pour un deck combo.
  */
 export function planBonus(db: CardDb, s: GameState, id: number, combo: number): number {
-  const plan = planOf(s, id);
+  const plan = planOf(s, id, db);
   if (plan.style === "hug") return 0; // Kenrith a déjà sa propre façon de juger (isGroupHug dans ai.ts).
   const phase = planPhase(db, s, id);
   let v = 0;
