@@ -1,0 +1,211 @@
+// Moteur : choix en attente (mulligan, réponses aux questions) et choix communs à plusieurs cartes.
+import type { CardDb } from "../../shared/cards.ts";
+import { scriptFor, choiceHandler, defineChoice } from "../cardScripts.ts";
+import { cardData } from "../characteristics.ts";
+import { finishSearch } from "../effects.ts";
+import { abilityOf, pushTrigger, flushTriggers } from "../events.ts";
+import { moveCard, shuffle, drawCards, log, describeTarget, playerName } from "../ops.ts";
+import { isValidTarget } from "../targets.ts";
+import { isActive } from "../teams.ts";
+import type { GameState, Action } from "../types.ts";
+import { RuleError } from "./setup.ts";
+import { getCard } from "./actions.ts";
+import { cleanupDiscards, beginTurn } from "./turns.ts";
+import { applyEtbRules, askYesNo } from "./lands.ts";
+import { autoPay } from "./costs.ts";
+import { putOnStack, copySpell } from "./stack.ts";
+import { declareAttackers, declareBlockers } from "./combat.ts";
+import { offerNewTargets } from "./copies.ts";
+
+// ───────────────────────── Choix en attente ─────────────────────────
+
+export function handlePending(db: CardDb, state: GameState, action: Action) {
+  const pending = state.pending!;
+  const p = state.players[action.player];
+
+  switch (pending.kind) {
+    case "mulligan":
+      if (action.type === "mulligan") {
+        for (const iid of [...p.hand]) moveCard(state, iid, "library");
+        shuffle(state, p.library);
+        drawCards(state, p.id, 7);
+        state.events = [];
+        p.mulligans++;
+        log(state, `${p.name} fait un mulligan.`);
+        return;
+      }
+      if (action.type === "keep") {
+        const toBottom = Math.max(0, p.mulligans - 1); // le premier mulligan est gratuit
+        if (toBottom > 0) {
+          state.pending = { kind: "bottom", player: p.id, count: toBottom };
+          return;
+        }
+        keepHand(db, state, p.id);
+        return;
+      }
+      break;
+    case "bottom":
+      if (action.type === "bottom") {
+        if (action.iids.length !== pending.count || action.iids.some((i) => !p.hand.includes(i))) {
+          throw new RuleError(`Choisis ${pending.count} carte(s) de ta main.`);
+        }
+        for (const iid of action.iids) moveCard(state, iid, "library", "bottom");
+        keepHand(db, state, p.id);
+        return;
+      }
+      break;
+    case "declareAttackers":
+      if (action.type === "declareAttackers") {
+        declareAttackers(db, state, p.id, action.attacks);
+        return;
+      }
+      break;
+    case "declareBlockers":
+      if (action.type === "declareBlockers") {
+        declareBlockers(db, state, p.id, action.blocks);
+        return;
+      }
+      break;
+    case "discard":
+      if (action.type === "discard") {
+        if (action.iids.length !== pending.count || action.iids.some((i) => !p.hand.includes(i))) {
+          throw new RuleError(`Défausse ${pending.count} carte(s).`);
+        }
+        for (const iid of action.iids) moveCard(state, iid, "graveyard");
+        log(state, `${p.name} se défausse de ${action.iids.map((i) => state.cards[i].name).join(", ")}.`);
+        state.pending = null;
+        cleanupDiscards(db, state);
+        return;
+      }
+      break;
+    case "search":
+      if (action.type === "choose") {
+        const chosen = action.iids ?? [];
+        if (chosen.length < pending.min || chosen.length > pending.max || chosen.some((i) => !pending.options.includes(i))) {
+          throw new RuleError(`Choisis entre ${pending.min} et ${pending.max} carte(s).`);
+        }
+        state.pending = null;
+        finishSearch(state, pending, chosen);
+        // Les terrains mis sur le champ de bataille suivent leurs règles d'arrivée (shockland, engagé…).
+        if (pending.to === "battlefield") for (const iid of chosen) if (state.cards[iid]?.zone === "battlefield") applyEtbRules(db, state, iid, 0, !!pending.tapped);
+        return;
+      }
+      break;
+    case "spellTargets":
+      if (action.type === "choose") {
+        const inst = getCard(state, pending.iid);
+        const specs = scriptFor(db, cardData(db, inst)).spell?.targets ?? [];
+        const targets = action.targets ?? [];
+        if (targets.length !== specs.length) throw new RuleError("Choisis les cibles.");
+        specs.forEach((spec, i) => {
+          if (!isValidTarget(state, db, spec, targets[i], pending.player, inst.iid)) throw new RuleError(`Cible invalide : ${spec.label}`);
+        });
+        state.pending = null;
+        putOnStack(db, state, pending.player, inst, 0, targets, undefined, " sans payer son coût");
+        return;
+      }
+      break;
+    case "triggerTargets":
+      if (action.type === "choose") {
+        const ability = abilityOf(db, state, pending.item);
+        const targets = action.targets ?? [];
+        if (!ability?.targets || targets.length !== ability.targets.length) throw new RuleError("Choisis les cibles.");
+        ability.targets.forEach((spec, i) => {
+          if (!isValidTarget(state, db, spec, targets[i], pending.item.controller, pending.item.source)) throw new RuleError(`Cible invalide : ${spec.label}`);
+        });
+        state.pending = null;
+        pushTrigger(state, { ...pending.item, targets, label: `${pending.item.label} → ${targets.map((t) => describeTarget(state, t)).join(", ")}` });
+        flushTriggers(db, state);
+        return;
+      }
+      break;
+    case "yesNo":
+    case "chooseMode":
+    case "choosePermanents":
+      if (action.type === "choose") {
+        const handler = choiceHandler(pending.key);
+        if (!handler) throw new RuleError("Choix inconnu.");
+        if (pending.kind === "choosePermanents") {
+          const n = action.iids?.length ?? 0;
+          if (n < pending.min || n > pending.max || (action.iids ?? []).some((i) => !pending.options.includes(i))) {
+            throw new RuleError(`Choisis entre ${pending.min} et ${pending.max} carte(s).`);
+          }
+        }
+        state.pending = null;
+        handler(db, state, p.id, { yes: action.yes, mode: action.mode, iids: action.iids }, pending.data);
+        return;
+      }
+      break;
+  }
+  throw new RuleError("Il faut d'abord terminer le choix en cours.");
+}
+
+export function keepHand(db: CardDb, state: GameState, player: number) {
+  const p = state.players[player];
+  p.kept = true;
+  log(state, `${p.name} garde sa main (${p.hand.length} cartes).`);
+  const n = state.players.length;
+  let next: (typeof state.players)[number] | undefined;
+  for (let i = 1; i <= n && !next; i++) {
+    const q = state.players[(player + i) % n];
+    if (!q.kept && !q.lost) next = q;
+  }
+  if (next) {
+    state.pending = { kind: "mulligan", player: next.id };
+    return;
+  }
+  state.pending = null;
+  state.events = [];
+  state.turn = 1;
+  beginTurn(db, state);
+  // Gemstone Caverns : un joueur qui ne commence pas peut le mettre en jeu depuis sa main de départ.
+  for (const q of state.players) {
+    const gem = !isActive(state, q.id) ? q.hand.find((i) => state.cards[i].name === "Gemstone Caverns") : undefined;
+    if (gem) askYesNo(state, q.id, "Gemstone Caverns : le mettre sur le champ de bataille avec un marqueur de chance (en exilant une carte de ta main) ?", "gemstone", { iid: gem });
+    // Leyline : un joueur peut commencer la partie avec elle sur le champ de bataille.
+    for (const ley of q.hand.filter((i) => /^If this card is in your opening hand, you may begin the game with it on the battlefield\./m.test(cardData(db, state.cards[i]).oracleText))) {
+      askYesNo(state, q.id, `${state.cards[ley].name} : commencer la partie avec elle sur le champ de bataille ?`, "leylineStart", { iid: ley });
+    }
+  }
+}
+
+// ───────────────────────── Choix communs ─────────────────────────
+
+defineChoice("chooseType", (_db, state, _player, answer, data) => {
+  const inst = state.cards[data.iid as string];
+  const type = (data.modes as string[])[answer.mode ?? 0];
+  if (!inst || !type) return;
+  inst.chosenType = type;
+  log(state, `${inst.name} : type choisi « ${type} ».`);
+});
+
+defineChoice("readAhead", (_db, state, player, answer, data) => {
+  const iid = data.iid as string;
+  const inst = state.cards[iid];
+  if (!inst || inst.zone !== "battlefield") return;
+  const n = (answer.mode ?? 0) + 1;
+  inst.counters.lore = n;
+  log(state, `${playerName(state, player)} commence ${inst.name} au chapitre ${n}.`);
+  state.events.push({ kind: "lore", iid, player, amount: n });
+});
+
+defineChoice("scry1", (_db, state, player, answer, data) => {
+  if (answer.yes) {
+    moveCard(state, data.iid as string, "library", "bottom");
+    log(state, `${playerName(state, player)} met une carte au-dessous de sa bibliothèque.`);
+  } else log(state, `${playerName(state, player)} laisse la carte sur le dessus.`);
+});
+
+defineChoice("replicate", (db, state, player, answer, data) => {
+  const n = answer.mode ?? 0;
+  const original = state.stack.find((s) => s.id === data.item);
+  if (!n || !original) return;
+  const ids: string[] = [];
+  for (let i = 0; i < n; i++) {
+    if (!autoPay(db, state, player, data.cost as string)) break;
+    ids.push(copySpell(state, original, player).id);
+  }
+  if (ids.length < n) log(state, `Pas assez de mana : seulement ${ids.length} copie(s).`);
+  // Réplique : on peut choisir de nouvelles cibles pour les copies.
+  offerNewTargets(db, state, player, ids);
+});

@@ -1,0 +1,39 @@
+// Table de jeu : types et constantes partagés par les morceaux de la table.
+import type { TargetSpec } from "../../../engine/targets.ts";
+import type { NetSession } from "../../net/session.ts";
+import type { GameState, Target, ManaColor } from "../../../engine/types.ts";
+
+export interface Props {
+  initial: GameState;
+  /** Partie en réseau : chaque ordinateur ne montre que son joueur. */
+  net?: NetSession;
+  onQuit(): void;
+}
+
+/** Donjons : nom et nombre de salles. */
+export const DUNGEON_LABELS: Record<string, [string, number]> = { mine: ["Lost Mine of Phandelver", 7], tomb: ["Tomb of Annihilation", 5], madmage: ["Dungeon of the Mad Mage", 9] };
+
+export type Purpose = { what: "cast"; castMode?: string; costChoices?: string[] } | { what: "ability"; index: number; costChoices: string[] } | { what: "trigger" };
+
+export type Mode =
+  | { kind: "idle" }
+  | { kind: "x"; iid: string; value: number; purpose: Purpose }
+  | { kind: "cost"; iid: string; index: number; n: number; zone: "battlefield" | "hand"; label: string; chosen: string[]; castMode?: string; forCast?: boolean; minPower?: number }
+  | { kind: "target"; iid: string; x: number; specs: TargetSpec[]; chosen: Target[]; purpose: Purpose };
+
+export interface Menu {
+  x: number;
+  y: number;
+  iid?: string;
+  player?: number;
+  /** Menu ouvert au clic gauche : centré, ne se ferme qu'avec ses boutons. */
+  centered?: boolean;
+}
+
+/** Marqueurs proposés par l'outil manuel (en plus de ceux déjà posés sur la carte). */
+export const COMMON_COUNTERS = ["+1/+1", "-1/-1", "loyalty", "charge", "lore", "shield", "stun", "time"];
+export const COUNTER_LABEL: Record<string, string> = { loyalty: "loyauté", charge: "charge", lore: "histoire", shield: "bouclier", stun: "étourdissement", time: "temps" };
+
+export const COLOR_LABEL: Record<ManaColor, string> = { W: "Blanc", U: "Bleu", B: "Noir", R: "Rouge", G: "Vert", C: "Incolore" };
+/** Pause avant de montrer un coup de l'ordinateur (sort, attaque, choix…), pour qu'on puisse le suivre. */
+export const AI_PAUSE_MS = 450;
