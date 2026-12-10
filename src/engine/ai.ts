@@ -48,6 +48,7 @@ import { animarSearch, comboAttacks, comboChoice, comboHold, comboPriority } fro
 import { colorChoice } from "./aiColor.ts";
 import { planBonus } from "./aiPlan.ts";
 import { CHAIN_VALUE, chainCount, chainHold } from "./aiChain.ts";
+import { artifactSearch, tezzeretPlan, tezzeretX, type TezzeretHelpers } from "./aiTezzeret.ts";
 import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
 
 // ───────────────────────── Réglages ─────────────────────────
@@ -1407,12 +1408,15 @@ function crackBack(db: CardDb, s: GameState, me: number): number {
   // Blazing Archon : personne ne peut nous attaquer.
   if (safe(() => cantBeAttacked(db, s, me), false)) return 0;
   const tax = safe(() => attackTaxFor(db, s, me), 0);
+  const bridges = s.battlefield.map((i) => s.cards[i]).filter((b) => b?.name === "Ensnaring Bridge" && !safe(() => abilitiesLost(db, s, b), false));
   const threats = livingOpponents(s, me).map((q) => {
     // Orzhov Advokist : ce joueur ne peut pas nous attaquer jusqu'à notre prochain tour.
     if (attackBanned(s, q.id, me)) return 0;
     let attackers = battlefieldOf(s, q.id)
       .filter((i) => safe(() => isCreature(cardData(db, i)), false) && !safe(() => hasKeyword(db, s, i, "Defender"), false))
       .map((i) => Math.max(0, safe(() => power(db, s, i), 0)))
+      // Ensnaring Bridge : les créatures de force supérieure à la main de son contrôleur ne peuvent pas attaquer.
+      .filter((pw) => !bridges.some((b) => pw > s.players[b.controller].hand.length))
       .sort((a, b) => b - a);
     // Ghostly Prison, Propaganda, Sphere of Safety : il faut payer chaque attaquant avec ses terrains.
     if (tax > 0) attackers = attackers.slice(0, Math.floor(battlefieldOf(s, q.id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length / tax));
@@ -1857,8 +1861,16 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   if (!main && !instantWindow) return pass;
 
   const boosts = manaBoosts(db, s, me);
-  const candidates = [...castCandidates(db, s, me, !main, boosts), ...abilityCandidates(db, s, me, !main, boosts)];
+  let candidates = [...castCandidates(db, s, me, !main, boosts), ...abilityCandidates(db, s, me, !main, boosts)];
   if (!candidates.length) return pass;
+
+  // Tezzeret the Seeker : tuteur d'abord (−X), et seulement une fois le reste joué, sauf pièce de combo à aller chercher.
+  const tez = main ? safe(() => tezzeretPlan(db, s, me, candidates.map((c) => c.actions), tezHelpers()), null) : null;
+  if (tez?.now) return tez.now;
+  if (tez) {
+    candidates = candidates.filter((c) => !tez.held(c.actions));
+    if (!candidates.length) return tez.later ?? pass;
+  }
 
   // Horizon commun : en phase principale, la pile vidée ; sinon la fin de l'étape (ou du combat).
   const depth = s.stack.length;
@@ -1947,6 +1959,7 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   let best: (typeof tried)[number] | null = null;
   for (const t of tried) if (t.gain > (best?.gain ?? 0) + 1e-6) best = t;
   if (best) return best.play;
+  if (tez?.later) return tez.later;
   return pass;
 }
 
@@ -2224,7 +2237,10 @@ function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
   // Electro quitte le champ de bataille : tout le mana disponible part en blessures (sinon il serait perdu).
   if (p.kind === "chooseMode" && p.key === "electroPay") return [{ type: "choose", player: p.player, mode: p.modes.length - 1 }];
   // Tezzeret the Seeker −X : le X qui atteint le meilleur artefact de la bibliothèque (une pièce de combo d'abord), sans loyauté gâchée.
-  if (p.kind === "chooseMode" && p.key === "tezzeretX") return tezzeretX(db, s, p);
+  if (p.kind === "chooseMode" && p.key === "tezzeretX") return tezzeretX(db, s, p, tezHelpers());
+  // Artefact cherché et mis en jeu (Tezzeret, Whir of Invention…) : celui qui rapporte le plus dans la situation.
+  const artifact = safe(() => artifactSearch(db, s, p, tezHelpers()), null);
+  if (artifact) return artifact;
   // Recherche qui complète un combo (une seule pièce manque) : on prend cette pièce, sans simuler (le gain n'apparaît qu'au coup suivant).
   if (p.kind === "search" && p.max >= 1 && p.min <= 1) {
     // Animar prêt : la pièce qui fait gagner (Statue, puis Walking Ballista), avant Painter's Servant.
@@ -2263,25 +2279,8 @@ function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
   return null;
 }
 
-function tezzeretX(db: CardDb, s: GameState, p: Extract<Pending, { kind: "chooseMode" }>): Action[] {
-  const me = p.player;
-  const artifacts = s.players[me].library
-    .map((i) => s.cards[i])
-    .filter((i) => i && safe(() => cardData(db, i).typeLine.includes("Artifact"), false))
-    .map((i) => ({ cmc: safe(() => cardData(db, i).cmc, 99), score: cardValue(db, s, i) + comboPieceScore(s, me, i.name) }));
-  let best = 0;
-  let bestScore = 0;
-  for (let x = 0; x < p.modes.length; x++) {
-    const reach = artifacts.filter((a) => a.cmc <= x);
-    if (!reach.length) continue;
-    const sc = Math.max(...reach.map((a) => a.score)) - 0.8 * x;
-    if (sc > bestScore) {
-      best = x;
-      bestScore = sc;
-    }
-  }
-  return [{ type: "choose", player: me, mode: best }];
-}
+/** Fonctions passées à aiTezzeret.ts. */
+const tezHelpers = (): TezzeretHelpers => ({ evaluate, comboPieceScore, permanentValue, danger: crackBack });
 
 /**
  * Choix des sorts group hug du deck Kenrith, que la simulation voit mal :
