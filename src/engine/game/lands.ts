@@ -324,6 +324,21 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       out.push(...manaOptions(db, state, { ...inst, name: o.name, copied: o.copied, counters: inst.counters }));
     }
   }
+  // Elvish Archdruid : {G} par Elfe que l'on contrôle ; Priest of Titania : {G} par Elfe sur le champ de bataille.
+  const perElf = /^\{T\}: Add \{G\} for each Elf( you control|) ?(?:on the battlefield)?\./m.exec(text);
+  if (perElf && inst.zone === "battlefield") {
+    const mine = /^\{T\}: Add \{G\} for each Elf you control\./m.test(text);
+    const n = state.battlefield.filter((i) => {
+      const o = state.cards[i];
+      return !!o && (!mine || o.controller === inst.controller) && isCreature(cardData(db, o)) && hasCreatureType(db, state, o, "Elf");
+    }).length;
+    if (n > 0) out.push({ colors: ["G"], amount: n });
+  }
+  // Marwyn, the Nurturer : {G} égal à sa force.
+  if (/^\{T\}: Add an amount of \{G\} equal to [\w' ]+'s power\./m.test(text) && inst.zone === "battlefield") {
+    const n = power(db, state, inst);
+    if (n > 0) out.push({ colors: ["G"], amount: n });
+  }
   // Gaea's Cradle : {G} par créature que l'on contrôle.
   if (/^\{T\}: Add \{G\} for each creature you control\./m.test(text)) {
     const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i))).length;

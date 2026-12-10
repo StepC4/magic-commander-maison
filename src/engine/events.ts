@@ -3,7 +3,7 @@ import { isActive, isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
 import { emblemAbility, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
-import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isLand, isPermanentCard, subtypes } from "./characteristics.ts";
+import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isLand, isLegendary, isPermanentCard, subtypes } from "./characteristics.ts";
 import { moveCard } from "./ops.ts";
 import { log, nextPlayer } from "./ops.ts";
 import { possibleTargets } from "./targets.ts";
@@ -38,7 +38,9 @@ export function keywordTrigger(state: GameState, name: string, controller: numbe
  */
 function throneExtras(db: CardDb, state: GameState, inst: CardInstance): number {
   if (!isCreature(cardData(db, inst))) return 0;
-  return state.battlefield.filter((i) => {
+  // Annie Joins Up : une capacité déclenchée d'une créature légendaire que l'on contrôle se déclenche une fois de plus.
+  const annies = isLegendary(cardData(db, inst)) ? state.battlefield.filter((i) => state.cards[i]?.name === "Annie Joins Up" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length : 0;
+  return annies + state.battlefield.filter((i) => {
     const t = state.cards[i];
     return !!t && t.name === "Roaming Throne" && t.iid !== inst.iid && t.controller === inst.controller && !!t.chosenType && !abilitiesLost(db, state, t) && hasCreatureType(db, state, inst, t.chosenType);
   }).length;

@@ -206,6 +206,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
     inst.activations[`loyalty${action.ability}`] = 1;
   }
   if (c.removeCounters) addCounters(state, inst.iid, c.removeCounters.kind, -c.removeCounters.n, true);
+  if (c.putCounter) addCounters(state, inst.iid, c.putCounter.kind, c.putCounter.n);
   if (c.tapCreatures) {
     for (const i of choices) {
       state.cards[i].tapped = true;

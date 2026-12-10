@@ -349,6 +349,7 @@ function finishCleanup(db: CardDb, state: GameState) {
     inst.damage = 0;
     inst.deathtouched = false;
     inst.boost = [0, 0];
+    delete inst.baseXY;
     // Hall of Echoes, Shifting Woodland : la copie prend fin (avant d'effacer les effets du tour).
     if (inst.grants.includes("CopyUntilEndOfTurn")) delete inst.copied;
     inst.grants = [];

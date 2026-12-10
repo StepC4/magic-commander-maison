@@ -112,6 +112,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer avec les artefacts de mana, installer le moteur de sacrifices (Jan, Ashnod's Altar, Krark-Clan Ironworks), puis drainer avec Blood Artist, Zulaport et Mirkwood Bats",
     engine: ["Jan Jansen, Chaos Crafter", "Academy Manufactor", "Ashnod's Altar", "Krark-Clan Ironworks", "Blood Artist", "Zulaport Cutthroat", "Mirkwood Bats", "Bastion of Remembrance", "Marionette Master", "Skullclamp"],
   },
+  "Voja, Jaws of the Conclave": {
+    style: "aggro",
+    summary: "accélérer avec les elfes, poser des Elfes et des Loups, puis attaquer avec Voja pour mettre des marqueurs sur toute l'équipe et piocher",
+    engine: ["Voja, Jaws of the Conclave", "Annie Joins Up", "Elvish Archdruid", "Leaf-Crowned Visionary", "Maskwood Nexus", "Shalai and Hallar", "Mirror Entity", "The Great Henge", "Hardened Scales"],
+  },
   "Kenrith, the Returned King": {
     style: "hug",
     summary: "aider tout le monde (group hug) et gagner par une victoire alternative",
