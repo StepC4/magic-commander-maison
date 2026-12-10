@@ -1,0 +1,249 @@
+// Moteur : actions basées sur l'état et départ d'un joueur.
+import type { CardDb } from "../../shared/cards.ts";
+import { scriptFor } from "../cardScripts.ts";
+import { cardData, isCreature, toughness, hasKeyword, isPlaneswalker, withStaticScope, isLegendary, isRingBearer, isSliverCard, battlefieldOf } from "../characteristics.ts";
+import { regenerate, moveCard, log, livingPlayers, nextPlayer } from "../ops.ts";
+import { isTwoHeaded, TWO_HEADED_POISON, teamOf, teamName } from "../teams.ts";
+import type { GameState } from "../types.ts";
+import { keepHand } from "./pending.ts";
+import { nextTurnPlayer, beginTurn, defendersToAsk } from "./turns.ts";
+
+// ───────────────────────── Actions basées sur l'état ─────────────────────────
+
+/** Morts des créatures, planeswalkers sans loyauté, sagas terminées… : vrai si quelque chose a changé. */
+function checkPermanents(db: CardDb, state: GameState): boolean {
+  let changed = false;
+  for (const iid of [...state.battlefield]) {
+    const inst = state.cards[iid];
+    if (!inst || inst.copyPending) continue;
+    const card = cardData(db, inst);
+    if (isCreature(card)) {
+      const t = toughness(db, state, inst);
+      const indestructible = hasKeyword(db, state, inst, "Indestructible");
+      if (t <= 0 || (!indestructible && (inst.damage >= t || (inst.deathtouched && inst.damage > 0)))) {
+        if (t > 0 && regenerate(state, inst)) {
+          changed = true;
+          continue;
+        }
+        moveCard(state, iid, "graveyard");
+        log(state, `${inst.name} meurt.`);
+        changed = true;
+        continue;
+      }
+    }
+    if (isPlaneswalker(card) && (inst.counters.loyalty ?? 0) <= 0) {
+      moveCard(state, iid, "graveyard");
+      log(state, `${inst.name} n'a plus de loyauté.`);
+      changed = true;
+      continue;
+    }
+    // Saga terminée (dernier chapitre résolu) : sacrifiée.
+    const saga = scriptFor(db, card).etb.saga;
+    const sagaBusy = state.stack.some((x) => x.source === iid) || state.triggers.some((x) => x.source === iid) || state.events.some((e) => e.kind === "lore" && e.iid === iid);
+    if (saga && (inst.counters.lore ?? 0) >= saga && !sagaBusy) {
+      moveCard(state, iid, "graveyard");
+      log(state, `${inst.name} : dernier chapitre, la saga est sacrifiée.`);
+      changed = true;
+      continue;
+    }
+    if (inst.attachedTo && state.cards[inst.attachedTo]?.zone !== "battlefield") delete inst.attachedTo;
+    if (inst.enchantedPlayer !== undefined && (!state.players[inst.enchantedPlayer] || state.players[inst.enchantedPlayer].lost)) delete inst.enchantedPlayer;
+    // Une aura qui n'enchante plus rien va au cimetière.
+    if (!inst.attachedTo && inst.enchantedPlayer === undefined && card.typeLine.includes("Aura")) {
+      moveCard(state, iid, "graveyard");
+      log(state, `${inst.name} n'enchante plus rien et va au cimetière.`);
+      changed = true;
+      continue;
+    }
+  }
+  return changed;
+}
+
+/** Mesmeric Orb : repère les permanents qui se sont dégagés (par n'importe quel effet) depuis la dernière vérification. */
+function trackUntaps(state: GameState) {
+  if (!state.battlefield.some((i) => state.cards[i]?.name === "Mesmeric Orb")) {
+    delete state.tappedMemo;
+    return;
+  }
+  const before = new Set(state.tappedMemo ?? []);
+  const now: string[] = [];
+  for (const iid of state.battlefield) {
+    const c = state.cards[iid];
+    if (!c) continue;
+    if (c.tapped) now.push(iid);
+    else if (before.has(iid)) state.events.push({ kind: "permanentUntapped", iid, player: c.controller });
+  }
+  state.tappedMemo = now;
+}
+
+export function checkStateBased(db: CardDb, state: GameState) {
+  let changed = true;
+  let guard = 0;
+  while (changed && guard++ < 20) {
+    changed = false;
+    for (const p of state.players) {
+      if (p.lost) continue;
+      const reasons: string[] = [];
+      if (p.life <= 0) reasons.push(isTwoHeaded(state) ? "son équipe n'a plus de points de vie" : "n'a plus de points de vie");
+      if (p.poison >= (isTwoHeaded(state) ? TWO_HEADED_POISON : 10)) reasons.push(isTwoHeaded(state) ? `son équipe a ${TWO_HEADED_POISON} marqueurs poison` : "a 10 marqueurs poison");
+      if (p.drewFromEmpty) reasons.push("a dû piocher dans une bibliothèque vide");
+      if (p.lostReason) reasons.push(p.lostReason);
+      const cmd = Object.entries(p.commanderDamage).find(([, d]) => d >= 21);
+      if (cmd) reasons.push(`a reçu 21 blessures de ${state.cards[cmd[0]]?.name ?? "commandant"}`);
+      if (reasons.length && state.step !== "mulligan") {
+        p.lost = true;
+        changed = true;
+        log(state, `${p.name} perd la partie : ${reasons[0]}.`);
+        // Troll à deux têtes : une équipe gagne ou perd ensemble (810.8a).
+        const mates = teamOf(state, p.id).filter((id) => id !== p.id && !state.players[id].lost);
+        for (const id of mates) {
+          state.players[id].lost = true;
+          log(state, `${state.players[id].name} perd la partie avec son coéquipier.`);
+        }
+        for (const id of [p.id, ...mates]) removePlayerCards(state, id);
+        for (const id of [p.id, ...mates]) afterPlayerLeft(db, state, id);
+      }
+    }
+    trackUntaps(state);
+    // Nim Deathmantle : la créature équipée est un Zombie noir tant qu'elle reste équipée.
+    for (const iid of state.battlefield) {
+      const inst = state.cards[iid];
+      if (!inst) continue;
+      const equipped = state.battlefield.some((o) => state.cards[o]?.attachedTo === iid && state.cards[o].name === "Nim Deathmantle" && !state.cards[o].suppressed);
+      if (equipped && !inst.nimZombie) inst.nimZombie = true;
+      else if (!equipped && inst.nimZombie) delete inst.nimZombie;
+    }
+    // Contrôle « tant que » : Mind Flayer, Sower of Temptation, Dragonlord Silumgar, Control Magic, Treachery.
+    for (const iid of state.battlefield) {
+      const inst = state.cards[iid];
+      const cs = inst?.controlSource;
+      if (!inst || !cs) continue;
+      const src = state.cards[cs.iid];
+      const srcIn = src?.zone === "battlefield";
+      if (cs.aura) {
+        // L'aura décide : son contrôleur actuel contrôle la créature enchantée.
+        if (srcIn && src.attachedTo === inst.iid) {
+          if (inst.controller !== src.controller) {
+            inst.controller = src.controller;
+            inst.sick = true;
+            cs.player = src.controller;
+            log(state, `${inst.name} passe sous le contrôle de ${state.players[src.controller].name} (${src.name}).`);
+            changed = true;
+          }
+          continue;
+        }
+      } else if (srcIn && (!cs.whileControlled || src.controller === cs.player)) continue;
+      delete inst.controlSource;
+      if (inst.controller === cs.player || inst.controller === src?.controller) {
+        inst.controller = inst.owner;
+        inst.sick = true;
+        log(state, `${inst.name} revient sous le contrôle de ${state.players[inst.owner].name}.`);
+      }
+      changed = true;
+    }
+    // Vedalken Shackles : le contrôle prend fin quand il se dégage ou quitte le champ de bataille.
+    for (const iid of state.battlefield) {
+      const inst = state.cards[iid];
+      if (!inst?.heldBy) continue;
+      const holder = state.cards[inst.heldBy];
+      if (holder?.zone === "battlefield" && holder.tapped) continue;
+      delete inst.heldBy;
+      inst.controller = inst.owner;
+      inst.sick = true;
+      log(state, `${inst.name} revient sous le contrôle de ${state.players[inst.owner].name}.`);
+      changed = true;
+    }
+    if (withStaticScope(state, () => checkPermanents(db, state))) changed = true;
+    const seen = new Map<string, string>();
+    for (const iid of [...state.battlefield].reverse()) {
+      const inst = state.cards[iid];
+      if (!inst || !(isLegendary(cardData(db, inst)) || isRingBearer(state, inst))) continue;
+      // Sliver Gravemother : la règle des légendes ne s'applique pas aux Slivers.
+      if (isSliverCard(cardData(db, inst)) && battlefieldOf(state, inst.controller).some((i) => i.name === "Sliver Gravemother")) continue;
+      // Hall of Echoes : la règle des légendes ne s'applique pas à ses permanents ce tour-ci.
+      if (state.players[inst.controller]?.noLegendRuleTurn === state.turn) continue;
+      // Nom réel de la carte : une copie (Phyrexian Metamorph…) porte le nom de ce qu'elle copie.
+      const key = `${inst.controller}:${cardData(db, inst).name}`;
+      if (seen.has(key)) {
+        moveCard(state, iid, "graveyard");
+        log(state, `${cardData(db, inst).name} : règle des légendes, l'ancien exemplaire va au cimetière.`);
+        changed = true;
+      } else seen.set(key, iid);
+    }
+  }
+  const alive = livingPlayers(state);
+  const aliveTeams = new Set(alive.map((p) => teamOf(state, p.id)[0]));
+  if (aliveTeams.size <= 1 && state.winner === null && state.step !== "mulligan") {
+    state.winner = alive[0]?.id ?? -1;
+    state.step = "gameOver";
+    state.pending = null;
+    state.queue = [];
+    if (alive[0]) log(state, isTwoHeaded(state) ? `${teamName(state, alive[0].id)} gagnent la partie !` : `${alive[0].name} gagne la partie !`);
+  }
+}
+
+export function removePlayerCards(state: GameState, player: number) {
+  // Créatures contrôlées par le joueur qui part : elles quittent le combat (changement de contrôle).
+  const leavingCtrl = (iid: string) => state.cards[iid]?.controller === player;
+  if (state.combat) {
+    state.combat.attacks = state.combat.attacks.filter((a) => a.defender !== player && state.cards[a.attacker]?.owner !== player && !leavingCtrl(a.attacker));
+    const attackers = new Set(state.combat.attacks.map((a) => a.attacker));
+    state.combat.blocks = state.combat.blocks.filter((b) => attackers.has(b.attacker) && state.cards[b.blocker]?.owner !== player && !leavingCtrl(b.blocker));
+  }
+  // Ses cartes quittent la partie (règle 800.4a).
+  state.battlefield = state.battlefield.filter((iid) => state.cards[iid]?.owner !== player);
+  // Cimetière, exil, main, bibliothèque et zone de commandement quittent aussi la partie : on ne peut plus les cibler.
+  const gone = state.players[player];
+  for (const zone of [gone.graveyard, gone.exile, gone.hand, gone.library, gone.command]) {
+    for (const iid of zone.splice(0)) if (state.cards[iid]) state.cards[iid].zone = "gone" as never; // hors partie
+  }
+  state.stack = state.stack.filter((s) => s.controller !== player);
+  state.triggers = state.triggers.filter((s) => s.controller !== player);
+  const present = new Set(state.battlefield);
+  for (const iid of state.battlefield) {
+    const inst = state.cards[iid];
+    if (!inst) continue;
+    // Équipements et auras attachés à un permanent qui a quitté la partie.
+    if (inst.attachedTo && !present.has(inst.attachedTo)) delete inst.attachedTo;
+    if (inst.controller === inst.owner) {
+      delete inst.eotControl;
+      continue;
+    }
+    // Les effets de contrôle qu'il a créés prennent fin : le permanent revient à son propriétaire.
+    const sourceGone = (src?: string) => !!src && (!present.has(src) || state.cards[src]?.owner === player);
+    const back = inst.controller === player || inst.eotControl === player || sourceGone(inst.heldBy) || sourceGone(inst.stolenBy);
+    if (!back) continue;
+    if (inst.stolenBy) delete inst.suppressed;
+    delete inst.stolenBy;
+    delete inst.heldBy;
+    delete inst.eotControl;
+    inst.controller = inst.owner;
+    inst.sick = true;
+    log(state, `${inst.name} revient sous le contrôle de ${state.players[inst.owner].name}.`);
+  }
+}
+
+export function afterPlayerLeft(db: CardDb, state: GameState, player: number) {
+  if (new Set(livingPlayers(state).map((p) => teamOf(state, p.id)[0])).size <= 1) return;
+  state.queue = state.queue.filter((q) => q.player !== player);
+  if (state.pending?.player === player) {
+    state.pending = null;
+    if (state.step === "mulligan") {
+      keepHand(db, state, player);
+      return;
+    }
+  }
+  if (state.activePlayer === player) {
+    state.combat = null;
+    state.stack = [];
+    state.activePlayer = nextTurnPlayer(state, player);
+    state.turn++;
+    beginTurn(db, state);
+    return;
+  }
+  if (state.priority === player) state.priority = nextPlayer(state, player);
+  if (state.step === "declareBlockers" && state.combat && !state.pending) {
+    const next = defendersToAsk(state);
+    if (next.length) state.pending = { kind: "declareBlockers", player: next[0] };
+  }
+}
