@@ -5,7 +5,7 @@ import { STARTING_LIFE, type Format } from "../shared/deckValidation.ts";
 import "./compile.ts";
 import "./cards/index.ts";
 import { rememberDb } from "./cards/urdragon.ts";
-import { laezels, setOpsDb, setResolver, vorinclexScale } from "./ops.ts";
+import { laezels, loyaltyGain, setOpsDb, setResolver, vorinclexScale } from "./ops.ts";
 import { choiceHandler, costOf, defineChoice, emblemAbility, scriptFor, type ActivatedAbility, type AltCost, type EffectCtx, type TriggeredAbility } from "./cardScripts.ts";
 import {
   isRingBearer,
@@ -2287,7 +2287,7 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
   inst.wasCast = true;
   if (item.x) inst.castX = item.x;
   if (item.data?.haste) inst.grants.push("Haste");
-  if (isPlaneswalker(card)) inst.counters.loyalty = vorinclexScale(state, inst.controller, parseInt(card.loyalty ?? "0", 10) || 0);
+  if (isPlaneswalker(card)) inst.counters.loyalty = loyaltyGain(state, inst.controller, parseInt(card.loyalty ?? "0", 10) || 0);
   applyEtbRules(db, state, inst.iid, item.x);
   if (script.spell) script.spell.resolve(ctxFor(db, state, item));
 }
@@ -2474,7 +2474,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
   }
   if (c.life) payLife(state, player, c.life);
   if (c.loyalty !== undefined) {
-    inst.counters.loyalty = (inst.counters.loyalty ?? 0) + (c.loyalty > 0 ? vorinclexScale(state, player, c.loyalty + laezels(state, player)) : c.loyalty);
+    inst.counters.loyalty = (inst.counters.loyalty ?? 0) + (c.loyalty > 0 ? loyaltyGain(state, player, c.loyalty) : c.loyalty);
     inst.activations[`loyalty${action.ability}`] = 1;
   }
   if (c.removeCounters) addCounters(state, inst.iid, c.removeCounters.kind, -c.removeCounters.n, true);
