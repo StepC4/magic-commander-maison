@@ -2,10 +2,10 @@
 import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { loyaltyGain } from "../ops.ts";
 import { scriptFor, defineChoice, type EffectCtx, type TriggeredAbility } from "../cardScripts.ts";
-import { cardData, abilitiesLost, isCreature, grantsFor, subtypes, cardHasType, isInstant, isSorcery, isLand, isSliverCard, battlefieldOf, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
+import { cardData, hasCreatureType, abilitiesLost, isCreature, grantsFor, subtypes, cardHasType, isInstant, isSorcery, isLand, isSliverCard, battlefieldOf, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
 import { emit, abilityByKey } from "../events.ts";
 import { poolTotal } from "../mana.ts";
-import { canBeSacrificed, lifeLocked, payLife, log, moveCard, describeTarget, playerName, createToken } from "../ops.ts";
+import { canBeSacrificed, lifeLocked, payLife, addCounters, log, moveCard, describeTarget, playerName, createToken } from "../ops.ts";
 import { isValidTarget, possibleTargets } from "../targets.ts";
 import type { TargetSpec } from "../targets.ts";
 import type { GameState, Target, ManaColor, RestrictedMana, CardInstance, StackItem, Pending } from "../types.ts";
@@ -131,6 +131,7 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
   const spellCard = cardData(db, inst);
   if (isInstant(spellCard) || isSorcery(spellCard)) p.instantSorceryCast = p.instantSorceryCast?.turn === state.turn ? { turn: state.turn, n: p.instantSorceryCast.n + 1 } : { turn: state.turn, n: 1 };
   if (!isCreature(spellCard)) p.noncreatureCast = { turn: state.turn, n: (p.noncreatureCast?.turn === state.turn ? p.noncreatureCast.n : 0) + 1 };
+  if (isCreature(spellCard) && hasCreatureType(db, state, inst, "Human")) p.humanCast = { turn: state.turn, n: (p.humanCast?.turn === state.turn ? p.humanCast.n : 0) + 1 };
   delete p.affinityTurn;
   const item: StackItem = {
     id: `s${state.nextId++}`,
@@ -405,5 +406,10 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
   if (item.data?.haste) inst.grants.push("Haste");
   if (isPlaneswalker(card)) inst.counters.loyalty = loyaltyGain(state, inst.controller, parseInt(card.loyalty ?? "0", 10) || 0);
   applyEtbRules(db, state, inst.iid, item.x);
+  // Torgal, A Fine Hound : le Humain arrive avec un marqueur +1/+1 de plus par Chien et/ou Loup que l'on contrôle.
+  if (item.data?.torgal) {
+    const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && (hasCreatureType(db, state, i, "Dog") || hasCreatureType(db, state, i, "Wolf"))).length;
+    if (n > 0) addCounters(state, inst.iid, "+1/+1", n);
+  }
   if (script.spell) script.spell.resolve(ctxFor(db, state, item));
 }

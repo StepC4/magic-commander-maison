@@ -104,6 +104,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   inst.deathtouched = false;
   inst.counters = {};
   inst.boost = [0, 0];
+  delete inst.baseXY;
   inst.grants = [];
   inst.activations = {};
   inst.sick = true;

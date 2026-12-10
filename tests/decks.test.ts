@@ -23,7 +23,7 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 19 decks", () => {
+  it("contient les 20 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Anim Pakal, Thousandth Moon",
       "Animar, Soul of Elements",
@@ -41,6 +41,7 @@ describe("decks de départ", () => {
       "The Notary Hobbits",
       "The Ur-Dragon",
       "Urza, Lord High Artificer",
+      "Voja, Jaws of the Conclave",
       "Vorel of the Hull Clade",
       "Zellix, Sanity Flayer",
       "animar-anthony",

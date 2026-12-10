@@ -130,6 +130,8 @@ export function hasCreatureType(db: CardDb, state: GameState | null, inst: CardI
   if (all > none) return true;
   if (card.keywords.includes("Changeling")) return true;
   if (subtypes(card).includes(type)) return true;
+  // Maskwood Nexus : les créatures de son contrôleur (et ses cartes de créature hors du champ de bataille) ont tous les types.
+  if (state && isCreature(card) && state.battlefield.some((i) => state.cards[i]?.name === "Maskwood Nexus" && state.cards[i].controller === (inst.zone === "battlefield" ? inst.controller : inst.owner))) return true;
   if (inst.grants.includes(`type:${type}`) || inst.extraTypes?.includes(type)) return true;
   if ((inst.name === "Metallic Mimic" || inst.name === "Roaming Throne") && inst.chosenType === type) return true;
   // Effets du type "tous les permanents sont des Slivers" ou Morophon : non gérés ici.
@@ -258,7 +260,7 @@ export function basePower(card: Card): number {
 export function power(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
   const m = staticMods(db, state, inst);
-  return (slimed(db, state, inst) ? 2 : basePower(card)) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[0] + (inst.lasting?.boost?.[0] ?? 0) + m.power;
+  return (inst.baseXY ?? (slimed(db, state, inst) ? 2 : basePower(card))) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[0] + (inst.lasting?.boost?.[0] ?? 0) + m.power;
 }
 
 /** Maha, Its Feathers Night : les créatures de ses adversaires ont une endurance de base de 1. */
@@ -277,7 +279,7 @@ export function isRingBearer(state: GameState | null, inst: CardInstance): boole
 
 export function toughness(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
-  const printed = slimed(db, state, inst) ? 2 : num(card.faces ? card.faces[0].toughness : card.toughness);
+  const printed = inst.baseXY ?? (slimed(db, state, inst) ? 2 : num(card.faces ? card.faces[0].toughness : card.toughness));
   const base = (isCreature(card) && mahaBase(db, state, inst) ? 1 : printed) - (inst.counters["-0/-1"] ?? 0);
   const m = staticMods(db, state, inst);
   return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[1] + (inst.lasting?.boost?.[1] ?? 0) + m.toughness;

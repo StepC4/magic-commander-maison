@@ -24,6 +24,8 @@ export interface AbilityCost {
   /** Variation de loyauté (planeswalkers) : +1, -3… */
   loyalty?: number;
   removeCounters?: { kind: string; n: number };
+  /** Mettre des marqueurs sur ce permanent (coût : Devoted Druid, un marqueur -1/-1). */
+  putCounter?: { kind: string; n: number };
   /** Sacrifier d'autres permanents. */
   sacrifice?: { n: number; label: string; filter(db: CardDb, state: GameState, inst: CardInstance): boolean };
   /** Défausser des cartes. */

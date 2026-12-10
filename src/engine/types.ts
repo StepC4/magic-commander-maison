@@ -62,6 +62,8 @@ export interface CardInstance {
   counters: Record<string, number>;
   /** Bonus de force/endurance jusqu'à la fin du tour. */
   boost: [number, number];
+  /** Force et endurance de base fixées jusqu'à la fin du tour (Mirror Entity). */
+  baseXY?: number;
   isCommander: boolean;
   isToken: boolean;
   /** Pour un jeton : ses caractéristiques (il n'existe pas dans la base de cartes). */
@@ -282,6 +284,8 @@ export interface Player {
   blessing?: boolean;
   /** Sorts non-créature lancés ce tour-ci (Esper Sentinel). */
   noncreatureCast?: { turn: number; n: number };
+  /** Sorts de créature Humain lancés ce tour (Torgal, A Fine Hound). */
+  humanCast?: { turn: number; n: number };
   /** Salle actuelle dans l'Undercity (initiative). */
   undercity?: number;
   /** Dernier tour où ce joueur est « descendu » (carte de permanent mise dans son cimetière). */

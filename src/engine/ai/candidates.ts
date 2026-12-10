@@ -167,7 +167,7 @@ export function filterBoosts(db: CardDb, start: GameState, pre: Action[], me: nu
       const ab = list[index].ab;
       if (!ab.isMana) continue;
       const cost = safe(() => costOf(db, t, ab, inst), undefined);
-      if (!cost?.tap || !cost.mana || cost.life || cost.sacrifice || cost.sacrificeSelf || cost.tapCreatures || cost.discard || cost.removeCounters || cost.exileSelf) continue;
+      if (!cost?.tap || !cost.mana || cost.life || cost.sacrifice || cost.sacrificeSelf || cost.tapCreatures || cost.discard || cost.removeCounters || cost.putCounter || cost.exileSelf) continue;
       if (safe(() => cannotActivate(db, t, me, inst, index), "x") !== null) continue;
       const taps = safe(() => planManaPayment(db, t, me, cost.mana!, 0, { abilitySource: inst }), null);
       if (!taps || taps.some((m) => m.iid === inst.iid)) continue;
@@ -335,7 +335,7 @@ function animationUseful(s: GameState, me: number, inst: CardInstance): boolean 
 function freeAbility(c: AbilityCost | undefined): boolean {
   if (!c) return true;
   const mana = !!c.mana && !/^(\{0\})?$/.test(c.mana.trim());
-  return !mana && !c.tap && !c.life && !c.sacrificeSelf && !c.loyalty && !c.removeCounters && !c.sacrifice && !c.discard && !c.exileSelf && !c.discardSelf && !c.removeCounterFrom && !c.exileFromGraveyard && !c.tapCreatures;
+  return !mana && !c.tap && !c.life && !c.sacrificeSelf && !c.loyalty && !c.removeCounters && !c.putCounter && !c.sacrifice && !c.discard && !c.exileSelf && !c.discardSelf && !c.removeCounterFrom && !c.exileFromGraveyard && !c.tapCreatures;
 }
 
 export function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: boolean, boosts: ManaBoost[] = [{ pre: [], state: s }]): Candidate[] {
