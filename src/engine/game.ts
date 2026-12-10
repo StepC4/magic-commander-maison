@@ -320,6 +320,11 @@ function applyCore(db: CardDb, prev: GameState, action: Action): GameState {
   // Troll à deux têtes : une équipe reçoit la priorité ensemble (810.5) ; le coéquipier de celui qui l'a peut agir à sa place.
   if (state.priority !== action.player && isTwoHeaded(state) && sameTeam(state, state.priority, action.player) && action.type !== "pass") state.priority = action.player;
   if (state.priority !== action.player) throw new RuleError(`Ce n'est pas à ${p.name} d'agir.`);
+  // Il a repris la main (bouton « Répondre à la prochaine occasion ») : c'est fait.
+  if (state.stopNext?.includes(action.player)) {
+    state.stopNext = state.stopNext.filter((x) => x !== action.player);
+    if (!state.stopNext.length) delete state.stopNext;
+  }
 
   switch (action.type) {
     case "pass":
@@ -381,6 +386,13 @@ function manualAction(db: CardDb, state: GameState, action: Action): boolean {
       if (action.on) list.push(p.id);
       state.passUntilTurn = list.length ? list : undefined;
       log(state, action.on ? `${p.name} passe tout jusqu'à son prochain tour.` : `${p.name} reprend la main.`);
+      return true;
+    }
+    case "stopAtNext": {
+      const list = (state.stopNext ?? []).filter((x) => x !== p.id);
+      if (action.on) list.push(p.id);
+      state.stopNext = list.length ? list : undefined;
+      if (action.on) log(state, `${p.name} demande la main à sa prochaine priorité pour répondre.`);
       return true;
     }
     case "concede":

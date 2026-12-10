@@ -126,6 +126,7 @@ export function passKey(s: GameState, player: number): string | null {
  *   (option prise pendant son propre tour) il n'attaque pas. Il garde la main pour les choix
  *   obligatoires : bloqueurs quand on l'attaque, sacrifices, défausses, cibles de ses déclenchements…
  * - Arrêts automatiques (`autoStops`) : voir shouldAutoPass.
+ * - « Répondre à la prochaine occasion » (`stopNext`) : le joueur garde la main à sa prochaine priorité.
  * - `passed` : signatures des passes déjà faites (passKey), pour enchaîner les capacités identiques.
  */
 export function autoAction(
@@ -144,6 +145,8 @@ export function autoAction(
     if (p.kind === "declareAttackers" && passesUntilTurn(s, p.player)) return { type: "declareAttackers", player: p.player, attacks: [] };
     return null;
   }
+  // « Répondre à la prochaine occasion » : il garde la main, même s'il passait tout jusqu'à son tour.
+  if (s.stopNext?.includes(s.priority) && !isAi(s.priority)) return null;
   if (passesUntilTurn(s, s.priority)) return { type: "pass", player: s.priority };
   // Capacité identique à une autre sur laquelle ce joueur vient de passer (voir passKey) :
   // toujours pour l'ordinateur, avec les arrêts automatiques pour un humain.

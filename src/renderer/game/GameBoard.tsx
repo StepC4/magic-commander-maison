@@ -136,6 +136,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   const logRef = useRef<HTMLDivElement>(null);
 
   const actor = whoMustAct(state);
+  /** Le joueur affiché a demandé la main à sa prochaine priorité (bouton « Répondre à la prochaine occasion »). */
+  const stopsNext = !!state.stopNext?.includes(seatView);
 
   // Changement de joueur : on affiche le rideau pour cacher la main.
   useEffect(() => {
@@ -1756,6 +1758,19 @@ export function GameBoard({ initial, net, onQuit }: Props) {
               title={net ? "Annule la dernière action, pour tous les joueurs" : "Revenir à l'action précédente"}
             >
               ↶ Revenir en arrière (Ctrl+Z)
+            </button>
+          )}
+          {state.winner === null && !isAi(seatView) && !state.players[seatView]?.lost && actor !== seatView && (
+            <button
+              className={stopsNext ? "primary" : undefined}
+              onClick={() => dispatch({ type: "stopAtNext", player: seatView, on: !stopsNext })}
+              title={
+                stopsNext
+                  ? "Annule : les arrêts automatiques reprennent"
+                  : "Arrête le défilement automatique (déclenchements identiques, arrêts automatiques, passer jusqu'à mon tour) : tu gardes la main à ta prochaine priorité pour répondre."
+              }
+            >
+              {stopsNext ? "✋ Tu auras la main à ta prochaine priorité" : "✋ Répondre à la prochaine occasion"}
             </button>
           )}
           {state.winner === null && !isAi(seatView) && !state.players[seatView]?.lost && (

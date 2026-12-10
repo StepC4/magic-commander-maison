@@ -122,4 +122,30 @@ describe("piles de déclenchements identiques", () => {
     delete top.ability;
     expect(passKey(spell, 1)).toBeNull();
   });
+
+  it("« Répondre à la prochaine occasion » : Bob garde la main au prochain déclenchement, puis le défilement reprend", () => {
+    const passed = new Set<string>();
+    let s = pass(orbPile(), passed);
+    // Alice a la priorité ; Bob demande la main pour la prochaine fois.
+    s = act(s, { type: "stopAtNext", player: 1, on: true });
+    s = run(s, true, () => false, passed);
+    expect(s.stack.length).toBe(3);
+    expect(s.priority).toBe(1);
+    expect(autoAction(cards, s, true, () => false, passed)).toBeNull();
+    // Il passe lui-même : la demande est faite, les suivants défilent de nouveau.
+    s = pass(s, passed);
+    expect(s.stopNext).toBeUndefined();
+    s = run(s, true, () => false, passed);
+    expect(s.stack.length).toBe(0);
+  });
+
+  it("« Répondre à la prochaine occasion » l'emporte aussi sur « passer jusqu'à mon prochain tour »", () => {
+    let s = orbPile();
+    s = act(s, { type: "passUntilMyTurn", player: 1, on: true });
+    s = act(s, { type: "pass", player: 1 });
+    s = act(s, { type: "stopAtNext", player: 1, on: true });
+    s = run(s, true, () => false, new Set());
+    expect(s.priority).toBe(1);
+    expect(s.stack.length).toBe(3);
+  });
 });
