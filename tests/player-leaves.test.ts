@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { flushTriggers, processEvents } from "../src/engine/events.ts";
+import { moveCard } from "../src/engine/ops.ts";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
 import { applyAction, checkStateBased, createGame } from "../src/engine/game.ts";
@@ -63,5 +65,40 @@ describe("un joueur quitte la partie (règle 800.4a)", () => {
     s = act(s, { type: "concede", player: 1 });
     expect(s.combat?.attacks ?? []).toHaveLength(0);
     expect(s.cards[stolen].controller).toBe(2);
+  });
+});
+
+describe("cartes hors partie et titans Eldrazi", () => {
+  it("le cimetière d'un joueur éliminé n'est plus ciblable", async () => {
+    const { possibleTargets } = await import("../src/engine/targets.ts");
+    let s = ready();
+    const dead = s.players[1];
+    const card = s.cards[dead.library[0]];
+    dead.library.splice(0, 1);
+    card.zone = "graveyard";
+    dead.graveyard.push(card.iid);
+    const spec = { kind: "graveyardCard", label: "x" } as never;
+    expect(possibleTargets(s, cards, spec, 0).length).toBeGreaterThan(0);
+    s = act(s, { type: "concede", player: 1 });
+    expect(s.players[1].graveyard).toHaveLength(0);
+    expect(possibleTargets(s, cards, spec, 0).some((t) => t.kind === "card" && t.iid === card.iid)).toBe(false);
+  });
+
+  it("Ulamog mis au cimetière : le cimetière est mélangé dans la bibliothèque", () => {
+    const d = { name: "D", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, { name: "Ulamog, the Infinite Gyre", count: 1 }, { name: "Llanowar Elves", count: 1 }] };
+    let s = createGame(cards, [0, 1].map((i) => ({ name: `J${i}`, deck: d })), "duel", 3);
+    while (s.pending?.kind === "mulligan") s = act(s, { type: "keep", player: s.pending.player });
+    const p = s.players[0];
+    const ul = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Ulamog, the Infinite Gyre")!;
+    const el = Object.values(s.cards).find((c) => c.owner === 0 && c.name === "Llanowar Elves")!;
+    for (const c of [ul, el]) for (const z of [p.library, p.hand]) if (z.includes(c.iid)) z.splice(z.indexOf(c.iid), 1);
+    el.zone = "graveyard"; p.graveyard.push(el.iid);
+    ul.zone = "battlefield"; ul.controller = 0; s.battlefield.push(ul.iid);
+    moveCard(s, ul.iid, "graveyard");
+    processEvents(cards, s);
+    flushTriggers(cards, s);
+    expect(s.stack.length).toBeGreaterThan(0);
+    for (let i = 0; i < 4 && s.stack.length > 0; i++) s = act(s, { type: "pass", player: s.priority });
+    expect(s.players[0].graveyard).toHaveLength(0);
   });
 });

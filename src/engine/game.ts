@@ -3030,6 +3030,11 @@ function removePlayerCards(state: GameState, player: number) {
   }
   // Ses cartes quittent la partie (règle 800.4a).
   state.battlefield = state.battlefield.filter((iid) => state.cards[iid]?.owner !== player);
+  // Cimetière, exil, main, bibliothèque et zone de commandement quittent aussi la partie : on ne peut plus les cibler.
+  const gone = state.players[player];
+  for (const zone of [gone.graveyard, gone.exile, gone.hand, gone.library, gone.command]) {
+    for (const iid of zone.splice(0)) if (state.cards[iid]) state.cards[iid].zone = "gone" as never; // hors partie
+  }
   state.stack = state.stack.filter((s) => s.controller !== player);
   state.triggers = state.triggers.filter((s) => s.controller !== player);
   const present = new Set(state.battlefield);
