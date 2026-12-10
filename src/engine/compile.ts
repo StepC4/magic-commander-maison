@@ -1,12 +1,13 @@
 // « Compilateur » de textes de règles : reconnaît les formulations les plus courantes
 // et en déduit les capacités, sans avoir à écrire un script pour chaque carte.
 import type { Card, CardDb } from "../shared/cards.ts";
-import { setCompiler, type ActivatedAbility, type CardScript, type StaticAbility, type TriggeredAbility } from "./cardScripts.ts";
+import { hasHandScript, setCompiler, type ActivatedAbility, type CardScript, type StaticAbility, type TriggeredAbility } from "./cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isLand } from "./characteristics.ts";
 import { addCounters, dealDamage, drawCards, gainLife, log, playerName } from "./ops.ts";
 import { ask, landFilter, parseNumber, searchLibrary } from "./effects.ts";
 import type { CardInstance, GameState } from "./types.ts";
 import { manaAbilities } from "./mana.ts";
+import { readCard } from "./reader.ts";
 
 const KEYWORD_LIST = [
   "flying",
@@ -67,7 +68,7 @@ function matchesScope(db: CardDb, state: GameState, scope: { other: boolean; sub
   return true;
 }
 
-export function compileCard(card: Card): Partial<CardScript> {
+export function compileCard(card: Card, useReader = true): Partial<CardScript> {
   const activated: ActivatedAbility[] = [];
   const triggered: TriggeredAbility[] = [];
   const statics: StaticAbility[] = [];
@@ -346,6 +347,15 @@ export function compileCard(card: Card): Partial<CardScript> {
   }
   const total = all.length;
   script.complete = handled + manaLines >= total;
+  // Carte sans script écrit à la main que ces règles ne gèrent pas entièrement : le lecteur automatique
+  // essaie de comprendre tout son texte (tout ou rien, voir reader.ts).
+  if (!script.complete && useReader && !hasHandScript(card.name)) {
+    const read = readCard(card, (line) => {
+      const one = compileCard({ ...card, oracleText: line, faces: undefined }, false);
+      return one.complete ? one : null;
+    });
+    if (read) return read;
+  }
   return script;
 }
 

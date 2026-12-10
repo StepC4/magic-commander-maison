@@ -1,0 +1,507 @@
+{
+ "sunbeam spellbomb": {
+  "id": "014c94d8-2c39-4d33-902b-fa2398406fd5",
+  "name": "Sunbeam Spellbomb",
+  "manaCost": "{1}",
+  "cmc": 1.0,
+  "typeLine": "Artifact",
+  "oracleText": "{W}, Sacrifice this artifact: You gain 5 life.\n{1}, Sacrifice this artifact: Draw a card.",
+  "colors": [],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "nimble thopterist": {
+  "id": "01813091-75e8-431b-ba3f-b1ea1ba20a3b",
+  "name": "Nimble Thopterist",
+  "manaCost": "{3}{U}",
+  "cmc": 4.0,
+  "typeLine": "Creature — Vedalken Artificer",
+  "oracleText": "When this creature enters, create a 1/1 colorless Thopter artifact creature token with flying.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  },
+  "power": "3",
+  "toughness": "2"
+ },
+ "throttle": {
+  "id": "01823ab7-b9f6-48bc-b45c-9b0fabc6f657",
+  "name": "Throttle",
+  "manaCost": "{4}{B}",
+  "cmc": 5.0,
+  "typeLine": "Instant",
+  "oracleText": "Target creature gets -4/-4 until end of turn.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "lich's caress": {
+  "id": "01b3af6d-ab7d-4137-a94a-1cf2cbfd9d44",
+  "name": "Lich's Caress",
+  "manaCost": "{3}{B}{B}",
+  "cmc": 5.0,
+  "typeLine": "Sorcery",
+  "oracleText": "Destroy target creature. You gain 3 life.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "spidery grasp": {
+  "id": "021ce403-cbfa-4d69-a6e9-473d58bd477a",
+  "name": "Spidery Grasp",
+  "manaCost": "{2}{G}",
+  "cmc": 3.0,
+  "typeLine": "Instant",
+  "oracleText": "Untap target creature. It gets +2/+4 and gains reach until end of turn. (It can block creatures with flying.)",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "drag under": {
+  "id": "021d8596-782a-4cfd-8b70-ac5bb8a5aff1",
+  "name": "Drag Under",
+  "manaCost": "{2}{U}",
+  "cmc": 3.0,
+  "typeLine": "Sorcery",
+  "oracleText": "Return target creature to its owner's hand.\nDraw a card.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "checkpoint officer": {
+  "id": "03e25120-b4e4-409e-8dbc-7574ea4c78d6",
+  "name": "Checkpoint Officer",
+  "manaCost": "{1}{W}",
+  "cmc": 2.0,
+  "typeLine": "Creature — Human Soldier",
+  "oracleText": "{1}{W}, {T}: Tap target creature.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  },
+  "power": "1",
+  "toughness": "2"
+ },
+ "mudbutton torchrunner": {
+  "id": "045b2b84-96bd-46fb-8aae-a33968e741c7",
+  "name": "Mudbutton Torchrunner",
+  "manaCost": "{2}{R}",
+  "cmc": 3.0,
+  "typeLine": "Creature — Goblin Warrior",
+  "oracleText": "When this creature dies, it deals 3 damage to any target.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  },
+  "power": "1",
+  "toughness": "1"
+ },
+ "rig for war": {
+  "id": "05bbd557-e2c0-4855-8fe6-00527fa39878",
+  "name": "Rig for War",
+  "manaCost": "{1}{R}",
+  "cmc": 2.0,
+  "typeLine": "Instant",
+  "oracleText": "Target creature gets +3/+0 and gains reach and first strike until end of turn.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "tattered mummy": {
+  "id": "066e7379-d439-41cb-a8c9-60964040b110",
+  "name": "Tattered Mummy",
+  "manaCost": "{1}{B}",
+  "cmc": 2.0,
+  "typeLine": "Creature — Zombie Jackal",
+  "oracleText": "When this creature dies, each opponent loses 2 life.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  },
+  "power": "1",
+  "toughness": "2"
+ },
+ "shivan hellkite": {
+  "id": "069be6a0-9545-4fdc-ad40-957fe307db7a",
+  "name": "Shivan Hellkite",
+  "manaCost": "{5}{R}{R}",
+  "cmc": 7.0,
+  "typeLine": "Creature — Dragon",
+  "oracleText": "Flying (This creature can't be blocked except by creatures with flying or reach.)\n{1}{R}: This creature deals 1 damage to any target.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [
+   "Flying"
+  ],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  },
+  "power": "5",
+  "toughness": "5"
+ },
+ "brazen wolves": {
+  "id": "0b5a3d7b-6b2c-4e91-8218-2b957277855c",
+  "name": "Brazen Wolves",
+  "manaCost": "{2}{R}",
+  "cmc": 3.0,
+  "typeLine": "Creature — Wolf",
+  "oracleText": "Whenever this creature attacks, it gets +2/+0 until end of turn.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  },
+  "power": "2",
+  "toughness": "3"
+ },
+ "brotherhood patriarch": {
+  "id": "0c766a86-9c70-465e-874b-9d9f3b4eb090",
+  "name": "Brotherhood Patriarch",
+  "manaCost": "{3}{B}",
+  "cmc": 4.0,
+  "typeLine": "Creature — Human Assassin",
+  "oracleText": "When this creature dies, each opponent loses 2 life and you gain 2 life.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  },
+  "power": "4",
+  "toughness": "1"
+ },
+ "putrid leech": {
+  "id": "16b723bc-aab9-40f2-8e1b-b9c2bd2af3bc",
+  "name": "Putrid Leech",
+  "manaCost": "{B}{G}",
+  "cmc": 2.0,
+  "typeLine": "Creature — Zombie Leech",
+  "oracleText": "Pay 2 life: This creature gets +2/+2 until end of turn. Activate only once each turn.",
+  "colors": [
+   "B",
+   "G"
+  ],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  },
+  "power": "2",
+  "toughness": "2"
+ },
+ "overrun": {
+  "id": "204f9afe-c20b-4933-b5cd-aa572784762a",
+  "name": "Overrun",
+  "manaCost": "{2}{G}{G}{G}",
+  "cmc": 5.0,
+  "typeLine": "Sorcery",
+  "oracleText": "Creatures you control get +3/+3 and gain trample until end of turn. (Each of those creatures can deal excess combat damage to the player or planeswalker it's attacking.)",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "charge": {
+  "id": "36b5022d-fa62-46ea-97ab-23c0f60f62a5",
+  "name": "Charge",
+  "manaCost": "{W}",
+  "cmc": 1.0,
+  "typeLine": "Instant",
+  "oracleText": "Creatures you control get +1/+1 until end of turn.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "hornet queen": {
+  "id": "3b1f8108-6911-49e9-8f78-f950bb58cb6c",
+  "name": "Hornet Queen",
+  "manaCost": "{4}{G}{G}{G}",
+  "cmc": 7.0,
+  "typeLine": "Creature — Insect",
+  "oracleText": "Flying, deathtouch\nWhen this creature enters, create four 1/1 green Insect creature tokens with flying and deathtouch.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [
+   "Deathtouch",
+   "Flying"
+  ],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  },
+  "power": "2",
+  "toughness": "2"
+ },
+ "kavaron turbodrone": {
+  "id": "3ebb8542-5d1d-4f0b-92a9-5a98425860fd",
+  "name": "Kavaron Turbodrone",
+  "manaCost": "{2}{R}",
+  "cmc": 3.0,
+  "typeLine": "Artifact Creature — Robot Scout",
+  "oracleText": "{T}: Target creature you control gets +1/+1 and gains haste until end of turn. Activate only as a sorcery.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  },
+  "power": "2",
+  "toughness": "3"
+ },
+ "false summoning": {
+  "id": "4f891c68-c959-4210-94e5-94a8e487d5ef",
+  "name": "False Summoning",
+  "manaCost": "{1}{U}",
+  "cmc": 2.0,
+  "typeLine": "Instant",
+  "oracleText": "Counter target creature spell.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "opt": {
+  "id": "713332c1-5bd8-400f-bfff-c1ca0697a043",
+  "name": "Opt",
+  "manaCost": "{U}",
+  "cmc": 1.0,
+  "typeLine": "Instant",
+  "oracleText": "Scry 1. (Look at the top card of your library. You may put that card on the bottom.)\nDraw a card.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [
+   "Scry"
+  ],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "ember hauler": {
+  "id": "7d313958-49ca-4592-97c7-20f12c8468a8",
+  "name": "Ember Hauler",
+  "manaCost": "{R}{R}",
+  "cmc": 2.0,
+  "typeLine": "Creature — Goblin",
+  "oracleText": "{1}, Sacrifice this creature: It deals 2 damage to any target.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  },
+  "power": "2",
+  "toughness": "2"
+ },
+ "volcanic hammer": {
+  "id": "98fa5a06-0553-40fd-999c-bc31c9b3f4db",
+  "name": "Volcanic Hammer",
+  "manaCost": "{1}{R}",
+  "cmc": 2.0,
+  "typeLine": "Sorcery",
+  "oracleText": "Volcanic Hammer deals 3 damage to any target.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "fountain of renewal": {
+  "id": "df024c55-c008-48ec-a1a5-02ce336e3de6",
+  "name": "Fountain of Renewal",
+  "manaCost": "{1}",
+  "cmc": 1.0,
+  "typeLine": "Artifact",
+  "oracleText": "At the beginning of your upkeep, you gain 1 life.\n{3}, Sacrifice this artifact: Draw a card.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "hop to it": {
+  "id": "e8a9350a-07c1-47ed-8c4f-88e4b3b17545",
+  "name": "Hop to It",
+  "manaCost": "{2}{W}",
+  "cmc": 3.0,
+  "typeLine": "Sorcery",
+  "oracleText": "Create three 1/1 white Rabbit creature tokens.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ }
+}
