@@ -155,6 +155,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.castFrom;
   delete inst.extraTypes;
   delete inst.extraColors;
+  delete inst.nimZombie;
   delete inst.controlSource;
   delete inst.sacrificeAtCleanup;
   delete inst.offTiming;
@@ -235,8 +236,14 @@ function pulmonicSaves(state: GameState, inst: CardInstance): boolean {
 }
 
 /** Crée un jeton sur le champ de bataille. */
-export function createToken(state: GameState, controller: number, def: Card, n = 1, raw = false): string[] {
+export function createToken(state: GameState, controller: number, def: Card, n = 1, raw = false, replaced = false): string[] {
   registerToken(def);
+  // Academy Manufactor : un Indice, une Nourriture ou un Trésor est remplacé par un de chaque (×3 par Manufactor de plus).
+  const manufactors = !replaced && isClueFoodTreasure(def) ? academyManufactors(state, controller) : 0;
+  if (manufactors > 0 && n > 0) {
+    const each = n * 3 ** (manufactors - 1);
+    return [MANUFACTOR_CLUE, MANUFACTOR_FOOD, HULL_TREASURE].flatMap((d) => createToken(state, controller, d, each, raw, true));
+  }
   // Doubling Season : deux fois plus de jetons (un facteur 2 par exemplaire que le joueur contrôle).
   if (!raw) n *= 2 ** doublingSeasons(state, controller) * 2 ** tokenDoublers(state, controller);
   if (n > 0) {
@@ -268,9 +275,23 @@ export function createToken(state: GameState, controller: number, def: Card, n =
     state.battlefield.push(iid);
     mimicBonus(state, state.cards[iid]);
     state.events.push({ kind: "etb", iid, player: controller });
+    state.events.push({ kind: "tokenCreated", iid, player: controller });
     ids.push(iid);
   }
   return ids;
+}
+
+/** Un Indice, une Nourriture ou un Trésor (Academy Manufactor). */
+function isClueFoodTreasure(def: Card): boolean {
+  return def.layout === "token" && /Token Artifact — (Clue|Food|Treasure)\b/.test(def.typeLine);
+}
+
+/** Nombre d'Academy Manufactor (actifs) que ce joueur contrôle. */
+export function academyManufactors(state: GameState, player: number): number {
+  return state.battlefield.filter((sid) => {
+    const s = state.cards[sid];
+    return !!s && s.controller === player && !s.suppressed && (opsDb ? cardData(opsDb, s).name : s.name) === "Academy Manufactor";
+  }).length;
 }
 
 // ───── Jetons connus (pour l'outil manuel « créer un jeton ») ─────
@@ -524,6 +545,8 @@ export function addCounters(state: GameState, iid: string, kind: string, n: numb
   }
 }
 
+const MANUFACTOR_CLUE = tokenDef("Clue", "Token Artifact — Clue", null, null, [], [], "{2}, Sacrifice this artifact: Draw a card.");
+const MANUFACTOR_FOOD = tokenDef("Food", "Token Artifact — Food", null, null, [], [], "{2}, {T}, Sacrifice this artifact: You gain 3 life.");
 const HULL_TREASURE = tokenDef("Treasure", "Token Artifact — Treasure", null, null, [], [], "{T}, Sacrifice this artifact: Add one mana of any color.");
 
 /**
@@ -627,6 +650,13 @@ export function sacrifice(state: GameState, iid: string) {
     return;
   }
   log(state, `${playerName(state, inst.controller)} sacrifie ${inst.name}.`);
+  moveSacrificed(state, iid);
+}
+
+/** Met un permanent sacrifié au cimetière : signale le sacrifice (Mirkwood Bats) puis le déplacement. */
+export function moveSacrificed(state: GameState, iid: string) {
+  const inst = state.cards[iid];
+  if (inst?.zone === "battlefield") state.events.push({ kind: "sacrificed", iid, player: inst.controller, snapshot: { ...inst } });
   moveCard(state, iid, "graveyard");
 }
 

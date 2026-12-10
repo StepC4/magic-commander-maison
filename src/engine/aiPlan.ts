@@ -107,6 +107,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer, meuler les adversaires et se servir des cimetières : voler leurs créatures et réanimer les meilleures",
     engine: ["Zellix, Sanity Flayer", "The Scarab God", "Hedron Crab", "Ruin Crab", "Mesmeric Orb", "Mindcrank", "Psychic Corrosion", "Sphinx's Tutelage", "Altar of Dementia", "Mystic Remora", "Rhystic Study"],
   },
+  "Jan Jansen, Chaos Crafter": {
+    style: "value",
+    summary: "accélérer avec les artefacts de mana, installer le moteur de sacrifices (Jan, Ashnod's Altar, Krark-Clan Ironworks), puis drainer avec Blood Artist, Zulaport et Mirkwood Bats",
+    engine: ["Jan Jansen, Chaos Crafter", "Academy Manufactor", "Ashnod's Altar", "Krark-Clan Ironworks", "Blood Artist", "Zulaport Cutthroat", "Mirkwood Bats", "Bastion of Remembrance", "Marionette Master", "Skullclamp"],
+  },
   "Kenrith, the Returned King": {
     style: "hug",
     summary: "aider tout le monde (group hug) et gagner par une victoire alternative",

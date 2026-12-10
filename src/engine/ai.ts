@@ -1434,6 +1434,9 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
         if (cost.sacrifice) options = battlefieldOf(s, me).filter((i) => safe(() => cost.sacrifice!.filter(db, s, i), false)).map((i) => i.iid);
         else if (cost.tapCreatures) options = battlefieldOf(s, me).filter((i) => !i.tapped && !(cost.tap && i.iid === inst.iid) && safe(() => cost.tapCreatures!.filter(db, s, i), false)).map((i) => i.iid);
         else options = p.hand.filter((i) => i !== inst.iid && (!cost.discardFilter || safe(() => cost.discardFilter!(db, s, s.cards[i]), false)));
+        // Jan Jansen : on ne sacrifie pas un rocher de mana (Sol Ring…) pour deux petits jetons ; les Trésors, eux, servent à ça.
+        if (cost.sacrifice && inst.name === "Jan Jansen, Chaos Crafter")
+          options = options.filter((i) => !safe(() => manaOptions(db, s, s.cards[i]).length > 0 && !cardData(db, s.cards[i]).typeLine.includes("Treasure"), false));
         const minPower = cost.tapCreatures?.minPower;
         let pick: string[] | null = null;
         if (minPower !== undefined) {

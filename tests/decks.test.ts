@@ -23,7 +23,7 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 18 decks", () => {
+  it("contient les 19 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Anim Pakal, Thousandth Moon",
       "Animar, Soul of Elements",
@@ -32,6 +32,7 @@ describe("decks de départ", () => {
       "Bristly Bill, Spine Sower",
       "Daretti, Scrap Savant",
       "Electro, Assaulting Battery",
+      "Jan Jansen, Chaos Crafter",
       "Jhoira, Ageless Innovator",
       "Jhoira, Weatherlight Captain",
       "Kenrith, the Returned King",

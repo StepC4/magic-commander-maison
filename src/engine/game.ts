@@ -46,7 +46,7 @@ import { ask as askChoice, finishSearch } from "./effects.ts";
 import { isQuiet, MAX_LOOP_REPEAT, shiftIds, trackLoop } from "./loop.ts";
 import { abilityByKey, abilityOf, emit, flushTriggers, processEvents, pushTrigger } from "./events.ts";
 import { emptyPool, manaAbilities, parseCost, payCost, poolTotal, type ManaAbility, type ParsedCost } from "./mana.ts";
-import { addCounters, canBeSacrificed, changeLife, createToken, dealDamage, gainLife, knownTokens, lifeLocked, payLife, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, sacrifice, shuffle } from "./ops.ts";
+import { addCounters, canBeSacrificed, changeLife, createToken, dealDamage, gainLife, knownTokens, lifeLocked, payLife, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, moveSacrificed, random, sacrifice, shuffle } from "./ops.ts";
 import { isValidTarget, possibleTargets } from "./targets.ts";
 import { activeTeam, hasPriority, isActive, isOpponent, isTwoHeaded, sameTeam, teamName, teamOf, TWO_HEADED_LIFE, TWO_HEADED_POISON } from "./teams.ts";
 import type { TargetSpec } from "./targets.ts";
@@ -1581,7 +1581,7 @@ function tapForMana(db: CardDb, state: GameState, player: number, iid: string, c
   if (ability.sacrifice) {
     if (cardData(db, inst).typeLine.includes("Treasure")) p.treasureMana = (p.treasureMana ?? 0) + ability.amount;
     log(state, `${p.name} sacrifie ${inst.name} pour du mana.`);
-    moveCard(state, iid, "graveyard");
+    moveSacrificed(state, iid);
   }
 }
 
@@ -2522,7 +2522,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
       state.events.push({ kind: "tapped", iid: i, player });
     }
   }
-  if (c.sacrifice) for (const i of choices) moveCard(state, i, "graveyard");
+  if (c.sacrifice) for (const i of choices) moveSacrificed(state, i);
   if (c.removeCounterFrom) removeOneCounter(state, player, choices[0]);
   if (c.discard) for (const i of choices) moveCard(state, i, "graveyard");
   if (c.exileFromGraveyard) {
@@ -2545,7 +2545,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
   };
   // Badgermole Cub : une créature engagée pour du mana donne {G} de plus.
   if (ab.isMana && c.tap && isCreature(cardData(db, inst))) badgermole(db, state, player);
-  if (c.sacrificeSelf) moveCard(state, inst.iid, "graveyard");
+  if (c.sacrificeSelf) moveSacrificed(state, inst.iid);
   if (c.exileSelf) moveCard(state, inst.iid, "exile");
   if (c.discardSelf) moveCard(state, inst.iid, "graveyard");
 
@@ -2951,6 +2951,14 @@ export function checkStateBased(db: CardDb, state: GameState) {
       }
     }
     trackUntaps(state);
+    // Nim Deathmantle : la créature équipée est un Zombie noir tant qu'elle reste équipée.
+    for (const iid of state.battlefield) {
+      const inst = state.cards[iid];
+      if (!inst) continue;
+      const equipped = state.battlefield.some((o) => state.cards[o]?.attachedTo === iid && state.cards[o].name === "Nim Deathmantle" && !state.cards[o].suppressed);
+      if (equipped && !inst.nimZombie) inst.nimZombie = true;
+      else if (!equipped && inst.nimZombie) delete inst.nimZombie;
+    }
     // Contrôle « tant que » : Mind Flayer, Sower of Temptation, Dragonlord Silumgar, Control Magic, Treachery.
     for (const iid of state.battlefield) {
       const inst = state.cards[iid];
