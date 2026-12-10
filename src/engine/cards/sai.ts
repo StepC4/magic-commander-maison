@@ -6,7 +6,7 @@ import { defineCard, defineChoice, defineKeywordAbility, scriptFor, type Activat
 import { battlefieldOf, cardData, isArtifact, isCreature, isLand, isLegendary, isPlaneswalker, power, subtypes } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
 import { askYesNo, autoPay, offerNewTargets, planManaPayment } from "../game.ts";
-import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, moveCard, opponents, playerName, random, shuffle, tokenDef } from "../ops.ts";
+import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, mill, moveCard, opponents, playerName, random, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, ManaColor, StackItem, Target } from "../types.ts";
 import { choose, scry } from "./urdragon.ts";
 
@@ -401,7 +401,7 @@ defineCard("Emry, Lurker of the Loch", {
       event: "etb",
       condition: self,
       resolve: ({ state, controller }) => {
-        for (const iid of state.players[controller].library.slice(0, 4)) moveCard(state, iid, "graveyard");
+        mill(state, controller, 4);
       },
     },
   ],
@@ -697,14 +697,13 @@ defineCard("Grindstone", {
         const p = state.players[t.player];
         let total = 0;
         for (let guard = 0; guard < 200; guard++) {
-          const two = p.library.slice(0, 2);
-          for (const iid of two) moveCard(state, iid, "graveyard");
+          const two = mill(state, t.player, 2);
           total += two.length;
           if (two.length < 2) break;
           const [a, b] = two.map((i) => cardData(db, state.cards[i]).colors);
           if (!a.some((c) => b.includes(c))) break;
         }
-        log(state, `${p.name} meule ${total} carte(s).`);
+        if (total > 2) log(state, `${p.name} meule ${total} carte(s) en tout (Grindstone).`);
       },
     },
   ],

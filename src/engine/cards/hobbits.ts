@@ -10,7 +10,7 @@ import { defineCard, defineChoice, defineEmblemAbility, type ActivatedAbility, t
 import { battlefieldOf, cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isEnchantment, isInstant, isLand, isLegendary, isPermanentCard, isSorcery, power } from "../characteristics.ts";
 import { ask } from "../effects.ts";
 import { applyEtbRules, askYesNo, autoPay, castWithoutPaying, copySpell, counterItem, offerNewTargets, RuleError } from "../game.ts";
-import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
+import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, mill, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
 import type { TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState, StackItem } from "../types.ts";
 import { alive, creaturesOf, targetCard, targetOptions } from "./brago.ts";
@@ -1088,9 +1088,7 @@ defineCard("The Grand Evolution", {
       event: "lore",
       condition: (_db, _s, me, e) => e.iid === me.iid && e.amount === 1,
       resolve: ({ db, state, controller }) => {
-        const milled = state.players[controller].library.slice(0, 10);
-        for (const iid of milled) moveCard(state, iid, "graveyard");
-        log(state, `${playerName(state, controller)} met ${milled.length} carte(s) au cimetière.`);
+        const milled = mill(state, controller, 10);
         const options = milled.filter((i) => state.cards[i]?.zone === "graveyard" && isCreature(cardData(db, state.cards[i])));
         choose(state, controller, "The Grand Evolution : jusqu'à deux cartes de créature parmi celles-ci arrivent sur le champ de bataille.", options, 0, 2, "hbMilledCreatures");
       },
