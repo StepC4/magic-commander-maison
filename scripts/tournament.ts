@@ -1,6 +1,6 @@
 // Tournoi 1v1 IA contre IA : chaque paire de decks joue un Best of 3 (le joueur 1 commence ; le perdant de la partie précédente commence la suivante).
 // Usage : node scripts/tournament.ts <index du lot> <nombre de lots> > resultats-N.jsonl
-// Variables : BUDGET (ms par décision, défaut 60), TURNS (tours max, défaut 25 ; au-delà = nul).
+// Variables : GAMES (nombre de parties par duel, joué en entier avec départ alterné ; sans GAMES : Best of 3), BUDGET (ms par décision, défaut 60), TURNS (tours max, défaut 25 ; au-delà = nul).
 import { readFileSync, readdirSync } from "node:fs";
 import type { CardDb } from "../src/shared/cards.ts";
 import { parseDeckList } from "../src/shared/deckParser.ts";
@@ -15,6 +15,7 @@ const db = JSON.parse(readFileSync("data/cards.json", "utf8")) as CardDb;
 const shard = Number(process.argv[2] ?? 0);
 const shards = Number(process.argv[3] ?? 1);
 const budget = Number(process.env.BUDGET ?? 60);
+const fixedGames = Number(process.env.GAMES ?? 0);
 const maxTurns = Number(process.env.TURNS ?? 25);
 // DECKS=chemin : decks enregistrés par l'application (decks.json) au lieu de data/decks.
 const decks: { name: string; commanders: string[]; cards: { name: string; count: number }[] }[] = process.env.DECKS
@@ -45,7 +46,7 @@ for (let i = 0; i < decks.length; i++)
     const wins = [0, 0];
     const games: unknown[] = [];
     let first = 0; // 0 = i commence, 1 = j commence
-    for (let g = 0; g < 3 && wins[0] < 2 && wins[1] < 2; g++) {
+    for (let g = 0; g < (fixedGames || 3) && (fixedGames > 0 || (wins[0] < 2 && wins[1] < 2)); g++) {
       const [x, y] = first === 0 ? [i, j] : [j, i];
       const t0 = Date.now();
       let r;
@@ -53,8 +54,8 @@ for (let i = 0; i < decks.length; i++)
       const w = r.winner === null ? null : (r.winner === 0 ? x : y) === i ? 0 : 1;
       if (w !== null) wins[w]++;
       games.push({ first, winner: w, turns: r.turns, life: r.life, sec: (Date.now() - t0) / 1000, error: (r as any).error });
-      if (w !== null) first = 1 - w; // le perdant commence
-      else first = 1 - first;
+      if (fixedGames > 0 || w === null) first = 1 - first;
+      else first = 1 - w; // le perdant commence
     }
     console.log(JSON.stringify({ a: decks[i].name, b: decks[j].name, wins, games }));
   }
