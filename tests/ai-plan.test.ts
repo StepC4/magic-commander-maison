@@ -11,7 +11,7 @@ import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
-const BUDGET = 30;
+const BUDGET = 100;
 const foe = { name: "B", commanders: ["Kenrith, the Returned King"], cards: [{ name: "Plains", count: 60 }] };
 
 function setup(commander: string, mine: string[]): GameState {

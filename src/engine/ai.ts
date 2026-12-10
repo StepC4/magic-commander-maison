@@ -72,7 +72,17 @@ const MAX_FOLLOW_DEPTH = 3;
 const DEEP_MIN_GAIN = 1.0;
 
 /** Horloge simple (tests et navigateur). */
-const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+const wallClock = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+let clock: () => number = wallClock;
+const now = () => clock();
+/**
+ * Remplace l'horloge du budget de réflexion (millisecondes). Les tests utilisent le temps processeur :
+ * quand plusieurs fichiers de test tournent en parallèle, l'IA garde le même temps de calcul
+ * au lieu de voir son budget mangé par les autres processus. Sans argument : horloge normale.
+ */
+export function setAiClock(fn?: () => number): void {
+  clock = fn ?? wallClock;
+}
 
 // ───────────────────────── Évaluation d'une position ─────────────────────────
 
