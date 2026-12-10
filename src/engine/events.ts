@@ -68,6 +68,13 @@ export function processEvents(db: CardDb, state: GameState) {
     if (event.kind === "toGraveyard" && event.iid && state.cards[event.iid] && event.player !== undefined) {
       if (isPermanentCard(cardData(db, state.cards[event.iid]))) state.players[event.player].descended = state.turn;
     }
+    // Duskmantle Guildmage : une carte est mise dans le cimetière d'un adversaire ce tour-ci : il perd 1 PV.
+    if (event.kind === "toGraveyard" && event.player !== undefined && state.guildmageWatch?.length) {
+      state.guildmageWatch = state.guildmageWatch.filter((w) => w.turn === state.turn);
+      for (const w of state.guildmageWatch) {
+        if (isOpponent(state, w.controller, event.player)) state.triggers.push(keywordTrigger(state, "guildmageDrain", w.controller, "Duskmantle Guildmage : cette carte dans son cimetière lui fait perdre 1 PV", { kind: "toGraveyard", player: event.player }, w.source));
+      }
+    }
     if (event.kind === "dies" && event.snapshot && !event.snapshot.isToken && isCreature(cardData(db, event.snapshot))) {
       state.diedThisTurn = (state.diedThisTurn ?? 0) + 1;
     }

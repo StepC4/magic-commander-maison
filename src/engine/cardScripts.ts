@@ -83,6 +83,8 @@ export interface ActivatedAbility {
   restriction?(db: CardDb, state: GameState, inst: CardInstance): string | null;
   /** Vérifie les choix de coût par rapport aux cibles (Kozilek, the Great Distortion : la carte défaussée a la valeur de mana du sort ciblé) ; renvoie la raison du refus, ou null. */
   checkCost?(db: CardDb, state: GameState, inst: CardInstance, targets: Target[], costMv: number[]): string | null;
+  /** Vérifie les cibles par rapport à X (Geth : valeur de mana égale à X) ; renvoie la raison du refus, ou null. */
+  checkTargets?(db: CardDb, state: GameState, inst: CardInstance, targets: Target[], x: number): string | null;
   resolve(ctx: EffectCtx): void;
 }
 
@@ -149,7 +151,13 @@ export type EventKind =
   /** Un joueur gagne un affrontement (player). */
   | "clashWon"
   /** Un sort d'éphémère ou de rituel est copié (player = contrôleur de la copie, item = la copie) : magie (magecraft). */
-  | "spellCopied";
+  | "spellCopied"
+  /** Un joueur met des cartes de sa bibliothèque dans son cimetière (player, amount, iids). */
+  | "milled"
+  /** Un joueur perd des points de vie (player, amount). */
+  | "lifeLost"
+  /** Un permanent se dégage, par n'importe quel effet (iid, player = son contrôleur). */
+  | "permanentUntapped";
 
 export interface GameEvent {
   kind: EventKind;

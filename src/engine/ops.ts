@@ -154,6 +154,10 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.transformed;
   delete inst.castFrom;
   delete inst.extraTypes;
+  delete inst.extraColors;
+  delete inst.controlSource;
+  delete inst.sacrificeAtCleanup;
+  delete inst.offTiming;
   if (fromZone === "battlefield") delete inst.manaSpent;
   if (to === "battlefield") inst.enteredTurn = state.turn;
   delete inst.diedTurn;
@@ -202,7 +206,12 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     state.events.push({ kind: "etb", iid, player: inst.controller, from: fromZone });
   }
   if (to === "exile") state.events.push({ kind: "exiled", iid, player: inst.owner, from: fromZone });
-  if (to === "graveyard") state.events.push({ kind: "toGraveyard", iid, player: inst.owner, from: fromZone });
+  if (to === "graveyard") {
+    state.events.push({ kind: "toGraveyard", iid, player: inst.owner, from: fromZone });
+    // Fraying Sanity : cartes mises dans le cimetière de leur propriétaire ce tour-ci.
+    const owner = state.players[inst.owner];
+    if (owner) owner.gyThisTurn = { turn: state.turn, n: (owner.gyThisTurn?.turn === state.turn ? owner.gyThisTurn.n : 0) + 1 };
+  }
   if (pulmonic && to === "library")
     queueYesNo(state, snapshot.controller, `Pulmonic Sliver : laisser ${inst.name} sur le dessus de la bibliothèque de ${state.players[inst.owner].name} ? (Non : il va au cimetière)`, "pulmonicKeep", {
       iid,
@@ -517,7 +526,11 @@ export function addCounters(state: GameState, iid: string, kind: string, n: numb
 
 const HULL_TREASURE = tokenDef("Treasure", "Token Artifact — Treasure", null, null, [], [], "{T}, Sacrifice this artifact: Add one mana of any color.");
 
-export function drawCards(state: GameState, player: number, n = 1) {
+/**
+ * Pioche n cartes. Renvoie true si une pioche a été remplacée par un choix (Scion of Halaster) :
+ * la suite (`then`, un choix défini par defineChoice) est alors lancée une fois ce choix fait.
+ */
+export function drawCards(state: GameState, player: number, n = 1, then?: { key: string; data?: Record<string, unknown> }): boolean {
   const p = state.players[player];
   // Quantum Riddler : avec une carte ou moins en main, on pioche une carte de plus.
   if (n > 0 && p.hand.length <= 1) n += state.battlefield.filter((i) => state.cards[i]?.name === "Quantum Riddler" && state.cards[i].controller === player && !state.cards[i].suppressed).length;
@@ -548,20 +561,40 @@ export function drawCards(state: GameState, player: number, n = 1) {
       continue;
     }
     const top = p.library[0];
+    // Scion of Halaster : la première pioche de chaque tour d'un commandant-créature devient « regarder les deux cartes du dessus ».
+    const scion = top ? scionHost(state, player) : undefined;
+    if (scion) {
+      scion.activations.scionDraw = 1;
+      const look = p.library.slice(0, 2);
+      log(state, `${p.name} devait piocher : Scion of Halaster le fait regarder les deux cartes du dessus à la place.`);
+      const ask = { kind: "choosePermanents" as const, player, prompt: "Scion of Halaster : quelle carte mettre au cimetière ? L'autre reste sur le dessus, puis tu pioches.", options: look, min: 1, max: 1, key: "scionDraw", data: { rest: n - i - 1, then: then ?? null } };
+      if (state.pending) state.queue.push(ask);
+      else state.pending = ask;
+      return true;
+    }
     if (!top) {
       // Laboratory Maniac : piocher dans une bibliothèque vide fait gagner la partie à la place.
       const maniac = state.battlefield.map((b) => state.cards[b]).find((c) => c?.controller === player && !c.suppressed && (opsDb ? cardData(opsDb, c).name : c.name) === "Laboratory Maniac");
       if (maniac) {
         winGame(state, player, "Laboratory Maniac");
-        return;
+        return false;
       }
       p.drewFromEmpty = true;
-      return;
+      return false;
     }
     moveCard(state, top, "hand");
     p.drawnThisTurn = (p.drawnThisTurn ?? 0) + 1;
     state.events.push({ kind: "draw", player, iid: top, amount: p.drawnThisTurn });
   }
+  return false;
+}
+
+/** Scion of Halaster : une créature commandant du joueur, en jeu, dont l'effet de pioche n'a pas encore servi ce tour-ci. */
+function scionHost(state: GameState, player: number): CardInstance | undefined {
+  if (!opsDb) return undefined;
+  const bf = state.battlefield.map((b) => state.cards[b]).filter((c): c is CardInstance => !!c);
+  if (!bf.some((c) => c.name === "Scion of Halaster" && c.controller === player && c.owner === player && !c.suppressed)) return undefined;
+  return bf.find((c) => c.isCommander && c.owner === player && !c.suppressed && !c.activations.scionDraw && isCreature(cardData(opsDb!, c)));
 }
 
 /** Un joueur gagne la partie (Laboratory Maniac, Approach of the Second Sun…) : tous les autres la perdent. */
@@ -650,6 +683,24 @@ function recordLoss(state: GameState, player: number, amount: number) {
   const p = state.players[player];
   if (amount <= 0 || !p) return;
   p.lifeLost = { turn: state.turn, n: lifeLostThisTurn(state, player) + amount };
+  state.events.push({ kind: "lifeLost", player, amount });
+}
+
+/** Cartes d'un joueur mises dans son cimetière ce tour-ci, d'où qu'elles viennent. */
+export function cardsToGraveyardThisTurn(state: GameState, player: number): number {
+  const g = state.players[player]?.gyThisTurn;
+  return g && g.turn === state.turn ? g.n : 0;
+}
+
+/** Meule N : les N cartes du dessus de la bibliothèque vont au cimetière. Renvoie les cartes meulées. */
+export function mill(state: GameState, player: number, n: number): string[] {
+  const top = state.players[player].library.slice(0, Math.max(0, n));
+  for (const iid of top) moveCard(state, iid, "graveyard");
+  if (top.length) {
+    log(state, `${playerName(state, player)} meule ${top.length} carte(s) : ${top.map((i) => state.cards[i]?.name).join(", ")}.`);
+    state.events.push({ kind: "milled", player, amount: top.length, iids: top });
+  }
+  return top;
 }
 
 /**

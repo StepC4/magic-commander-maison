@@ -11,9 +11,10 @@
 import type { CardDb } from "../shared/cards.ts";
 import { battlefieldOf, cardData, isCreature, isLand, power } from "./characteristics.ts";
 import { manaOptions } from "./game.ts";
+import { sameTeam } from "./teams.ts";
 import type { GameState } from "./types.ts";
 
-export type PlanStyle = "aggro" | "combo" | "value" | "hug";
+export type PlanStyle = "aggro" | "combo" | "value" | "hug" | "mill";
 export type PlanPhase = "early" | "mid" | "late";
 
 export interface GamePlan {
@@ -101,6 +102,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer fort, piocher, puis lancer les Eldrazi et les gros planeswalkers",
     engine: ["The Notary Hobbits", "The One Ring", "Up the Beanstalk", "Nykthos, Shrine to Nyx", "Ugin, the Spirit Dragon"],
   },
+  "Zellix, Sanity Flayer": {
+    style: "mill",
+    summary: "accélérer, meuler les adversaires et se servir des cimetières : voler leurs créatures et réanimer les meilleures",
+    engine: ["Zellix, Sanity Flayer", "The Scarab God", "Hedron Crab", "Ruin Crab", "Mesmeric Orb", "Mindcrank", "Psychic Corrosion", "Sphinx's Tutelage", "Altar of Dementia", "Mystic Remora", "Rhystic Study"],
+  },
   "Kenrith, the Returned King": {
     style: "hug",
     summary: "aider tout le monde (group hug) et gagner par une victoire alternative",
@@ -166,6 +172,9 @@ const ENGINE_BONUS = 1.2;
 const ENGINE_CAP = 4;
 /** Long terme, deck agressif : force totale des créatures (la pression sur la table). */
 const AGGRO_PRESSURE = 0.12;
+/** Deck de meule : chaque carte meulée dans la bibliothèque d'un adversaire (jusqu'à 60 cartes de moins que le départ) compte un peu. */
+const MILL_CARD = 0.1;
+const MILL_START = 90;
 /** Long terme, deck de valeur : chaque carte en main compte un peu plus. */
 const VALUE_HAND = 0.3;
 
@@ -181,6 +190,10 @@ export function planBonus(db: CardDb, s: GameState, id: number, combo: number): 
   if (phase === "early") {
     v += EARLY_ROCK_BONUS * Math.min(manaRocks(db, s, id), EARLY_ROCK_CAP);
     return v;
+  }
+  // Deck de meule : les bibliothèques adverses qui fondent comptent à partir du moment où le moteur démarre.
+  if (plan.style === "mill") {
+    for (const o of s.players) if (o.id !== id && !o.lost && !sameTeam(s, o.id, id)) v += MILL_CARD * Math.min(60, Math.max(0, MILL_START - o.library.length));
   }
   const engine = new Set(plan.engine);
   let pieces = 0;

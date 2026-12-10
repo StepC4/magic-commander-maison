@@ -46,7 +46,7 @@ import { ask as askChoice, finishSearch } from "./effects.ts";
 import { isQuiet, MAX_LOOP_REPEAT, shiftIds, trackLoop } from "./loop.ts";
 import { abilityByKey, abilityOf, emit, flushTriggers, processEvents, pushTrigger } from "./events.ts";
 import { emptyPool, manaAbilities, parseCost, payCost, poolTotal, type ManaAbility, type ParsedCost } from "./mana.ts";
-import { addCounters, canBeSacrificed, changeLife, createToken, dealDamage, gainLife, knownTokens, lifeLocked, payLife, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, shuffle } from "./ops.ts";
+import { addCounters, canBeSacrificed, changeLife, createToken, dealDamage, gainLife, knownTokens, lifeLocked, payLife, regenerate, describeTarget, drawCards, livingPlayers, log, moveCard, nextPlayer, playerName, random, sacrifice, shuffle } from "./ops.ts";
 import { isValidTarget, possibleTargets } from "./targets.ts";
 import { activeTeam, hasPriority, isActive, isOpponent, isTwoHeaded, sameTeam, teamName, teamOf, TWO_HEADED_LIFE, TWO_HEADED_POISON } from "./teams.ts";
 import type { TargetSpec } from "./targets.ts";
@@ -189,14 +189,15 @@ export function updatePainter(state: GameState, db?: CardDb) {
     for (const iid of state.battlefield) {
       const g = state.cards[iid];
       const iroas = g?.name === "Iroas, God of Victory";
-      if (!g || (g.name !== "Purphoros, God of the Forge" && !iroas) || g.suppressed) continue;
-      // Dévotion : symboles de mana de la couleur dans le coût des permanents (Iroas : rouge et blanc).
-      const symbol = iroas ? /\{[^}]*[RW][^}]*\}/g : /\{[^}]*R[^}]*\}/g;
+      const phenax = g?.name === "Phenax, God of Deception";
+      if (!g || (g.name !== "Purphoros, God of the Forge" && !iroas && !phenax) || g.suppressed) continue;
+      // Dévotion : symboles de mana de la couleur dans le coût des permanents (Iroas : rouge et blanc ; Phenax : bleu et noir).
+      const symbol = iroas ? /\{[^}]*[RW][^}]*\}/g : phenax ? /\{[^}]*[UB][^}]*\}/g : /\{[^}]*R[^}]*\}/g;
       const devotion = state.battlefield
         .map((i) => state.cards[i])
         .filter((c) => c && c.controller === g.controller)
         .reduce((n, c) => n + ((c.copied?.manaCost ?? c.token?.manaCost ?? lookupCard(db, c.name)?.manaCost ?? "").match(symbol)?.length ?? 0), 0);
-      if (devotion < (iroas ? 7 : 5)) gods.add(iid);
+      if (devotion < (iroas || phenax ? 7 : 5)) gods.add(iid);
     }
   }
   setContinuousGlobals(leylines, gods);
@@ -786,6 +787,8 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
           if (intruderAlarm && isCreature(cardData(db, inst))) continue; // Intruder Alarm : les créatures ne se dégagent pas
           if (backToBasics && inst.tapped && isLand(cardData(db, inst)) && !cardData(db, inst).typeLine.includes("Basic")) continue;
           if (/doesn't untap during your untap step/i.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst)) continue;
+          // Dance of the Dead : la créature enchantée ne se dégage pas.
+          if (isCreature(cardData(db, inst)) && state.battlefield.some((i) => state.cards[i]?.name === "Dance of the Dead" && state.cards[i].attachedTo === inst.iid && !state.cards[i].suppressed)) continue;
           if (inst.frozen) {
             delete inst.frozen; // Frostwalk Bastion
             continue;
@@ -841,6 +844,8 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       }
       return enterStep(db, state, "upkeep");
     case "upkeep":
+      // Effets retardés « au début du prochain entretien » (Arcane Denial).
+      for (const d of state.upkeepDelayed?.splice(0) ?? []) choiceHandler(d.key)?.(db, state, d.controller, {}, d.data);
       for (const active of activeTeam(state).map((id) => state.players[id])) {
         state.events.push({ kind: "upkeep", player: active.id });
         // Suspension : on retire un marqueur de temps ; au dernier, la carte est lancée sans payer son coût (avec la célérité).
@@ -972,6 +977,14 @@ function cleanupDiscards(db: CardDb, state: GameState) {
 }
 
 function finishCleanup(db: CardDb, state: GameState) {
+  // Necromancy lancé hors du rythme d'un rituel : son contrôleur la sacrifie au début de l'étape de nettoyage.
+  for (const iid of [...state.battlefield]) {
+    const inst = state.cards[iid];
+    if (!inst?.sacrificeAtCleanup) continue;
+    delete inst.sacrificeAtCleanup;
+    log(state, `${inst.name} est sacrifié au début de l'étape de nettoyage.`);
+    sacrifice(state, iid);
+  }
   for (const iid of state.battlefield) {
     const inst = state.cards[iid];
     inst.damage = 0;
@@ -1849,8 +1862,13 @@ interface PayOpts {
 
 /** Vizier of the Menagerie : le mana de n'importe quel type paie les sorts de créature. */
 function anyTypeForCreatures(db: CardDb, state: GameState, player: number, cost: ParsedCost, spell?: CardInstance) {
-  if (!spell || !isCreature(cardData(db, spell))) return;
-  if (!battlefieldOf(state, player).some((i) => i.name === "Vizier of the Menagerie" && !abilitiesLost(db, state, i))) return;
+  if (!spell) return;
+  // Hostage Taker : du mana de n'importe quel type paie la carte exilée.
+  const hostage = !!spell.playable?.anyMana;
+  if (!hostage) {
+    if (!isCreature(cardData(db, spell))) return;
+    if (!battlefieldOf(state, player).some((i) => i.name === "Vizier of the Menagerie" && !abilitiesLost(db, state, i))) return;
+  }
   cost.generic += Object.values(cost.colored).reduce((a, b) => a + (b ?? 0), 0) + cost.hybrid.length;
   cost.colored = {};
   cost.hybrid = [];
@@ -2008,6 +2026,8 @@ function putOnStack(db: CardDb, state: GameState, player: number, inst: CardInst
   const o = state.players[inst.owner];
   const from = inst.zone === "command" ? o.command : inst.zone === "library" ? o.library : inst.zone === "exile" ? o.exile : inst.zone === "graveyard" ? o.graveyard : o.hand;
   delete inst.playable;
+  // Necromancy : lancé à un moment où l'on n'aurait pas pu lancer un rituel ?
+  if (/If you cast it any time a sorcery couldn't have been cast/.test(cardData(db, inst).oracleText)) inst.offTiming = !isSorcerySpeed(state, player);
   const fromHand = inst.zone === "hand";
   // Approach of the Second Sun : sorts lancés pendant la partie, par nom.
   (p.castNames ??= {})[inst.name] = (p.castNames[inst.name] ?? 0) + 1;
@@ -2281,7 +2301,9 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
   }
   const card = cardData(db, inst);
   const script = scriptFor(db, card);
+  const offTiming = inst.offTiming;
   leaveStack(state, inst, "battlefield");
+  if (offTiming) inst.offTiming = true;
   inst.controller = item.controller;
   inst.sick = true;
   inst.wasCast = true;
@@ -2438,6 +2460,8 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
       if (!isValidTarget(state, db, spec, targets[i], player, inst.iid)) throw new RuleError(`Cible invalide : ${spec.label}`);
     });
   }
+  const targetProblem = ab.checkTargets?.(db, state, inst, targets, action.x ?? 0);
+  if (targetProblem) throw new RuleError(targetProblem);
   const c = costOf(db, state, ab, inst);
   const choices = action.costChoices ?? [];
   if (c.sacrifice) {
@@ -2463,6 +2487,8 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     if (!ok) throw new RuleError(`Choisis ${c.tapCreatures.label} à engager.`);
   }
   const costMv = choices.map((i) => (state.cards[i] ? cardData(db, state.cards[i]).cmc : 0));
+  // Force des permanents sacrifiés, relevée avant le sacrifice (Altar of Dementia).
+  const costPower = choices.map((i) => (state.cards[i] && state.cards[i].zone === "battlefield" && isCreature(cardData(db, state.cards[i])) ? power(db, state, state.cards[i]) : 0));
   const costProblem = ab.checkCost?.(db, state, inst, targets, costMv);
   if (costProblem) throw new RuleError(costProblem);
   const poolBefore = { ...state.players[player].manaPool };
@@ -2503,7 +2529,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     label: `${inst.name} : ${ab.label}${targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""}`,
     ability: entry.key,
     source: inst.iid,
-    data: { ...(action.color ? { color: action.color } : {}), ...(choices.length ? { costChoices: choices, costMv } : {}), spentColors },
+    data: { ...(action.color ? { color: action.color } : {}), ...(choices.length ? { costChoices: choices, costMv, costPower } : {}), spentColors },
   };
   // Badgermole Cub : une créature engagée pour du mana donne {G} de plus.
   if (ab.isMana && c.tap && isCreature(cardData(db, inst))) badgermole(db, state, player);
@@ -2867,6 +2893,23 @@ function checkPermanents(db: CardDb, state: GameState): boolean {
   return changed;
 }
 
+/** Mesmeric Orb : repère les permanents qui se sont dégagés (par n'importe quel effet) depuis la dernière vérification. */
+function trackUntaps(state: GameState) {
+  if (!state.battlefield.some((i) => state.cards[i]?.name === "Mesmeric Orb")) {
+    delete state.tappedMemo;
+    return;
+  }
+  const before = new Set(state.tappedMemo ?? []);
+  const now: string[] = [];
+  for (const iid of state.battlefield) {
+    const c = state.cards[iid];
+    if (!c) continue;
+    if (c.tapped) now.push(iid);
+    else if (before.has(iid)) state.events.push({ kind: "permanentUntapped", iid, player: c.controller });
+  }
+  state.tappedMemo = now;
+}
+
 export function checkStateBased(db: CardDb, state: GameState) {
   let changed = true;
   let guard = 0;
@@ -2894,6 +2937,35 @@ export function checkStateBased(db: CardDb, state: GameState) {
         for (const id of [p.id, ...mates]) removePlayerCards(state, id);
         for (const id of [p.id, ...mates]) afterPlayerLeft(db, state, id);
       }
+    }
+    trackUntaps(state);
+    // Contrôle « tant que » : Mind Flayer, Sower of Temptation, Dragonlord Silumgar, Control Magic, Treachery.
+    for (const iid of state.battlefield) {
+      const inst = state.cards[iid];
+      const cs = inst?.controlSource;
+      if (!inst || !cs) continue;
+      const src = state.cards[cs.iid];
+      const srcIn = src?.zone === "battlefield";
+      if (cs.aura) {
+        // L'aura décide : son contrôleur actuel contrôle la créature enchantée.
+        if (srcIn && src.attachedTo === inst.iid) {
+          if (inst.controller !== src.controller) {
+            inst.controller = src.controller;
+            inst.sick = true;
+            cs.player = src.controller;
+            log(state, `${inst.name} passe sous le contrôle de ${state.players[src.controller].name} (${src.name}).`);
+            changed = true;
+          }
+          continue;
+        }
+      } else if (srcIn && (!cs.whileControlled || src.controller === cs.player)) continue;
+      delete inst.controlSource;
+      if (inst.controller === cs.player || inst.controller === src?.controller) {
+        inst.controller = inst.owner;
+        inst.sick = true;
+        log(state, `${inst.name} revient sous le contrôle de ${state.players[inst.owner].name}.`);
+      }
+      changed = true;
     }
     // Vedalken Shackles : le contrôle prend fin quand il se dégage ou quitte le champ de bataille.
     for (const iid of state.battlefield) {
