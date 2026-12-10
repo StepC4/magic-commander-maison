@@ -134,9 +134,10 @@ export function chainHold(db: CardDb, s: GameState, me: number, iid: string): bo
     if (cost === null) continue;
     const nextLand = lands - thisTurn > 0 ? 1 : 0;
     if (all + thisTurn + nextLand >= need + cost) return true;
-    // Un sort gratuit (Ornithopter, Memnite) ne rapporte presque rien seul : il attend le commandant tant que celui-ci
-    // peut arriver d'ici quelques tours (Memnite gardé au tour 1 pour Sai au tour 3).
-    if (cost === 0 && all + lands + 2 >= need) return true;
+    // Un sort à 0 ou 1 mana (Ornithopter, Memnite, Hope of Ghirapur) rapporte peu seul : il attend le commandant tant que
+    // celui-ci peut arriver d'ici quelques tours (Memnite gardé au tour 1 pour Sai au tour 3). Les sources de mana,
+    // qui font venir le commandant plus tôt, ne sont jamais gardées (voir plus haut).
+    if (cost <= 1 && all + lands + 2 >= need) return true;
   }
   return false;
 }
