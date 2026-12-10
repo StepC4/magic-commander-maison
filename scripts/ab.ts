@@ -11,7 +11,7 @@
 //   BASE    dossier de la version de référence (défaut /tmp/ai-base)
 //   PAIRS   nombre de paires de parties (défaut 24, soit 48 parties)
 //   JOBS    parties en parallèle (défaut 4 : une par cœur, le budget est compté en temps processeur)
-//   BUDGET  temps de réflexion par décision en ms de processeur (défaut 100)
+//   BUDGET  temps de réflexion par décision en ms de processeur (défaut 100) ; NEW_BUDGET : celui de la nouvelle IA seule
 //   TURNS   tours maximum (défaut 60, soit 15 tours de table) ; au-delà = partie nulle
 //   SEED    décale les graines (pour un autre échantillon de parties)
 //   DECKS   chemin d'un decks.json (decks enregistrés par l'application) au lieu de data/decks
@@ -33,6 +33,8 @@ const base = resolve(process.env.BASE ?? "/tmp/ai-base");
 const pairs = Number(process.env.PAIRS ?? 24);
 const jobs = Number(process.env.JOBS ?? 4);
 const budget = Number(process.env.BUDGET ?? 100);
+/** Budget de la nouvelle IA seule (NEW_BUDGET) : pour vérifier que le banc voit l'effet d'un temps de réflexion plus long. */
+const newBudget = Number(process.env.NEW_BUDGET ?? budget);
 const maxTurns = Number(process.env.TURNS ?? 60);
 const seedShift = Number(process.env.SEED ?? 0);
 const PLAYERS = 4;
@@ -79,6 +81,8 @@ interface GameResult {
   side: "new" | "base" | null;
   turns: number;
   life: number[];
+  /** Points de classement par place : 3 au premier, 2, 1, 0 au premier éliminé. */
+  points?: number[];
   sec: number;
   error?: string;
 }
@@ -100,21 +104,33 @@ async function worker(shard: number, shards: number) {
       const t0 = Date.now();
       let s: GameState = createGame(db, table.map((d, i) => ({ name: `IA ${i + 1}`, deck: { name: decks[d].name, commanders: decks[d].commanders, cards: decks[d].cards } })), "multi", 1000 + pair + 100000 * seedShift);
       let error: string | undefined;
+      // Moment où chaque joueur a été éliminé (nombre d'actions jouées) : sert au classement.
+      const outAt: (number | null)[] = s.players.map(() => null);
       try {
         let actions = 0;
         while (s.winner === null && s.turn <= maxTurns && actions < 20000) {
           const who = whoMustAct(s);
           if (who === null) break;
           const decide = newSeats.includes(who) ? aiDecide : baseAi.aiDecide;
-          const acts = decide(db, s, who, { budgetMs: budget });
+          const acts = decide(db, s, who, { budgetMs: newSeats.includes(who) ? newBudget : budget });
           if (!acts.length) break;
           for (const a of acts) s = applyAction(db, s, a);
           actions += acts.length;
+          s.players.forEach((p, i) => {
+            if (p.lost && outAt[i] === null) outAt[i] = actions;
+          });
         }
       } catch (e) {
         error = String(e);
       }
       const w = s.winner;
+      // Classement : le gagnant, puis les survivants (par points de vie), puis les éliminés du plus tardif au plus précoce.
+      const order = s.players
+        .map((p, i) => ({ i, key: i === w ? 1e9 : outAt[i] === null ? 1e8 + p.life : outAt[i]! }))
+        .sort((a, b) => b.key - a.key)
+        .map((x) => x.i);
+      const points = s.players.map(() => 0);
+      order.forEach((i, rank) => (points[i] = PLAYERS - 1 - rank));
       const res: GameResult = {
         pair,
         newSeats,
@@ -123,6 +139,7 @@ async function worker(shard: number, shards: number) {
         side: w === null || error ? null : newSeats.includes(w) ? "new" : "base",
         turns: s.turn,
         life: s.players.map((p) => p.life),
+        points,
         sec: (Date.now() - t0) / 1000,
         error,
       };
@@ -142,6 +159,16 @@ function report(results: GameResult[]) {
   lines.push(`Parties : ${results.length} (${draws} nulles ou interrompues)`);
   lines.push(`Nouvelle IA : ${won} victoires, référence : ${lost} victoires`);
   lines.push(`Taux de victoire de la nouvelle IA : ${(100 * p).toFixed(1)} % (± ${(100 * ci).toFixed(1)} %)`);
+  // Classement : part des points (3-2-1-0) gagnés par la nouvelle IA. Plus sensible que les seules victoires.
+  // L'écart est calculé par table (les deux parties d'une paire ensemble) : la force des decks s'y annule.
+  const byPair = new Map<number, number[]>();
+  for (const r of results) if (r.points && !r.error) byPair.set(r.pair, [...(byPair.get(r.pair) ?? []), r.newSeats.reduce((t, i) => t + r.points![i], 0) / ((PLAYERS * (PLAYERS - 1)) / 2)]);
+  const shares = [...byPair.values()].filter((v) => v.length === 2).map((v) => (v[0] + v[1]) / 2);
+  if (shares.length) {
+    const m = shares.reduce((a, b) => a + b, 0) / shares.length;
+    const sd = Math.sqrt(shares.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, shares.length - 1));
+    lines.push(`Part des points de classement (3-2-1-0) : ${(100 * m).toFixed(1)} % (± ${(100 * 1.96 * sd / Math.sqrt(shares.length)).toFixed(1)} %)`);
+  }
   // Par deck : victoires quand la nouvelle IA le joue, contre quand la référence le joue.
   const by = new Map<string, { nw: number; ng: number; bw: number; bg: number }>();
   for (const r of results) {
