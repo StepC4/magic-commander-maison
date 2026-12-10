@@ -733,6 +733,16 @@ spell("Fog", {
   },
 });
 
+spell("Equal Treatment", {
+  targets: [],
+  summary: "Ce tour-ci, toute blessure d'au moins 1 infligée à un permanent ou un joueur devient 2. Pioche une carte.",
+  resolve: ({ state, controller }) => {
+    state.equalTreatment = state.turn;
+    log(state, "Ce tour-ci, toute source qui infligerait 1 blessure ou plus en inflige 2.");
+    drawCards(state, controller, 1);
+  },
+});
+
 spell("Growth Spiral", {
   targets: [],
   summary: "Pioche une carte. Tu peux mettre un terrain de ta main sur le champ de bataille.",
