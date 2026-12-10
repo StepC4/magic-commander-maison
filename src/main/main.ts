@@ -1,5 +1,5 @@
 // Processus principal Electron : ouvre la fenêtre et enregistre les decks sur le disque.
-import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, net, shell } from "electron";
 import { autoUpdater } from "electron-updater";
 import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
 import { join } from "node:path";
@@ -45,6 +45,14 @@ ipcMain.handle("decks:save", async (_event, decks: unknown) => {
   await writeFile(tmp, JSON.stringify(decks, null, 1));
   await rename(tmp, decksFile());
   return true;
+});
+
+// Import d'un deck Archidekt : l'appel part du processus principal (pas de limite CORS/CSP).
+ipcMain.handle("archidekt:fetch", async (_e, id: string) => {
+  if (!/^\d+$/.test(String(id))) throw new Error("Identifiant Archidekt invalide");
+  const res = await net.fetch(`https://archidekt.com/api/decks/${id}/`);
+  if (!res.ok) throw new Error(`Archidekt a répondu ${res.status}`);
+  return res.json();
 });
 
 // Partie en réseau : cet ordinateur héberge, la fenêtre de jeu applique les règles.
