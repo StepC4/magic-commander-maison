@@ -1,0 +1,258 @@
+// Moteur : capacités activées.
+import { type CardDb, lookupCard } from "../../shared/cards.ts";
+import { loyaltyGain } from "../ops.ts";
+import { type ActivatedAbility, scriptFor, emblemAbility, costOf, defineChoice } from "../cardScripts.ts";
+import { abilitiesLost, cardData, grantsFor, battlefieldOf, isCreature, hasKeyword, power, isLand } from "../characteristics.ts";
+import { emit } from "../events.ts";
+import { parseCost } from "../mana.ts";
+import { lifeLocked, canBeSacrificed, addCounters, log, playerName, payLife, moveSacrificed, moveCard, describeTarget } from "../ops.ts";
+import { isValidTarget } from "../targets.ts";
+import { hasPriority } from "../teams.ts";
+import type { GameState, CardInstance, Pending, Action, ManaColor, StackItem } from "../types.ts";
+import { RuleError } from "./setup.ts";
+import { getCard } from "./actions.ts";
+import { elixir } from "./turns.ts";
+import { isSorcerySpeed, revoked, badgermole, askLandManaBonus } from "./lands.ts";
+import { payMana } from "./costs.ts";
+import { ctxFor, emitTargeted } from "./stack.ts";
+
+// ───────────────────────── Capacités activées ─────────────────────────
+
+/** Capacités activées d'une carte : les siennes, puis celles que lui donnent d'autres permanents. */
+export function abilityList(db: CardDb, state: GameState, inst: CardInstance): { ab: ActivatedAbility; key: string }[] {
+  const own = abilitiesLost(db, state, inst) ? [] : scriptFor(db, cardData(db, inst)).activated.map((ab, i) => ({ ab, key: `${inst.name}#a${i}` }));
+  const granted = grantsFor(db, state, inst).flatMap((g) => (g.st.activated ?? []).map((ab, j) => ({ ab, key: `${g.grantor.name}#gA${g.si}.${j}` })));
+  const merged = abilitiesLost(db, state, inst)
+    ? []
+    : (inst.mutatedNames ?? []).flatMap((name) => {
+        const c = lookupCard(db, name);
+        return c ? scriptFor(db, c).activated.map((ab, i) => ({ ab, key: `${name}#n${i}` })) : [];
+      });
+  // Emblèmes (Koth) : capacités données aux permanents de ce joueur.
+  const emblems = inst.zone !== "battlefield" ? [] : (state.players[inst.controller]?.emblems ?? []).flatMap((e) => {
+    const def = emblemAbility(e);
+    return def && def.appliesTo(db, state, inst) ? [{ ab: def.ability, key: `@emblem:${e}` }] : [];
+  });
+  // Capacités d'emblème données jusqu'à la fin du tour (The Grand Evolution) : la créature porte « @emblem:nom » dans ses effets du tour.
+  const tempEmblems = inst.zone !== "battlefield" ? [] : inst.grants.filter((g) => g.startsWith("@emblem:")).flatMap((g) => {
+    const def = emblemAbility(g.slice(8));
+    return def && def.appliesTo(db, state, inst) ? [{ ab: def.ability, key: g }] : [];
+  });
+  return [...own, ...merged, ...granted, ...cauldronAbilities(db, state, inst), ...emblems, ...tempEmblems, ...marvinAbilities(db, state, inst)];
+}
+
+/** Marvin, Murderous Mimic : toutes les capacités activées des créatures que son contrôleur contrôle et qui n'ont pas le même nom. */
+function marvinAbilities(db: CardDb, state: GameState, inst: CardInstance): { ab: ActivatedAbility; key: string }[] {
+  if (inst.zone !== "battlefield" || abilitiesLost(db, state, inst) || cardData(db, inst).name !== "Marvin, Murderous Mimic") return [];
+  const out: { ab: ActivatedAbility; key: string }[] = [];
+  for (const o of battlefieldOf(state, inst.controller)) {
+    if (o.iid === inst.iid || o.isToken || abilitiesLost(db, state, o) || !isCreature(cardData(db, o))) continue;
+    const card = cardData(db, o);
+    if (card.name === "Marvin, Murderous Mimic") continue;
+    scriptFor(db, card).activated.forEach((ab, i) => {
+      if ((ab.zone ?? "battlefield") === "battlefield" && !ab.isMana) out.push({ ab, key: `${o.name}#n${i}` });
+    });
+  }
+  return out;
+}
+
+/** Agatha's Soul Cauldron : vos créatures avec un marqueur +1/+1 ont les capacités des créatures exilées avec lui. */
+function cauldronAbilities(db: CardDb, state: GameState, inst: CardInstance): { ab: ActivatedAbility; key: string }[] {
+  if (inst.zone !== "battlefield" || !(inst.counters["+1/+1"] > 0) || !isCreature(cardData(db, inst))) return [];
+  const out: { ab: ActivatedAbility; key: string }[] = [];
+  for (const c of battlefieldOf(state, inst.controller)) {
+    if (c.name !== "Agatha's Soul Cauldron" || abilitiesLost(db, state, c)) continue;
+    for (const ex of c.linked ?? []) {
+      const card = state.cards[ex];
+      if (!card || card.zone !== "exile" || !isCreature(cardData(db, card))) continue;
+      scriptFor(db, cardData(db, card)).activated.forEach((ab, i) => {
+        if ((ab.zone ?? "battlefield") === "battlefield") out.push({ ab, key: `${card.name}#a${i}` });
+      });
+    }
+  }
+  return out;
+}
+
+/** Agatha's Soul Cauldron : le mana se dépense comme s'il était de n'importe quelle couleur pour les capacités des créatures. */
+function anyColorCost(db: CardDb, state: GameState, inst: CardInstance, cost: string): string {
+  if (!isCreature(cardData(db, inst)) || !battlefieldOf(state, inst.controller).some((c) => c.name === "Agatha's Soul Cauldron" && !abilitiesLost(db, state, c))) return cost;
+  return cost.replace(/\{[WUBRG]\}/g, "{1}");
+}
+
+export function activatedAbilities(db: CardDb, state: GameState, inst: CardInstance): ActivatedAbility[] {
+  return abilityList(db, state, inst).map((x) => x.ab);
+}
+
+/** Raison pour laquelle la capacité ne peut pas être activée maintenant (ou null). */
+export function cannotActivate(db: CardDb, state: GameState, player: number, inst: CardInstance, index: number): string | null {
+  const ab = activatedAbilities(db, state, inst)[index];
+  if (!ab) return "Capacité inconnue.";
+  if (state.pending) return "Un choix est en cours.";
+  if (!hasPriority(state, player) && !ab.isMana) return "Ce n'est pas à toi d'agir.";
+  const zone = ab.zone ?? "battlefield";
+  if (inst.zone !== zone) return "La carte n'est pas dans la bonne zone.";
+  if (!ab.anyPlayer && (zone === "battlefield" ? inst.controller !== player : inst.owner !== player)) return "Ce n'est pas ta carte.";
+  const c = costOf(db, state, ab, inst);
+  if (c.tap) {
+    if (inst.tapped) return `${inst.name} est déjà engagé.`;
+    if (isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste") && !elixir(state, inst.controller)) return `${inst.name} a le mal d'invocation.`;
+  }
+  if (c.loyalty !== undefined) {
+    if (!isSorcerySpeed(state, player)) return "Les capacités de loyauté s'activent pendant ta phase principale, pile vide.";
+    if (Object.keys(inst.activations).some((k) => k.startsWith("loyalty"))) return "Une seule capacité de loyauté par tour.";
+    if (c.loyalty < 0 && (inst.counters.loyalty ?? 0) < -c.loyalty) return "Pas assez de loyauté.";
+  }
+  if (ab.sorcery && !isSorcerySpeed(state, player)) return "Seulement pendant ta phase principale, pile vide.";
+  if (ab.oncePerTurn && inst.activations[`a${index}`]) return "Une seule fois par tour.";
+  if (c.life && (state.players[player].life < c.life || lifeLocked(state, player))) return "Pas assez de points de vie.";
+  if (c.removeCounters && (inst.counters[c.removeCounters.kind] ?? 0) < c.removeCounters.n) return "Pas assez de marqueurs.";
+  if (c.removeCounterFrom && !battlefieldOf(state, player).some((i) => hasAnyCounter(i))) return "Aucun permanent à toi n'a de marqueur.";
+  if (c.sacrificeSelf && !canBeSacrificed(inst)) return `${inst.name} ne peut pas être sacrifié.`;
+  if (c.sacrifice) {
+    const opts = battlefieldOf(state, player).filter((i) => canBeSacrificed(i) && c.sacrifice!.filter(db, state, i));
+    if (opts.length < c.sacrifice.n) return `Il faut sacrifier ${c.sacrifice.label}.`;
+  }
+  if (c.discard && state.players[player].hand.filter((i) => i !== inst.iid && (!c.discardFilter || c.discardFilter(db, state, state.cards[i]))).length < c.discard) return "Pas assez de cartes à défausser.";
+  if (c.tapCreatures) {
+    const avail = battlefieldOf(state, player).filter((i) => !i.tapped && i.iid !== (c.tap ? inst.iid : "") && c.tapCreatures!.filter(db, state, i));
+    const short = c.tapCreatures.minPower !== undefined ? avail.reduce((n, i) => n + power(db, state, i), 0) < c.tapCreatures.minPower : avail.length < c.tapCreatures.n;
+    if (short) return `Il faut engager ${c.tapCreatures.label}.`;
+  }
+  if (revoked(db, state, inst, !!ab.isMana)) return `Les capacités de ${inst.name} ne peuvent pas être activées (Phyrexian Revoker ou Pithing Needle).`;
+  if (c.exileFromGraveyard && state.players[player].graveyard.filter((i) => i !== inst.iid).length < c.exileFromGraveyard) return `Il faut ${c.exileFromGraveyard} cartes dans ton cimetière.`;
+  if (ab.restriction) return ab.restriction(db, state, inst);
+  return null;
+}
+
+/** Retire un marqueur d'un permanent : la sorte est demandée si le permanent en porte plusieurs. */
+function removeOneCounter(state: GameState, player: number, iid: string) {
+  const inst = state.cards[iid];
+  const kinds = Object.keys(inst.counters).filter((k) => inst.counters[k] > 0);
+  if (kinds.length === 1) {
+    addCounters(state, iid, kinds[0], -1, true);
+    log(state, `${playerName(state, player)} retire un marqueur ${kinds[0]} de ${inst.name}.`);
+    return;
+  }
+  const p: Pending = { kind: "chooseMode", player, prompt: `Retirer un marqueur de ${inst.name} : quelle sorte ?`, modes: kinds, key: "removeCounterKind", data: { iid, kinds } };
+  if (state.pending) state.queue.push(p);
+  else state.pending = p;
+}
+defineChoice("removeCounterKind", (_db, state, player, answer, data) => {
+  const kind = (data.kinds as string[])[answer.mode ?? 0];
+  const inst = state.cards[data.iid as string];
+  if (!inst || !kind) return;
+  addCounters(state, inst.iid, kind, -1, true);
+  log(state, `${playerName(state, player)} retire un marqueur ${kind} de ${inst.name}.`);
+});
+
+/** Le permanent porte-t-il au moins un marqueur (de n'importe quelle sorte) ? */
+export const hasAnyCounter = (inst: CardInstance) => Object.values(inst.counters).some((n) => n > 0);
+
+export function activateAbility(db: CardDb, state: GameState, action: Extract<Action, { type: "activate" }>) {
+  const inst = getCard(state, action.iid);
+  const player = action.player;
+  const entry = abilityList(db, state, inst)[action.ability];
+  const why = cannotActivate(db, state, player, inst, action.ability);
+  if (why || !entry) throw new RuleError(why ?? "Capacité inconnue.");
+  const ab = entry.ab;
+  const targets = action.targets ?? [];
+  if (ab.targets?.length) {
+    if (targets.length !== ab.targets.length) throw new RuleError(ab.targets.map((t) => t.label).join(" ; "));
+    ab.targets.forEach((spec, i) => {
+      if (!isValidTarget(state, db, spec, targets[i], player, inst.iid)) throw new RuleError(`Cible invalide : ${spec.label}`);
+    });
+  }
+  const targetProblem = ab.checkTargets?.(db, state, inst, targets, action.x ?? 0);
+  if (targetProblem) throw new RuleError(targetProblem);
+  const c = costOf(db, state, ab, inst);
+  const choices = action.costChoices ?? [];
+  if (c.sacrifice) {
+    const ok = choices.length === c.sacrifice.n && new Set(choices).size === choices.length && choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && canBeSacrificed(state.cards[i]) && c.sacrifice!.filter(db, state, state.cards[i]));
+    if (!ok) throw new RuleError(`Choisis ${c.sacrifice.label} à sacrifier.`);
+  }
+  if (c.removeCounterFrom) {
+    const t = state.cards[choices[0] ?? ""];
+    if (choices.length !== 1 || !t || t.zone !== "battlefield" || t.controller !== player || !hasAnyCounter(t)) throw new RuleError(`${c.removeCounterFrom.label}.`);
+  }
+  if (c.discard) {
+    const ok = choices.length === c.discard && choices.every((i) => state.players[player].hand.includes(i) && i !== inst.iid && (!c.discardFilter || c.discardFilter(db, state, state.cards[i])));
+    if (!ok) throw new RuleError(`Choisis ${c.discard} carte(s) à défausser.`);
+  }
+  if (c.tapCreatures) {
+    const minPower = c.tapCreatures.minPower;
+    const ok =
+      (minPower !== undefined
+        ? choices.length > 0 && choices.reduce((n, i) => n + (state.cards[i] ? power(db, state, state.cards[i]) : 0), 0) >= minPower
+        : choices.length === c.tapCreatures.n) &&
+      new Set(choices).size === choices.length &&
+      choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && !state.cards[i].tapped && !(c.tap && i === inst.iid) && c.tapCreatures!.filter(db, state, state.cards[i]));
+    if (!ok) throw new RuleError(`Choisis ${c.tapCreatures.label} à engager.`);
+  }
+  const costMv = choices.map((i) => (state.cards[i] ? cardData(db, state.cards[i]).cmc : 0));
+  // Force des permanents sacrifiés, relevée avant le sacrifice (Altar of Dementia).
+  const costPower = choices.map((i) => (state.cards[i] && state.cards[i].zone === "battlefield" && isCreature(cardData(db, state.cards[i])) ? power(db, state, state.cards[i]) : 0));
+  const costProblem = ab.checkCost?.(db, state, inst, targets, costMv);
+  if (costProblem) throw new RuleError(costProblem);
+  const poolBefore = { ...state.players[player].manaPool };
+  if (c.mana) payMana(db, state, player, anyColorCost(db, state, inst, c.mana), parseCost(c.mana).x * (action.x ?? 0), inst.name, { abilitySource: inst });
+  const spentColors = (Object.keys(poolBefore) as ManaColor[]).filter((k) => poolBefore[k] > state.players[player].manaPool[k]);
+  if (c.tap) {
+    inst.tapped = true;
+    state.events.push({ kind: "tapped", iid: inst.iid, player });
+  }
+  if (c.life) payLife(state, player, c.life);
+  if (c.loyalty !== undefined) {
+    inst.counters.loyalty = (inst.counters.loyalty ?? 0) + (c.loyalty > 0 ? loyaltyGain(state, player, c.loyalty) : c.loyalty);
+    inst.activations[`loyalty${action.ability}`] = 1;
+  }
+  if (c.removeCounters) addCounters(state, inst.iid, c.removeCounters.kind, -c.removeCounters.n, true);
+  if (c.putCounter) addCounters(state, inst.iid, c.putCounter.kind, c.putCounter.n);
+  if (c.tapCreatures) {
+    for (const i of choices) {
+      state.cards[i].tapped = true;
+      state.events.push({ kind: "tapped", iid: i, player });
+    }
+  }
+  if (c.sacrifice) for (const i of choices) moveSacrificed(state, i);
+  if (c.removeCounterFrom) removeOneCounter(state, player, choices[0]);
+  if (c.discard) for (const i of choices) moveCard(state, i, "graveyard");
+  if (c.exileFromGraveyard) {
+    const gone = state.players[player].graveyard.filter((i) => i !== inst.iid).slice(0, c.exileFromGraveyard);
+    for (const i of gone) moveCard(state, i, "exile");
+    log(state, `${playerName(state, player)} exile ${gone.map((i) => state.cards[i]?.name).join(", ")} de son cimetière.`);
+  }
+  inst.activations[`a${action.ability}`] = (inst.activations[`a${action.ability}`] ?? 0) + 1;
+
+  const item: StackItem = {
+    id: `s${state.nextId++}`,
+    name: inst.name,
+    controller: player,
+    targets,
+    x: action.x ?? 0,
+    label: `${inst.name} : ${ab.label}${targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""}`,
+    ability: entry.key,
+    source: inst.iid,
+    data: { ...(action.color ? { color: action.color } : {}), ...(choices.length ? { costChoices: choices, costMv, costPower } : {}), spentColors },
+  };
+  // Badgermole Cub : une créature engagée pour du mana donne {G} de plus.
+  if (ab.isMana && c.tap && isCreature(cardData(db, inst))) badgermole(db, state, player);
+  if (c.sacrificeSelf) moveSacrificed(state, inst.iid);
+  if (c.exileSelf) moveCard(state, inst.iid, "exile");
+  if (c.discardSelf) moveCard(state, inst.iid, "graveyard");
+
+  if (ab.isMana || ab.immediate) {
+    if (ab.immediate) log(state, `${playerName(state, player)} : ${ab.label}.`);
+    const poolMid = { ...state.players[player].manaPool };
+    ab.resolve(ctxFor(db, state, item));
+    // Mana Flare, Heartbeat of Spring : terrain engagé pour du mana par une capacité de mana écrite à la main.
+    if (ab.isMana && c.tap && isLand(cardData(db, inst))) {
+      const after = state.players[player].manaPool;
+      askLandManaBonus(db, state, player, (Object.keys(poolMid) as ManaColor[]).filter((k) => after[k] > poolMid[k]));
+    }
+    return;
+  }
+  state.stack.push(item);
+  log(state, `${playerName(state, player)} active ${item.label}${c.discardSelf ? " en se défaussant de la carte" : ""}.`);
+  emitTargeted(state, item);
+  emit(state, { kind: "activated", iid: inst.iid, player, item: item.id });
+}

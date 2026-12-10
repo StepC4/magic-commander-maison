@@ -868,7 +868,10 @@ function modifyDamage(state: GameState, db: CardDb, source: CardInstance | null,
     else if (name === "Solphim, Mayhem Dominus" && toOpponent) mult *= 2;
     else if (name === "Artist's Talent" && (p.classLevel ?? 1) >= 3 && toOpponent) add += 2;
   }
-  return amount * mult + add;
+  const total = amount * mult + add;
+  // Equal Treatment : toute blessure d'au moins 1 devient 2 (le joueur concerné applique cet effet en dernier : le total le plus faible).
+  if (state.equalTreatment === state.turn && total >= 1) return 2;
+  return total;
 }
 
 /** Prévention partielle : boucliers (Cautery Sliver) et absorption 1 des Slivers (Lymph Sliver). */

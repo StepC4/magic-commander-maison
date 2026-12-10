@@ -474,6 +474,8 @@ export interface GameState {
   phased: string[];
   /** Fog : tour pendant lequel toutes les blessures de combat sont prévenues. */
   combatFog?: number;
+  /** Equal Treatment : tour où toute blessure d'au moins 1 devient 2. */
+  equalTreatment?: number;
   /** Joueur qui a l'initiative. */
   initiative?: number;
   /** Joueurs qui piochent une carte au début du prochain entretien (Mishra's Bauble, Urza's Bauble). */

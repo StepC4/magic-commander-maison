@@ -1,0 +1,335 @@
+// Moteur : coûts des sorts (taxe du commandant, réductions, coûts alternatifs) et paiement du mana.
+import type { CardDb, Card } from "../../shared/cards.ts";
+import { scriptFor, type AltCost } from "../cardScripts.ts";
+import { abilitiesLost, cardData, battlefieldOf, isArtifact, isInstant, isSorcery, isLand, isPermanentCard, grantsFor, isCreature, isLegendary, isPlaneswalker, hasFlash } from "../characteristics.ts";
+import { parseCost, type ParsedCost, payCost } from "../mana.ts";
+import { log, lifeLocked, payLife } from "../ops.ts";
+import { hasPriority, isOpponent, activeTeam } from "../teams.ts";
+import type { GameState, CardInstance, ManaColor, RestrictedMana } from "../types.ts";
+import { RuleError } from "./setup.ts";
+import { isSorcerySpeed, manaQualifies, tapForMana } from "./lands.ts";
+import { planManaPayment } from "./queries.ts";
+
+// ───────────────────────── Sorts et pile ─────────────────────────
+
+export function commanderTax(state: GameState, inst: CardInstance): number {
+  return inst.zone === "command" ? 2 * (state.players[inst.owner].commanderCasts[inst.iid] ?? 0) : 0;
+}
+
+/** Réductions de coût (Etherium Sculptor, Animar…) pour ce sort. */
+export function costReduction(db: CardDb, state: GameState, player: number, spell: CardInstance): number {
+  let n = 0;
+  for (const src of state.battlefield.map((i) => state.cards[i])) {
+    if (!src || abilitiesLost(db, state, src)) continue;
+    for (const r of scriptFor(db, cardData(db, src)).costReductions) {
+      if (src.controller === player || r.global) n += r.amount(db, state, src, spell);
+    }
+  }
+  // Éminence : le commandant agit aussi depuis la zone de commandement.
+  for (const iid of state.players[player].command) {
+    const src = state.cards[iid];
+    if (!src || src.iid === spell.iid) continue;
+    for (const r of scriptFor(db, cardData(db, src)).costReductions) if (r.eminence) n += r.amount(db, state, src, spell);
+  }
+  // Saheeli, the Gifted : le prochain sort de ce tour a l'affinité pour les artefacts.
+  if (state.players[player].affinityTurn === state.turn) n += battlefieldOf(state, player).filter((i) => isArtifact(cardData(db, i))).length;
+  const self = scriptFor(db, cardData(db, spell)).selfReduction;
+  if (self) n += self(db, state, player, spell);
+  // Academy Loremaster : les sorts de ce joueur coûtent plus cher ce tour-ci.
+  const tax = state.players[player].spellTax;
+  if (tax && tax.turn === state.turn) n -= tax.n;
+  return n;
+}
+
+/** Mana coloré retiré du coût (Morophon). */
+export function coloredReduction(db: CardDb, state: GameState, player: number, spell: CardInstance): ManaColor[] {
+  const out: ManaColor[] = [];
+  for (const src of battlefieldOf(state, player)) {
+    for (const r of scriptFor(db, cardData(db, src)).costReductions) if (r.colored) out.push(...r.colored(db, state, src, spell));
+  }
+  return out;
+}
+
+/** Mode de lancement d'une carte : ceux de son script, plus « présage » (carte présagée en exil). */
+export function findAlt(db: CardDb, card: Card, mode: string | undefined): AltCost | undefined {
+  if (!mode) return undefined;
+  if (mode === "foretell") return foretellAlt(db, card);
+  if (mode === "aluren") return alurenAlt(db, card);
+  if (mode === "defiler") return defilerAlt(db, card);
+  if (mode === "citadel") return citadelAlt(db, card);
+  if ((mode === "yardcast" || mode.startsWith("yardcast:")) && (isInstant(card) || isSorcery(card))) return yardcastAlts(db, card).find((a) => a.key === mode);
+  return scriptFor(db, card).spell?.alt?.find((a) => a.key === mode);
+}
+
+/**
+ * Defiler of Vigor : coût supplémentaire facultatif des sorts de permanent verts (payer 2 PV),
+ * qui coûtent alors {G} de moins. Proposé comme un mode de lancement à part.
+ */
+function defilerAlt(db: CardDb, card: Card): AltCost {
+  const base = card.manaCost.split(" // ")[0];
+  return { key: "defiler", label: "Defiler of Vigor : payer 2 PV pour {G} de moins", cost: base.replace("{G}", ""), life: 2, targets: scriptFor(db, card).spell?.targets ?? [] };
+}
+
+function defilerAlts(db: CardDb, state: GameState, player: number, inst: CardInstance): AltCost[] {
+  const card = cardData(db, inst);
+  if (isLand(card) || !isPermanentCard(card) || !card.colors.includes("G") || !card.manaCost.split(" // ")[0].includes("{G}")) return [];
+  const defiler = battlefieldOf(state, player).some((i) => cardData(db, i).name === "Defiler of Vigor" && !abilitiesLost(db, state, i));
+  return defiler ? [defilerAlt(db, card)] : [];
+}
+
+/** Aluren : lancer une créature de valeur de mana 3 ou moins sans payer son coût de mana, comme si elle avait le flash. */
+function alurenAlt(db: CardDb, card: Card): AltCost {
+  return { key: "aluren", label: "Aluren : sans payer son coût de mana", cost: "", targets: scriptFor(db, card).spell?.targets ?? [], instant: true };
+}
+
+/** Coût de présage : celui écrit sur la carte, sinon son coût de mana réduit de {2} (Ethereal Valkyrie). */
+export function foretellAlt(db: CardDb, card: Card): AltCost {
+  const own = /Foretell (\{[^ ]+\})/.exec(card.oracleText)?.[1];
+  let cost = own;
+  if (!cost) {
+    const base = card.manaCost.split(" // ")[0];
+    const parsed = parseCost(base);
+    const generic = Math.max(0, parsed.generic - 2);
+    cost = (generic ? `{${generic}}` : "") + base.replace(/\{\d+\}/g, "");
+  }
+  return { key: "foretell", label: `Présage ${cost}`, cost, targets: scriptFor(db, card).spell?.targets ?? [], instant: false };
+}
+
+/** Coût de lancement d'un sort, selon le mode choisi (surcharge…). */
+export function spellManaCost(db: CardDb, inst: CardInstance, mode?: string): string {
+  if (inst.zone === "exile" && inst.playable?.free && !mode) return ""; // complot : sans payer son coût
+  const card = cardData(db, inst);
+  const alt = findAlt(db, card, mode);
+  return alt ? alt.cost : card.manaCost.split(" // ")[0]; // carte scindée : la première moitié
+}
+
+/** Ajustement du mana générique (taxe de commandant, X, réductions). Peut être négatif. */
+export function genericAdjustment(db: CardDb, state: GameState, player: number, inst: CardInstance, x: number, mode?: string): number {
+  const cost = parseCost(spellManaCost(db, inst, mode));
+  const adjust = commanderTax(state, inst) + cost.x * x - costReduction(db, state, player, inst);
+  if (!trinisphere(db, state)) return adjust;
+  // Trinisphere : un sort qui coûterait moins de trois manas coûte trois manas (après les autres modifications).
+  const colored = { ...cost.colored };
+  for (const c of coloredReduction(db, state, player, inst)) if ((colored[c] ?? 0) > 0) colored[c]!--;
+  const fixed = Object.values(colored).reduce((a, b) => a + (b ?? 0), 0) + cost.hybrid.length + cost.phyrexian.length + cost.snow;
+  const generic = Math.max(0, cost.generic + adjust);
+  if (generic + fixed >= 3) return adjust;
+  return generic + (3 - generic - fixed) - cost.generic;
+}
+
+/** Trinisphere dégagé sur le champ de bataille (avec ses capacités). */
+export function trinisphere(db: CardDb, state: GameState): boolean {
+  return state.battlefield.some((i) => {
+    const t = state.cards[i];
+    return !!t && !t.tapped && cardData(db, t).name === "Trinisphere" && !abilitiesLost(db, state, t);
+  });
+}
+
+/** La carte est-elle sur le dessus de la bibliothèque, et peut-on la lancer de là (Realmwalker) ? */
+export function castableFromTop(db: CardDb, state: GameState, player: number, inst: CardInstance): boolean {
+  if (inst.zone !== "library" || inst.owner !== player || state.players[player].library[0] !== inst.iid) return false;
+  return grantsFor(db, state, inst).some((g) => g.st.castFromTop && g.grantor.controller === player);
+}
+
+/** Peut-on regarder le dessus de sa bibliothèque à tout moment (Realmwalker) ? */
+export function canSeeTop(db: CardDb, state: GameState, player: number): boolean {
+  return battlefieldOf(state, player).some((i) => /You may look at the top card of your library any time/.test(cardData(db, i).oracleText));
+}
+
+/** La carte (en exil…) peut-elle être jouée par ce joueur grâce à un effet ? */
+export function playableBy(state: GameState, player: number, inst: CardInstance): boolean {
+  const pl = inst.playable;
+  if (!pl || pl.player !== player) return false;
+  if (pl.fromTurn !== undefined && state.turn < pl.fromTurn) return false;
+  if (pl.until !== undefined && state.turn > pl.until) return false;
+  return true;
+}
+
+/** Bolas's Citadel : la carte du dessus de la bibliothèque se lance en payant des PV égaux à sa valeur de mana. */
+export function citadelTop(db: CardDb, state: GameState, player: number, inst: CardInstance): boolean {
+  if (inst.zone !== "library" || inst.owner !== player || state.players[player].library[0] !== inst.iid) return false;
+  return battlefieldOf(state, player).some((i) => cardData(db, i).name === "Bolas's Citadel" && !abilitiesLost(db, state, i));
+}
+
+function citadelAlt(db: CardDb, card: Card): AltCost {
+  return { key: "citadel", label: `Bolas's Citadel : payer ${card.cmc} PV au lieu de son coût de mana`, cost: "", life: card.cmc, targets: scriptFor(db, card).spell?.targets ?? [] };
+}
+
+/** Modes de lancement possibles pour cette carte (sans compter le mode normal). */
+export function altModes(db: CardDb, state: GameState, player: number, inst: CardInstance): AltCost[] {
+  // Carte présagée : seulement pour son coût de présage, à partir du tour suivant.
+  if (inst.zone === "exile" && inst.foretoldTurn !== undefined) return inst.owner === player && state.turn > inst.foretoldTurn && !isLand(cardData(db, inst)) ? [foretellAlt(db, cardData(db, inst))] : [];
+  if (inst.zone === "library" && citadelTop(db, state, player, inst) && !isLand(cardData(db, inst))) return [...defilerAlts(db, state, player, inst), citadelAlt(db, cardData(db, inst))];
+  if (inst.zone === "exile" || inst.zone === "library") return defilerAlts(db, state, player, inst); // depuis l'exil : la créature seulement
+  // Suite (aftermath) : la seconde moitié se lance seulement depuis le cimetière de son propriétaire.
+  const fromYard = inst.zone === "graveyard";
+  const card = cardData(db, inst);
+  const own = (scriptFor(db, card).spell?.alt ?? []).filter(
+    (a) => !!a.fromGraveyard === fromYard && (!fromYard || inst.owner === player) && (!a.available || a.available(db, state, player, inst)),
+  );
+  if (fromYard && graveyardCastAlt(db, state, player, inst)) own.push(...yardcastAlts(db, card));
+  const aluren = !fromYard && isCreature(card) && card.cmc <= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Aluren" && !abilitiesLost(db, state, state.cards[i]));
+  return [...own, ...(aluren ? [alurenAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
+}
+
+/**
+ * Lancer un éphémère ou un rituel depuis un cimetière pour son coût de mana, puis l'exiler :
+ * flashback donné par Past in Flames / Will of the Jeskai, emblème de Jaya Ballard (son cimetière),
+ * The Great Work, chapitre III (n'importe quel cimetière).
+ */
+export function graveyardCastAlt(db: CardDb, state: GameState, player: number, inst: CardInstance): AltCost | null {
+  if (inst.zone !== "graveyard") return null;
+  const card = cardData(db, inst);
+  if (!isInstant(card) && !isSorcery(card)) return null;
+  const p = state.players[player];
+  const own = inst.owner === player && ((p.flashbackGrant?.turn === state.turn && p.flashbackGrant.iids.includes(inst.iid)) || !!p.emblems?.includes("jaya"));
+  if (!own && p.anyGraveyardTurn !== state.turn) return null;
+  return yardcastAlts(db, card)[0];
+}
+
+/**
+ * Modes « lancé depuis un cimetière pour son coût de mana, puis exilé » (voir graveyardCastAlt) :
+ * le mode normal, plus chaque autre mode d'un sort modal qui coûte son coût de mana (Abrade, Untimely Malfunction…).
+ */
+function yardcastAlts(db: CardDb, card: Card): AltCost[] {
+  const spell = scriptFor(db, card).spell;
+  const cost = card.manaCost.split(" // ")[0];
+  const base: AltCost = {
+    key: "yardcast",
+    label: `Depuis le cimetière pour ${cost || "{0}"} (puis exilé)`,
+    cost,
+    targets: spell?.targets ?? [],
+    fromGraveyard: true,
+    instant: isInstant(card),
+    resolve: (ctx) => (spell ? spell.resolve(ctx) : log(ctx.state, `Note : l'effet de ${card.name} n'est pas encore programmé : appliquez-le avec les outils manuels.`)),
+  };
+  const modes = (spell?.alt ?? [])
+    .filter((a) => !a.fromGraveyard && !a.adventure && !a.life && a.cost === cost)
+    .map((a): AltCost => ({ ...base, key: `yardcast:${a.key}`, label: `${a.label} — depuis le cimetière (puis exilé)`, targets: a.targets, additional: a.additional, available: a.available, resolve: a.resolve ?? base.resolve }));
+  return [base, ...modes];
+}
+
+export function canCastNow(db: CardDb, state: GameState, player: number, inst: CardInstance, mode?: string): boolean {
+  if (state.pending || !hasPriority(state, player)) return false;
+  // Irencrag Feat : plus qu'un seul sort ce tour-ci.
+  const limit = state.players[player].castLimit;
+  if (limit?.turn === state.turn && state.players[player].spellsCast >= limit.n) return false;
+  const fromTop = castableFromTop(db, state, player, inst) || (mode === "citadel" && citadelTop(db, state, player, inst));
+  const yardcast = !!mode && (mode === "yardcast" || mode.startsWith("yardcast:")) && !!graveyardCastAlt(db, state, player, inst);
+  const aftermath = inst.zone === "graveyard" && !!mode && (inst.owner === player || yardcast) && altModes(db, state, player, inst).some((a) => a.key === mode);
+  const foretold = inst.zone === "exile" && inst.foretoldTurn !== undefined;
+  if (foretold && mode !== "foretell") return false;
+  const fromExile = ((inst.zone === "exile" || inst.zone === "graveyard") && playableBy(state, player, inst)) || aftermath || (foretold && altModes(db, state, player, inst).length > 0);
+  if (!fromExile && (!(inst.zone === "hand" || (inst.zone === "command" && inst.isCommander) || fromTop) || inst.owner !== player)) return false;
+  const card = cardData(db, inst);
+  if (isLand(card)) return false;
+  if (state.players[player].noncreatureLock !== undefined && !isCreature(card)) return false;
+  // Rituel légendaire : seulement si l'on contrôle une créature ou un planeswalker légendaire.
+  if (isLegendary(card) && isSorcery(card) && !battlefieldOf(state, player).some((i) => isLegendary(cardData(db, i)) && (isCreature(cardData(db, i)) || isPlaneswalker(cardData(db, i))))) return false;
+  if (barracudaLocked(db, state, player)) return false;
+  if (fromExile && inst.playable?.sorcery) return isSorcerySpeed(state, player);
+  if (mode) {
+    const alt = altModes(db, state, player, inst).find((a) => a.key === mode);
+    if (!alt) return false;
+    const instant = typeof alt.instant === "function" ? alt.instant(db, state, player) : alt.instant;
+    if (instant) return true;
+  }
+  if (aftermath) return isSorcerySpeed(state, player);
+  return isInstant(card) || hasFlash(db, state, inst) || state.players[player].flashTurn === state.turn || isSorcerySpeed(state, player) || anyPlayerFlash(db, state);
+}
+
+const barracudaFlash = /^Any player may cast spells as though they had flash\.$/m;
+const barracudaLock = /^Your opponents can't cast spells during your turn\.$/m;
+/** Tidal Barracuda : tout joueur peut lancer ses sorts comme s'ils avaient le flash. */
+function anyPlayerFlash(db: CardDb, state: GameState): boolean {
+  return state.battlefield.some((i) => state.cards[i] && barracudaFlash.test(cardData(db, state.cards[i]).oracleText) && !abilitiesLost(db, state, state.cards[i]));
+}
+/** Tidal Barracuda : les adversaires de son contrôleur ne peuvent pas lancer de sorts pendant son tour. */
+export function barracudaLocked(db: CardDb, state: GameState, player: number): boolean {
+  if (!isOpponent(state, player, state.activePlayer)) return false;
+  return activeTeam(state).flatMap((id) => battlefieldOf(state, id)).some((i) => barracudaLock.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i));
+}
+
+/** Applique les réductions (générique négatif, mana coloré retiré) à un coût. */
+export function reducedCost(manaCost: string, adjust: number, colored: ManaColor[] = []): { cost: ParsedCost; adjust: number } {
+  const cost = parseCost(manaCost);
+  // Une réduction s'applique d'abord au générique du coût.
+  if (adjust < 0) {
+    cost.generic = Math.max(0, cost.generic + adjust);
+    adjust = 0;
+  }
+  for (const c of colored) if ((cost.colored[c] ?? 0) > 0) cost.colored[c]!--;
+  return { cost, adjust };
+}
+
+export interface PayOpts {
+  /** Le sort payé (pour le mana réservé). */
+  spell?: CardInstance;
+  /** Le permanent dont on paie une capacité activée (mana de Castle Garenbrig). */
+  abilitySource?: CardInstance;
+  colored?: ManaColor[];
+}
+
+/** Vizier of the Menagerie : le mana de n'importe quel type paie les sorts de créature. */
+export function anyTypeForCreatures(db: CardDb, state: GameState, player: number, cost: ParsedCost, spell?: CardInstance) {
+  if (!spell) return;
+  // Hostage Taker : du mana de n'importe quel type paie la carte exilée.
+  const hostage = !!spell.playable?.anyMana;
+  if (!hostage) {
+    if (!isCreature(cardData(db, spell))) return;
+    if (!battlefieldOf(state, player).some((i) => i.name === "Vizier of the Menagerie" && !abilitiesLost(db, state, i))) return;
+  }
+  cost.generic += Object.values(cost.colored).reduce((a, b) => a + (b ?? 0), 0) + cost.hybrid.length;
+  cost.colored = {};
+  cost.hybrid = [];
+}
+
+export function payMana(db: CardDb, state: GameState, player: number, manaCost: string, adjustIn: number, what: string, opts: PayOpts = {}) {
+  const p = state.players[player];
+  const { cost, adjust } = reducedCost(manaCost, adjustIn, opts.colored);
+  anyTypeForCreatures(db, state, player, cost, opts.spell);
+  // Le mana réservé utilisable pour ce sort s'ajoute à la réserve ; il est dépensé en premier.
+  const usable = p.restricted.filter((r) => manaQualifies(db, r.only, opts.spell, opts.abilitySource));
+  const pool = { ...p.manaPool };
+  for (const r of usable) pool[r.color] += r.n;
+  const payment = payCost(pool, cost, adjust, p.life, p.snowPool);
+  if (!payment) throw new RuleError(`Pas assez de mana pour ${what}.${cost.snow ? " Il faut du mana venu d'une source neige pour {S}." : ""} Engage tes terrains d'abord.`);
+  if (payment.lifePaid && lifeLocked(state, player)) throw new RuleError("Ton total de points de vie ne peut pas changer.");
+  const rest: RestrictedMana[] = p.restricted.filter((r) => !usable.includes(r));
+  for (const c of Object.keys(pool) as ManaColor[]) {
+    const left = payment.pool[c];
+    const free = Math.min(left, p.manaPool[c]);
+    p.manaPool[c] = free;
+    let extra = left - free;
+    for (const r of usable.filter((r) => r.color === c)) {
+      const keep = Math.min(extra, r.n);
+      if (keep > 0) rest.push({ ...r, n: keep });
+      extra -= keep;
+    }
+  }
+  p.restricted = rest;
+  // Mana neige restant : on retire ce qui a payé les {S}, sans dépasser la réserve.
+  if (p.snowPool)
+    for (const c of Object.keys(p.snowPool) as ManaColor[]) p.snowPool[c] = Math.max(0, Math.min((p.snowPool[c] ?? 0) - (payment.snowUsed[c] ?? 0), p.manaPool[c]));
+  payLife(state, p.id, payment.lifePaid);
+  return payment.lifePaid;
+}
+
+/** Engage automatiquement les sources nécessaires puis paie (pour « à moins que … paie {2} »). */
+export function autoPay(db: CardDb, state: GameState, player: number, manaCost: string): boolean {
+  const plan = planManaPayment(db, state, player, manaCost, 0);
+  if (!plan) return false;
+  try {
+    for (const t of plan) tapForMana(db, state, player, t.iid, t.color);
+    payMana(db, state, player, manaCost, 0, "ce coût");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Coût supplémentaire à choisir pour lancer ce sort dans ce mode (Deadly Dispute, évocation de Fury). */
+export function additionalCost(db: CardDb, inst: CardInstance, mode?: string) {
+  const spell = scriptFor(db, cardData(db, inst)).spell;
+  return mode ? findAlt(db, cardData(db, inst), mode)?.additional : spell?.additional;
+}

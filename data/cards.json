@@ -8171,6 +8171,28 @@
    "duel": true
   }
  },
+ "equal treatment": {
+  "id": "beef71f4-f607-4718-9fde-98e8d7871ce9",
+  "name": "Equal Treatment",
+  "manaCost": "{1}{W}",
+  "cmc": 2,
+  "typeLine": "Instant",
+  "oracleText": "If any source would deal 1 or more damage to a permanent or player this turn, it deals 2 damage to that permanent or player instead.\nDraw a card.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/1/310cb525-9299-471e-b310-392353b25472.jpg?1783945170",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/1/310cb525-9299-471e-b310-392353b25472.jpg?1783945170",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "esper sentinel": {
   "id": "5def9f38-0a0b-4e8d-9f9d-29dcb46520b4",
   "name": "Esper Sentinel",

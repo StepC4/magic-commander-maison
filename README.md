@@ -89,13 +89,16 @@ npm run coverage:mes-decks   # idem pour les decks enregistrés dans l'applicati
 Pour faire jouer l'IA contre elle-même avec les decks enregistrés dans l'application (toutes les paires de decks) :
 `DECKS="$APPDATA/magic-commander-maison/decks.json" node scripts/ai-match.ts 2 21 0` (variables `BUDGET`, `TURNS`, `LOG=1` : voir le haut du script).
 
+Pour vérifier qu'une réorganisation du code ne change aucun comportement : `node scripts/fingerprint.ts 16 4` avant et après (parties IA rejouées à l'identique avec une horloge simulée) : l'empreinte globale doit être la même.
+
 Pour tester le réseau sans Electron : `npm run dev:host` dans un terminal, puis `npm run dev`.
 
 ### Moteur de règles
 
 Le moteur (`src/engine/`) est indépendant de l'interface : l'état de la partie est un objet JSON, et `applyAction(db, état, action)` renvoie le nouvel état ou une erreur de règle. En réseau, c'est la fenêtre de l'hôte qui applique les règles.
 
-- `game.ts` : tours, priorité, pile, combat, actions basées sur l'état.
+- `game.ts` : point d'entrée du moteur ; le code est réparti dans `game/` : `setup.ts` (création de la partie), `actions.ts` (applyAction), `pending.ts` (choix en attente), `turns.ts` (tours et étapes), `lands.ts` (terrains et mana), `costs.ts` (coûts des sorts), `stack.ts` (lancement, pile, résolution), `abilities.ts` (capacités activées), `combat.ts`, `stateBased.ts` (actions basées sur l'état), `queries.ts` (aides pour l'interface et l'IA), `copies.ts` (cibles des copies).
+- `ai.ts` : point d'entrée de l'IA ; le code est réparti dans `ai/` : `evaluate.ts` (note d'une position), `combos.ts`, `groupHug.ts`, `quick.ts` (choix rapides), `simulate.ts`, `candidates.ts` (coups possibles), `combat.ts`, `pending.ts`, `priority.ts` (aiDecide), `choices.ts` (choix propres à certaines cartes), `settings.ts`. Les fichiers `aiSai.ts`, `aiVorel.ts`… gardent les réglages propres à un deck.
 - `ops.ts` : opérations de base (déplacer une carte, blessures, marqueurs, jetons).
 - `mana.ts` : coûts et capacités de mana.
 - `compile.ts` : capacités reconnues automatiquement à partir du texte des cartes.
