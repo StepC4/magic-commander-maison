@@ -36,8 +36,20 @@ const KEYWORD_VALUE: Record<string, number> = {
 const EVASION = ["Trample", "Flying", "Menace", "Unblockable", "Shadow"];
 /** Endurance au-delà de laquelle une créature ne survit pas mieux (rendement décroissant). */
 const TOUGHNESS_CAP = 15;
-/** Bibelots : des artefacts à 0 qu'on sacrifie pour piocher une carte (tout de suite ou au prochain entretien). */
-const BAUBLES = new Set(["Mishra's Bauble", "Urza's Bauble", "Conjurer's Bauble", "Lodestone Bauble"]);
+/**
+ * Bibelot : un petit artefact qui ne fait que se sacrifier pour piocher une carte (Mishra's Bauble, Chromatic Star…),
+ * reconnu à son texte. Il ne vaut que par la carte qu'il fera piocher.
+ */
+const baubleCache = new Map<string, boolean>();
+function isBauble(card: Card): boolean {
+  let hit = baubleCache.get(card.name);
+  if (hit === undefined) {
+    const text = card.oracleText ?? "";
+    hit = card.cmc <= 1 && /Artifact/.test(card.typeLine) && !isCreature(card) && /Sacrifice (this artifact|~|[^:]*Bauble)/.test(text) && /[Dd]raw a card/.test(text);
+    baubleCache.set(card.name, hit);
+  }
+  return hit;
+}
 /** Carte à piocher au prochain entretien (bibelots) : presque une carte en main. */
 const UPKEEP_DRAW_VALUE = 1.0;
 
@@ -84,7 +96,7 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
     if (safe(() => hasKeyword(db, s, inst, "Indestructible"), false) && !card.keywords.includes("Indestructible")) v += 1.5;
   } else if (isPlaneswalker(card)) {
     v = 3 + 1.2 * (inst.counters.loyalty ?? 0) + ultimateThreat(db, s, inst);
-  } else if (BAUBLES.has(inst.name)) {
+  } else if (isBauble(card)) {
     // Bibelot : il ne vaut que par la carte qu'il fera piocher une fois sacrifié.
     v = 0.4;
   } else {
@@ -102,15 +114,8 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
     const creatures = s.players[inst.controller].hand.filter((i) => safe(() => isCreature(cardData(db, s.cards[i])), false)).length;
     v += 0.3 * Math.min(creatures, 5) + 0.5 * Math.min(inst.counters["+1/+1"] ?? 0, 6);
   }
-  // Jhoira, Ageless Innovator : chaque marqueur d'ingéniosité rapproche d'un gros artefact posé gratuitement.
-  v += 0.45 * Math.min(inst.counters.ingenuity ?? 0, 10);
-  // … et plus encore quand un gros artefact attend en main : les marqueurs sont le chemin vers lui.
-  if (inst.counters.ingenuity && inst.zone === "battlefield") {
-    const target = Math.max(0, ...s.players[inst.controller].hand.map((i) => safe(() => (isArtifact(cardData(db, s.cards[i])) ? cardData(db, s.cards[i]).cmc : 0), 0)));
-    v += 0.8 * Math.min(inst.counters.ingenuity, target);
-  }
   if (inst.isToken && !isCreature(card)) v = Math.min(v, 1.2);
-  // Marqueurs de charge, de temps, de stockage (Darksteel Reactor, Titan Forge, The Millennium Calendar…).
+  // Marqueurs que la carte utilise (charge, temps, stockage, ingéniosité… : Darksteel Reactor, Titan Forge, Jhoira).
   v += safe(() => counterValue(db, s, inst), 0);
   // Protections contre les attaques (Ghostly Prison, Propaganda, Sphere of Safety, Blazing Archon) : elles gardent les points de vie.
   if (inst.zone === "battlefield" && /^Creatures can't attack you( or planeswalkers you control)?( unless|\.)/m.test(card.oracleText)) v += isGroupHug(s, inst.controller) ? 4.5 : 2.5;
@@ -292,17 +297,10 @@ function burdens(db: CardDb, s: GameState, id: number): number {
   return v;
 }
 
-/**
- * Cartes qui ramènent des artefacts du cimetière sur le champ de bataille.
- * Avec l'une d'elles, défausser un gros artefact (Daretti +2) prépare un coup gratuit.
- */
-export const ARTIFACT_RECURSION_PERMANENTS = new Set(["Daretti, Scrap Savant", "Feldon of the Third Path"]);
-export const ARTIFACT_RECURSION_SPELLS = new Set(["Trash for Treasure", "Scrap Mastery", "Daretti, Scrap Savant"]);
-
 /** Valeur des artefacts chers du cimetière quand le joueur a de quoi les ramener. */
 function graveyardValue(db: CardDb, s: GameState, id: number): number {
   const q = s.players[id];
-  if (!q.graveyard.length || !hasArtifactRecursion(s, id)) return 0;
+  if (!q.graveyard.length || !hasArtifactRecursion(s, id, db)) return 0;
   const big = q.graveyard
     .map((i) => safe(() => cardData(db, s.cards[i]), undefined as Card | undefined))
     .filter((c): c is Card => !!c && /Artifact/.test(c.typeLine) && !isLand(c))

@@ -42,6 +42,41 @@ function hasDoubler(s: GameState, id: number): boolean {
  * Valeur des marqueurs d'un permanent qui ne se voient pas dans sa force (charge, temps, stockage…).
  * Les marqueurs +1/+1 des créatures comptent déjà par leur force, la loyauté par la valeur du planeswalker.
  */
+/** Par marqueur dont parle le texte de la carte (hors +1/+1, -1/-1 et loyauté, comptés ailleurs). */
+const COUNTER_VALUE = 0.4;
+const usedCache = new Map<string, string[]>();
+/** Types de marqueurs nommés dans le texte de la carte (« charge counter », « ingenuity counters »…). */
+function usedCounters(db: CardDb, inst: CardInstance): string[] {
+  let hit = usedCache.get(inst.name);
+  if (!hit) {
+    const text = safe(() => cardData(db, inst).oracleText, "").replace(/\([^)]*\)/g, "");
+    const kinds = new Set<string>();
+    for (const m of text.matchAll(/\b([a-z]+) counters?\b/g)) if (!["loyalty", "a", "the", "those", "that", "of", "more", "each", "all", "any", "these"].includes(m[1])) kinds.add(m[1]);
+    hit = [...kinds];
+    usedCache.set(inst.name, hit);
+  }
+  return hit;
+}
+
+/**
+ * « Put a(n) <type> card with mana value X or less from your hand onto the battlefield, where X is the number of <kind> counters »
+ * (Jhoira, Ageless Innovator) : les marqueurs sont le chemin vers la plus grosse carte de ce type en main.
+ */
+const payoffCache = new Map<string, { type: string; kind: string } | null>();
+function handPayoff(db: CardDb, s: GameState, inst: CardInstance): number {
+  let p = payoffCache.get(inst.name);
+  if (p === undefined) {
+    const text = safe(() => cardData(db, inst).oracleText, "");
+    const m = /put an? (\w+) card with mana value X or less from your hand onto the battlefield, where X is the number of (\w+) counters/i.exec(text);
+    p = m ? { type: m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), kind: m[2].toLowerCase() } : null;
+    payoffCache.set(inst.name, p);
+  }
+  const n = p ? inst.counters[p.kind] ?? 0 : 0;
+  if (!p || n <= 0) return 0;
+  const target = Math.max(0, ...s.players[inst.controller].hand.map((i) => safe(() => (cardData(db, s.cards[i]).typeLine.includes(p!.type) ? cardData(db, s.cards[i]).cmc : 0), 0)));
+  return 0.8 * Math.min(n, target);
+}
+
 export function counterValue(db: CardDb, s: GameState, inst: CardInstance): number {
   if (inst.zone !== "battlefield") return 0;
   const c = inst.counters;
@@ -98,9 +133,11 @@ export function counterValue(db: CardDb, s: GameState, inst: CardInstance): numb
       break;
     }
     default:
-      if (charge > 0 && !isCreature(safe(() => cardData(db, inst), { typeLine: "" } as never))) v += 0.2 * Math.min(charge, 10);
+      // Règle générale : un marqueur dont parle le texte de la carte (« Remove a charge counter », « for each ingenuity counter »…)
+      // la rapproche de son effet. Les autres (posés par prolifération sur une carte qui n'en fait rien) ne valent rien.
+      for (const kind of usedCounters(db, inst)) if ((c[kind] ?? 0) > 0) v += (kind === "storage" ? 0.25 : COUNTER_VALUE) * Math.min(c[kind], 10);
+      v += handPayoff(db, s, inst);
   }
-  if (c.storage) v += 0.25 * Math.min(c.storage, 10);
   // Illusionist's Bracers sur Vorel : chaque activation est copiée (deux doublements).
   if (inst.name === "Illusionist's Bracers" && inst.attachedTo && s.cards[inst.attachedTo]?.name === VOREL && s.cards[inst.attachedTo]?.controller === inst.controller) v += 2.5;
   return v;
