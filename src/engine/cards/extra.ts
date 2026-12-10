@@ -6,32 +6,14 @@
 import { isOpponent } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, setActivationCostHook, type ActivatedAbility, type AbilityCost, type SpellScript, type StaticAbility, type TriggeredAbility } from "../cardScripts.ts";
-import {
-  battlefieldOf,
-  cardData,
-  cardHasType,
-  controlsSwamp,
-  hasCreatureType,
-  hasKeyword,
-  isArtifact,
-  isCreature,
-  isEnchantment,
-  isForest,
-  isLand,
-  isLegendary,
-  isPlaneswalker,
-  isSliverCard,
-  power,
-  subtypes,
-} from "../characteristics.ts";
+import { battlefieldOf, cardData, cardHasType, controlsSwamp, hasCreatureType, hasKeyword, isArtifact, isCreature, isEnchantment, isForest, isLand, isLegendary, isPlaneswalker, isSliverCard, power, subtypes } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, landFilter, pump, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askCreatureType, askYesNo, counterItem, landManaBonus } from "../game.ts";
 import { addCounters, becomeMonarch, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, mill, moveCard, opponents, playerName, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import { possibleTargets } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
-import { convoke } from "./animar.ts";
-import { alive, becomeCreature, self, targetCard } from "./brago.ts";
-import { choose, delay } from "./urdragon.ts";
+import { alive, choose, creaturesOf, self, spell, targetCard } from "./lib/base.ts";
+import { annihilator, becomeCreature, convoke, onCast, putOnto, unearth } from "./lib/keywords.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -49,24 +31,12 @@ const allSlivers: StaticAbility["appliesTo"] = (db, state, _me, o) => isSliver(d
 /** « Sliver creatures you control ». */
 const yourSlivers: StaticAbility["appliesTo"] = (db, state, me, o) => isSliver(db, state, o) && o.controller === me.controller;
 
-const creaturesOf = (db: CardDb, state: GameState, player: number) => battlefieldOf(state, player).filter((i) => isCreature(cardData(db, i)));
 const ofType = (db: CardDb, state: GameState, player: number, type: string) => creaturesOf(db, state, player).filter((i) => hasCreatureType(db, state, i, type));
 
 /** Le permanent qui a infligé les blessures (ou son instantané s'il a disparu) est-il un Sliver ? */
 function damageBySliver(db: CardDb, state: GameState, e: { iid?: string; snapshot?: CardInstance }): boolean {
   const inst = e.snapshot ?? (e.iid ? state.cards[e.iid] : undefined);
   return !!inst && isSliverCard(cardData(db, inst));
-}
-
-const spell = (name: string, s: SpellScript, extra: Parameters<typeof defineCard>[1] = {}) => defineCard(name, { complete: true, spell: s, ...extra });
-
-/** Met une carte (cimetière, bibliothèque…) sur le champ de bataille sous le contrôle de `controller`. */
-function putOnto(db: CardDb, state: GameState, iid: string, controller: number) {
-  moveCard(state, iid, "battlefield");
-  const inst = state.cards[iid];
-  if (!inst) return;
-  inst.controller = controller;
-  applyEtbRules(db, state, iid, 0);
 }
 
 function untap(state: GameState, inst: CardInstance) {
@@ -80,30 +50,6 @@ function tap(state: GameState, inst: CardInstance) {
   inst.tapped = true;
   state.events.push({ kind: "tapped", iid: inst.iid, player: inst.controller });
 }
-
-/** « Quand vous lancez ce sort » (la carte sur la pile voit son propre lancement). */
-export function onCast(label: string, resolve: TriggeredAbility["resolve"], targets?: TriggeredAbility["targets"]): TriggeredAbility {
-  return { label, event: "cast", fromGraveyard: true, condition: (_db, _s, me, e) => e.iid === me.iid, targets, resolve };
-}
-
-/** Annihilateur N : le joueur défenseur sacrifie N permanents de son choix. */
-export function annihilator(n: number): TriggeredAbility {
-  return {
-    label: `Annihilateur ${n}`,
-    event: "attacks",
-    condition: self,
-    resolve: ({ state, event }) => {
-      const d = event.defender;
-      if (d === undefined) return;
-      const options = battlefieldOf(state, d).map((i) => i.iid);
-      if (!options.length) return;
-      choose(state, d, `Annihilateur ${n} : choisis ${n} permanent(s) à sacrifier.`, options, n, n, "annihilate");
-    },
-  };
-}
-defineChoice("annihilate", (_db, state, _p, answer) => {
-  for (const iid of answer.iids ?? []) sacrifice(state, iid);
-});
 
 /** Évocation : sacrifiée en arrivant si elle a été lancée pour son coût d'évocation. */
 const evokeSacrifice: TriggeredAbility = {
@@ -130,25 +76,6 @@ const persist: TriggeredAbility = {
     log(state, `${inst.name} revient avec un marqueur -1/-1 (persistance).`);
   },
 };
-
-/** Exhumation {N} : revient du cimetière avec la célérité, exilée à la prochaine étape de fin ou si elle part. */
-export function unearth(cost: string): ActivatedAbility {
-  return {
-    label: `Exhumation ${cost}`,
-    zone: "graveyard",
-    sorcery: true,
-    cost: { mana: cost },
-    resolve: ({ db, state, controller, source }) => {
-      if (source?.zone !== "graveyard") return;
-      putOnto(db, state, source.iid, controller);
-      const inst = state.cards[source.iid];
-      inst.unearthed = true;
-      inst.grants.push("Haste");
-      delay(state, "unearthExile", controller, { iid: inst.iid });
-      log(state, `${inst.name} est exhumé.`);
-    },
-  };
-}
 
 const sacDraw: ActivatedAbility = { label: "{1}, {T}, sacrifier : piocher une carte", cost: { mana: "{1}", tap: true, sacrificeSelf: true }, resolve: ({ state, controller }) => drawCards(state, controller, 1) };
 
@@ -1543,7 +1470,6 @@ setActivationCostHook((db, state, inst, cost, ab) => {
   const mana = (rest > 0 ? `{${rest}}` : "") + symbols.filter((s) => !/^\{\d+\}$/.test(s)).join("");
   return { ...cost, mana };
 });
-
 
 // ───────────────────────── Choix de zone facultatifs (Pulmonic Sliver, commandant) ─────────────────────────
 

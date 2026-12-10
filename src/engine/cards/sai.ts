@@ -2,34 +2,26 @@
 // recherches d'artefacts et pièces de verrouillage.
 import { isActive } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
-import { defineCard, defineChoice, defineKeywordAbility, scriptFor, type ActivatedAbility, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
+import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, isLand, isLegendary, isPlaneswalker, power, subtypes } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
 import { askYesNo, autoPay, offerNewTargets, planManaPayment } from "../game.ts";
 import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, mill, moveCard, opponents, playerName, random, shuffle, tokenDef } from "../ops.ts";
-import type { CardInstance, GameState, ManaColor, StackItem, Target } from "../types.ts";
-import { choose, scry } from "./urdragon.ts";
+import type { CardInstance, GameState, ManaColor, StackItem } from "../types.ts";
+import { namesWithAbilities } from "./lib/actions.ts";
+import { alive, choose, CONSTRUCT, self, spell, targetCard } from "./lib/base.ts";
+import { improvise } from "./lib/keywords.ts";
+import { scry } from "./lib/library.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
-const self = (_db: CardDb, _s: GameState, me: CardInstance, e: { iid?: string }) => e.iid === me.iid;
 const COLOR_NAMES = ["Blanc", "Bleu", "Noir", "Rouge", "Vert"];
 
 const THOPTER = tokenDef("Thopter", "Token Artifact Creature — Thopter", 1, 1, [], ["Flying"]);
 const SERVO = tokenDef("Servo", "Token Artifact Creature — Servo", 1, 1, []);
 const MYR = tokenDef("Myr", "Token Artifact Creature — Myr", 1, 1, []);
-export const CONSTRUCT = tokenDef("Construct", "Token Artifact Creature — Construct", 0, 0, [], [], "This token gets +1/+1 for each artifact you control.");
 const BIG_CONSTRUCT = tokenDef("Construct (4/4)", "Token Artifact Creature — Construct", 4, 4, []);
 const UGIN_SPIRIT = tokenDef("Spirit", "Token Creature — Spirit", 2, 2, [], [], "When this token leaves the battlefield, put the exiled card into your hand.");
-
-function targetCard(t: Target | undefined): string | null {
-  return t?.kind === "card" ? t.iid : null;
-}
-
-function alive(state: GameState, iid: string | null | undefined): CardInstance | null {
-  const inst = iid ? state.cards[iid] : undefined;
-  return inst && inst.zone === "battlefield" ? inst : null;
-}
 
 const artifactsOf = (db: CardDb, state: GameState, player: number) => battlefieldOf(state, player).filter((i) => isArtifact(cardData(db, i)));
 const isArtifactInst = (db: CardDb, _s: GameState, inst: CardInstance) => isArtifact(cardData(db, inst));
@@ -88,36 +80,6 @@ defineKeywordAbility("upkeepDraw", {
   condition: () => false,
   resolve: ({ state, controller }) => drawCards(state, controller, 1),
 });
-
-/** Improvisation : depuis la main, engager un artefact ajoute {1} réservé à ce sort. */
-export const improvise: ActivatedAbility = {
-  label: "Improvisation : engager un artefact pour payer {1}",
-  zone: "hand",
-  cost: { tapCreatures: { n: 1, label: "un artefact dégagé", filter: isArtifactInst } },
-  isMana: true,
-  resolve: ({ state, controller, item, source }) => {
-    const iid = ((item.data?.costChoices as string[] | undefined) ?? [])[0];
-    if (!iid || !source) return;
-    const p = state.players[controller];
-    const only = `card:${source.iid}`;
-    const entry = p.restricted.find((r) => r.color === "C" && r.only === only);
-    if (entry) entry.n++;
-    else p.restricted.push({ color: "C", n: 1, only });
-    log(state, `${playerName(state, controller)} engage ${state.cards[iid]?.name} pour improviser (${source.name}).`);
-  },
-};
-
-/** Noms de cartes de la partie ayant des capacités activées (Pithing Needle). */
-export function namesWithAbilities(db: CardDb, state: GameState, includeMana: boolean): string[] {
-  const names = new Set<string>();
-  for (const c of Object.values(state.cards)) {
-    const card = cardData(db, { ...c, animated: undefined, backFace: undefined });
-    if (isLand(card) && !includeMana) continue;
-    const script = scriptFor(db, card);
-    if (script.activated.some((a) => includeMana || !a.isMana) || isPlaneswalker(card)) names.add(card.name);
-  }
-  return [...names].sort();
-}
 
 // ───────────────────────── Commandant ─────────────────────────
 
@@ -997,8 +959,6 @@ defineCard("Opposition", {
 });
 
 // ───────────────────────── Éphémères et rituels ─────────────────────────
-
-const spell = (name: string, s: SpellScript, extra: Parameters<typeof defineCard>[1] = {}) => defineCard(name, { complete: true, spell: s, ...extra });
 
 spell("Thoughtcast", { targets: [], summary: "Affinité pour les artefacts. Pioche deux cartes.", resolve: ({ state, controller }) => drawCards(state, controller, 2) }, { selfReduction: (db, state, player) => affinity(db, state, player) });
 

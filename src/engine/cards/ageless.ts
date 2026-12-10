@@ -8,9 +8,9 @@ import { ask, grantUntilEndOfTurn, pump, searchLibrary } from "../effects.ts";
 import { applyEtbRules, counterItem } from "../game.ts";
 import { addCounters, dealDamage, destroy, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState } from "../types.ts";
-import { alive, crew, make, self, suspend, targetCard, targetOptions } from "./brago.ts";
-import { namesWithAbilities } from "./sai.ts";
-import { choose, createTreasures, delay } from "./urdragon.ts";
+import { namesWithAbilities } from "./lib/actions.ts";
+import { alive, choose, createTreasures, delay, make, self, targetCard, targetOptions } from "./lib/base.ts";
+import { crew, suspend } from "./lib/keywords.ts";
 
 const COLOR_NAMES = ["Blanc", "Bleu", "Noir", "Rouge", "Vert"];
 const artifactInst = (db: CardDb, _s: GameState, i: CardInstance) => isArtifact(cardData(db, i));

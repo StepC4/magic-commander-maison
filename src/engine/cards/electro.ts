@@ -17,10 +17,10 @@ import { applyEtbRules, askYesNo, autoPay, castWithoutPaying, copySpell, costRed
 import { addCounters, canBeSacrificed, createToken, dealDamage, destroy, drawCards, log, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
 import type { TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor, StackItem, Target } from "../types.ts";
-import { alive, classLevel, levelUp, self, targetCard } from "./brago.ts";
-import { changeTarget, itemSpecs } from "./davros.ts";
-import { choose, createTreasures } from "./urdragon.ts";
-import { castCardCopy } from "./urza.ts";
+import { castCardCopy } from "./lib/actions.ts";
+import { alive, choose, createTreasures, self, targetCard } from "./lib/base.ts";
+import { classLevel, levelUp } from "./lib/keywords.ts";
+import { changeTarget, itemSpecs } from "./lib/stack.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 

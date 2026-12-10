@@ -10,20 +10,19 @@
 // - game.ts : Iroas (dévotion au rouge et au blanc d'au moins sept), sorts non-créature lancés ce tour-ci.
 import { nextTurnNumberOf } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
-import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type SpellScript, type StaticAbility, type TriggeredAbility } from "../cardScripts.ts";
+import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type StaticAbility, type TriggeredAbility } from "../cardScripts.ts";
 import { basePower, battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isLand, isPlaneswalker, power, subtypes } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, pump } from "../effects.ts";
 import { applyEtbRules, askYesNo, autoPay } from "../game.ts";
 import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, lifeGainedThisTurn, log, loseLife, moveCard, opponents, playerName, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState } from "../types.ts";
-import { alive, creaturesOf, filterMana, karoo, targetCard } from "./brago.ts";
-import { unearth } from "./extra.ts";
-import { choose, delay, scry, TREASURE } from "./urdragon.ts";
-import { warpSpell } from "./animar.ts";
+import { alive, choose, creaturesOf, delay, spell, targetCard, TREASURE } from "./lib/base.ts";
+import { unearth, warpSpell } from "./lib/keywords.ts";
+import { filterMana, karoo } from "./lib/lands.ts";
+import { scry } from "./lib/library.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
-const spell = (name: string, s: SpellScript) => defineCard(name, { complete: true, spell: s });
 const mine = (me: CardInstance, c: CardInstance | undefined | null) => !!c && c.zone === "battlefield" && c.controller === me.controller;
 const selfEvent = (_db: CardDb, _s: GameState, me: CardInstance, e: { iid?: string }) => e.iid === me.iid;
 

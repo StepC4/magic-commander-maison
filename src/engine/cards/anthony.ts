@@ -9,9 +9,10 @@ import { applyEtbRules, askYesNo, counterItem } from "../game.ts";
 import { emit } from "../events.ts";
 import { addCounters, dealDamage, drawCards, log, moveCard, opponents, playerName, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, ManaColor, Target } from "../types.ts";
-import { warpSpell } from "./animar.ts";
-import { alive, classLevel, creaturesOf, flicker, levelUp, make, onHost, self, targetCard, targetOptions } from "./brago.ts";
-import { choose } from "./urdragon.ts";
+import { connive } from "./lib/actions.ts";
+import { alive, choose, creaturesOf, make, onHost, self, targetCard, targetOptions } from "./lib/base.ts";
+import { classLevel, levelUp, warpSpell } from "./lib/keywords.ts";
+import { flicker } from "./lib/zones.ts";
 
 const COLORS: ManaColor[] = ["W", "U", "B", "R", "G"];
 const COLOR_NAMES = ["Blanc", "Bleu", "Noir", "Rouge", "Vert"];
@@ -39,11 +40,6 @@ const bounceToHand = (state: GameState, iid: string | null | undefined) => {
   log(state, `${t.name} retourne dans la main de ${playerName(state, t.owner)}.`);
 };
 
-/** Conniver : piocher, défausser, marqueur +1/+1 si la carte défaussée n'est pas un terrain. */
-export function connive(state: GameState, player: number, iid: string) {
-  drawCards(state, player, 1);
-  choose(state, player, "Conniver : quelle carte défausser ?", [...state.players[player].hand], 1, 1, "connive", { iid });
-}
 defineChoice("connive", (db, state, player, answer, data) => {
   const d = answer.iids?.[0];
   if (!d || state.cards[d]?.zone !== "hand") return;

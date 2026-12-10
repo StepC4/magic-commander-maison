@@ -11,14 +11,13 @@ import { ask, grantUntilEndOfTurn, searchLibrary } from "../effects.ts";
 import { askYesNo, autoPay, planManaPayment } from "../game.ts";
 import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, sacrifice, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState } from "../types.ts";
-import { alive, filterMana, self, targetCard } from "./brago.ts";
-import { copyTokens } from "./hobbits.ts";
-import { choose, createTreasures } from "./urdragon.ts";
-import { reanimate } from "./zellix.ts";
+import { copyTokens } from "./lib/actions.ts";
+import { alive, choose, createTreasures, self, spell, targetCard } from "./lib/base.ts";
+import { filterMana } from "./lib/lands.ts";
+import { reanimate } from "./lib/zones.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
-const spell = (name: string, s: SpellScript, extra: Parameters<typeof defineCard>[1] = {}) => defineCard(name, { complete: true, spell: s, ...extra });
 const discardCost = (): AdditionalCost => ({ label: "une carte à défausser", zone: "hand", discard: true, count: 1, filter: () => true });
 
 const CONSTRUCT = tokenDef("Construct", "Token Artifact Creature — Construct", 1, 1, []);

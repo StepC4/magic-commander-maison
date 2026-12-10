@@ -5,8 +5,8 @@ import type { CardDb } from "../src/shared/cards.ts";
 import { applyAction, createGame, planAutoTap } from "../src/engine/game.ts";
 import { power } from "../src/engine/characteristics.ts";
 import "../src/engine/cards/index.ts";
-import { venture } from "../src/engine/cards/brago.ts";
 import type { Action, GameState } from "../src/engine/types.ts";
+import { venture } from "../src/engine/cards/lib/dungeons.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);

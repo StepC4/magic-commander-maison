@@ -12,8 +12,8 @@ import { askYesNo } from "../game.ts";
 import { addCounters, createToken, destroy, drawCards, gainLife, log, moveCard, playerName, tokenDef } from "../ops.ts";
 import { possibleTargets, type TargetKind } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
-import { alive, self, targetCard } from "./brago.ts";
-import { choose } from "./urdragon.ts";
+import { devotion } from "./lib/actions.ts";
+import { alive, choose, self, targetCard } from "./lib/base.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -33,11 +33,6 @@ function targetable(db: CardDb, state: GameState, kind: TargetKind, player: numb
 
 /** Adaptation N (voir effects.ts). */
 const adaptSelf = (state: GameState, source: CardInstance | undefined, n: number) => adapt(state, source?.iid, n);
-
-/** Dévotion d'un joueur à une couleur : symboles de cette couleur dans les coûts de mana de ses permanents. */
-export function devotion(db: CardDb, state: GameState, player: number, color: ManaColor): number {
-  return battlefieldOf(state, player).reduce((n, c) => n + ((cardData(db, c).manaCost.split(" // ")[0].match(/\{[^}]*\}/g) ?? []).filter((sym) => sym.includes(color)).length), 0);
-}
 
 // ───────────────────────── Créatures ─────────────────────────
 

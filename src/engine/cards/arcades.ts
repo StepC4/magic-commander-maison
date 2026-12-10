@@ -8,27 +8,16 @@ import { battlefieldOf, cardData, hasDefender, hasKeyword, isCreature, isInstant
 import { grantUntilEndOfTurn, pump, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo, counterItem } from "../game.ts";
 import { createToken, destroy, drawCards, gainLife, log, moveCard, playerName, shuffle, tokenDef } from "../ops.ts";
-import type { CardInstance, GameState, Target } from "../types.ts";
-import { convoke } from "./animar.ts";
-import { choose, delay, scry } from "./urdragon.ts";
+import type { GameState } from "../types.ts";
+import { alive, choose, creaturesOf, delay, self, spell, targetCard } from "./lib/base.ts";
+import { convoke } from "./lib/keywords.ts";
+import { scry } from "./lib/library.ts";
 
 // ───────────────────────── Aides ─────────────────────────
-
-const self = (_db: CardDb, _s: GameState, me: CardInstance, e: { iid?: string }) => e.iid === me.iid;
 
 const WALL = tokenDef("Wall", "Token Creature — Wall", 1, 3, ["W"], ["Defender"]);
 const BIRD = tokenDef("Bird", "Token Creature — Bird", 1, 1, ["W"], ["Flying"]);
 
-function targetCard(t: Target | undefined): string | null {
-  return t?.kind === "card" ? t.iid : null;
-}
-
-function alive(state: GameState, iid: string | null | undefined): CardInstance | null {
-  const inst = iid ? state.cards[iid] : undefined;
-  return inst && inst.zone === "battlefield" ? inst : null;
-}
-
-const creaturesOf = (db: CardDb, state: GameState, player: number) => battlefieldOf(state, player).filter((i) => isCreature(cardData(db, i)));
 const defendersOf = (db: CardDb, state: GameState, player: number) => creaturesOf(db, state, player).filter((i) => hasKeyword(db, state, i, "Defender"));
 
 function make(state: GameState, player: number, def: Card, n = 1) {
@@ -57,8 +46,6 @@ const greatestToughness = (db: CardDb, state: GameState, player: number) => Math
 const controlsCommander = (db: CardDb, state: GameState, player: number) => battlefieldOf(state, player).some((i) => i.isCommander && isCreature(cardData(db, i)));
 
 const defenderSpec = { kind: "creature" as const, label: "Cible : une créature avec le défenseur", where: (state: GameState, db: CardDb, iid: string) => hasDefender(db, state.cards[iid]) };
-
-const spell = (name: string, s: SpellScript, extra: Parameters<typeof defineCard>[1] = {}) => defineCard(name, { complete: true, spell: s, ...extra });
 
 // ───────────────────────── Commandant et seigneurs des murs ─────────────────────────
 
