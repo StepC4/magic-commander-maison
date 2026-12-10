@@ -133,6 +133,29 @@
    "duel": true
   }
  },
+ "academy manufactor": {
+  "id": "f36d1d8b-8303-44a9-ab56-531931641ea2",
+  "name": "Academy Manufactor",
+  "manaCost": "{3}",
+  "cmc": 3,
+  "typeLine": "Artifact Creature — Assembly-Worker",
+  "oracleText": "If you would create a Clue, Food, or Treasure token, instead create one of each.",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "1",
+  "toughness": "3",
+  "keywords": [
+   "Treasure",
+   "Food"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/6/76480f4d-ad6d-4ed6-82c6-fa12abc22557.jpg?1783911891",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/6/76480f4d-ad6d-4ed6-82c6-fa12abc22557.jpg?1783911891",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "academy ruins": {
   "id": "a3da7d5b-2c2b-45fe-b9c5-413b8c8fc0a2",
   "name": "Academy Ruins",
@@ -865,6 +888,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/f/9/f92088c2-74c2-4e63-8a54-83d39f9d6ad6.jpg?1783921892",
   "imageSmall": "https://cards.scryfall.io/small/front/f/9/f92088c2-74c2-4e63-8a54-83d39f9d6ad6.jpg?1783921892",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "anguished unmaking": {
+  "id": "ad09b3c3-c8e7-481c-8c45-e7f234935117",
+  "name": "Anguished Unmaking",
+  "manaCost": "{1}{W}{B}",
+  "cmc": 3,
+  "typeLine": "Instant",
+  "oracleText": "Exile target nonland permanent. You lose 3 life.",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/a/8a6357d2-f77c-4df7-90cd-6e416e6405cc.jpg?1793021105",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/a/8a6357d2-f77c-4df7-90cd-6e416e6405cc.jpg?1793021105",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -1955,6 +2002,28 @@
    "duel": true
   }
  },
+ "bastion of remembrance": {
+  "id": "c7f33cea-2ec8-4081-9208-a5b1d86721b3",
+  "name": "Bastion of Remembrance",
+  "manaCost": "{2}{B}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "When this enchantment enters, create a 1/1 white Human Soldier creature token.\nWhenever a creature you control dies, each opponent loses 1 life and you gain 1 life.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.jpg?1783904806",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.jpg?1783904806",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "batroc the leaper": {
   "id": "ebbea7a7-c990-43fa-8f67-a5da17fbbb10",
   "name": "Batroc the Leaper",
@@ -2379,6 +2448,33 @@
    "duel": true
   }
  },
+ "black market connections": {
+  "id": "d2664f28-49e1-46f8-a863-b217e961a57c",
+  "name": "Black Market Connections",
+  "manaCost": "{2}{B}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "At the beginning of your first main phase, choose one or more —\n• Sell Contraband — Create a Treasure token. You lose 1 life.\n• Buy Information — Draw a card. You lose 2 life.\n• Hire a Mercenary — Create a 3/2 colorless Shapeshifter creature token with changeling. You lose 3 life. (It is every creature type.)",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [
+   "Hire a Mercenary",
+   "Treasure",
+   "Sell Contraband",
+   "Buy Information"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/d/9d9ca869-e68a-4f53-9f52-85c714dac6f3.jpg?1783903238",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/d/9d9ca869-e68a-4f53-9f52-85c714dac6f3.jpg?1783903238",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "blackcleave cliffs": {
   "id": "5ad94412-6f79-4c5d-bbd4-4ef5779a7b6d",
   "name": "Blackcleave Cliffs",
@@ -2626,6 +2722,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/4/1/411bda96-6c65-475d-9850-0a9b3eefa553.jpg?1783918018",
   "imageSmall": "https://cards.scryfall.io/small/front/4/1/411bda96-6c65-475d-9850-0a9b3eefa553.jpg?1783918018",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "blood artist": {
+  "id": "310f141c-7f37-4729-aed6-dd9c09db448d",
+  "name": "Blood Artist",
+  "manaCost": "{1}{B}",
+  "cmc": 2,
+  "typeLine": "Creature — Vampire",
+  "oracleText": "Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "0",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/5/b5275d76-2947-4219-be21-614c7421614a.jpg?1783903786",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/5/b5275d76-2947-4219-be21-614c7421614a.jpg?1783903786",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -3667,6 +3787,44 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/1/0/106944b2-f3ae-4350-be33-61b9f92fc92f.jpg?1783907920",
   "imageSmall": "https://cards.scryfall.io/small/front/1/0/106944b2-f3ae-4350-be33-61b9f92fc92f.jpg?1783907920",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "buried ruin": {
+  "id": "3644f316-f9a3-46c9-9b1e-747f86cf4ead",
+  "name": "Buried Ruin",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Return target artifact card from your graveyard to your hand.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/a/7ab1a074-9d92-4125-9200-84cd035f8f53.jpg?1783906016",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/a/7ab1a074-9d92-4125-9200-84cd035f8f53.jpg?1783906016",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "burnished hart": {
+  "id": "893fed41-c144-433f-af88-bc7d419b7fb3",
+  "name": "Burnished Hart",
+  "manaCost": "{3}",
+  "cmc": 3,
+  "typeLine": "Artifact Creature — Elk",
+  "oracleText": "{3}, Sacrifice this creature: Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/5/65ebbff0-fbe6-4310-a33f-e00bb2534979.jpg?1783909049",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/5/65ebbff0-fbe6-4310-a33f-e00bb2534979.jpg?1783909049",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -5181,6 +5339,28 @@
    "duel": true
   }
  },
+ "cranial plating": {
+  "id": "75564721-e4e9-463a-b49e-f0c7cd6f53a7",
+  "name": "Cranial Plating",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact — Equipment",
+  "oracleText": "Equipped creature gets +1/+0 for each artifact you control.\n{B}{B}: Attach this Equipment to target creature you control.\nEquip {1}",
+  "colors": [],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [
+   "Equip"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/1/e1375f17-bc25-4a65-98b7-4785bbdbe974.jpg?1783930115",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/1/e1375f17-bc25-4a65-98b7-4785bbdbe974.jpg?1783930115",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "crashing drawbridge": {
   "id": "328d5ef0-b25e-4f2a-80fe-35c6ae419e8a",
   "name": "Crashing Drawbridge",
@@ -5638,6 +5818,31 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/5/5/550cd0b6-ca61-4db7-9d20-0b68c48066f9.jpg?1785236704",
   "imageSmall": "https://cards.scryfall.io/small/front/5/5/550cd0b6-ca61-4db7-9d20-0b68c48066f9.jpg?1785236704",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "daretti, ingenious iconoclast": {
+  "id": "add0f7e7-8990-4fd1-8ac7-8115f7802912",
+  "name": "Daretti, Ingenious Iconoclast",
+  "manaCost": "{1}{B}{R}",
+  "cmc": 3,
+  "typeLine": "Legendary Planeswalker — Daretti",
+  "oracleText": "+1: Create a 1/1 colorless Construct artifact creature token with defender.\n−1: You may sacrifice an artifact. If you do, destroy target artifact or creature.\n−6: Choose target artifact card in a graveyard or artifact on the battlefield. Create three tokens that are copies of it.",
+  "colors": [
+   "B",
+   "R"
+  ],
+  "colorIdentity": [
+   "B",
+   "R"
+  ],
+  "loyalty": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/d/ad30aec2-cb67-4c92-9694-d33bef1884ee.jpg?1783937339",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/d/ad30aec2-cb67-4c92-9694-d33bef1884ee.jpg?1783937339",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -6236,6 +6441,30 @@
    "duel": true
   }
  },
+ "despark": {
+  "id": "bd16434d-55ea-4c5a-a9ef-752971a4af16",
+  "name": "Despark",
+  "manaCost": "{W}{B}",
+  "cmc": 2,
+  "typeLine": "Instant",
+  "oracleText": "Exile target permanent with mana value 4 or greater.",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/c/2c09f45f-54a5-47b5-afd7-9ac7c05438e7.jpg?1789599827",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/c/2c09f45f-54a5-47b5-afd7-9ac7c05438e7.jpg?1789599827",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "desperate ritual": {
   "id": "3620ab8f-b693-4225-bb96-5ca3cb3fa465",
   "name": "Desperate Ritual",
@@ -6460,6 +6689,30 @@
    }
   ],
   "layout": "modal_dfc",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "disciple of the vault": {
+  "id": "c8625113-0ce4-4454-83a1-25c31b8bfb9a",
+  "name": "Disciple of the Vault",
+  "manaCost": "{B}",
+  "cmc": 1,
+  "typeLine": "Creature — Human Cleric",
+  "oracleText": "Whenever an artifact is put into a graveyard from the battlefield, you may have target opponent lose 1 life.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/c/4c539843-4e3f-47a7-92e1-412eaaa2d9c5.jpg?1783930183",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/c/4c539843-4e3f-47a7-92e1-412eaaa2d9c5.jpg?1783930183",
+  "layout": "normal",
   "legal": {
    "commander": true,
    "duel": true
@@ -8988,6 +9241,28 @@
    "duel": true
   }
  },
+ "flawless maneuver": {
+  "id": "4e183439-17d2-47ff-9d99-5e22821d91e3",
+  "name": "Flawless Maneuver",
+  "manaCost": "{2}{W}",
+  "cmc": 3,
+  "typeLine": "Instant",
+  "oracleText": "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/f/3ffe82a4-584e-4ebd-9551-a745bed01e26.jpg?1789599786",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/f/3ffe82a4-584e-4ebd-9551-a745bed01e26.jpg?1789599786",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": false
+  }
+ },
  "flickerwisp": {
   "id": "b23a3d30-6b8e-4aad-890f-db0c3af43ace",
   "name": "Flickerwisp",
@@ -9972,6 +10247,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/f/7f273641-c5f3-48bc-b89e-3cff52d26a0b.jpg?1783927750",
   "imageSmall": "https://cards.scryfall.io/small/front/7/f/7f273641-c5f3-48bc-b89e-3cff52d26a0b.jpg?1783927750",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "generous gift": {
+  "id": "fae37e28-e137-4177-b973-fa8b4dd8f409",
+  "name": "Generous Gift",
+  "manaCost": "{2}{W}",
+  "cmc": 3,
+  "typeLine": "Instant",
+  "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Elephant creature token.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/3/c3f9b454-97e9-4c77-b37a-e974221ae385.jpg?1783903247",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/3/c3f9b454-97e9-4c77-b37a-e974221ae385.jpg?1783903247",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -13084,6 +13381,27 @@
    "duel": true
   }
  },
+ "isolated chapel": {
+  "id": "7e5d9efe-48a9-434b-bb09-056e0e09cc9a",
+  "name": "Isolated Chapel",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you control a Plains or a Swamp.\n{T}: Add {W} or {B}.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/9/e992b8e8-1d0c-4c44-b413-10d6596c9b23.jpg?1793021328",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/9/e992b8e8-1d0c-4c44-b413-10d6596c9b23.jpg?1793021328",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "izzet boilerworks": {
   "id": "1cb9d94a-3039-4f2e-8fcc-6996f9a45f74",
   "name": "Izzet Boilerworks",
@@ -13146,6 +13464,37 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/b/d/bd342f8b-9072-487d-8a33-b1bb149f1502.jpg?1793013267",
   "imageSmall": "https://cards.scryfall.io/small/front/b/d/bd342f8b-9072-487d-8a33-b1bb149f1502.jpg?1793013267",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "jan jansen, chaos crafter": {
+  "id": "cb491d8a-2e9f-46fe-9590-44c3b4a25f1b",
+  "name": "Jan Jansen, Chaos Crafter",
+  "manaCost": "{R}{W}{B}",
+  "cmc": 3,
+  "typeLine": "Legendary Creature — Gnome Artificer",
+  "oracleText": "Haste\n{T}, Sacrifice an artifact creature: Create two Treasure tokens.\n{T}, Sacrifice a noncreature artifact: Create two 1/1 colorless Construct artifact creature tokens.",
+  "colors": [
+   "B",
+   "R",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "R",
+   "W"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [
+   "Treasure",
+   "Haste"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/b/6b215a08-41db-4440-8e33-34a84a33db50.jpg?1783922693",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/b/6b215a08-41db-4440-8e33-34a84a33db50.jpg?1783922693",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -14981,6 +15330,27 @@
    "duel": true
   }
  },
+ "luxury suite": {
+  "id": "819e1765-8325-4e6f-89c1-63ea86de369f",
+  "name": "Luxury Suite",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you have two or more opponents.\n{T}: Add {B} or {R}.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/c/3c409d1e-f634-44a2-8fcf-dcdcb0babc3f.jpg?1783903199",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/c/3c409d1e-f634-44a2-8fcf-dcdcb0babc3f.jpg?1783903199",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "lymph sliver": {
   "id": "c3469de8-4bdb-42d4-9fc0-75fe31c3f6e5",
   "name": "Lymph Sliver",
@@ -15390,6 +15760,58 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/3/2/3242a9f0-2ba3-4852-ac8f-366772ac1c62.jpg?1783921817",
   "imageSmall": "https://cards.scryfall.io/small/front/3/2/3242a9f0-2ba3-4852-ac8f-366772ac1c62.jpg?1783921817",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "marionette apprentice": {
+  "id": "726d9d2c-736a-4852-9938-a0f50d8fd89f",
+  "name": "Marionette Apprentice",
+  "manaCost": "{1}{B}",
+  "cmc": 2,
+  "typeLine": "Creature — Human Artificer",
+  "oracleText": "Fabricate 1 (When this creature enters, put a +1/+1 counter on it or create a 1/1 colorless Servo artifact creature token.)\nWhenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "1",
+  "toughness": "2",
+  "keywords": [
+   "Fabricate"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/1/d16f8670-f038-400a-83e7-a53a7f8c47ac.jpg?1783911278",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/1/d16f8670-f038-400a-83e7-a53a7f8c47ac.jpg?1783911278",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "marionette master": {
+  "id": "dabbf796-3b88-499e-8839-06fa36fe01ac",
+  "name": "Marionette Master",
+  "manaCost": "{4}{B}{B}",
+  "cmc": 6,
+  "typeLine": "Creature — Human Artificer",
+  "oracleText": "Fabricate 3 (When this creature enters, put three +1/+1 counters on it or create three 1/1 colorless Servo artifact creature tokens.)\nWhenever an artifact you control is put into a graveyard from the battlefield, target opponent loses life equal to this creature's power.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "1",
+  "toughness": "3",
+  "keywords": [
+   "Fabricate"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/d/dd21a925-c76f-4c1d-b5b8-8d3352730e5f.jpg?1783926217",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/d/dd21a925-c76f-4c1d-b5b8-8d3352730e5f.jpg?1783926217",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -16213,6 +16635,32 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/0/b/0be723d6-4ada-4c3f-b87b-8ab83a4bbb8f.jpg?1783916232",
   "imageSmall": "https://cards.scryfall.io/small/front/0/b/0be723d6-4ada-4c3f-b87b-8ab83a4bbb8f.jpg?1783916232",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "mirkwood bats": {
+  "id": "0636b6c3-0662-420a-b30d-f0a14e7c512d",
+  "name": "Mirkwood Bats",
+  "manaCost": "{3}{B}",
+  "cmc": 4,
+  "typeLine": "Creature — Bat",
+  "oracleText": "Flying\nWhenever you create or sacrifice a token, each opponent loses 1 life.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "2",
+  "toughness": "3",
+  "keywords": [
+   "Flying"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/5/15f035df-784a-4dc8-b7f5-77139a4e6e99.jpg?1783916303",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/5/15f035df-784a-4dc8-b7f5-77139a4e6e99.jpg?1783916303",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -17536,6 +17984,26 @@
    "duel": true
   }
  },
+ "nim deathmantle": {
+  "id": "66d41377-626d-4ae6-ba86-17bf0c8b3362",
+  "name": "Nim Deathmantle",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact — Equipment",
+  "oracleText": "Equipped creature gets +2/+2, has intimidate, and is a black Zombie. (A creature with intimidate can't be blocked except by artifact creatures and/or creatures that share a color with it.)\nWhenever a nontoken creature is put into your graveyard from the battlefield, you may pay {4}. If you do, return that card to the battlefield and attach this Equipment to it.\nEquip {4}",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [
+   "Equip"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/8/787b1cc8-42b4-4d3e-9b8a-a252de297b1a.jpg?1783921789",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/8/787b1cc8-42b4-4d3e-9b8a-a252de297b1a.jpg?1783921789",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "nimblewright schematic": {
   "id": "5b0dcf09-df51-4ad3-848e-c0ffb25824f9",
   "name": "Nimblewright Schematic",
@@ -18079,6 +18547,27 @@
    "duel": true
   }
  },
+ "orzhov signet": {
+  "id": "de3dcb5d-775a-479f-99f5-d1883ed9b1b5",
+  "name": "Orzhov Signet",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact",
+  "oracleText": "{1}, {T}: Add {W}{B}.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/0/90894726-1940-4291-a05c-b85cefbfa344.jpg?1783907008",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/0/90894726-1940-4291-a05c-b85cefbfa344.jpg?1783907008",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "otawara, soaring city": {
   "id": "e9b6a394-691c-425a-9307-76d8edc7375e",
   "name": "Otawara, Soaring City",
@@ -18440,6 +18929,24 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/c/b/cba7cf86-a9e7-4022-bb46-d9b0f136f3ca.jpg?1793197463",
   "imageSmall": "https://cards.scryfall.io/small/front/c/b/cba7cf86-a9e7-4022-bb46-d9b0f136f3ca.jpg?1793197463",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "patriar's seal": {
+  "id": "ad95eac2-5b48-4102-9988-a6d7b1ec30e0",
+  "name": "Patriar's Seal",
+  "manaCost": "{3}",
+  "cmc": 3,
+  "typeLine": "Artifact",
+  "oracleText": "{T}: Add one mana of any color.\n{1}, {T}: Untap target legendary creature you control.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/7/37f920f0-4dfc-477b-af7e-a17dfc9ba455.jpg?1783922667",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/7/37f920f0-4dfc-477b-af7e-a17dfc9ba455.jpg?1783922667",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -18911,6 +19418,30 @@
    "duel": true
   }
  },
+ "pia nalaar": {
+  "id": "715336f5-a708-488b-9f30-5702a9013af0",
+  "name": "Pia Nalaar",
+  "manaCost": "{2}{R}",
+  "cmc": 3,
+  "typeLine": "Legendary Creature — Human Artificer",
+  "oracleText": "When Pia Nalaar enters, create a 1/1 colorless Thopter artifact creature token with flying.\n{1}{R}: Target artifact creature gets +1/+0 until end of turn.\n{1}, Sacrifice an artifact: Target creature can't block this turn.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/d/9d2502c8-bf80-404c-9a9a-b843d355fcaa.jpg?1783927540",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/d/9d2502c8-bf80-404c-9a9a-b843d355fcaa.jpg?1783927540",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "pir's whim": {
   "id": "01c2b66a-66d1-4282-a078-b1fa737c57f4",
   "name": "Pir's Whim",
@@ -18933,6 +19464,30 @@
    "duel": true
   }
  },
+ "pirate's pillage": {
+  "id": "7a2e866b-9642-495e-b47f-5b13a24373cc",
+  "name": "Pirate's Pillage",
+  "manaCost": "{3}{R}",
+  "cmc": 4,
+  "typeLine": "Sorcery",
+  "oracleText": "As an additional cost to cast this spell, discard a card.\nDraw two cards and create two Treasure tokens. (They're artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [
+   "Treasure"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/0/1097e866-9d24-43b6-bafb-b6da05b47a30.jpg?1783921884",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/0/1097e866-9d24-43b6-bafb-b6da05b47a30.jpg?1783921884",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "pithing needle": {
   "id": "a188fe7e-68de-4c7c-806c-bfe8fc7b44bf",
   "name": "Pithing Needle",
@@ -18945,6 +19500,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/7/776899f8-e977-42b7-8b54-6f726a349e3c.jpg?1783921789",
   "imageSmall": "https://cards.scryfall.io/small/front/7/7/776899f8-e977-42b7-8b54-6f726a349e3c.jpg?1783921789",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "pitiless plunderer": {
+  "id": "a784481f-eccb-4112-bb38-04a659319660",
+  "name": "Pitiless Plunderer",
+  "manaCost": "{3}{B}",
+  "cmc": 4,
+  "typeLine": "Creature — Human Pirate",
+  "oracleText": "Whenever another creature you control dies, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "1",
+  "toughness": "4",
+  "keywords": [
+   "Treasure"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/a/1ac61e84-94d6-4ff7-a00f-29de93f09a38.jpg?1783908715",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/a/1ac61e84-94d6-4ff7-a00f-29de93f09a38.jpg?1783908715",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -20024,6 +20605,27 @@
    "duel": true
   }
  },
+ "rakdos signet": {
+  "id": "3adb7681-977f-4a32-9ec8-51481b958268",
+  "name": "Rakdos Signet",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact",
+  "oracleText": "{1}, {T}: Add {B}{R}.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/2/a263e71d-953f-4648-b326-33133cfa7e00.jpg?1789599847",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/2/a263e71d-953f-4648-b326-33133cfa7e00.jpg?1789599847",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "ram through": {
   "id": "4b1befff-48fa-47a3-832e-bdaf43495c02",
   "name": "Ram Through",
@@ -20279,6 +20881,54 @@
   "legal": {
    "commander": true,
    "duel": false
+  }
+ },
+ "reassembling skeleton": {
+  "id": "9dbc3530-b278-4c8d-b2cc-a09dfac9d5e5",
+  "name": "Reassembling Skeleton",
+  "manaCost": "{1}{B}",
+  "cmc": 2,
+  "typeLine": "Creature — Skeleton Warrior",
+  "oracleText": "{1}{B}: Return this card from your graveyard to the battlefield tapped.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/d/4d431445-d7db-4ce1-b422-41494d9be1b4.jpg?1783907080",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/d/4d431445-d7db-4ce1-b422-41494d9be1b4.jpg?1783907080",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "reckless fireweaver": {
+  "id": "180e1a7e-890d-477c-80a5-da8a5f2857b3",
+  "name": "Reckless Fireweaver",
+  "manaCost": "{1}{R}",
+  "cmc": 2,
+  "typeLine": "Creature — Human Artificer",
+  "oracleText": "Whenever an artifact you control enters, this creature deals 1 damage to each opponent.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "1",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/3/63ffac51-62c4-4170-85b3-a43d7cfae7d7.jpg?1783937190",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/3/63ffac51-62c4-4170-85b3-a43d7cfae7d7.jpg?1783937190",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
   }
  },
  "reckoner bankbuster": {
@@ -24404,6 +25054,27 @@
    "duel": true
   }
  },
+ "spectator seating": {
+  "id": "cf6d10ed-85c3-48f2-8ba0-2960e03b408b",
+  "name": "Spectator Seating",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you have two or more opponents.\n{T}: Add {R} or {W}.",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/c/4c62dcfc-4bc8-4551-b3c7-9eec26be3362.jpg?1783903192",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/c/4c62dcfc-4bc8-4551-b3c7-9eec26be3362.jpg?1783903192",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "spell pierce": {
   "id": "d64b0848-0193-4025-ba62-63ecd8fb9f50",
   "name": "Spell Pierce",
@@ -26087,6 +26758,27 @@
    "duel": true
   }
  },
+ "talisman of hierarchy": {
+  "id": "b693c3de-2eaf-4850-b405-e79d00adefda",
+  "name": "Talisman of Hierarchy",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact",
+  "oracleText": "{T}: Add {C}.\n{T}: Add {W} or {B}. This artifact deals 1 damage to you.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/6/66490fc8-3378-4283-a107-f631787133ea.jpg?1793021207",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/6/66490fc8-3378-4283-a107-f631787133ea.jpg?1793021207",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "talisman of indulgence": {
   "id": "1d9aeaaa-66f6-41cb-9bac-162d6fd8662c",
   "name": "Talisman of Indulgence",
@@ -26357,6 +27049,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/6/9/69026075-adfa-48b0-b30e-04b0a76904c3.jpg?1783933092",
   "imageSmall": "https://cards.scryfall.io/small/front/6/9/69026075-adfa-48b0-b30e-04b0a76904c3.jpg?1783933092",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "tempered steel": {
+  "id": "e220138c-5fc6-487d-9fa9-f21b2fb1f12c",
+  "name": "Tempered Steel",
+  "manaCost": "{1}{W}{W}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Artifact creatures you control get +2/+2.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/1/81d14558-71ff-4945-84e5-e13e04e365ac.jpg?1793021074",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/1/81d14558-71ff-4945-84e5-e13e04e365ac.jpg?1793021074",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -28870,6 +29584,30 @@
    "duel": true
   }
  },
+ "unexpected windfall": {
+  "id": "498c10c9-253d-4b15-b48c-1509381b17e8",
+  "name": "Unexpected Windfall",
+  "manaCost": "{2}{R}{R}",
+  "cmc": 4,
+  "typeLine": "Instant",
+  "oracleText": "As an additional cost to cast this spell, discard a card.\nDraw two cards and create two Treasure tokens. (They're artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [
+   "Treasure"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/a/bae6a5fb-39f5-4cf8-85f7-661cb4570507.jpg?1783926470",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/a/bae6a5fb-39f5-4cf8-85f7-661cb4570507.jpg?1783926470",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "universal automaton": {
   "id": "d50b1d2e-1825-432a-ab73-068fdc356f50",
   "name": "Universal Automaton",
@@ -29298,6 +30036,27 @@
    "duel": true
   }
  },
+ "vault of champions": {
+  "id": "ebc5ac83-08d4-4d6b-b840-0c4ba71a38ab",
+  "name": "Vault of Champions",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you have two or more opponents.\n{T}: Add {W} or {B}.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/3/0365631c-8b38-4cc6-a237-a049daad67a8.jpg?1793197625",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/3/0365631c-8b38-4cc6-a237-a049daad67a8.jpg?1793197625",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "vedalken archmage": {
   "id": "568cf486-0261-4634-ac36-a6507101b2d0",
   "name": "Vedalken Archmage",
@@ -29464,6 +30223,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/9/c/9cb27fb1-41b1-49b8-bb3b-2c8a011ae7a9.jpg?1783927500",
   "imageSmall": "https://cards.scryfall.io/small/front/9/c/9cb27fb1-41b1-49b8-bb3b-2c8a011ae7a9.jpg?1783927500",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "vindicate": {
+  "id": "63c1ac21-e3d8-40c2-8c09-3f31c52992ef",
+  "name": "Vindicate",
+  "manaCost": "{1}{W}{B}",
+  "cmc": 3,
+  "typeLine": "Sorcery",
+  "oracleText": "Destroy target permanent.",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/e/ae2e7646-5a11-4aef-bd5c-6dc011c3d0b2.jpg?1793197553",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/e/ae2e7646-5a11-4aef-bd5c-6dc011c3d0b2.jpg?1793197553",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -31288,6 +32071,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/6/a/6a73b372-9c0e-4a85-89d2-440163330687.jpg?1783904949",
   "imageSmall": "https://cards.scryfall.io/small/front/6/a/6a73b372-9c0e-4a85-89d2-440163330687.jpg?1783904949",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "zulaport cutthroat": {
+  "id": "76b003e0-15af-4f22-bdf2-1ade5430964a",
+  "name": "Zulaport Cutthroat",
+  "manaCost": "{1}{B}",
+  "cmc": 2,
+  "typeLine": "Creature — Human Rogue Ally",
+  "oracleText": "Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/4/c43609fb-3cee-44e0-98d0-3ecaba1d5767.jpg?1783903779",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/4/c43609fb-3cee-44e0-98d0-3ecaba1d5767.jpg?1783903779",
   "layout": "normal",
   "legal": {
    "commander": true,

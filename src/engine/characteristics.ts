@@ -40,6 +40,8 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
   if (colorGrant) card = { ...card, colors: [colorGrant.slice(6) as never] };
   // Grave Betrayal : couleur gagnée en plus des autres.
   if (inst.extraColors?.length) card = { ...card, colors: [...new Set([...card.colors, ...(inst.extraColors as never[])])] };
+  // Nim Deathmantle : la créature équipée est un Zombie noir.
+  if (inst.nimZombie) card = { ...card, colors: [...new Set([...card.colors, "B" as never])], typeLine: card.typeLine.includes("—") ? `${card.typeLine} Zombie` : `${card.typeLine} — Zombie` };
   // Carte transformable retournée (convertir) : les caractéristiques de sa face arrière (même valeur de mana).
   if (inst.transformed && card.faces?.[1]) {
     const back = card.faces[1];

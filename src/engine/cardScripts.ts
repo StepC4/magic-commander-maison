@@ -157,7 +157,11 @@ export type EventKind =
   /** Un joueur perd des points de vie (player, amount). */
   | "lifeLost"
   /** Un permanent se dégage, par n'importe quel effet (iid, player = son contrôleur). */
-  | "permanentUntapped";
+  | "permanentUntapped"
+  /** Un joueur crée un jeton (iid = le jeton, player = son contrôleur) : Mirkwood Bats. */
+  | "tokenCreated"
+  /** Un joueur sacrifie un permanent (iid, snapshot, player = son contrôleur) : Mirkwood Bats. */
+  | "sacrificed";
 
 export interface GameEvent {
   kind: EventKind;

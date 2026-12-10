@@ -183,6 +183,8 @@ export interface CardInstance {
   extraTypes?: string[];
   /** Couleurs gagnées durablement (Grave Betrayal : noire en plus). */
   extraColors?: string[];
+  /** Nim Deathmantle : la créature équipée est un Zombie noir (retiré dès qu'elle n'est plus équipée). */
+  nimZombie?: boolean;
   /**
    * Contrôle pris « tant que » une source reste en jeu : Mind Flayer, Sower of Temptation, Dragonlord Silumgar (source = créature)
    * ou Control Magic, Treachery (source = aura attachée à ce permanent).
