@@ -87,4 +87,12 @@ describe("ordre des sorts autour du commandant moteur", () => {
     expect(casts(s)).toEqual([]);
     expect(s.players[0].hand.map((i) => s.cards[i].name).sort()).toEqual(["Memnite", "Ornithopter"]);
   }, 60_000);
+
+  it("Tour 1 : Memnite et Ornithopter gardés pour Sai, qui arrivera au tour 3", () => {
+    let s = setup("Sai, Master Thopterist", ["Ornithopter", "Memnite"], "Island");
+    s.players[0].landsPlayed = 0;
+    for (const n of ["Ornithopter", "Memnite", "Island"]) put(s, n, "hand");
+    s = main1(s);
+    expect(casts(s)).toEqual([]);
+  }, 60_000);
 });

@@ -7,7 +7,7 @@
 // simple (sans simulation) compte combien de sorts déclencheurs on peut encore lancer ce tour avec le mana
 // qui reste, en lançant les moins chers d'abord. L'IA préfère les coups qui gardent cette suite la plus longue
 // (Animar d'abord, puis les elfes à {G} avant Sakura-Tribe Elder…), et garde les petits sorts déclencheurs
-// tant que le commandant n'est pas en jeu mais arrive au tour suivant (Ornithopter attend Sai).
+// tant que le commandant n'est pas en jeu mais arrive bientôt (Ornithopter, Memnite attendent Sai).
 
 import type { Card, CardDb } from "../shared/cards.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, isLand } from "./characteristics.ts";
@@ -132,9 +132,11 @@ export function chainHold(db: CardDb, s: GameState, me: number, iid: string): bo
     const thisTurn = p.landsPlayed === 0 && lands > 0 ? 1 : 0;
     const cost = spellCost(card, 0);
     if (cost === null) continue;
-    // Un sort gratuit (Ornithopter, Memnite) attend aussi quand il ne manque que la pioche d'un terrain.
-    const nextLand = lands - thisTurn > 0 || cost === 0 ? 1 : 0;
+    const nextLand = lands - thisTurn > 0 ? 1 : 0;
     if (all + thisTurn + nextLand >= need + cost) return true;
+    // Un sort gratuit (Ornithopter, Memnite) ne rapporte presque rien seul : il attend le commandant tant que celui-ci
+    // peut arriver d'ici quelques tours (Memnite gardé au tour 1 pour Sai au tour 3).
+    if (cost === 0 && all + lands + 2 >= need) return true;
   }
   return false;
 }
