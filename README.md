@@ -102,6 +102,7 @@ Le moteur (`src/engine/`) est indépendant de l'interface : l'état de la partie
 - `ops.ts` : opérations de base (déplacer une carte, blessures, marqueurs, jetons).
 - `mana.ts` : coûts et capacités de mana.
 - `compile.ts` : capacités reconnues automatiquement à partir du texte des cartes.
+- `reader.ts` : lecteur automatique du texte des cartes simples (sorts « pioche N », « N blessures à n'importe quelle cible », « détruis la créature ciblée », jetons, capacités d'arrivée, de mort, d'attaque, d'entretien, capacités activées…). Tout ou rien : une carte dont une seule phrase n'est pas reconnue avec certitude reste à écrire à la main. Il ne s'applique pas aux cartes qui ont un script dans `cards/`. Mesure sur toutes les cartes Magic : `node scripts/reader-check.ts <oracle-cards.jsonl de Scryfall> [--list 50]`.
 - `cards/` : effets programmés à la main, un fichier par deck.
 - `cards/lib/` : bibliothèque commune des scripts de cartes (cibles, Trésors, regard/surveillance, clignoter, réanimer, équiper, équipage, suspension, présage, Classe, donjons, terrains filtres, pile…). Un nouveau fichier de deck importe ces aides depuis `./lib/index.ts` au lieu de les réécrire ou de les importer d'un autre deck.
 
