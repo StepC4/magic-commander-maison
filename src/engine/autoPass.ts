@@ -102,13 +102,39 @@ export function passesUntilTurn(s: GameState, player: number): boolean {
 }
 
 /**
+ * Signature d'une passe sur une capacité de la pile (déclenchée ou activée) contrôlée par un autre joueur :
+ * la capacité (carte, effet, cibles) et tout ce qui permettrait au joueur d'y répondre (main, permanents dégagés,
+ * réserve de mana). Quand le joueur a déjà passé sur une capacité identique pendant cette étape, sans que ses
+ * ressources aient changé, on passe aussitôt pour les suivantes (dix déclenchements de Mesmeric Orb à la suite…).
+ * Null s'il n'y a pas de capacité adverse au-dessus de la pile (un sort se juge toujours un par un).
+ */
+export function passKey(s: GameState, player: number): string | null {
+  if (s.pending || s.winner !== null || !s.stack.length) return null;
+  const top = s.stack[s.stack.length - 1];
+  if (!top.ability || top.controller === player) return null;
+  const p = s.players[player];
+  if (!p) return null;
+  const targets = top.targets.map((t) => (t.kind === "player" ? `p${t.player}` : t.iid)).join(",");
+  const untapped = s.battlefield.filter((iid) => s.cards[iid]?.controller === player && !s.cards[iid].tapped).sort().join(",");
+  const pool = Object.values(p.manaPool).join(",");
+  return [s.turn, s.step, player, top.controller, top.name, top.ability, top.label, targets, p.hand.join(","), p.command.join(","), untapped, pool].join("|");
+}
+
+/**
  * Action à jouer automatiquement à la place d'un joueur, ou null s'il doit agir lui-même.
  * - « Passer jusqu'à mon prochain tour » : on passe toutes ses priorités, et s'il est le joueur actif
  *   (option prise pendant son propre tour) il n'attaque pas. Il garde la main pour les choix
  *   obligatoires : bloqueurs quand on l'attaque, sacrifices, défausses, cibles de ses déclenchements…
  * - Arrêts automatiques (`autoStops`) : voir shouldAutoPass.
+ * - `passed` : signatures des passes déjà faites (passKey), pour enchaîner les capacités identiques.
  */
-export function autoAction(db: CardDb, s: GameState, autoStops: boolean, isAi: (player: number) => boolean = () => false): Action | null {
+export function autoAction(
+  db: CardDb,
+  s: GameState,
+  autoStops: boolean,
+  isAi: (player: number) => boolean = () => false,
+  passed?: ReadonlySet<string>,
+): Action | null {
   if (s.winner !== null) return null;
   // Un ordinateur dont le sort ou la capacité est au-dessus de la pile décide lui-même
   // (boucle Basalt Monolith + Rings : engager le Monolith en réponse à son propre dégagement).
@@ -119,5 +145,11 @@ export function autoAction(db: CardDb, s: GameState, autoStops: boolean, isAi: (
     return null;
   }
   if (passesUntilTurn(s, s.priority)) return { type: "pass", player: s.priority };
+  // Capacité identique à une autre sur laquelle ce joueur vient de passer (voir passKey) :
+  // toujours pour l'ordinateur, avec les arrêts automatiques pour un humain.
+  if (passed?.size && (autoStops || isAi(s.priority))) {
+    const key = passKey(s, s.priority);
+    if (key && passed.has(key)) return { type: "pass", player: s.priority };
+  }
   return autoStops && shouldAutoPass(db, s) ? { type: "pass", player: s.priority } : null;
 }

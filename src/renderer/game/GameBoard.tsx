@@ -39,7 +39,7 @@ import type { NetSession } from "../net/session.ts";
 import { describeTarget, knownTokens, tokensForCard } from "../../engine/ops.ts";
 import { STEP_LABELS, type Action, type Attack, type Block, type CardInstance, type GameState, type ManaColor, type ManualZone, type Target } from "../../engine/types.ts";
 import { CardView } from "./CardView.tsx";
-import { autoAction, passesUntilTurn } from "../../engine/autoPass.ts";
+import { autoAction, passKey, passesUntilTurn } from "../../engine/autoPass.ts";
 import { askAi } from "./aiClient.ts";
 import { isActive, isOpponent, isTwoHeaded, sameTeam, teamName } from "../../engine/teams.ts";
 
@@ -75,6 +75,8 @@ const COMMON_COUNTERS = ["+1/+1", "-1/-1", "loyalty", "charge", "lore", "shield"
 const COUNTER_LABEL: Record<string, string> = { loyalty: "loyauté", charge: "charge", lore: "histoire", shield: "bouclier", stun: "étourdissement", time: "temps" };
 
 const COLOR_LABEL: Record<ManaColor, string> = { W: "Blanc", U: "Bleu", B: "Noir", R: "Rouge", G: "Vert", C: "Incolore" };
+/** Pause avant de montrer un coup de l'ordinateur (sort, attaque, choix…), pour qu'on puisse le suivre. */
+const AI_PAUSE_MS = 450;
 
 export function GameBoard({ initial, net, onQuit }: Props) {
   const [history, setHistory] = useState<GameState[]>([initial]);
@@ -174,16 +176,28 @@ export function GameBoard({ initial, net, onQuit }: Props) {
   latest.current = state;
   const autoPassRef = useRef(autoPass);
   autoPassRef.current = autoPass;
+  /** Passes déjà faites sur des capacités de la pile (passKey) : les capacités identiques suivantes passent d'elles-mêmes. */
+  const passedRef = useRef(new Set<string>());
 
   /** Joue des actions sur l'état courant ; renvoie le message d'erreur éventuel. */
   const play = (actions: Action[]): string | null => {
     try {
       let s = latest.current;
-      for (const a of actions) s = applyAction(db, s, a);
-      // Arrêts automatiques et « passer jusqu'à mon prochain tour » : on passe à la place des joueurs.
-      let guard = 400;
+      const passed = passedRef.current;
+      if (passed.size > 2000) passed.clear();
+      const remember = (a: Action) => {
+        const key = a.type === "pass" ? passKey(s, a.player) : null;
+        if (key) passed.add(key);
+      };
+      for (const a of actions) {
+        remember(a);
+        s = applyAction(db, s, a);
+      }
+      // Arrêts automatiques, « passer jusqu'à mon prochain tour » et capacités identiques à une capacité
+      // sur laquelle le joueur vient de passer : on passe à la place des joueurs.
+      let guard = 3000;
       const isAiSeat = (p: number) => aiActs(s, p);
-      for (let a = autoAction(db, s, autoPassRef.current, isAiSeat); a && guard-- > 0; a = autoAction(db, s, autoPassRef.current, isAiSeat)) s = applyAction(db, s, a);
+      for (let a = autoAction(db, s, autoPassRef.current, isAiSeat, passed); a && guard-- > 0; a = autoAction(db, s, autoPassRef.current, isAiSeat, passed)) s = applyAction(db, s, a);
       latest.current = s;
       setHistory((h) => [...h.slice(-50), s]);
       return null;
@@ -216,18 +230,23 @@ export function GameBoard({ initial, net, onQuit }: Props) {
     const asked = state;
     const player = actor;
     let cancelled = false;
-    // Petite pause pour qu'on puisse suivre ce que fait l'ordinateur.
+    const askedAt = performance.now();
     const timer = setTimeout(async () => {
       const count = aiCount.current;
       if (count.turn !== asked.turn) aiCount.current = { turn: asked.turn, n: 0 };
       const tooMany = aiCount.current.n++ > 250;
       const { actions } = tooMany && !asked.pending ? { actions: [{ type: "pass", player } as Action] } : await askAi(asked, player, 1500);
       if (cancelled || latest.current !== asked) return;
+      // Petite pause pour qu'on puisse suivre ce que fait l'ordinateur… sauf quand il passe simplement
+      // (longues piles de déclenchements : rien à voir, on avance tout de suite).
+      const wait = actions.length === 1 && actions[0].type === "pass" ? 0 : AI_PAUSE_MS - (performance.now() - askedAt);
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      if (cancelled || latest.current !== asked) return;
       let err = actions.length ? play(actions) : "aucun coup trouvé";
       // L'IA s'est trompée : elle passe, pour ne jamais bloquer la partie.
       if (err && !asked.pending) err = play([{ type: "pass", player }]);
       if (err) setError(`${asked.players[player].name} (IA) : ${err}`);
-    }, 450);
+    }, 0);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -275,6 +294,8 @@ export function GameBoard({ initial, net, onQuit }: Props) {
 
   const undo = () => {
     if (guest) return;
+    // On revient en arrière, sans doute pour répondre : on oublie les passes déjà faites.
+    passedRef.current.clear();
     if (history.length > 1)
       setHistory((h) => {
         // Contre l'IA : on revient au dernier moment où c'était à un humain d'agir.
