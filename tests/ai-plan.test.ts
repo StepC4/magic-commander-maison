@@ -42,6 +42,18 @@ describe("plan de jeu par deck", () => {
     for (const d of starterDecks(cards)) expect(d.commanders.some((c) => PLANS[c])).toBe(true);
   });
 
+  it("deck sans plan écrit : plan déduit de ses cartes", () => {
+    expect(PLANS["Edric, Spymaster of Trest"]).toBeUndefined();
+    const creatures = setup("Edric, Spymaster of Trest", ["Llanowar Elves", "Fyndhorn Elves", "Elvish Mystic", "Birds of Paradise", "Fanatic of Rhonas", "Beast Whisperer", "Somberwald Sage", "Rhystic Study"]);
+    const plan = planOf(creatures, 0, cards);
+    expect(plan.style).toBe("aggro");
+    expect(plan.engine).toEqual(expect.arrayContaining(["Edric, Spymaster of Trest", "Beast Whisperer", "Rhystic Study"]));
+    expect(plan.engine).not.toContain("Llanowar Elves");
+    const mill = setup("Edric, Spymaster of Trest", ["Ruin Crab", "Hedron Crab", "Mesmeric Orb", "Mindcrank", "Altar of Dementia", "Psychic Corrosion"]);
+    mill.seed = 8; // autre partie (le plan est mémorisé par partie)
+    expect(planOf(mill, 0, cards).style).toBe("mill");
+  });
+
   it("phases : court terme avec peu de mana, long terme à partir de 7 sources", () => {
     const s = setup("Bristly Bill, Spine Sower", []);
     for (let k = 0; k < 2; k++) put(s, "Forest");
