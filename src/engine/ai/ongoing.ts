@@ -61,7 +61,8 @@ export function ongoingValue(card: Card): number {
   if (!/\bLand\b/.test(card.typeLine)) {
     const ls = lines(card);
     v += MANA_VALUE * Math.min(manaAmount(ls), 3);
-    const repeated = ls.filter((l) => /^(whenever|at the beginning)/.test(l));
+    // Les déclenchements d'un équipement ou d'une aura dépendent de la créature qui le porte (et de ses attaques) : pas comptés.
+    const repeated = ls.filter((l) => /^(whenever|at the beginning)/.test(l) && !/\b(equipped|enchanted) creature\b/.test(l));
     let draw = 0;
     let tokens = false;
     let drain = false;

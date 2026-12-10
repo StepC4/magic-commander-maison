@@ -29,3 +29,9 @@ describe("valeur durable lue dans le texte", () => {
     expect(v("Memnite")).toBe(0);
   });
 });
+
+describe("déclenchements conditionnels", () => {
+  it("un équipement ne vaut que par la créature qui le porte", () => {
+    expect(v("Sword of Fire and Ice")).toBe(0);
+  });
+});
