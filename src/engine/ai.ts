@@ -50,6 +50,7 @@ import { planBonus } from "./aiPlan.ts";
 import { CHAIN_VALUE, chainCount, chainHold } from "./aiChain.ts";
 import { artifactSearch, tezzeretPlan, tezzeretX, type TezzeretHelpers } from "./aiTezzeret.ts";
 import { zellixChoice } from "./aiZellix.ts";
+import { fetchPlan, landSearchChoice, shockChoice } from "./aiFetch.ts";
 import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
 
 // ───────────────────────── Réglages ─────────────────────────
@@ -956,6 +957,8 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
     case "declareBlockers":
       return [{ type: "declareBlockers", player: me, blocks: quickBlocks(db, s, me) }];
     case "search": {
+      const land = safe(() => landSearchChoice(db, s, p), null);
+      if (land) return land;
       // Une pièce de combo qui manque passe avant tout le reste.
       const score = (iid: string) => cardValue(db, s, s.cards[iid]) + comboPieceScore(s, me, s.cards[iid]?.name ?? "");
       const ranked = [...p.options].sort((a, b) => score(b) - score(a));
@@ -1915,7 +1918,12 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
     }
   }
 
-  // 1 bis. Electro, Ashling : à l'étape de fin, on engage les sources de mana rouge restées inutilisées.
+  // 1 bis. Fetchlands : cassés dès la phase principale (avant les sorts) ou au dernier moment, pour les couleurs qui manquent
+  // (avec Yavimaya, Cradle of Growth, le fetchland donnait déjà {G} et l'IA ne le cassait jamais : pas de rouge pour Animar).
+  const fetch = safe(() => fetchPlan(db, s, me, { main, lastMoment: isLastMoment(s, me) && s.stack.length === 0 }), null);
+  if (fetch) return fetch;
+
+  // 1 ter. Electro, Ashling : à l'étape de fin, on engage les sources de mana rouge restées inutilisées.
   // Le mana reste dans la réserve (sorts X, éphémères, déclenchement d'Electro s'il meurt pendant le tour adverse)
   // et les terrains se dégagent à notre prochain tour : le mana d'un tour n'est jamais perdu.
   if (s.step === "end" && s.stack.length === 0 && !s.pending && (active || playsNext(s, me))) {
@@ -1926,7 +1934,7 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
     }
   }
 
-  // 1 ter. Terrains de stockage restés dégagés à la fin du tour du joueur qui nous précède : un marqueur de plus.
+  // 1 quater. Terrains de stockage restés dégagés à la fin du tour du joueur qui nous précède : un marqueur de plus.
   if (!active && s.step === "end" && playsNext(s, me)) {
     const storage = safe(() => storageTaps(db, s, me), []);
     if (storage.length) return storage;
@@ -2332,8 +2340,12 @@ function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
     if (animar) return animar;
     const finisher = [...p.options].sort((a, b) => comboPieceScore(s, p.player, s.cards[b]?.name ?? "") - comboPieceScore(s, p.player, s.cards[a]?.name ?? ""))[0];
     if (finisher && comboPieceScore(s, p.player, s.cards[finisher]?.name ?? "") >= 10) return [{ type: "choose", player: p.player, iids: [finisher] }];
-    return null;
+    // Fetchland, Farseek… : le terrain qui apporte les couleurs qui manquent.
+    return safe(() => landSearchChoice(db, s, p), null);
   }
+  // Shockland : 2 PV seulement si ce mana sert à lancer un sort ce tour.
+  const shock = safe(() => shockChoice(db, s, p), null);
+  if (shock) return shock;
   const hug = safe(() => hugChoice(db, s, p), null);
   if (hug) return hug;
   // Deck Zellix : Scion of Halaster, Demonic Consultation, Fact or Fiction, Ponder, Treachery, Illithid Harvester.

@@ -95,4 +95,24 @@ describe("ordre des sorts autour du commandant moteur", () => {
     s = main1(s);
     expect(casts(s)).toEqual([]);
   }, 60_000);
+
+  it("Yavimaya + fetchlands : l'IA casse ses fetchlands pour le rouge et le bleu, puis lance Animar (pas Phyrexian Revoker)", () => {
+    let s = setup("Animar, Soul of Elements", ["Yavimaya, Cradle of Growth", "Windswept Heath", "Scalding Tarn", "Steam Vents", "Volcanic Island", "Stomping Ground", "Phyrexian Revoker", "Elvish Visionary", "Island", "Mountain"], "Forest");
+    for (const n of ["Yavimaya, Cradle of Growth", "Windswept Heath", "Scalding Tarn"]) put(s, n, "battlefield");
+    for (const n of ["Phyrexian Revoker", "Elvish Visionary"]) put(s, n, "hand");
+    s = main1(s);
+    expect(casts(s)[0]).toBe("Animar, Soul of Elements");
+    const names = s.battlefield.map((i) => s.cards[i]).filter((c) => c.controller === 0).map((c) => c.name);
+    expect(names).not.toContain("Windswept Heath");
+    expect(names).not.toContain("Scalding Tarn");
+  }, 60_000);
+
+  it("Fetchland : va chercher la couleur qui manque au commandant (Mountain plutôt qu'une Forêt de plus)", () => {
+    let s = setup("Animar, Soul of Elements", ["Wooded Foothills", "Tropical Island", "Mountain"], "Forest");
+    for (const n of ["Wooded Foothills", "Tropical Island", "Forest"]) put(s, n, "battlefield");
+    s = main1(s);
+    const names = s.battlefield.map((i) => s.cards[i]).filter((c) => c.controller === 0).map((c) => c.name);
+    expect(names).toContain("Mountain");
+    expect(casts(s)[0]).toBe("Animar, Soul of Elements");
+  }, 60_000);
 });
