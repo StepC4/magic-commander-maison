@@ -51,7 +51,7 @@ import { CHAIN_VALUE, chainCount, chainHold } from "./aiChain.ts";
 import { artifactSearch, tezzeretPlan, tezzeretX, type TezzeretHelpers } from "./aiTezzeret.ts";
 import { zellixChoice } from "./aiZellix.ts";
 import { fetchPlan, landSearchChoice, shockChoice } from "./aiFetch.ts";
-import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
+import type { Action, Attack, Block, CardInstance, GameState, ManaColor, Pending, Target } from "./types.ts";
 
 // ───────────────────────── Réglages ─────────────────────────
 
@@ -1235,8 +1235,67 @@ export function manaBoosts(db: CardDb, s: GameState, me: number, limit = 16): Ma
     pre = [...pre, step];
     out.push({ pre, state: t });
   }
+  // Signets et terrains filtres (Izzet Signet, Cascade Bluffs…) : « {1}, {T} : ajouter deux manas ».
+  const filters = safe(() => filterBoosts(db, t, pre, me), []);
+  out.push(...filters);
+  if (filters.length) ({ state: t, pre } = filters[filters.length - 1]);
   // Terrains de stockage (Rushwood Grove…) : retirer des marqueurs pour du mana, le moins possible d'abord.
   out.push(...safe(() => storageBoosts(db, t, pre, me), []));
+  return out;
+}
+
+/** Couleurs demandées par les cartes en main (pour choisir quel mana un filtre produit). */
+function handColorDemand(db: CardDb, s: GameState, me: number): Partial<Record<ManaColor, number>> {
+  const demand: Partial<Record<ManaColor, number>> = {};
+  for (const iid of [...s.players[me].hand, ...s.players[me].command]) {
+    const mc = safe(() => cardData(db, s.cards[iid]).manaCost ?? "", "");
+    for (const m of mc.matchAll(/\{([WUBRG])(?:\/[WUBRGP])?\}/g)) demand[m[1] as ManaColor] = (demand[m[1] as ManaColor] ?? 0) + 1;
+  }
+  return demand;
+}
+
+/**
+ * Capacités de mana qui coûtent du mana en plus de {T} : Signets ({1}, {T} : ajouter {U}{R}) et terrains filtres
+ * (Cascade Bluffs, Flooded Grove, Rugged Prairie : {U/R}, {T} : ajouter {U}{U}, {U}{R} ou {R}{R}).
+ * Le paiement automatique ne sait engager que des sources « {T} : ajouter », donc ces cartes restaient inutilisées.
+ * On prépare, à la suite, un état par activation possible : on paie le coût du filtre avec les autres sources,
+ * puis on l'active. Chaque filtre donne un état par choix de couleurs ; on enchaîne avec celui qui sert le mieux la main.
+ */
+export function filterBoosts(db: CardDb, start: GameState, pre: Action[], me: number): ManaBoost[] {
+  const out: ManaBoost[] = [];
+  const demand = handColorDemand(db, start, me);
+  let t = start;
+  let done = pre;
+  for (const inst of battlefieldOf(start, me)) {
+    if (inst.tapped) continue;
+    const list = safe(() => abilityList(db, t, inst), []);
+    let best: { boost: ManaBoost; score: number } | null = null;
+    for (let index = 0; index < list.length; index++) {
+      const ab = list[index].ab;
+      if (!ab.isMana) continue;
+      const cost = safe(() => costOf(db, t, ab, inst), undefined);
+      if (!cost?.tap || !cost.mana || cost.life || cost.sacrifice || cost.sacrificeSelf || cost.tapCreatures || cost.discard || cost.removeCounters || cost.exileSelf) continue;
+      if (safe(() => cannotActivate(db, t, me, inst, index), "x") !== null) continue;
+      const taps = safe(() => planManaPayment(db, t, me, cost.mana!, 0, { abilitySource: inst }), null);
+      if (!taps || taps.some((m) => m.iid === inst.iid)) continue;
+      const steps: Action[] = [
+        ...taps.map((m): Action => ({ type: "tapForMana", player: me, iid: m.iid, color: m.color })),
+        { type: "activate", player: me, iid: inst.iid, ability: index, x: 0, targets: [] },
+      ];
+      const next = tryActions(db, t, steps);
+      if (!next) continue;
+      const boost = { pre: [...done, ...steps], state: next };
+      out.push(boost);
+      const before = t.players[me].manaPool;
+      const after = next.players[me].manaPool;
+      const score = (Object.keys(after) as ManaColor[]).reduce((n, c) => n + Math.max(0, after[c] - before[c]) * (demand[c] ?? 0), 0);
+      if (!best || score > best.score) best = { boost, score };
+    }
+    if (best) {
+      t = best.boost.state;
+      done = best.boost.pre;
+    }
+  }
   return out;
 }
 
