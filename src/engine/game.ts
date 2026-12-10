@@ -3061,7 +3061,17 @@ export function planManaPayment(
   for (const r of p.restricted) if (manaQualifies(db, r.only, opts.spell, opts.abilitySource)) pool[r.color] += r.n;
   const used = new Set<string>();
   // La source de la capacité ne se paie elle-même qu'en dernier recours (Mishra's Factory engagée ne pourrait plus attaquer).
-  const rank = (s: (typeof sources)[number]) => s.colors.length + (s.life ? 10 : 0) + (s.iid === opts.abilitySource?.iid ? 100 : 0);
+  // À égalité, on garde les sources des couleurs que demandent les autres cartes de la main
+  // (Animar payé avec Volcanic Island plutôt qu'avec Taiga quand des elfes à {G} attendent).
+  const demand: Partial<Record<ManaColor, number>> = {};
+  for (const iid of p.hand) {
+    if (iid === opts.spell?.iid) continue;
+    const c = state.cards[iid];
+    const mc = c ? (() => { try { return cardData(db, c).manaCost ?? ""; } catch { return ""; } })() : "";
+    for (const m of mc.matchAll(/\{([WUBRG])\}/g)) demand[m[1] as ManaColor] = (demand[m[1] as ManaColor] ?? 0) + 1;
+  }
+  const kept = (s: (typeof sources)[number]) => Math.min(0.9, 0.01 * s.colors.reduce((n, c) => n + (demand[c] ?? 0), 0));
+  const rank = (s: (typeof sources)[number]) => s.colors.length + kept(s) + (s.life ? 10 : 0) + (s.iid === opts.abilitySource?.iid ? 100 : 0);
   const take = (color: ManaColor): boolean => {
     const s = sources.filter((s) => !used.has(s.iid) && s.colors.includes(color)).sort((a, b) => rank(a) - rank(b))[0];
     if (!s) return false;
