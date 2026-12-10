@@ -10,8 +10,7 @@ import { ask, grantUntilEndOfTurn, pump } from "../effects.ts";
 import { applyEtbRules, askYesNo, autoPay, planManaPayment } from "../game.ts";
 import { addCounters, createToken, dealDamage, drawCards, log, moveCard, playerName, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState } from "../types.ts";
-import { alive, self, targetCard } from "./brago.ts";
-import { createTreasures, choose } from "./urdragon.ts";
+import { alive, choose, createTreasures, self, targetCard } from "./lib/base.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
