@@ -456,6 +456,8 @@ export interface GameState {
   loopOffer?: LoopOffer;
   /** Joueurs qui passent tout jusqu'au début de leur prochain tour (ils répondent encore aux choix obligatoires). */
   passUntilTurn?: number[];
+  /** Joueurs qui veulent la main à leur prochaine priorité : ni arrêt automatique ni passe automatique d'ici là. */
+  stopNext?: number[];
   /** Capacités déclenchées en attente d'être mises sur la pile. */
   triggers: StackItem[];
   /** Suite des choix en attente après un "pending" (file de continuations). */
@@ -544,7 +546,8 @@ export type Action =
   /** Répéter `times` fois la boucle que le moteur vient de détecter (voir loop.ts). */
   | { type: "repeatLoop"; player: number; times: number }
   /** Passer toutes les priorités jusqu'au début de son prochain tour (`on: false` pour annuler). */
-  | { type: "passUntilMyTurn"; player: number; on: boolean };
+  | { type: "passUntilMyTurn"; player: number; on: boolean }
+  | { type: "stopAtNext"; player: number; on: boolean };
 
 export interface DeckInput {
   name: string;
