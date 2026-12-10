@@ -6,8 +6,7 @@ import { ask } from "../../effects.ts";
 import { castWithoutPaying } from "../../game.ts";
 import { addCounters, createToken, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, sacrifice, tokenDef } from "../../ops.ts";
 import type { GameState } from "../../types.ts";
-import { alive, make, targetOptions } from "./base.ts";
-import { choose, createTreasures } from "./base.ts";
+import { alive, choose, createTreasures, make, targetOptions } from "./base.ts";
 import { scry } from "./library.ts";
 
 // ───────────────────────── Donjons (s'aventurer) ─────────────────────────

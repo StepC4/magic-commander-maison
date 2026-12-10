@@ -8,8 +8,7 @@ import {
 import { askYesNo } from "../../game.ts";
 import { addCounters, drawCards, log, moveCard, playerName } from "../../ops.ts";
 import type { GameState } from "../../types.ts";
-import { alive } from "./base.ts";
-import { choose } from "./base.ts";
+import { alive, choose } from "./base.ts";
 
 /** Regard N : le joueur choisit les cartes à mettre au-dessous. */
 export function scry(state: GameState, player: number, n: number, then: Record<string, unknown> = {}) {

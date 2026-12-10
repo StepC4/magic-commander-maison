@@ -4,8 +4,7 @@ import { battlefieldOf, cardData, isLand } from "../../characteristics.ts";
 import { ask } from "../../effects.ts";
 import { moveCard } from "../../ops.ts";
 import type { ManaColor } from "../../types.ts";
-import { alive } from "./base.ts";
-import { choose, self } from "./base.ts";
+import { alive, choose, self } from "./base.ts";
 
 /** Signets et terrains « {1}, {T} : Ajoutez {W}{U} ». */
 export function filterMana(label: string, mana: string, colors: ManaColor[]): ActivatedAbility {
