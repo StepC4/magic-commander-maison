@@ -8,9 +8,7 @@
 1 Fraying Sanity
 1 Sphinx's Tutelage
 1 Psychic Corrosion
-1 Traumatize
 1 Altar of Dementia
-1 The Scarab God
 1 Geth, Lord of the Vault
 1 Mind Flayer
 1 Agent of Treachery
@@ -32,14 +30,9 @@
 1 Ancient Brass Dragon
 1 Dragonlord Silumgar
 1 Duskmantle Guildmage
-1 Thassa's Oracle
-1 Tainted Pact
-1 Demonic Consultation
 1 Demonic Tutor
-1 Vampiric Tutor
 1 Illithid Harvester // Plant Tadpoles
 1 Brainstorm
-1 Ponder
 1 Night's Whisper
 1 Fact or Fiction
 1 Mystic Remora
@@ -65,13 +58,11 @@
 1 Choked Estuary
 1 Command Tower
 1 Darkslick Shores
-1 Dimir Aqueduct
 1 Drowned Catacomb
 1 Exotic Orchard
 1 Fabled Passage
 1 Fetid Pools
 1 Morphic Pool
-1 Path of Ancestry
 1 Polluted Delta
 1 Shipwreck Marsh
 1 Sunken Hollow
@@ -83,3 +74,12 @@
 8 Swamp
 1 Scion of Halaster [Commander]
 1 Mana Drain
+1 The Scarab God
+1 Flooded Strand
+1 Marsh Flats
+1 Altar of the Brood
+1 Bloodchief Ascension
+1 Trinket Mage
+1 Tribute Mage
+1 Culling the Weak
+1 Skullclamp

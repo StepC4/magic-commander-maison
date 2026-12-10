@@ -13,7 +13,7 @@ import { choiceHandler, defineCard, defineChoice, defineKeywordAbility, type Alt
 import { battlefieldOf, cardData, isArtifact, isCreature, isLand, toughness } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo, autoPay, counterItem, planManaPayment } from "../game.ts";
-import { addCounters, cardsToGraveyardThisTurn, createToken, destroy, drawCards, log, loseLife, mill, moveCard, opponents, playerName, random, sacrifice, shuffle, tokenDef, winGame } from "../ops.ts";
+import { addCounters, cardsToGraveyardThisTurn, createToken, destroy, drawCards, gainLife, lifeLostThisTurn, log, loseLife, mill, moveCard, opponents, playerName, random, sacrifice, shuffle, tokenDef, winGame } from "../ops.ts";
 import type { TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState, StackItem, Target } from "../types.ts";
 import { alive, karoo, onHost, self, targetCard } from "./brago.ts";
@@ -1217,4 +1217,52 @@ defineCard("Morphic Pool", { complete: true, etb: { tapped: true, untappedIf: (_
 defineCard("Temple of Deceit", {
   complete: true,
   triggered: [{ label: "Arrive : regard 1", event: "etb", condition: self, resolve: ({ state, controller }) => scry(state, controller, 1) }],
+});
+
+// ───────────────────────── Ajouts de la liste modifiée (Archidekt, 13h UTC) ─────────────────────────
+
+defineCard("Culling the Weak", {
+  complete: true,
+  spell: {
+    targets: [],
+    additional: { label: "une créature à sacrifier", zone: "battlefield", filter: (db, _s, inst) => isCreature(cardData(db, inst)) },
+    summary: "Coût supplémentaire : sacrifier une créature. Ajoute {B}{B}{B}{B}.",
+    resolve: ({ state, controller }) => {
+      state.players[controller].manaPool.B += 4;
+      log(state, `${playerName(state, controller)} ajoute {B}{B}{B}{B}.`);
+    },
+  },
+});
+
+defineCard("Bloodchief Ascension", {
+  complete: true,
+  triggered: [
+    {
+      label: "Début de chaque étape de fin : si un adversaire a perdu 2 PV ou plus ce tour-ci, tu peux mettre un marqueur quête",
+      event: "endStep",
+      condition: (_db, state, me) => opponents(state, me.controller).some((o) => lifeLostThisTurn(state, o) >= 2),
+      resolve: ({ state, controller, source }) => {
+        // « Si » intervenant : la condition est revérifiée à la résolution.
+        if (!source || !opponents(state, controller).some((o) => lifeLostThisTurn(state, o) >= 2)) return;
+        askYesNo(state, controller, "Bloodchief Ascension : mettre un marqueur quête ?", "ascensionCounter", { iid: source.iid });
+      },
+    },
+    {
+      label: "Une carte arrive dans le cimetière d'un adversaire (trois marqueurs quête ou plus) : tu peux lui faire perdre 2 PV et gagner 2 PV",
+      event: "toGraveyard",
+      condition: (_db, state, me, e) => e.player !== undefined && isOpponent(state, me.controller, e.player) && (me.counters.quest ?? 0) >= 3,
+      resolve: ({ state, controller, source, event }) => {
+        if (!source || (source.counters.quest ?? 0) < 3 || event.player === undefined || state.players[event.player]?.lost) return;
+        askYesNo(state, controller, `Bloodchief Ascension : ${playerName(state, event.player)} perd 2 PV et tu gagnes 2 PV ?`, "ascensionDrain", { victim: event.player });
+      },
+    },
+  ],
+});
+defineChoice("ascensionCounter", (_db, state, _player, answer, data) => {
+  if (answer.yes && alive(state, data.iid as string)) addCounters(state, data.iid as string, "quest", 1);
+});
+defineChoice("ascensionDrain", (_db, state, player, answer, data) => {
+  if (!answer.yes) return;
+  const lost = loseLife(state, data.victim as number, 2);
+  if (lost > 0) gainLife(state, player, 2);
 });

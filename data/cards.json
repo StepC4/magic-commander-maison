@@ -2730,6 +2730,28 @@
    "duel": true
   }
  },
+ "bloodchief ascension": {
+  "id": "d5ea905b-4bb6-48d0-9082-c472703db550",
+  "name": "Bloodchief Ascension",
+  "manaCost": "{B}",
+  "cmc": 1,
+  "typeLine": "Enchantment",
+  "oracleText": "At the beginning of each end step, if an opponent lost 2 or more life this turn, you may put a quest counter on this enchantment. (Damage causes loss of life.)\nWhenever a card is put into an opponent's graveyard from anywhere, if this enchantment has three or more quest counters on it, you may have that player lose 2 life. If you do, you gain 2 life.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/5/d56d1535-d9de-459f-bc31-0923f621e0e9.jpg?1783915683",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/5/d56d1535-d9de-459f-bc31-0923f621e0e9.jpg?1783915683",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "bloodletter of aclazotz": {
   "id": "469956a2-7cd4-4695-b8f4-c841526f160d",
   "name": "Bloodletter of Aclazotz",
@@ -5405,6 +5427,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/a/0/a0c7f341-c61e-491d-850a-221c6a57ac64.jpg?1783915415",
   "imageSmall": "https://cards.scryfall.io/small/front/a/0/a0c7f341-c61e-491d-850a-221c6a57ac64.jpg?1783915415",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "culling the weak": {
+  "id": "6385fd0d-256d-4400-9319-afa8170024db",
+  "name": "Culling the Weak",
+  "manaCost": "{B}",
+  "cmc": 1,
+  "typeLine": "Instant",
+  "oracleText": "As an additional cost to cast this spell, sacrifice a creature.\nAdd {B}{B}{B}{B}.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/0/50c33f18-0a5c-4e46-ab0d-6e450915594f.jpg?1783946521",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/0/50c33f18-0a5c-4e46-ab0d-6e450915594f.jpg?1783946521",
   "layout": "normal",
   "legal": {
    "commander": true,

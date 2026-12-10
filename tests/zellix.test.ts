@@ -17,7 +17,7 @@ const act = (s: GameState, a: Action) => applyAction(cards, s, a);
 
 const DECK = parseDeckList(readFileSync(new URL("../data/decks/zellix-sanity-flayer.txt", import.meta.url), "utf8"));
 const NAMES = [...new Set(DECK.main.map((c) => c.name))].filter((n) => n !== "Island" && n !== "Swamp");
-const me = { name: "Me", commanders: ["Zellix, Sanity Flayer", "Scion of Halaster"], cards: [{ name: "Phenax, God of Deception", count: 1 }, { name: "Island", count: 30 }, { name: "Swamp", count: 20 }, ...NAMES.filter((n) => n !== "Zellix, Sanity Flayer" && n !== "Scion of Halaster").map((name) => ({ name, count: 1 }))] };
+const me = { name: "Me", commanders: ["Zellix, Sanity Flayer", "Scion of Halaster"], cards: [...["Phenax, God of Deception", "Thassa's Oracle", "Tainted Pact", "Demonic Consultation", "Vampiric Tutor", "Ponder", "Traumatize"].map((name) => ({ name, count: 1 })), { name: "Island", count: 30 }, { name: "Swamp", count: 20 }, ...NAMES.filter((n) => n !== "Zellix, Sanity Flayer" && n !== "Scion of Halaster").map((name) => ({ name, count: 1 }))] };
 const foe = { name: "Foe", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, { name: "Goldspan Dragon", count: 1 }, { name: "Llanowar Elves", count: 1 }, { name: "Sol Ring", count: 1 }, { name: "Birds of Paradise", count: 1 }, { name: "Maze of Ith", count: 1 }, { name: "Fog", count: 1 }] };
 
 function ready(): GameState {
@@ -908,5 +908,40 @@ describe("deck Zellix : tuteurs, pioche et contresorts", () => {
     s.cards[pool].zone = "hand";
     const two = createGame(cards, [{ name: "A", deck: me }, { name: "B", deck: foe }], "duel", 5);
     expect(two.players).toHaveLength(2);
+  });
+});
+
+describe("deck Zellix : ajouts du 10 décembre (après relecture d'Archidekt)", () => {
+  it("Culling the Weak : sacrifier une créature, ajouter {B}{B}{B}{B}", () => {
+    let s = ready();
+    const c = take(s, 0, "Culling the Weak", "hand");
+    const crab = take(s, 0, "Hedron Crab", "battlefield");
+    s.players[0].manaPool.B = 1;
+    s = act(s, { type: "cast", player: 0, iid: c, targets: [], costChoices: [crab] } as Action);
+    s = resolveAll(s);
+    expect(s.cards[crab].zone).toBe("graveyard");
+    expect(s.players[0].manaPool.B).toBe(4);
+  });
+
+  it("Bloodchief Ascension : marqueur quête à la fin du tour si un adversaire a perdu 2 PV, puis drain", () => {
+    let s = ready();
+    const a = take(s, 0, "Bloodchief Ascension", "battlefield");
+    dealDamage(s, cards, null, { kind: "player", player: 1 }, 3);
+    s = settle0(s);
+    s = toEndStep(s);
+    while (s.pending?.kind === "yesNo") s = yes(s);
+    s = resolveAll(s);
+    expect(s.cards[a].counters.quest).toBe(1);
+    s.cards[a].counters.quest = 3;
+    const life = s.players[1].life;
+    const mine = s.players[0].life;
+    moveCard(s, take(s, 1, "Fog", "hand"), "graveyard");
+    processEvents(cards, s);
+    flushTriggers(cards, s);
+    s = resolveAll(s);
+    expect(s.pending?.kind).toBe("yesNo");
+    s = yes(s);
+    expect(s.players[1].life).toBe(life - 2);
+    expect(s.players[0].life).toBe(mine + 2);
   });
 });

@@ -278,3 +278,11 @@
 1 Urabrask's Forge
 // Ajout du 2026-12-10 : Phenax, remplacé par The Scarab God dans le deck Zellix (Stéphane).
 1 Phenax, God of Deception
+// Ajout du 2026-12-10 : cartes retirées du deck Zellix par Stéphane mais déjà programmées (restent disponibles).
+1 Thassa's Oracle
+1 Tainted Pact
+1 Demonic Consultation
+1 Vampiric Tutor
+1 Ponder
+1 Traumatize
+1 Dimir Aqueduct
