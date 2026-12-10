@@ -36,7 +36,7 @@ import {
   stackItemSpecs,
   whoMustAct,
 } from "./game.ts";
-import { costOf } from "./cardScripts.ts";
+import { costOf, type AbilityCost } from "./cardScripts.ts";
 import { nextPlayer } from "./ops.ts";
 import { parseCost } from "./mana.ts";
 import { possibleTargets, type TargetSpec } from "./targets.ts";
@@ -1363,6 +1363,13 @@ function animationUseful(s: GameState, me: number, inst: CardInstance): boolean 
   return s.step === "declareAttackers" && !!s.combat?.attacks.some((a) => sameTeam(s, a.defender, me));
 }
 
+/** Capacité qui ne coûte rien : ni mana, ni engagement, ni sacrifice, ni défausse, ni marqueurs, ni points de vie. */
+function freeAbility(c: AbilityCost | undefined): boolean {
+  if (!c) return true;
+  const mana = !!c.mana && !/^(\{0\})?$/.test(c.mana.trim());
+  return !mana && !c.tap && !c.life && !c.sacrificeSelf && !c.loyalty && !c.removeCounters && !c.sacrifice && !c.discard && !c.exileSelf && !c.discardSelf && !c.removeCounterFrom && !c.exileFromGraveyard && !c.tapCreatures;
+}
+
 function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: boolean, boosts: ManaBoost[] = [{ pre: [], state: s }]): Candidate[] {
   const p = s.players[me];
   const out: Candidate[] = [];
@@ -1371,10 +1378,17 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
   const pool = [...battlefieldOf(s, me), ...shared, ...p.hand.map((i) => s.cards[i]), ...p.graveyard.map((i) => s.cards[i])].filter(Boolean);
   for (const inst of pool) {
     const list = safe(() => abilityList(db, s, inst), []);
-    list.forEach(({ ab, key }, index) => {
+    list.forEach(({ ab }, index) => {
       if (ab.isMana) return;
       if (instantOnly && ab.sorcery) return;
-      if ((inst.activations[key] ?? 0) >= 8) return; // garde-fou : pas plus de 8 fois par tour
+      // Le moteur compte les activations du tour sous « a<index> ».
+      const used = inst.activations[`a${index}`] ?? 0;
+      // Équipement : une seule fois par tour par l'IA (sinon va-et-vient sans fin avec un équipement à {0}).
+      const equip = ab.label.startsWith("Équiper");
+      if (equip && used >= 1) return;
+      // Garde-fou : une capacité gratuite (sans mana, sans engager, sans rien sacrifier) pas plus de 8 fois par tour.
+      // Les capacités qui coûtent quelque chose ne sont pas limitées : les boucles de combo (Sliver Queen…) en ont besoin.
+      if (used >= 8 && freeAbility(ab.cost)) return;
       if (landAnimation(db, s, inst, ab.label) && !animationUseful(s, me, inst)) return;
       if (safe(() => cannotActivate(db, s, me, inst, index), "x") !== null) return;
       const cost = safe(() => costOf(db, s, ab, inst), undefined);
@@ -1431,6 +1445,8 @@ function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: bo
           (!!cost.tap && inst.controller === me && creature(inst.iid)) ||
           ((!!cost.tapCreatures || !!cost.sacrifice) && costChoices.some(creature)));
       for (const targets of targetOptions(db, s, me, ab.targets ?? [], inst.iid, 6)) {
+        // Rééquiper la créature qui porte déjà l'équipement ne sert à rien.
+        if (equip && targets[0]?.kind === "card" && targets[0].iid === inst.attachedTo) continue;
         if (saiForbidden(s, me, { type: "activate", player: me, iid: inst.iid, ability: index, targets })) continue;
         for (const choices of choiceSets)
           out.push({
@@ -1983,11 +1999,16 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
     const own = (t: (typeof tried)[number]) =>
       t.end.priority === me && isActive(t.end, me) && !t.end.pending && !t.end.stack.length && t.end.step === s.step;
     const immediate = new Map(promising.map((t) => [t, t.gain]));
+    // Une capacité qui ne rapporte rien par elle-même (Lightning Greaves rééquipée, va-et-vient gratuit…)
+    // ne vaut que ce qu'elle débloque en plus de ce qu'on peut déjà faire maintenant : sinon, en regardant
+    // « un coup plus loin » à chaque fois, l'IA la rejouerait sans fin sans jamais avancer.
+    const bestNow = Math.max(0, ...tried.map((t) => t.gain));
+    const credit = (t: (typeof tried)[number], follow: number) => (t.c.ability && immediate.get(t)! <= 0 ? Math.max(0, follow - bestNow) : follow);
     const follows = new Map<(typeof tried)[number], number>();
     for (const t of promising) {
       if (now() >= deadline) break;
       if (!own(t)) continue;
-      const follow = bestFollowUp(db, t.end, me, deadline);
+      const follow = credit(t, bestFollowUp(db, t.end, me, deadline));
       follows.set(t, follow);
       if (follow > 0) t.gain += 0.9 * follow;
     }
@@ -1995,7 +2016,7 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
       if (now() >= startedAt + (deadline - startedAt) / 2) break;
       // Un niveau n'est retenu que s'il est fini pour tous : sinon les coups déjà approfondis seraient avantagés.
       const top = [...follows.keys()].sort((a, b) => b.gain - a.gain).slice(0, 3);
-      const deeper = top.map((t) => bestFollowUp(db, t.end, me, deadline, level));
+      const deeper = top.map((t) => credit(t, bestFollowUp(db, t.end, me, deadline, level)));
       if (now() >= deadline) break;
       top.forEach((t, k) => {
         if (deeper[k] > (follows.get(t) ?? 0) + DEEP_MIN_GAIN / 2) {
