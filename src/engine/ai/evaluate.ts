@@ -12,6 +12,7 @@ import type { GameState, CardInstance, Action } from "../types.ts";
 import { isGroupHug } from "./groupHug.ts";
 import { comboValue, winProgress, controlsName, comboMissing, comboNames, possibleCombos } from "./combos.ts";
 import { hasArtifactRecursion, judging } from "./quick.ts";
+import { ongoingValue } from "./ongoing.ts";
 
 // ───────────────────────── Évaluation d'une position ─────────────────────────
 
@@ -93,6 +94,8 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
   const lost = inst.zone === "battlefield" && !!card.oracleText && safe(() => abilitiesLost(db, s, inst), false);
   // Le commandant est le moteur du deck : en jeu, il vaut plus que son corps.
   if (inst.isCommander) v += lost ? 0 : inst.zone === "battlefield" ? 4 : 2;
+  // Ce qu'il rapportera aux tours suivants, d'après son texte (mana, pioche, jetons, drain, réductions de coût).
+  if (!lost && inst.zone === "battlefield" && !inst.isToken) v += ongoingValue(card);
   // Animar : chaque créature en main coûtera moins cher (et le fera grandir), chaque marqueur rend les suivantes moins chères.
   // Le bonus par créature en main reste petit : sinon lancer une créature (qui quitte la main) ferait baisser la note.
   if (!lost && inst.zone === "battlefield" && inst.name === "Animar, Soul of Elements") {
