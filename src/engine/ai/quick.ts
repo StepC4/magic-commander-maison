@@ -8,7 +8,7 @@ import { sliverTypeChoice } from "../aiSliver.ts";
 import { colorChoice } from "../aiColor.ts";
 import { landSearchChoice } from "../aiFetch.ts";
 import type { GameState, Target, Pending, Block, CardInstance, Attack, Action } from "../types.ts";
-import { safe, permanentValue, cardValue, ARTIFACT_RECURSION_PERMANENTS, ARTIFACT_RECURSION_SPELLS, focus, opponentWeights } from "./evaluate.ts";
+import { safe, permanentValue, cardValue, focus, opponentWeights } from "./evaluate.ts";
 import { hasComboPartner, comboPieceScore } from "./combos.ts";
 import { copyTargetChoice, scriptedChoice, revokerChoice, redirectChoice } from "./choices.ts";
 
@@ -110,15 +110,30 @@ function commanderColorsCovered(db: CardDb, s: GameState, me: number, hand: Card
 export const LOOT_KEYS = new Set(["darettiLoot", "loot", "rummage"]);
 
 /** Le joueur peut-il ramener un artefact de son cimetière (Daretti, Feldon, Scrap Mastery, emblème…) ? */
-export function hasArtifactRecursion(s: GameState, me: number): boolean {
+export function hasArtifactRecursion(s: GameState, me: number, db: CardDb): boolean {
   const q = s.players[me];
-  const named = (iid: string, set: Set<string>) => set.has(s.cards[iid]?.name ?? "");
-  return (
-    !!q.darettiEmblem ||
-    battlefieldOf(s, me).some((i) => ARTIFACT_RECURSION_PERMANENTS.has(i.name)) ||
-    q.command.some((i) => named(i, ARTIFACT_RECURSION_SPELLS)) ||
-    q.hand.some((i) => named(i, ARTIFACT_RECURSION_SPELLS))
-  );
+  const returns = (iid: string) => {
+    const inst = s.cards[iid];
+    return !!inst && !inst.suppressed && safe(() => returnsArtifacts(cardData(db, inst)), false);
+  };
+  return !!q.darettiEmblem || battlefieldOf(s, me).some((i) => returns(i.iid)) || q.command.some(returns) || q.hand.some(returns);
+}
+
+/**
+ * La carte ramène des artefacts (de n'importe quel coût) du cimetière sur le champ de bataille, d'après son texte :
+ * Daretti, Goblin Welder, Trash for Treasure, Scrap Mastery… (pas Goblin Engineer, limité aux petits artefacts).
+ */
+const recursionCache = new Map<string, boolean>();
+export function returnsArtifacts(card: Card): boolean {
+  let hit = recursionCache.get(card.name);
+  if (hit === undefined) {
+    const text = (card.oracleText ?? "").replace(/\([^)]*\)/g, "");
+    hit =
+      !/mana value \d+ or less/.test(text) &&
+      (/returns? (target |the )?artifact card[^.]*to the battlefield/i.test(text) || /artifact cards? (from|in) (your|their|that player's) graveyards?[^.]*(onto|to) the battlefield/i.test(text) || /exiles all artifact cards from their graveyard[^.]*onto the battlefield/i.test(text));
+    recursionCache.set(card.name, hit);
+  }
+  return hit;
 }
 
 /**
@@ -147,10 +162,10 @@ function discardDesire(db: CardDb, s: GameState, me: number, iid: string, hand: 
   if (sources.length && needed.some((c) => !colors.has(c))) return 4;
   if (/Artifact/.test(card.typeLine)) {
     // Gros artefact : défaussé, il revient gratuitement (Daretti −2, Scrap Mastery, Feldon…).
-    if (hasArtifactRecursion(s, me) && card.cmc >= 5) return 4 + 0.3 * card.cmc;
+    if (hasArtifactRecursion(s, me, db) && card.cmc >= 5) return 4 + 0.3 * card.cmc;
     // Artefact qu'on ne lancera pas avant longtemps : on préfère une nouvelle carte.
     if (card.cmc > landCount + 3) return 1.5;
-    if (hasArtifactRecursion(s, me) && card.cmc >= 4 && card.cmc > landCount + 1) return 0.5;
+    if (hasArtifactRecursion(s, me, db) && card.cmc >= 4 && card.cmc > landCount + 1) return 0.5;
     return -1 - 0.2 * card.cmc;
   }
   // Les autres sorts (destructions de masse, planeswalkers, vol de cartes…) se gardent.
