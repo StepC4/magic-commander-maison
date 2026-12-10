@@ -464,7 +464,7 @@ function arcumChainWant(db: CardDb, s: GameState, me: number): string | null {
 }
 
 /** L'artefact non-créature qu'Arcum Dagsson doit aller chercher (null : rien qui vaille un sacrifice). */
-function arcumWant(db: CardDb, s: GameState, me: number): string | null {
+export function arcumWant(db: CardDb, s: GameState, me: number): string | null {
   const lib = new Set(s.players[me].library.map((i) => s.cards[i]?.name));
   const has = (n: string) => !!mine(s, me, n);
   // Gagner tout de suite : Grindstone avec Painter's Servant.
