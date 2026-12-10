@@ -17,7 +17,7 @@ function setup(commander: string, list: string[], basic: string): GameState {
   for (let g = 80; (s.activePlayer !== 0 || s.step !== "main1") && g > 0; g--) {
     if (s.pending?.kind === "declareAttackers") s = act(s, { type: "declareAttackers", player: s.pending.player, attacks: [] });
     else if (s.pending?.kind === "declareBlockers") s = act(s, { type: "declareBlockers", player: s.pending.player, blocks: [] });
-    else if (s.pending) for (const a of aiDecide(cards, s, s.pending.player, { budgetMs: 20 })) s = act(s, a);
+    else if (s.pending) for (const a of aiDecide(cards, s, s.pending.player, { budgetMs: 100 })) s = act(s, a);
     else s = act(s, { type: "pass", player: s.priority });
   }
   for (const p of s.players) {
@@ -51,7 +51,7 @@ function put(s: GameState, name: string, to: "hand" | "battlefield"): string {
 /** L'IA joue sa première phase principale (jusqu'à la déclaration des attaquants). */
 function main1(s: GameState): GameState {
   for (let k = 0; k < 200 && s.activePlayer === 0 && s.step === "main1" && s.winner === null; k++) {
-    for (const a of aiDecide(cards, s, whoMustAct(s)!, { budgetMs: 30 })) s = act(s, a);
+    for (const a of aiDecide(cards, s, whoMustAct(s)!, { budgetMs: 100 })) s = act(s, a);
   }
   return s;
 }

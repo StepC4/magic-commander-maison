@@ -11,7 +11,7 @@ const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
 const run = (s: GameState, actions: Action[]) => actions.reduce(act, s);
 const COLOR_NAMES = ["Blanc", "Bleu", "Noir", "Rouge", "Vert"];
-const BUDGET = 30;
+const BUDGET = 100;
 
 /** Partie à 4 joueurs, phase principale d'Alice (commandant donné), mains et champ de bataille vidés. */
 function table(commander: string, extra: string[], foeExtra: string[] = []): GameState {

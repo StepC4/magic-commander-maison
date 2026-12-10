@@ -59,7 +59,7 @@ function put(s: GameState, name: string, to: "hand" | "battlefield"): string {
 const castNames = (s: GameState, from: number) => s.log.slice(from).filter((l) => / lance /.test(l.text)).map((l) => l.text);
 
 function decide(s: GameState): GameState {
-  const actions = aiDecide(cards, s, 0, { budgetMs: 30 });
+  const actions = aiDecide(cards, s, 0, { budgetMs: 100 });
   return run(s, actions);
 }
 

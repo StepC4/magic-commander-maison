@@ -60,7 +60,7 @@ function put(s: GameState, name: string, to: "hand" | "battlefield", counters: R
   return inst.iid;
 }
 
-function aiPlay(s: GameState, until: (s: GameState) => boolean, max = 60, budgetMs = 30): GameState {
+function aiPlay(s: GameState, until: (s: GameState) => boolean, max = 60, budgetMs = 150): GameState {
   for (let k = 0; k < max && !until(s) && s.winner === null; k++) {
     const who = whoMustAct(s)!;
     const actions = aiDecide(cards, s, who, { budgetMs });
