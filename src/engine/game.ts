@@ -1002,6 +1002,7 @@ function finishCleanup(db: CardDb, state: GameState) {
     inst.damage = 0;
     inst.deathtouched = false;
     inst.boost = [0, 0];
+    delete inst.baseXY;
     // Hall of Echoes, Shifting Woodland : la copie prend fin (avant d'effacer les effets du tour).
     if (inst.grants.includes("CopyUntilEndOfTurn")) delete inst.copied;
     inst.grants = [];
@@ -1427,6 +1428,21 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       if (o.iid === inst.iid || o.isToken || !isCreature(cardData(db, o)) || cardData(db, o).name === card.name || abilitiesLost(db, state, o)) continue;
       out.push(...manaOptions(db, state, { ...inst, name: o.name, copied: o.copied, counters: inst.counters }));
     }
+  }
+  // Elvish Archdruid : {G} par Elfe que l'on contrôle ; Priest of Titania : {G} par Elfe sur le champ de bataille.
+  const perElf = /^\{T\}: Add \{G\} for each Elf( you control|) ?(?:on the battlefield)?\./m.exec(text);
+  if (perElf && inst.zone === "battlefield") {
+    const mine = /^\{T\}: Add \{G\} for each Elf you control\./m.test(text);
+    const n = state.battlefield.filter((i) => {
+      const o = state.cards[i];
+      return !!o && (!mine || o.controller === inst.controller) && isCreature(cardData(db, o)) && hasCreatureType(db, state, o, "Elf");
+    }).length;
+    if (n > 0) out.push({ colors: ["G"], amount: n });
+  }
+  // Marwyn, the Nurturer : {G} égal à sa force.
+  if (/^\{T\}: Add an amount of \{G\} equal to [\w' ]+'s power\./m.test(text) && inst.zone === "battlefield") {
+    const n = power(db, state, inst);
+    if (n > 0) out.push({ colors: ["G"], amount: n });
   }
   // Gaea's Cradle : {G} par créature que l'on contrôle.
   if (/^\{T\}: Add \{G\} for each creature you control\./m.test(text)) {
@@ -2052,6 +2068,7 @@ function putOnStack(db: CardDb, state: GameState, player: number, inst: CardInst
   const spellCard = cardData(db, inst);
   if (isInstant(spellCard) || isSorcery(spellCard)) p.instantSorceryCast = p.instantSorceryCast?.turn === state.turn ? { turn: state.turn, n: p.instantSorceryCast.n + 1 } : { turn: state.turn, n: 1 };
   if (!isCreature(spellCard)) p.noncreatureCast = { turn: state.turn, n: (p.noncreatureCast?.turn === state.turn ? p.noncreatureCast.n : 0) + 1 };
+  if (isCreature(spellCard) && hasCreatureType(db, state, inst, "Human")) p.humanCast = { turn: state.turn, n: (p.humanCast?.turn === state.turn ? p.humanCast.n : 0) + 1 };
   delete p.affinityTurn;
   const item: StackItem = {
     id: `s${state.nextId++}`,
@@ -2323,6 +2340,11 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
   if (item.data?.haste) inst.grants.push("Haste");
   if (isPlaneswalker(card)) inst.counters.loyalty = loyaltyGain(state, inst.controller, parseInt(card.loyalty ?? "0", 10) || 0);
   applyEtbRules(db, state, inst.iid, item.x);
+  // Torgal, A Fine Hound : le Humain arrive avec un marqueur +1/+1 de plus par Chien et/ou Loup que l'on contrôle.
+  if (item.data?.torgal) {
+    const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && (hasCreatureType(db, state, i, "Dog") || hasCreatureType(db, state, i, "Wolf"))).length;
+    if (n > 0) addCounters(state, inst.iid, "+1/+1", n);
+  }
   if (script.spell) script.spell.resolve(ctxFor(db, state, item));
 }
 
@@ -2516,6 +2538,7 @@ function activateAbility(db: CardDb, state: GameState, action: Extract<Action, {
     inst.activations[`loyalty${action.ability}`] = 1;
   }
   if (c.removeCounters) addCounters(state, inst.iid, c.removeCounters.kind, -c.removeCounters.n, true);
+  if (c.putCounter) addCounters(state, inst.iid, c.putCounter.kind, c.putCounter.n);
   if (c.tapCreatures) {
     for (const i of choices) {
       state.cards[i].tapped = true;

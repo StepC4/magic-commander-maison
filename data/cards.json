@@ -998,6 +998,32 @@
    "duel": true
   }
  },
+ "annie joins up": {
+  "id": "4c3ad545-b375-44a7-a24e-58baacc4e4b6",
+  "name": "Annie Joins Up",
+  "manaCost": "{1}{R}{G}{W}",
+  "cmc": 4,
+  "typeLine": "Legendary Enchantment",
+  "oracleText": "When Annie Joins Up enters, it deals 5 damage to target creature or planeswalker an opponent controls.\nIf a triggered ability of a legendary creature you control triggers, that ability triggers an additional time.",
+  "colors": [
+   "G",
+   "R",
+   "W"
+  ],
+  "colorIdentity": [
+   "G",
+   "R",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/6/1624a5f4-f5bc-47c9-85de-c5520ee234ce.jpg?1783911799",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/6/1624a5f4-f5bc-47c9-85de-c5520ee234ce.jpg?1783911799",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "anticausal vestige": {
   "id": "aceea999-90ab-472c-86a7-48af1542cbcf",
   "name": "Anticausal Vestige",
@@ -2228,6 +2254,33 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/9/8/985b9779-b8f6-4d7e-9490-5d2b91ee8db2.jpg?1783903227",
   "imageSmall": "https://cards.scryfall.io/small/front/9/8/985b9779-b8f6-4d7e-9490-5d2b91ee8db2.jpg?1783903227",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "bejeweled warg": {
+  "id": "051ff7e0-dd00-4467-8796-a5d1c21934ed",
+  "name": "Bejeweled Warg",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Wolf",
+  "oracleText": "Trample\nWhenever this creature deals combat damage to a player, choose one —\n• Put a +1/+1 counter on target Wolf you control.\n• Create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "3",
+  "toughness": "2",
+  "keywords": [
+   "Treasure",
+   "Trample"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/9/e95eba5c-e0d6-46b4-a0be-8e373b2185ea.jpg?1785496330",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/9/e95eba5c-e0d6-46b4-a0be-8e373b2185ea.jpg?1785496330",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -6513,6 +6566,30 @@
    "duel": true
   }
  },
+ "devoted druid": {
+  "id": "cb814e16-acf7-41d5-a357-1323dcc369f3",
+  "name": "Devoted Druid",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Elf Druid",
+  "oracleText": "{T}: Add {G}.\nPut a -1/-1 counter on this creature: Untap this creature.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "0",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/2/22589a81-3ea8-4e78-98c9-c015e7539cf9.jpg?1783904550",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/2/22589a81-3ea8-4e78-98c9-c015e7539cf9.jpg?1783904550",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "dictate of karametra": {
   "id": "01cb56d7-f859-46fd-b6c9-40d2c4965b69",
   "name": "Dictate of Karametra",
@@ -7270,6 +7347,32 @@
    "duel": true
   }
  },
+ "druid of the anima": {
+  "id": "8d7933c4-4c74-492f-a9cd-50b339a4b29e",
+  "name": "Druid of the Anima",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Elf Druid",
+  "oracleText": "{T}: Add {R}, {G}, or {W}.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G",
+   "R",
+   "W"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/2/62142655-dec2-4f0a-8254-20938083e1d6.jpg?1783908646",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/2/62142655-dec2-4f0a-8254-20938083e1d6.jpg?1783908646",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "dryad arbor": {
   "id": "e996cd67-739c-40f4-b276-0042acf26c71",
   "name": "Dryad Arbor",
@@ -7787,6 +7890,30 @@
    "duel": true
   }
  },
+ "elvish archdruid": {
+  "id": "6e2c2423-d854-4478-99e6-64f29851f026",
+  "name": "Elvish Archdruid",
+  "manaCost": "{1}{G}{G}",
+  "cmc": 3,
+  "typeLine": "Creature — Elf Druid",
+  "oracleText": "Other Elf creatures you control get +1/+1.\n{T}: Add {G} for each Elf you control.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/0/006ff5a3-355b-4a7d-b402-bb3c8d32a585.jpg?1785497593",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/0/006ff5a3-355b-4a7d-b402-bb3c8d32a585.jpg?1785497593",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "elvish mystic": {
   "id": "3f3b2c10-21f8-4e13-be83-4ef3fa36e123",
   "name": "Elvish Mystic",
@@ -7853,6 +7980,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/6/d/6d2f4a37-453f-4a2c-bfba-2d1227394c90.jpg?1785497604",
   "imageSmall": "https://cards.scryfall.io/small/front/6/d/6d2f4a37-453f-4a2c-bfba-2d1227394c90.jpg?1785497604",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "elvish warmaster": {
+  "id": "bda83ef4-e345-495d-878c-4da171f997ba",
+  "name": "Elvish Warmaster",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Elf Warrior",
+  "oracleText": "Whenever one or more other Elves you control enter, create a 1/1 green Elf Warrior creature token. This ability triggers only once each turn.\n{5}{G}{G}: Elves you control get +2/+2 and gain deathtouch until end of turn.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/8/58da074a-a776-4e3f-be04-9e7f18320ae1.jpg?1783928215",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/8/58da074a-a776-4e3f-be04-9e7f18320ae1.jpg?1783928215",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -8577,6 +8728,28 @@
    "duel": true
   }
  },
+ "farewell": {
+  "id": "4eb813fd-2d5a-4b02-8193-662681ef4e7d",
+  "name": "Farewell",
+  "manaCost": "{4}{W}{W}",
+  "cmc": 6,
+  "typeLine": "Sorcery",
+  "oracleText": "Choose one or more —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all graveyards.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/1/114d2180-093b-4838-97ad-badbc8ee50b0.jpg?1783913032",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/1/114d2180-093b-4838-97ad-badbc8ee50b0.jpg?1783913032",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "farhaven elf": {
   "id": "4ce2357f-93e6-40ca-beca-8f4e15adc464",
   "name": "Farhaven Elf",
@@ -9141,6 +9314,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/3/b/3b366f59-16fe-43cb-888d-1f93ef8fd332.jpg?1783904958",
   "imageSmall": "https://cards.scryfall.io/small/front/3/b/3b366f59-16fe-43cb-888d-1f93ef8fd332.jpg?1783904958",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "fires of yavimaya": {
+  "id": "e23d6f3b-0e18-423b-943b-15db7837255b",
+  "name": "Fires of Yavimaya",
+  "manaCost": "{1}{R}{G}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Creatures you control have haste.\nSacrifice this enchantment: Target creature gets +2/+2 until end of turn.",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/2/7294e30f-0356-4bcc-a264-4cd46d8f13a6.jpg?1783936820",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/2/7294e30f-0356-4bcc-a264-4cd46d8f13a6.jpg?1783936820",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -12131,6 +12328,30 @@
    "duel": true
   }
  },
+ "hit it!": {
+  "id": "62361438-3da4-4ce9-95b8-fc361b824f58",
+  "name": "Hit It!",
+  "manaCost": "{1}{R}{G}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Creatures you control have haste.\nWhen this enchantment enters, reveal the top five cards of your library. Put a land card from among them onto the battlefield tapped and the rest into your graveyard.",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/2/6266506f-fabf-4b53-8f93-6e2115a3e5a4.jpg?1795256865",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/2/6266506f-fabf-4b53-8f93-6e2115a3e5a4.jpg?1795256865",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "hive mind": {
   "id": "f97e405d-4c24-4d4d-9e19-e349c073113c",
   "name": "Hive Mind",
@@ -14442,6 +14663,32 @@
    "duel": true
   }
  },
+ "kutzil, malamet exemplar": {
+  "id": "3233af43-7826-4895-b67e-03c6102c2cd5",
+  "name": "Kutzil, Malamet Exemplar",
+  "manaCost": "{1}{G}{W}",
+  "cmc": 3,
+  "typeLine": "Legendary Creature — Cat Warrior",
+  "oracleText": "Your opponents can't cast spells during your turn.\nWhenever one or more creatures you control each with power greater than its base power deals combat damage to a player, draw a card.",
+  "colors": [
+   "G",
+   "W"
+  ],
+  "colorIdentity": [
+   "G",
+   "W"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/9/c9f88a40-a6ed-4c1f-a309-011aca1acddd.jpg?1783913732",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/9/c9f88a40-a6ed-4c1f-a309-011aca1acddd.jpg?1783913732",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "kynaios and tiro of meletis": {
   "id": "53ee4254-fef7-49ec-aafc-0320987764e6",
   "name": "Kynaios and Tiro of Meletis",
@@ -14699,6 +14946,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/5/1/517f7b4d-2997-412b-8e25-315d93d1603a.jpg?1783915481",
   "imageSmall": "https://cards.scryfall.io/small/front/5/1/517f7b4d-2997-412b-8e25-315d93d1603a.jpg?1783915481",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "leaf-crowned visionary": {
+  "id": "ef693b9f-11e3-49bf-8387-b8f480b9007a",
+  "name": "Leaf-Crowned Visionary",
+  "manaCost": "{G}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Elf Druid",
+  "oracleText": "Other Elves you control get +1/+1.\nWhenever you cast an Elf spell, you may pay {G}. If you do, draw a card.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/3/236bd163-baee-4971-8678-49db750ed294.jpg?1783908634",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/3/236bd163-baee-4971-8678-49db750ed294.jpg?1783908634",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -15884,6 +16155,74 @@
    "duel": true
   }
  },
+ "marwyn, the nurturer": {
+  "id": "ee35de1c-aef1-4bd4-85fd-fe77bc927790",
+  "name": "Marwyn, the Nurturer",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Legendary Creature — Elf Druid",
+  "oracleText": "Whenever another Elf you control enters, put a +1/+1 counter on Marwyn.\n{T}: Add an amount of {G} equal to Marwyn's power.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/c/4c92e444-2a33-4e67-a8be-8cf5d564e589.jpg?1783908631",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/c/4c92e444-2a33-4e67-a8be-8cf5d564e589.jpg?1783908631",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "masked vandal": {
+  "id": "210940f1-3c11-4877-bbfc-2429c03f98ee",
+  "name": "Masked Vandal",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Shapeshifter",
+  "oracleText": "Changeling (This card is every creature type.)\nWhen this creature enters, you may exile a creature card from your graveyard. If you do, exile target artifact or enchantment an opponent controls.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "3",
+  "keywords": [
+   "Changeling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/0/f0a9c72a-e450-41e3-80e5-06f2f1171245.jpg?1783928209",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/0/f0a9c72a-e450-41e3-80e5-06f2f1171245.jpg?1783928209",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "maskwood nexus": {
+  "id": "9b2cdbed-c733-409b-b0e4-2c8960c25111",
+  "name": "Maskwood Nexus",
+  "manaCost": "{4}",
+  "cmc": 4,
+  "typeLine": "Artifact",
+  "oracleText": "Creatures you control are every creature type. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.\n{3}, {T}: Create a 2/2 blue Shapeshifter creature token with changeling. (It is every creature type.)",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/2/1246c42d-57c0-4cba-959a-15ad89d8a50b.jpg?1783922389",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/2/1246c42d-57c0-4cba-959a-15ad89d8a50b.jpg?1783922389",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "mass hysteria": {
   "id": "4500131b-7417-4f30-a1b0-97d51b2e6458",
   "name": "Mass Hysteria",
@@ -16701,6 +17040,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/d/8/d8423d8d-744a-4bbe-a853-8ad756451bdb.jpg?1794586170",
   "imageSmall": "https://cards.scryfall.io/small/front/d/8/d8423d8d-744a-4bbe-a853-8ad756451bdb.jpg?1794586170",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "mirror entity": {
+  "id": "17e905ca-c0bd-473d-95a7-e180ba5fea43",
+  "name": "Mirror Entity",
+  "manaCost": "{2}{W}",
+  "cmc": 3,
+  "typeLine": "Creature — Shapeshifter",
+  "oracleText": "Changeling (This card is every creature type.)\n{X}: Until end of turn, creatures you control have base power and toughness X/X and gain all creature types.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [
+   "Changeling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/2/f2a3107d-bb96-45c6-97ac-b6c6b84cbad4.jpg?1783911947",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/2/f2a3107d-bb96-45c6-97ac-b6c6b84cbad4.jpg?1783911947",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -18813,6 +19178,30 @@
    "duel": true
   }
  },
+ "paradise druid": {
+  "id": "e119869d-1f66-402b-8251-d351965cf0d3",
+  "name": "Paradise Druid",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Elf Druid",
+  "oracleText": "This creature has hexproof as long as it's untapped. (It can't be the target of spells or abilities your opponents control.)\n{T}: Add one mana of any color.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/7/87cb35f0-1703-48cb-9384-f530a9a94ba4.jpg?1783908628",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/7/87cb35f0-1703-48cb-9384-f530a9a94ba4.jpg?1783908628",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "paradise mantle": {
   "id": "c1121b83-1ba2-473d-89c9-e3bbd4529072",
   "name": "Paradise Mantle",
@@ -20015,6 +20404,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/a/2/a2e37de8-66a1-4afa-aa6f-1151f849dfa8.jpg?1783939902",
   "imageSmall": "https://cards.scryfall.io/small/front/a/2/a2e37de8-66a1-4afa-aa6f-1151f849dfa8.jpg?1783939902",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "priest of titania": {
+  "id": "3a198a16-17b9-481e-b516-5bc945c7e247",
+  "name": "Priest of Titania",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Elf Druid",
+  "oracleText": "{T}: Add {G} for each Elf on the battlefield.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/b/eb11921b-1b28-483f-a707-4de21a6daa31.jpg?1783911212",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/b/eb11921b-1b28-483f-a707-4de21a6daa31.jpg?1783911212",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -21869,6 +22282,28 @@
    "duel": true
   }
  },
+ "rising of the day": {
+  "id": "434a20f8-3f87-4004-9155-0f196fc2257e",
+  "name": "Rising of the Day",
+  "manaCost": "{2}{R}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Creatures you control have haste.\nLegendary creatures you control get +1/+0.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/4/d4fbcac6-8ac9-44a8-9d1a-03d0799ac253.jpg?1783916282",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/4/d4fbcac6-8ac9-44a8-9d1a-03d0799ac253.jpg?1783916282",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "rite of the dragoncaller": {
   "id": "5097f4e6-50af-4641-909f-db44abf0ce32",
   "name": "Rite of the Dragoncaller",
@@ -23584,6 +24019,37 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/6/9/69c1b656-1d67-499c-bf0f-417682a86c7d.jpg?1783912827",
   "imageSmall": "https://cards.scryfall.io/small/front/6/9/69c1b656-1d67-499c-bf0f-417682a86c7d.jpg?1783912827",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "shalai and hallar": {
+  "id": "e7604cd9-d00d-4957-82c9-46a7cdb88209",
+  "name": "Shalai and Hallar",
+  "manaCost": "{1}{R}{G}{W}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Angel Elf",
+  "oracleText": "Flying, vigilance\nWhenever one or more +1/+1 counters are put on a creature you control, Shalai and Hallar deals that much damage to target opponent.",
+  "colors": [
+   "G",
+   "R",
+   "W"
+  ],
+  "colorIdentity": [
+   "G",
+   "R",
+   "W"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [
+   "Flying",
+   "Vigilance"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/8/0/80804f25-efc3-44a2-bbae-9a97fec98009.jpg?1783917291",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/0/80804f25-efc3-44a2-bbae-9a97fec98009.jpg?1783917291",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -28749,6 +29215,30 @@
    "duel": true
   }
  },
+ "torgal, a fine hound": {
+  "id": "9d6ab594-aea9-4f13-8802-f3794ee45425",
+  "name": "Torgal, A Fine Hound",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Legendary Creature — Wolf",
+  "oracleText": "Whenever you cast your first Human creature spell each turn, that creature enters with an additional +1/+1 counter on it for each Dog and/or Wolf you control.\n{T}: Add one mana of any color.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/f/0f5725aa-42bb-4dfd-9c15-135b38b33da3.jpg?1783906578",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/f/0f5725aa-42bb-4dfd-9c15-135b38b33da3.jpg?1783906578",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "tormenting voice": {
   "id": "f307b5b4-e949-4f69-8dc7-856e33a45a16",
   "name": "Tormenting Voice",
@@ -30390,6 +30880,38 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/e/c/ec3de5f4-bb55-4ab9-995f-f3e0dc22c1bb.jpg?1783907401",
   "imageSmall": "https://cards.scryfall.io/small/front/e/c/ec3de5f4-bb55-4ab9-995f-f3e0dc22c1bb.jpg?1783907401",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "voja, jaws of the conclave": {
+  "id": "d94ff0b8-5499-4eeb-80f0-20c7fbf07499",
+  "name": "Voja, Jaws of the Conclave",
+  "manaCost": "{2}{R}{G}{W}",
+  "cmc": 5,
+  "typeLine": "Legendary Creature — Wolf",
+  "oracleText": "Vigilance, trample, ward {3}\nWhenever Voja attacks, put X +1/+1 counters on each creature you control, where X is the number of Elves you control. Draw a card for each Wolf you control.",
+  "colors": [
+   "G",
+   "R",
+   "W"
+  ],
+  "colorIdentity": [
+   "G",
+   "R",
+   "W"
+  ],
+  "power": "5",
+  "toughness": "5",
+  "keywords": [
+   "Vigilance",
+   "Trample",
+   "Ward"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/f/bfa1bd2f-25bd-4fbd-877b-cef00ab7f92f.jpg?1783912763",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/f/bfa1bd2f-25bd-4fbd-877b-cef00ab7f92f.jpg?1783912763",
   "layout": "normal",
   "legal": {
    "commander": true,
