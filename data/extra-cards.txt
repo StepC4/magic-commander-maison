@@ -276,3 +276,5 @@
 1 Ziatora's Proving Ground
 // Ajout du 2026-12-05 (soir) : Urabrask's Forge demandé par Stéphane.
 1 Urabrask's Forge
+// Ajout du 2026-12-10 : Phenax, remplacé par The Scarab God dans le deck Zellix (Stéphane).
+1 Phenax, God of Deception

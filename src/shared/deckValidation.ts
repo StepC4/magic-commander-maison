@@ -32,6 +32,8 @@ export function deckSize(deck: Deck): number {
 export function canBeCommander(card: Card): boolean {
   const front = card.typeLine.split(" // ")[0];
   if (front.includes("Legendary") && front.includes("Creature")) return true;
+  // Un Arrière-plan (Background) est un second commandant possible, avec « Choose a Background ».
+  if (front.includes("Legendary") && front.includes("Background")) return true;
   return /can be your commander/i.test(card.oracleText);
 }
 

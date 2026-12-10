@@ -38,6 +38,8 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
   // Scuttlemutt : la créature devient de la couleur choisie.
   const colorGrant = inst.grants?.find((g) => g.startsWith("Color:"));
   if (colorGrant) card = { ...card, colors: [colorGrant.slice(6) as never] };
+  // Grave Betrayal : couleur gagnée en plus des autres.
+  if (inst.extraColors?.length) card = { ...card, colors: [...new Set([...card.colors, ...(inst.extraColors as never[])])] };
   // Carte transformable retournée (convertir) : les caractéristiques de sa face arrière (même valeur de mana).
   if (inst.transformed && card.faces?.[1]) {
     const back = card.faces[1];
@@ -314,6 +316,8 @@ export function hasKeyword(db: CardDb, state: GameState | null, inst: CardInstan
 
 export function hasFlash(db: CardDb, state: GameState | null, inst: CardInstance): boolean {
   if (hasKeyword(db, state, inst, "Flash")) return true;
+  // Necromancy : « You may cast this spell as though it had flash. »
+  if (/^You may cast this spell as though it had flash\./m.test(cardData(db, inst).oracleText)) return true;
   return !!state && grantsFor(db, state, inst).some((g) => g.st.flash);
 }
 
@@ -345,6 +349,8 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   // Ombre : une créature avec l'ombre ne peut bloquer que des créatures avec l'ombre.
   if (hasKeyword(db, state, blocker, "Shadow") && !hasKeyword(db, state, attacker, "Shadow")) return false;
   if (hasKeyword(db, state, attacker, "Flying") && !hasKeyword(db, state, blocker, "Flying") && !hasKeyword(db, state, blocker, "Reach")) return false;
+  // Intimidation : seulement bloquée par des créatures artefacts et/ou qui partagent une couleur avec elle.
+  if (hasKeyword(db, state, attacker, "Intimidate") && !isType(cardData(db, blocker), "Artifact") && !cardData(db, blocker).colors.some((c) => cardData(db, attacker).colors.includes(c))) return false;
   if (hasKeyword(db, state, attacker, "Shadow") && !hasKeyword(db, state, blocker, "Shadow")) return false;
   if (/can't be blocked\.?$/m.test(cardData(db, attacker).oracleText) && !/can't be blocked except/i.test(cardData(db, attacker).oracleText)) return false;
   if (protectedFrom(db, attacker, cardData(db, blocker).colors, state)) return false;

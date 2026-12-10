@@ -22,3 +22,4 @@ import "./kenrith.ts";
 import "./vorel.ts";
 import "./pakal.ts";
 import "./hobbits.ts";
+import "./zellix.ts";

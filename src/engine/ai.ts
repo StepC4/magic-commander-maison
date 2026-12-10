@@ -49,6 +49,7 @@ import { colorChoice } from "./aiColor.ts";
 import { planBonus } from "./aiPlan.ts";
 import { CHAIN_VALUE, chainCount, chainHold } from "./aiChain.ts";
 import { artifactSearch, tezzeretPlan, tezzeretX, type TezzeretHelpers } from "./aiTezzeret.ts";
+import { zellixChoice } from "./aiZellix.ts";
 import type { Action, Attack, Block, CardInstance, GameState, Pending, Target } from "./types.ts";
 
 // ───────────────────────── Réglages ─────────────────────────
@@ -252,6 +253,8 @@ function playerValue(db: CardDb, s: GameState, id: number, view?: HugView): numb
   v += saiComboValue(s, id);
   // Bibliothèque vide : la défaite à la prochaine pioche… sauf avec Laboratory Maniac, qui la change en victoire.
   if (q.library.length === 0 && !controlsName(db, s, id, "Laboratory Maniac")) v -= 40;
+  // Bibliothèque presque vide (meule) : chaque carte qui manque rapproche de la défaite.
+  else if (q.library.length <= 8 && !controlsName(db, s, id, "Laboratory Maniac")) v -= (9 - q.library.length) * 2;
   const lands = battlefieldOf(s, id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length;
   for (const inst of battlefieldOf(s, id)) {
     let val = permanentValue(db, s, inst);
@@ -651,7 +654,7 @@ export function evaluate(db: CardDb, s: GameState, me: number): number {
 
 // ───────────────────────── Choix rapides (sans simulation) ─────────────────────────
 
-const HARMFUL = /destroy|exile|damage|deals? \d|-\d+\/-\d+|gets? -|return target [^.]*to (its|their) owner's hand|tap target|counter target|sacrifice|can't (attack|block)|loses? all abilities|gain control/i;
+const HARMFUL = /destroy|exile|damage|deals? \d|-\d+\/-\d+|gets? -|return target [^.]*to (its|their) owner's hand|tap target|counter target|sacrifice|can't (attack|block)|loses? all abilities|gain control|\bmills?\b/i;
 
 function sourceText(db: CardDb, s: GameState, iid: string | undefined): string {
   if (!iid || !s.cards[iid]) return "";
@@ -2323,6 +2326,9 @@ function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] | null {
   }
   const hug = safe(() => hugChoice(db, s, p), null);
   if (hug) return hug;
+  // Deck Zellix : Scion of Halaster, Demonic Consultation, Fact or Fiction, Ponder, Treachery, Illithid Harvester.
+  const zellix = safe(() => zellixChoice(db, s, p), null);
+  if (zellix) return zellix;
   const named = safe(() => revokerChoice(db, s, p), null);
   if (named) return named;
   // Couleur choisie pour de bon (Gauntlet of Power, Painter's Servant, Coldsteel Heart…) : celle qui profite au deck.

@@ -181,6 +181,19 @@ export interface CardInstance {
   diedTurn?: number;
   /** Types de créature gagnés durablement (Master Biomancer : Mutant). */
   extraTypes?: string[];
+  /** Couleurs gagnées durablement (Grave Betrayal : noire en plus). */
+  extraColors?: string[];
+  /**
+   * Contrôle pris « tant que » une source reste en jeu : Mind Flayer, Sower of Temptation, Dragonlord Silumgar (source = créature)
+   * ou Control Magic, Treachery (source = aura attachée à ce permanent).
+   * `whileControlled` : l'effet prend fin quand le preneur ne contrôle plus la source (Mind Flayer, Silumgar) ;
+   * sinon il suffit que la source reste en jeu (Sower of Temptation).
+   */
+  controlSource?: { iid: string; player: number; aura?: boolean; whileControlled?: boolean };
+  /** Sacrifié au début de la prochaine étape de nettoyage (Necromancy lancée hors du rythme d'un rituel). */
+  sacrificeAtCleanup?: boolean;
+  /** Lancé à un moment où l'on n'aurait pas pu lancer un rituel (Necromancy). */
+  offTiming?: boolean;
 }
 
 export interface Playable {
@@ -197,6 +210,8 @@ export interface Playable {
   creatureOnly?: boolean;
   /** Seulement des sorts (pas de terrain) : Apex of Power, Vance's Blasting Cannons. */
   spellOnly?: boolean;
+  /** Du mana de n'importe quel type peut payer ce sort (Hostage Taker). */
+  anyMana?: boolean;
 }
 
 /** Mana qui ne peut servir qu'à certains sorts (Sliver Hive, Cavern of Souls). */
@@ -293,6 +308,8 @@ export interface Player {
   dungeonsDone?: number;
   /** Cartes piochées ce tour (Faerie Mastermind). */
   drawnThisTurn?: number;
+  /** Cartes de ce joueur mises dans son cimetière (de n'importe où) pendant ce tour (Fraying Sanity). */
+  gyThisTurn?: { turn: number; n: number };
   /** Cosmic Intervention : tour pendant lequel ses permanents vont en exil au lieu du cimetière. */
   cosmicTurn?: number;
   /** Blessures à prévenir ce tour-ci (Cautery Sliver). */
@@ -455,6 +472,12 @@ export interface GameState {
   upkeepDraws?: number[];
   /** Effets retardés « au début de la prochaine étape de fin ». */
   delayed?: { key: string; controller: number; data: Record<string, unknown> }[];
+  /** Effets retardés « au début du prochain entretien » (Arcane Denial). */
+  upkeepDelayed?: { key: string; controller: number; data: Record<string, unknown> }[];
+  /** Duskmantle Guildmage : jusqu'à la fin du tour, chaque carte mise dans le cimetière d'un adversaire de `controller` lui fait perdre 1 PV. */
+  guildmageWatch?: { controller: number; turn: number; source: string }[];
+  /** Permanents engagés lors de la dernière vérification (Mesmeric Orb : détecter les dégagements). */
+  tappedMemo?: string[];
   /** Créatures non-jetons mortes ce tour-ci. */
   diedThisTurn?: number;
   /** Joueur qui est le monarque. */
