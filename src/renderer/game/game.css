@@ -177,3 +177,7 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .modal-peek { position: absolute; top: 10px; right: 10px; font-size: 12px; padding: 3px 8px; }
 .modal .modal-peek + h2 { padding-right: 130px; }
 .modal-restore { position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%); z-index: 45; max-width: 70vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-shadow: 0 4px 18px #000a; }
+
+/* Créature face cachée (manifestation) : la vraie carte, assombrie, avec son étiquette. */
+.gcard.face-down img { filter: brightness(0.6) saturate(0.7); }
+.gcard .fd-label { position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: 10px; background: rgba(0,0,0,0.65); color: #fff; padding: 1px 0; }
