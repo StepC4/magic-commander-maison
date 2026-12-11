@@ -218,6 +218,8 @@ export interface Playable {
   spellOnly?: boolean;
   /** Du mana de n'importe quel type peut payer ce sort (Hostage Taker). */
   anyMana?: boolean;
+  /** The Tomb of Aclazotz : la créature arrive avec un marqueur de finalité et c'est un Vampire en plus. */
+  tomb?: boolean;
 }
 
 /** Mana qui ne peut servir qu'à certains sorts (Sliver Hive, Cavern of Souls). */
@@ -426,6 +428,8 @@ export type Pending =
       counters?: Record<string, number>;
       shuffle: boolean;
       reveal?: boolean;
+      /** Choix à exécuter ensuite (Dance of the Tumbleweeds : le jeton compte le terrain trouvé). */
+      then?: { key: string; data: Record<string, unknown> };
     }
   /** Choisir les cibles d'un sort lancé sans payer son coût (cascade…). */
   | { kind: "spellTargets"; player: number; iid: string }

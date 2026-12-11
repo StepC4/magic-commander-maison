@@ -85,6 +85,10 @@ export function processEvents(db: CardDb, state: GameState) {
       const pl = state.players[event.snapshot.controller];
       if (pl) pl.creaturesDied = { turn: state.turn, n: (pl.creaturesDied?.turn === state.turn ? pl.creaturesDied.n : 0) + 1 };
     }
+    // Malakir Rebirth : « Quand cette créature meurt, renvoie-la sur le champ de bataille engagée sous le contrôle de son propriétaire ».
+    if (event.kind === "dies" && event.iid && event.snapshot && !event.snapshot.isToken && event.snapshot.grants.includes("ReturnOnDeath")) {
+      state.triggers.push(keywordTrigger(state, "returnOnDeath", event.snapshot.owner, `${event.snapshot.name} meurt : elle revient engagée`, event, event.iid));
+    }
     // Une créature (jeton compris) est morte ce tour-ci (Barad-dûr).
     if (event.kind === "dies" && event.snapshot && isCreature(cardData(db, event.snapshot))) state.creatureDiedTurn = state.turn;
     // L'Anneau : capacités du porteur selon le niveau de son contrôleur.

@@ -383,7 +383,7 @@ export function abilityCandidates(db: CardDb, s: GameState, me: number, instantO
       const need = cost.sacrifice?.n ?? cost.tapCreatures?.n ?? cost.discard ?? 0;
       if (need > 0) {
         let options: string[];
-        if (cost.sacrifice) options = battlefieldOf(s, me).filter((i) => safe(() => cost.sacrifice!.filter(db, s, i), false)).map((i) => i.iid);
+        if (cost.sacrifice) options = battlefieldOf(s, me).filter((i) => safe(() => cost.sacrifice!.filter(db, s, i, inst), false)).map((i) => i.iid);
         else if (cost.tapCreatures) options = battlefieldOf(s, me).filter((i) => !i.tapped && !(cost.tap && i.iid === inst.iid) && safe(() => cost.tapCreatures!.filter(db, s, i), false)).map((i) => i.iid);
         else options = p.hand.filter((i) => i !== inst.iid && (!cost.discardFilter || safe(() => cost.discardFilter!(db, s, s.cards[i]), false)));
         // Jan Jansen : on ne sacrifie pas un rocher de mana (Sol Ring…) pour deux petits jetons ; les Trésors, eux, servent à ça.

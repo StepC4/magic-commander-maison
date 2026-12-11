@@ -90,6 +90,11 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
 
   // Exilée au lieu de mourir (Anger of the Gods), ou exhumée : elle part en exil.
   if (fromZone === "battlefield" && ((to === "graveyard" && inst.exileIfDies) || (inst.unearthed && to !== "exile"))) to = "exile";
+  // Marqueur de finalité : une créature qui devrait mourir est exilée à la place.
+  if (fromZone === "battlefield" && to === "graveyard" && (inst.counters.finality ?? 0) > 0) {
+    to = "exile";
+    log(state, `${inst.name} a un marqueur de finalité : elle est exilée au lieu de mourir.`);
+  }
   // Cosmic Intervention : exilé à la place, revient au début de la prochaine étape de fin.
   if (fromZone === "battlefield" && to === "graveyard" && state.players[inst.controller]?.cosmicTurn === state.turn && !inst.isToken) {
     to = "exile";

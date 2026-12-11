@@ -111,7 +111,7 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
   if (c.removeCounterFrom && !battlefieldOf(state, player).some((i) => hasAnyCounter(i))) return "Aucun permanent à toi n'a de marqueur.";
   if (c.sacrificeSelf && !canBeSacrificed(inst)) return `${inst.name} ne peut pas être sacrifié.`;
   if (c.sacrifice) {
-    const opts = battlefieldOf(state, player).filter((i) => canBeSacrificed(i) && c.sacrifice!.filter(db, state, i));
+    const opts = battlefieldOf(state, player).filter((i) => canBeSacrificed(i) && c.sacrifice!.filter(db, state, i, inst));
     if (opts.length < c.sacrifice.n) return `Il faut sacrifier ${c.sacrifice.label}.`;
   }
   if (c.discard && state.players[player].hand.filter((i) => i !== inst.iid && (!c.discardFilter || c.discardFilter(db, state, state.cards[i]))).length < c.discard) return "Pas assez de cartes à défausser.";
@@ -169,7 +169,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   const c = costOf(db, state, ab, inst);
   const choices = action.costChoices ?? [];
   if (c.sacrifice) {
-    const ok = choices.length === c.sacrifice.n && new Set(choices).size === choices.length && choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && canBeSacrificed(state.cards[i]) && c.sacrifice!.filter(db, state, state.cards[i]));
+    const ok = choices.length === c.sacrifice.n && new Set(choices).size === choices.length && choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && canBeSacrificed(state.cards[i]) && c.sacrifice!.filter(db, state, state.cards[i], inst));
     if (!ok) throw new RuleError(`Choisis ${c.sacrifice.label} à sacrifier.`);
   }
   if (c.removeCounterFrom) {

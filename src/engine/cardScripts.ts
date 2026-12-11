@@ -27,7 +27,7 @@ export interface AbilityCost {
   /** Mettre des marqueurs sur ce permanent (coût : Devoted Druid, un marqueur -1/-1). */
   putCounter?: { kind: string; n: number };
   /** Sacrifier d'autres permanents. */
-  sacrifice?: { n: number; label: string; filter(db: CardDb, state: GameState, inst: CardInstance): boolean };
+  sacrifice?: { n: number; label: string; filter(db: CardDb, state: GameState, inst: CardInstance, source?: CardInstance): boolean };
   /** Défausser des cartes. */
   discard?: number;
   /** Exiler la carte depuis le cimetière (capacités jouées depuis le cimetière). */

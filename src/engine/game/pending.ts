@@ -88,6 +88,7 @@ export function handlePending(db: CardDb, state: GameState, action: Action) {
         finishSearch(state, pending, chosen);
         // Les terrains mis sur le champ de bataille suivent leurs règles d'arrivée (shockland, engagé…).
         if (pending.to === "battlefield") for (const iid of chosen) if (state.cards[iid]?.zone === "battlefield") applyEtbRules(db, state, iid, 0, !!pending.tapped);
+        if (pending.then) choiceHandler(pending.then.key)?.(db, state, pending.player, { iids: chosen }, pending.then.data);
         return;
       }
       break;

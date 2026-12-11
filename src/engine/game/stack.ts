@@ -146,6 +146,8 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
   const p = state.players[player];
   const o = state.players[inst.owner];
   const from = inst.zone === "command" ? o.command : inst.zone === "library" ? o.library : inst.zone === "exile" ? o.exile : inst.zone === "graveyard" ? o.graveyard : o.hand;
+  const tomb = !!inst.playable?.tomb;
+  if (tomb) for (const g of state.players[inst.owner].graveyard) if (state.cards[g]?.playable?.tomb) delete state.cards[g].playable;
   delete inst.playable;
   // Necromancy : lancé à un moment où l'on n'aurait pas pu lancer un rituel ?
   if (/If you cast it any time a sorcery couldn't have been cast/.test(cardData(db, inst).oracleText)) inst.offTiming = !isSorcerySpeed(state, player);
@@ -172,7 +174,7 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
     targets,
     x,
     label: inst.name + (mode ? ` (${findAlt(db, cardData(db, inst), mode)?.label ?? mode})` : "") + (x ? ` (X=${x})` : "") + (targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""),
-    ...(fromHand ? { data: { fromHand: true } } : {}),
+    ...(fromHand || tomb ? { data: { ...(fromHand ? { fromHand: true } : {}), ...(tomb ? { tomb: true } : {}) } } : {}),
   };
   state.stack.push(item);
   log(state, `${p.name} lance ${item.label}${note}.`);
@@ -435,6 +437,11 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
   inst.wasCast = true;
   if (item.x) inst.castX = item.x;
   if (item.data?.haste) inst.grants.push("Haste");
+  // The Tomb of Aclazotz : un marqueur de finalité, et c'est un Vampire en plus de ses autres types.
+  if (item.data?.tomb) {
+    inst.counters.finality = 1;
+    inst.extraTypes = [...new Set([...(inst.extraTypes ?? []), "Vampire"])];
+  }
   if (isPlaneswalker(card)) inst.counters.loyalty = loyaltyGain(state, inst.controller, parseInt(card.loyalty ?? "0", 10) || 0);
   applyEtbRules(db, state, inst.iid, item.x);
   // Torgal, A Fine Hound : le Humain arrive avec un marqueur +1/+1 de plus par Chien et/ou Loup que l'on contrôle.
