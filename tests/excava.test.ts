@@ -183,3 +183,34 @@ describe("Créatures", () => {
     expect(pt(s, c)).toEqual([3, 3]);
   });
 });
+
+describe("Fear of Missing Out (blocage IA, 0.2.54)", () => {
+  it("défausse obligatoire puis pioche ; l'IA répond au choix", async () => {
+    const { aiDecide } = await import("../src/engine/ai.ts");
+    let s = ready();
+    const f = take(s, 0, "Fear of Missing Out", "hand");
+    take(s, 0, "Mother of Runes", "hand");
+    take(s, 0, "Split Up", "hand");
+    addMana(s, { R: 1, W: 1 });
+    s = untilChoice(cast(s, f));
+    expect(s.pending?.kind).toBe("choosePermanents");
+    expect(s.pending && "min" in s.pending && s.pending.min).toBe(1);
+    // Rien d'exécutable dans l'état : l'application interdit `new Function` (CSP).
+    expect(JSON.stringify(s.pending)).not.toContain("=>");
+    const acts = aiDecide(cards, s, 0, { budgetMs: 50 });
+    expect(acts.length).toBeGreaterThan(0);
+    const before = s.players[0].hand.length;
+    s = settle(act(s, acts[0]));
+    expect(s.players[0].hand.length).toBe(before);
+    expect(s.players[0].graveyard.length).toBe(1);
+  });
+});
+
+describe("Pas de code évalué à l'exécution", () => {
+  it("aucun new Function / eval dans le moteur (refusé par la CSP de l'application)", async () => {
+    const { readdirSync, readFileSync, statSync } = await import("node:fs");
+    const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : [`${d}/${f}`]));
+    const bad = walk("src").filter((f) => /\.tsx?$/.test(f) && /new Function\(|\beval\(/.test(readFileSync(f, "utf8")));
+    expect(bad).toEqual([]);
+  });
+});
