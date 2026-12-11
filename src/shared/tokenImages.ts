@@ -50,6 +50,7 @@ export const TOKEN_IMAGES: Record<string, string> = {
  "Myr|1/1||": "https://cards.scryfall.io/normal/front/e/4/e41f83c6-c20f-455a-b630-5fad99fa54ad.jpg?1789737643",
  "Orc Army|0/0|B|": "https://cards.scryfall.io/normal/front/6/9/6943f966-fd21-427c-a13f-44727edcaa4b.jpg?1783916045",
  "Pest|1/1|BG|": "https://cards.scryfall.io/normal/front/4/0/40b22872-7b7b-4a6d-a343-4152e552b00a.jpg?1783903561",
+ "Nymph|2/2|W|": "./tokens/nymph.jpg",
  "Phyrexian Beast|4/4|G|": "https://cards.scryfall.io/normal/front/1/1/11bafc20-499d-42ab-a2d4-8cd656008994.jpg?1789754669",
  "Phyrexian Horror|1/1|R|Trample,Haste": "https://cards.scryfall.io/normal/front/d/a/da13c90f-9ed2-4262-88e2-17daa294537b.jpg?1783918169",
  "Phyrexian Mite|1/1||Toxic": "https://cards.scryfall.io/normal/front/e/9/e9c68c64-f3b9-45b7-83d1-bd1439a49942.jpg?1789737661",
@@ -97,6 +98,7 @@ export const TOKEN_IMAGES: Record<string, string> = {
 
 /** Image de secours par nom de jeton (quand la clé exacte, avec la force/endurance, est inconnue). */
 export const TOKEN_IMAGES_BY_NAME: Record<string, string> = {
+ "Nymph": "./tokens/nymph.jpg",
  "Ape": "https://cards.scryfall.io/normal/front/9/f/9fc2b0f6-f126-47a2-8316-febf92e90006.jpg?1793363555",
  "Bear": "https://cards.scryfall.io/normal/front/3/1/31661af9-a40a-418c-82e3-b74aa14cc7c4.jpg?1785497718",
  "Beast": "https://cards.scryfall.io/normal/front/c/a/ca8e8a9a-d673-4644-9eec-f4f549307d9b.jpg?1793363664",
