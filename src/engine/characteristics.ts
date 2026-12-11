@@ -20,7 +20,25 @@ export function setContinuousGlobals(allColors: Set<number>, gods: Set<string>) 
   notCreature = gods;
 }
 
+/** Créature face cachée : 2/2 incolore, sans nom, sans type de créature et sans capacités. */
+export const FACE_DOWN_CARD: Card = {
+  id: "face-down",
+  name: "Face-down creature",
+  manaCost: "",
+  cmc: 0,
+  typeLine: "Creature",
+  oracleText: "",
+  colors: [],
+  colorIdentity: [],
+  power: "2",
+  toughness: "2",
+  keywords: [],
+  layout: "normal",
+  legal: { commander: true, duel: true },
+};
+
 export function cardData(db: CardDb, inst: CardInstance): Card {
+  if (inst.faceDown) return FACE_DOWN_CARD;
   let card = inst.copied ?? inst.token ?? lookupCard(db, inst.name);
   if (!card) throw new Error(`Carte inconnue : ${inst.name}`);
   // Mutation : la carte du dessus donne ses caractéristiques, avec les mots-clés de toutes les cartes.
@@ -247,7 +265,7 @@ export function staticMods(db: CardDb, state: GameState | null, inst: CardInstan
       if (!st.appliesTo(db, state, source, inst)) continue;
       mods.power += typeof st.power === "function" ? st.power(db, state, source, inst) : (st.power ?? 0);
       mods.toughness += typeof st.toughness === "function" ? st.toughness(db, state, source, inst) : (st.toughness ?? 0);
-      if (st.keywords) mods.keywords.push(...st.keywords);
+      if (st.keywords) mods.keywords.push(...(typeof st.keywords === "function" ? st.keywords(db, state, source, inst) : st.keywords));
     }
   }
   return mods;
@@ -364,6 +382,14 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (state && controlsNamed(state, attacker.controller, "Tetsuko Umezawa, Fugitive") && (power(db, state, attacker) <= 1 || toughness(db, state, attacker) <= 1)) return false;
   if (hasKeyword(db, state, attacker, "Blockable only by Slivers") && !hasCreatureType(db, state, blocker, "Sliver")) return false;
   if (/can't be blocked by creatures with power 2 or less/.test(cardData(db, attacker).oracleText) && !attacker.suppressed && power(db, state, blocker) <= 2) return false;
+  // Sundering Eruption : les créatures sans le vol ne peuvent pas bloquer ce tour-ci.
+  if (state && state.noBlockGround === state.turn && !hasKeyword(db, state, blocker, "Flying")) return false;
+  // Immortal Obligation : avec un marqueur de devoir, la créature ne peut pas bloquer les créatures de celui à qui elle doit obéir.
+  if (blocker.dutyBy !== undefined && (blocker.counters.duty ?? 0) > 0 && attacker.controller === blocker.dutyBy) return false;
+  // Peur : seulement bloquée par des créatures artefacts et/ou noires.
+  if (hasKeyword(db, state, attacker, "Fear") && !isType(cardData(db, blocker), "Artifact") && !cardData(db, blocker).colors.includes("B" as never)) return false;
+  // Delney, Streetwise Lookout : les créatures de son contrôleur de force 2 ou moins ne peuvent pas être bloquées par des créatures de force 3 ou plus.
+  if (state && controlsNamed(state, attacker.controller, "Delney, Streetwise Lookout") && power(db, state, attacker) <= 2 && power(db, state, blocker) >= 3) return false;
   // Effets donnés (cartes Brago et animar-anthony) : « ne peut pas être bloquée », horsemanship, seulement par des légendes.
   if (hasKeyword(db, state, attacker, "Unblockable")) return false;
   if (hasKeyword(db, state, attacker, "Horsemanship") && !hasKeyword(db, state, blocker, "Horsemanship")) return false;

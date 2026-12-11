@@ -47,6 +47,8 @@ export function coloredReduction(db: CardDb, state: GameState, player: number, s
   for (const src of battlefieldOf(state, player)) {
     for (const r of scriptFor(db, cardData(db, src)).costReductions) if (r.colored) out.push(...r.colored(db, state, src, spell));
   }
+  const own = scriptFor(db, cardData(db, spell)).selfColored;
+  if (own) out.push(...own(db, state, player, spell));
   return out;
 }
 
@@ -100,6 +102,7 @@ export function spellManaCost(db: CardDb, inst: CardInstance, mode?: string): st
   if (inst.zone === "exile" && inst.playable?.free && !mode) return ""; // complot : sans payer son coût
   const card = cardData(db, inst);
   const alt = findAlt(db, card, mode);
+  if (!alt && scriptFor(db, card).spell?.baseCost) return scriptFor(db, card).spell!.baseCost!;
   return alt ? alt.cost : card.manaCost.split(" // ")[0]; // carte scindée : la première moitié
 }
 

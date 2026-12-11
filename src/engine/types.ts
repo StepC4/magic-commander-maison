@@ -121,6 +121,8 @@ export interface CardInstance {
   chosenColor?: ManaColor;
   /** Copie d'un autre permanent (Phyrexian Metamorph) : ses caractéristiques. */
   copied?: Card;
+  /** Face cachée (métamorphose, manifestation) : une créature 2/2 sans nom. `cost` = coût pour la retourner face visible (absent = impossible). */
+  faceDown?: { cost?: string };
   /** En attente du choix de ce qu'elle copie (ne meurt pas encore comme 0/0). */
   copyPending?: boolean;
   /** Carte double jouée par sa face arrière (terrain). */
@@ -187,6 +189,13 @@ export interface CardInstance {
   extraColors?: string[];
   /** Nim Deathmantle : la créature équipée est un Zombie noir (retiré dès qu'elle n'est plus équipée). */
   nimZombie?: boolean;
+  /** Effets d'une aura synchronisés sur cette créature (provocation, devient une créature, perd ses capacités). */
+  auraGoad?: boolean;
+  /** Immortal Obligation : joueur à qui la créature (avec un marqueur de devoir) doit obéir. */
+  dutyBy?: number;
+  auraBan?: number[];
+  auraAnimated?: boolean;
+  auraSuppressed?: boolean;
   /**
    * Contrôle pris « tant que » une source reste en jeu : Mind Flayer, Sower of Temptation, Dragonlord Silumgar (source = créature)
    * ou Control Magic, Treachery (source = aura attachée à ce permanent).
@@ -216,6 +225,8 @@ export interface Playable {
   spellOnly?: boolean;
   /** Du mana de n'importe quel type peut payer ce sort (Hostage Taker). */
   anyMana?: boolean;
+  /** The Tomb of Aclazotz : la créature arrive avec un marqueur de finalité et c'est un Vampire en plus. */
+  tomb?: boolean;
 }
 
 /** Mana qui ne peut servir qu'à certains sorts (Sliver Hive, Cavern of Souls). */
@@ -342,6 +353,18 @@ export interface Player {
   damageTaken?: { turn: number; n: number };
   /** Sorts d'éphémère et de rituel lancés ce tour-ci (Urabrask). */
   instantSorceryCast?: { turn: number; n: number };
+  /** Créatures mortes ce tour-ci sous le contrôle de ce joueur (Season of Loss). */
+  creaturesDied?: { turn: number; n: number };
+  /** Inkshield : tour où les blessures de combat à ce joueur sont prévenues (un Encrier par blessure). */
+  inkshield?: number;
+  /** Cartes quittées leur cimetière ce tour-ci (Gau, Relic Retriever, Hardened Academic, Spirit of Resilience). */
+  graveyardLeft?: { turn: number; n: number };
+  /** Nombre de créatures qui ont attaqué lors de la dernière déclaration d'attaquants (Minas Tirith). */
+  attackCount?: { turn: number; n: number };
+  /** Terrains arrivés sous son contrôle ce tour-ci (Smuggler's Share). */
+  landsEntered?: { turn: number; n: number };
+  /** Sorts lancés ce tour-ci dont le coût de mana contient {X} (Zimone, Infinite Analyst). */
+  xSpellCast?: { turn: number; n: number };
   /** Irencrag Feat : ce joueur ne peut plus lancer de sort ce tour-ci une fois `n` sorts lancés. */
   castLimit?: { turn: number; n: number };
   /** Past in Flames, Will of the Jeskai : éphémères et rituels de son cimetière qui ont le flashback ce tour-ci. */
@@ -420,6 +443,8 @@ export type Pending =
       counters?: Record<string, number>;
       shuffle: boolean;
       reveal?: boolean;
+      /** Choix à exécuter ensuite (Dance of the Tumbleweeds : le jeton compte le terrain trouvé). */
+      then?: { key: string; data: Record<string, unknown> };
     }
   /** Choisir les cibles d'un sort lancé sans payer son coût (cascade…). */
   | { kind: "spellTargets"; player: number; iid: string }
@@ -490,6 +515,14 @@ export interface GameState {
   tappedMemo?: string[];
   /** Créatures non-jetons mortes ce tour-ci. */
   diedThisTurn?: number;
+  /** Delve : sort dont le joueur vient de choisir les cartes à exiler (évite de le demander deux fois). */
+  delveAsked?: string;
+  /** Arachnogenesis : jusqu'à la fin de ce tour, les blessures de combat des créatures qui ne sont pas des Araignées sont prévenues. */
+  fogNonSpider?: number;
+  /** Phases de combat supplémentaires à jouer après la phase de combat en cours (Fear of Missing Out). */
+  extraCombat?: number;
+  /** Sundering Eruption : tour pendant lequel les créatures sans le vol ne peuvent pas bloquer. */
+  noBlockGround?: number;
   /** Joueur qui est le monarque. */
   monarch?: number;
   /** Tours supplémentaires à jouer (joueurs, dans l'ordre). */

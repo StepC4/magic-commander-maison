@@ -5,7 +5,7 @@ import { isMoonLand, cardData, subtypes, battlefieldOf, abilitiesLost, grantsFor
 import { ask as askChoice } from "../effects.ts";
 import { type ManaAbility, manaAbilities } from "../mana.ts";
 import { addCounters, log, playerName, moveCard, lifeLocked, payLife, gainLife, dealDamage, moveSacrificed } from "../ops.ts";
-import { isActive } from "../teams.ts";
+import { isActive, isOpponent } from "../teams.ts";
 import type { GameState, Pending, CardInstance, ManaColor } from "../types.ts";
 import { RuleError } from "./setup.ts";
 import { getCard, landFaces, landBack } from "./actions.ts";
@@ -55,6 +55,8 @@ export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: numb
     }
     return;
   }
+  // Blind Obedience : les artefacts et créatures d'un adversaire arrivent engagés.
+  if ((isCreature(cardData(db, inst)) || isArtifact(cardData(db, inst))) && state.battlefield.some((i) => state.cards[i]?.name === "Blind Obedience" && !state.cards[i].suppressed && isOpponent(state, state.cards[i].controller, inst.controller))) inst.tapped = true;
   if (rules.tapped && !(rules.untappedIf && rules.untappedIf(db, state, inst.controller))) inst.tapped = true;
 }
 
@@ -146,6 +148,8 @@ export function playLand(db: CardDb, state: GameState, player: number, iid: stri
     log(state, `${p.name} joue ${name} (face arrière de ${inst.name}).`);
     if (/you may pay 3 life\. If you don't, it enters tapped/.test(cardData(db, state.cards[iid]).oracleText)) {
       askYesNo(state, player, `Payer 3 PV pour que ${name} arrive dégagé ?`, "payLifeUntapped", { iid, life: 3 });
+    } else if (/^This land enters tapped\.$/m.test(cardData(db, state.cards[iid]).oracleText)) {
+      state.cards[iid].tapped = true;
     }
     return;
   }
@@ -244,6 +248,9 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       // Axebane Guardian : X mana répartis comme on veut entre les couleurs.
       const x = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasKeyword(db, state, i, "Defender")).length;
       if (x > 0) out.push({ colors: WUBRG, amount: x, combo: true });
+    } else if (/^\{T\}: Add two mana in any combination of colors\. Spend this mana only to cast creature spells or activate abilities of creature sources\./.test(line)) {
+      // Gwenna, Eyes of Gaea : deux mana répartis comme on veut, pour des sorts de créature ou des capacités de créatures.
+      out.push({ colors: WUBRG, amount: 2, combo: true, only: "creatureOrAbility" });
     } else if (/^\{T\}, Pay 1 life: Add one mana of any color\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, life: 1 });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a Sliver spell\./.test(line)) {
@@ -281,6 +288,9 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     }
   }
   if (inst.zone === "battlefield" && grantsFor(db, state, inst).some((g) => g.st.manaAny)) out.push({ colors: WUBRG, amount: 1 });
+  // Brightcap Badger : les Champignons et les Saprolings ont « {T} : Ajoutez {G} ».
+  const grantedColor = inst.zone === "battlefield" ? grantsFor(db, state, inst).find((g) => g.st.manaColor)?.st.manaColor : undefined;
+  if (grantedColor) out.push({ colors: [grantedColor], amount: 1 });
   // Verge : la seconde couleur seulement si l'on contrôle un terrain de l'un des deux types.
   const verge = /^\{T\}: Add \{([WUBRG])\}\. Activate only if you control an? (\w+) or an? (\w+)\./m.exec(text);
   if (verge) {
@@ -339,6 +349,11 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     const n = power(db, state, inst);
     if (n > 0) out.push({ colors: ["G"], amount: n });
   }
+  // Serra's Sanctum : {W} pour chaque enchantement que l'on contrôle.
+  if (/^\{T\}: Add \{W\} for each enchantment you control\./m.test(text)) {
+    const n = battlefieldOf(state, inst.controller).filter((i) => cardData(db, i).typeLine.includes("Enchantment")).length;
+    if (n > 0) out.push({ colors: ["W"], amount: n });
+  }
   // Gaea's Cradle : {G} par créature que l'on contrôle.
   if (/^\{T\}: Add \{G\} for each creature you control\./m.test(text)) {
     const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i))).length;
@@ -375,6 +390,8 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
   const card = cardData(db, spell);
   if (only === "sliver") return isSliverCard(card);
   if (only === "legendary") return isLegendary(card);
+  // Codsworth, Handy Helper : sorts d'Aura et/ou d'Équipement.
+  if (only === "auraEquipment") return /\b(Aura|Equipment)\b/.test(card.typeLine);
   if (only === "creature") return isCreature(card);
   // Jaya Ballard : sorts d'éphémère ou de rituel.
   if (only === "instantSorcery") return isInstant(card) || isSorcery(card);
@@ -433,9 +450,21 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
   inst.tapped = true;
   const beforeTap = { ...p.manaPool };
   if (ability.only) {
-    const entry = p.restricted.find((r) => r.color === color && r.only === ability.only);
-    if (entry) entry.n += ability.amount;
-    else p.restricted.push({ color, n: ability.amount, only: ability.only });
+    const addRestricted = (c: ManaColor, n: number) => {
+      const entry = p.restricted.find((r) => r.color === c && r.only === ability.only);
+      if (entry) entry.n += n;
+      else p.restricted.push({ color: c, n, only: ability.only! });
+    };
+    if (ability.combo && mix) {
+      // Mélange de couleurs choisi par le joueur, avec restriction (Gwenna, Eyes of Gaea).
+      const entries = Object.entries(mix) as [ManaColor, number][];
+      const total = entries.reduce((n, [, k]) => n + k, 0);
+      if (total !== ability.amount || entries.some(([c, k]) => k < 0 || !ability.colors.includes(c))) {
+        inst.tapped = false;
+        throw new RuleError(`Répartis exactement ${ability.amount} mana.`);
+      }
+      for (const [c, k] of entries) if (k > 0) addRestricted(c, k);
+    } else addRestricted(color, ability.amount);
   } else if (ability.all) for (const c of ability.all) p.manaPool[c]++;
   else if (ability.combo && mix) {
     // Mélange de couleurs choisi par le joueur (Axebane Guardian).

@@ -1,5 +1,6 @@
 // Effets réutilisables par les scripts de cartes.
 import type { Card, CardDb } from "../shared/cards.ts";
+import { choiceHandler } from "./cardScripts.ts";
 import { cardData, isCreature, isLand } from "./characteristics.ts";
 import { addCounters, log, moveCard, playerName, shuffle } from "./ops.ts";
 import type { GameState, Pending } from "./types.ts";
@@ -19,7 +20,7 @@ export function searchLibrary(
   state: GameState,
   player: number,
   filter: (card: Card) => boolean,
-  opts: { to: "hand" | "battlefield" | "graveyard" | "library-top"; tapped?: boolean; max?: number; prompt: string; reveal?: boolean; counters?: Record<string, number> },
+  opts: { to: "hand" | "battlefield" | "graveyard" | "library-top"; tapped?: boolean; max?: number; prompt: string; reveal?: boolean; counters?: Record<string, number>; then?: { key: string; data: Record<string, unknown> } },
 ) {
   const p = state.players[player];
   state.events.push({ kind: "search", player });
@@ -27,10 +28,12 @@ export function searchLibrary(
   if (!options.length) {
     log(state, `${playerName(state, player)} ne trouve aucune carte.`);
     shuffle(state, p.library);
+    if (opts.then) choiceHandler(opts.then.key)?.(db, state, player, { iids: [] }, opts.then.data);
     return;
   }
   ask(state, {
     kind: "search",
+    then: opts.then,
     player,
     prompt: opts.prompt,
     options,

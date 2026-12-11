@@ -402,6 +402,12 @@ export function nextTurnPlayer(state: GameState, from: number): number {
 export function advanceStep(db: CardDb, state: GameState) {
   let i = STEP_ORDER.indexOf(state.step) + 1;
   if (state.step === "declareAttackers" && !state.combat?.attacks.length) i = STEP_ORDER.indexOf("endCombat");
+  // Fear of Missing Out : une phase de combat supplémentaire après celle-ci.
+  if (state.step === "endCombat" && (state.extraCombat ?? 0) > 0) {
+    state.extraCombat!--;
+    log(state, "Une phase de combat supplémentaire commence.");
+    i = STEP_ORDER.indexOf("beginCombat");
+  }
   // Stonehorn Dignitary : le joueur passe sa prochaine phase de combat.
   const active = state.players[state.activePlayer];
   if (state.step === "main1" && (active.skipCombat ?? 0) > 0) {

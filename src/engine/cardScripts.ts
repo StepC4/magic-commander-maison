@@ -27,7 +27,7 @@ export interface AbilityCost {
   /** Mettre des marqueurs sur ce permanent (coût : Devoted Druid, un marqueur -1/-1). */
   putCounter?: { kind: string; n: number };
   /** Sacrifier d'autres permanents. */
-  sacrifice?: { n: number; label: string; filter(db: CardDb, state: GameState, inst: CardInstance): boolean };
+  sacrifice?: { n: number; label: string; filter(db: CardDb, state: GameState, inst: CardInstance, source?: CardInstance): boolean };
   /** Défausser des cartes. */
   discard?: number;
   /** Exiler la carte depuis le cimetière (capacités jouées depuis le cimetière). */
@@ -69,7 +69,7 @@ export interface ActivatedAbility {
   /** Seulement quand on pourrait lancer un rituel. */
   sorcery?: boolean;
   /** Zone d'où la capacité s'active (champ de bataille par défaut). */
-  zone?: "battlefield" | "graveyard" | "hand";
+  zone?: "battlefield" | "graveyard" | "hand" | "exile";
   oncePerTurn?: boolean;
   /** Capacité de mana : se résout tout de suite, sans passer par la pile. */
   isMana?: boolean;
@@ -132,6 +132,8 @@ export type EventKind =
   | "blocks"
   /** Une capacité activée (non de mana) est mise sur la pile (item = élément de la pile). */
   | "activated"
+  /** Une carte quitte le cimetière de son propriétaire (iid, player = propriétaire, to = zone d'arrivée). */
+  | "graveyardLeft"
   /** Un permanent se dégage (iid). */
   | "untapped"
   /** Étape de dégagement d'un joueur : amount = nombre de permanents qu'il a dégagés. */
@@ -205,13 +207,15 @@ export interface StaticAbility {
   /** Bonus fixe, ou calculé (self = la source de l'effet, other = le permanent concerné). */
   power?: number | ((db: CardDb, state: GameState, self: CardInstance, other: CardInstance) => number);
   toughness?: number | ((db: CardDb, state: GameState, self: CardInstance, other: CardInstance) => number);
-  keywords?: string[];
+  keywords?: string[] | ((db: CardDb, state: GameState, self: CardInstance, other: CardInstance) => string[]);
   /** Capacités activées données aux permanents (ou cartes) concernés. */
   activated?: ActivatedAbility[];
   /** Capacités déclenchées données aux permanents concernés. */
   triggered?: TriggeredAbility[];
   /** Les permanents concernés ont « {T} : Ajoutez un mana de la couleur de votre choix ». */
   manaAny?: boolean;
+  /** Les permanents concernés ont « {T} : Ajoutez {G} » (Brightcap Badger : Champignons et Saprolings). */
+  manaColor?: ManaColor;
   /** Les cartes concernées peuvent être lancées comme si elles avaient le flash. */
   flash?: boolean;
   /** Les cartes concernées peuvent être lancées depuis le dessus de la bibliothèque. */
@@ -264,6 +268,12 @@ export interface SpellScript {
   additional?: AdditionalCost;
   /** Coût supplémentaire « payer X points de vie » : X est choisi au lancement (Toxic Deluge). */
   lifeX?: boolean;
+  /** Coût de mana du sort lancé normalement, s'il diffère du coût imprimé (sorts à options payantes : Spree). */
+  baseCost?: string;
+  /** Delve : chaque carte exilée de son cimetière paie {1} (le joueur choisit les cartes au lancement). */
+  delve?: boolean;
+  /** Valeur maximale de X (Open the Way : le nombre de joueurs). */
+  maxX?(state: GameState): number;
   /**
    * Remplacement de l'arrivée d'un sort de permanent (Mox Diamond) : renvoie true si le script s'en charge
    * (il appellera ensuite finishPermanentSpell).
@@ -291,6 +301,16 @@ export interface EtbRules {
   withCounters?: Record<string, number>;
 }
 
+/** Effet d'une aura sur la créature enchantée (stateBased.ts : syncHostEffects). */
+export interface HostEffect {
+  /** La créature enchantée est provoquée (par le contrôleur de l'aura). */
+  goad?: boolean;
+  /** La créature enchantée devient ceci (type, force/endurance de base, couleurs, capacités). */
+  animated?: NonNullable<CardInstance["animated"]>;
+  /** La créature enchantée perd toutes ses autres capacités. */
+  loseAbilities?: boolean;
+}
+
 export interface CardScript {
   spell?: SpellScript;
   activated: ActivatedAbility[];
@@ -300,6 +320,12 @@ export interface CardScript {
   etb: EtbRules;
   /** Réduction de son propre coût (affinité…). */
   selfReduction?: (db: CardDb, state: GameState, player: number, inst: CardInstance) => number;
+  /** Mana coloré retiré de son propre coût (Even the Score : {U}{U}{U} de moins). */
+  selfColored?: (db: CardDb, state: GameState, player: number, inst: CardInstance) => ManaColor[];
+  /** La créature vient d'être retournée face visible (Hooded Hydra : cinq marqueurs). */
+  turnedUp?: (db: CardDb, state: GameState, inst: CardInstance) => void;
+  /** Effets d'une aura sur la créature enchantée, synchronisés à chaque vérification des états (provocation, devient une créature…). */
+  hostEffect?: HostEffect;
   /** Le texte de la carte est-il entièrement géré ? (sinon l'interface le signale) */
   complete: boolean;
 }
@@ -335,6 +361,9 @@ export function scriptFor(db: CardDb, card: Card): CardScript {
     costReductions: [...(compiled.costReductions ?? []), ...(hand.costReductions ?? [])],
     etb: { ...(compiled.etb ?? {}), ...(hand.etb ?? {}) },
     selfReduction: hand.selfReduction ?? compiled.selfReduction,
+    selfColored: hand.selfColored ?? compiled.selfColored,
+    turnedUp: hand.turnedUp ?? compiled.turnedUp,
+    hostEffect: hand.hostEffect ?? compiled.hostEffect,
     complete: hand.complete ?? compiled.complete ?? false,
   };
   // Un script écrit à la main remplace entièrement la partie correspondante s'il le demande.

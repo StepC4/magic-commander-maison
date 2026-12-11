@@ -2,9 +2,10 @@
 import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { loyaltyGain } from "../ops.ts";
 import { scriptFor, defineChoice, type EffectCtx, type TriggeredAbility } from "../cardScripts.ts";
-import { cardData, hasCreatureType, abilitiesLost, isCreature, grantsFor, subtypes, cardHasType, isInstant, isSorcery, isLand, isSliverCard, battlefieldOf, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
+import { ask } from "../effects.ts";
+import { power, cardData, hasCreatureType, abilitiesLost, isCreature, grantsFor, subtypes, cardHasType, isInstant, isSorcery, isLand, isSliverCard, battlefieldOf, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
 import { emit, abilityByKey } from "../events.ts";
-import { poolTotal } from "../mana.ts";
+import { parseCost, poolTotal } from "../mana.ts";
 import { canBeSacrificed, lifeLocked, payLife, addCounters, log, moveCard, describeTarget, playerName, createToken } from "../ops.ts";
 import { isValidTarget, possibleTargets } from "../targets.ts";
 import type { TargetSpec } from "../targets.ts";
@@ -25,6 +26,14 @@ export function castSpell(db: CardDb, state: GameState, player: number, iid: str
   if (mode && !alt) throw new RuleError("Mode de lancement inconnu.");
   const specs = alt ? alt.targets : (spell?.targets ?? []);
   if (targets.length !== specs.length) throw new RuleError(specs.map((t) => t.label).join(" ; "));
+  // Open the Way : X ne peut pas dépasser une limite.
+  if (spell?.maxX && x > spell.maxX(state)) throw new RuleError(`X ne peut pas dépasser ${spell.maxX(state)}.`);
+  // Delve : le joueur choisit les cartes de son cimetière à exiler (une seule fois, avant de payer).
+  const delveCards = spell?.delve && !mode ? costChoices.filter((c) => p.graveyard.includes(c) && c !== iid) : [];
+  if (spell?.delve && !mode && state.delveAsked !== iid && p.graveyard.filter((c) => c !== iid).length) {
+    ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : choisis les cartes de ton cimetière à exiler (chacune paie {1}).`, options: p.graveyard.filter((c) => c !== iid), min: 0, max: p.graveyard.length, key: "delve", data: { iid, x, targets } });
+    return;
+  }
   specs.forEach((spec, i) => {
     if (!isValidTarget(state, db, spec, targets[i], player, iid)) throw new RuleError(`Cible invalide : ${spec.label}`);
   });
@@ -54,7 +63,10 @@ export function castSpell(db: CardDb, state: GameState, player: number, iid: str
   const treasureBefore = p.treasureMana ?? 0;
   const poolBefore = { ...p.manaPool };
   const restrictedBefore = p.restricted.map((r) => ({ ...r }));
-  const lifePaid = payMana(db, state, player, spellManaCost(db, inst, mode), genericAdjustment(db, state, player, inst, x, mode), inst.name, {
+  // Delve : chaque carte exilée paie {1} du coût générique.
+  const baseAdjust = genericAdjustment(db, state, player, inst, x, mode);
+  const delveUsed = Math.min(delveCards.length, Math.max(0, parseCost(spellManaCost(db, inst, mode)).generic + baseAdjust));
+  const lifePaid = payMana(db, state, player, spellManaCost(db, inst, mode), baseAdjust - delveUsed, inst.name, {
     spell: inst,
     colored: coloredReduction(db, state, player, inst),
   });
@@ -76,6 +88,13 @@ export function castSpell(db: CardDb, state: GameState, player: number, iid: str
   if (lifeX) {
     payLife(state, p.id, lifeX);
     log(state, `${p.name} paie ${lifeX} PV (${alt?.life ? "coût alternatif" : "coût supplémentaire"} de ${inst.name}).`);
+  }
+  // Force des permanents sacrifiés, relevée avant le sacrifice (Tend the Pests).
+  const costPower = costChoices.map((c) => (state.cards[c]?.zone === "battlefield" && isCreature(cardData(db, state.cards[c])) ? power(db, state, state.cards[c]) : 0));
+  if (delveUsed) {
+    const gone = delveCards.slice(0, delveUsed);
+    for (const c of gone) moveCard(state, c, "exile");
+    log(state, `${p.name} exile ${gone.map((c) => state.cards[c]?.name).join(", ")} de son cimetière (delve).`);
   }
   if (extra) {
     for (const id of costChoices) {
@@ -105,17 +124,30 @@ export function castSpell(db: CardDb, state: GameState, player: number, iid: str
   putOnStack(db, state, player, inst, x, targets, mode, `${tax ? ` (taxe de commandant : ${tax})` : ""}${lifePaid ? ` en payant ${lifePaid} PV` : ""}`);
   const item = state.stack[state.stack.length - 1];
   if (haste) item.data = { ...item.data, haste: true };
-  if (costChoices.length) item.data = { ...item.data, costChoices, costMv: costChoices.map((c) => (state.cards[c] ? cardData(db, state.cards[c]).cmc : 0)) };
+  if (costChoices.length && extra) item.data = { ...item.data, costChoices, costMv: costChoices.map((c) => (state.cards[c] ? cardData(db, state.cards[c]).cmc : 0)), costPower };
   if (usedTreasure) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.treasure = true;
   offerReplicate(db, state, player, inst);
   offerSplice(db, state, player, inst, item);
 }
+
+defineChoice("delve", (db, state, player, answer, data) => {
+  const iid = data.iid as string;
+  if (state.cards[iid]?.zone !== "hand" && state.cards[iid]?.zone !== "command") return;
+  state.delveAsked = iid;
+  try {
+    castSpell(db, state, player, iid, data.x as number, data.targets as Target[], undefined, answer.iids ?? []);
+  } finally {
+    delete state.delveAsked;
+  }
+});
 
 /** Met un sort sur la pile (depuis la main, la zone de commandement, la bibliothèque ou l'exil). */
 export function putOnStack(db: CardDb, state: GameState, player: number, inst: CardInstance, x: number, targets: Target[], mode: string | undefined, note: string) {
   const p = state.players[player];
   const o = state.players[inst.owner];
   const from = inst.zone === "command" ? o.command : inst.zone === "library" ? o.library : inst.zone === "exile" ? o.exile : inst.zone === "graveyard" ? o.graveyard : o.hand;
+  const tomb = !!inst.playable?.tomb;
+  if (tomb) for (const g of state.players[inst.owner].graveyard) if (state.cards[g]?.playable?.tomb) delete state.cards[g].playable;
   delete inst.playable;
   // Necromancy : lancé à un moment où l'on n'aurait pas pu lancer un rituel ?
   if (/If you cast it any time a sorcery couldn't have been cast/.test(cardData(db, inst).oracleText)) inst.offTiming = !isSorcerySpeed(state, player);
@@ -130,6 +162,7 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
   p.spellsCast++;
   const spellCard = cardData(db, inst);
   if (isInstant(spellCard) || isSorcery(spellCard)) p.instantSorceryCast = p.instantSorceryCast?.turn === state.turn ? { turn: state.turn, n: p.instantSorceryCast.n + 1 } : { turn: state.turn, n: 1 };
+  if (/\{X\}/.test(spellCard.manaCost.split(" // ")[0])) p.xSpellCast = { turn: state.turn, n: (p.xSpellCast?.turn === state.turn ? p.xSpellCast.n : 0) + 1 };
   if (!isCreature(spellCard)) p.noncreatureCast = { turn: state.turn, n: (p.noncreatureCast?.turn === state.turn ? p.noncreatureCast.n : 0) + 1 };
   if (isCreature(spellCard) && hasCreatureType(db, state, inst, "Human")) p.humanCast = { turn: state.turn, n: (p.humanCast?.turn === state.turn ? p.humanCast.n : 0) + 1 };
   delete p.affinityTurn;
@@ -141,7 +174,7 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
     targets,
     x,
     label: inst.name + (mode ? ` (${findAlt(db, cardData(db, inst), mode)?.label ?? mode})` : "") + (x ? ` (X=${x})` : "") + (targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""),
-    ...(fromHand ? { data: { fromHand: true } } : {}),
+    ...(fromHand || tomb ? { data: { ...(fromHand ? { fromHand: true } : {}), ...(tomb ? { tomb: true } : {}) } } : {}),
   };
   state.stack.push(item);
   log(state, `${p.name} lance ${item.label}${note}.`);
@@ -404,6 +437,11 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
   inst.wasCast = true;
   if (item.x) inst.castX = item.x;
   if (item.data?.haste) inst.grants.push("Haste");
+  // The Tomb of Aclazotz : un marqueur de finalité, et c'est un Vampire en plus de ses autres types.
+  if (item.data?.tomb) {
+    inst.counters.finality = 1;
+    inst.extraTypes = [...new Set([...(inst.extraTypes ?? []), "Vampire"])];
+  }
   if (isPlaneswalker(card)) inst.counters.loyalty = loyaltyGain(state, inst.controller, parseInt(card.loyalty ?? "0", 10) || 0);
   applyEtbRules(db, state, inst.iid, item.x);
   // Torgal, A Fine Hound : le Humain arrive avec un marqueur +1/+1 de plus par Chien et/ou Loup que l'on contrôle.

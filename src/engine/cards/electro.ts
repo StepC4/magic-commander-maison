@@ -231,7 +231,7 @@ function firebend(state: GameState, player: number, n: number, who: string) {
 }
 
 /** Découverte N : exiler jusqu'à une carte non-terrain de valeur de mana N ou moins ; la lancer sans payer ou la prendre en main. */
-function discover(db: CardDb, state: GameState, player: number, n: number, who: string) {
+export function discover(db: CardDb, state: GameState, player: number, n: number, who: string) {
   const p = state.players[player];
   const exiled: string[] = [];
   let hit: string | null = null;

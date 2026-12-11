@@ -121,6 +121,26 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer avec les elfes, poser des Elfes et des Loups, puis attaquer avec Voja pour mettre des marqueurs sur toute l'équipe et piocher",
     engine: ["Voja, Jaws of the Conclave", "Annie Joins Up", "Elvish Archdruid", "Leaf-Crowned Visionary", "Maskwood Nexus", "Shalai and Hallar", "Mirror Entity", "The Great Henge", "Hardened Scales"],
   },
+  "Zimone, Infinite Analyst": {
+    style: "value",
+    summary: "accélérer, lancer des sorts avec {X} pour grossir Zimone et doubler les terrains et les marqueurs (Doubling Season, Unbound Flourishing), puis finir avec de grosses Hydres",
+    engine: ["Zimone, Infinite Analyst", "Doubling Season", "Unbound Flourishing", "Guardian Project", "Seedborn Muse", "Wilderness Reclamation", "The Great Henge", "Beast Whisperer", "Walking Ballista"],
+  },
+  "Witherbloom, the Balancer": {
+    style: "value",
+    summary: "accélérer, faire des jetons (Saprolings, Peste, Fées) et les sacrifier (Phyrexian Altar, Ashnod's Altar) pour drainer avec Zulaport Cutthroat et Ayara",
+    engine: ["Witherbloom, the Balancer", "Bitterblossom", "Phyrexian Altar", "Ashnod's Altar", "Zulaport Cutthroat", "Ayara, First of Locthwain", "Dina, Essence Brewer", "Skullclamp", "Sedgemoor Witch", "Deathrite Shaman"],
+  },
+  "Killian, Decisive Mentor": {
+    style: "value",
+    summary: "poser des Auras sur ses créatures (et sur celles des adversaires, provoquées), piocher avec Killian et Mesa Enchantress, puis drainer avec Eriette",
+    engine: ["Killian, Decisive Mentor", "Killian, Ink Duelist", "Eriette of the Charmed Apple", "Mesa Enchantress", "Sram, Senior Edificer", "Kor Spiritdancer", "Ondu Spiritdancer", "Psemilla, Meletian Poet", "Hateful Eidolon", "Duelist's Heritage"],
+  },
+  "Excava, the Risen Past": {
+    style: "aggro",
+    summary: "poser des créatures et des artefacts bon marché, défausser pour piocher, puis attaquer avec Excava dans les airs pour ramener des cartes du cimetière",
+    engine: ["Excava, the Risen Past", "Hardened Academic", "Relic Retriever", "Gau, Feral Youth", "Tersa Lightshatter", "Smuggler's Copter", "Fable of the Mirror-Breaker", "Laelia, the Blade Reforged"],
+  },
   "Kenrith, the Returned King": {
     style: "hug",
     summary: "aider tout le monde (group hug) et gagner par une victoire alternative",

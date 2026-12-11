@@ -2,7 +2,7 @@
 // Elles modifient l'état passé en paramètre (le moteur travaille sur une copie).
 import type { CardDb } from "../shared/cards.ts";
 import type { Card } from "../shared/cards.ts";
-import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isPlaneswalker, isSliverCard, power as powerOf, protectedFrom } from "./characteristics.ts";
+import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isLand, isPlaneswalker, isSliverCard, power as powerOf, protectedFrom } from "./characteristics.ts";
 import { TOKEN_IMAGES, TOKEN_IMAGES_BY_NAME } from "../shared/tokenImages.ts";
 import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
 import { isActive, isOpponent, teamOf } from "./teams.ts";
@@ -90,6 +90,11 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
 
   // Exilée au lieu de mourir (Anger of the Gods), ou exhumée : elle part en exil.
   if (fromZone === "battlefield" && ((to === "graveyard" && inst.exileIfDies) || (inst.unearthed && to !== "exile"))) to = "exile";
+  // Marqueur de finalité : une créature qui devrait mourir est exilée à la place.
+  if (fromZone === "battlefield" && to === "graveyard" && (inst.counters.finality ?? 0) > 0) {
+    to = "exile";
+    log(state, `${inst.name} a un marqueur de finalité : elle est exilée au lieu de mourir.`);
+  }
   // Cosmic Intervention : exilé à la place, revient au début de la prochaine étape de fin.
   if (fromZone === "battlefield" && to === "graveyard" && state.players[inst.controller]?.cosmicTurn === state.turn && !inst.isToken) {
     to = "exile";
@@ -130,6 +135,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.earthbent;
   delete inst.chosenColor;
   delete inst.copied;
+  delete inst.faceDown;
   delete inst.copyPending;
   delete inst.backFace;
   delete inst.suppressedBy;
@@ -157,6 +163,11 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.extraTypes;
   delete inst.extraColors;
   delete inst.nimZombie;
+  delete inst.auraGoad;
+  delete inst.dutyBy;
+  delete inst.auraBan;
+  delete inst.auraAnimated;
+  delete inst.auraSuppressed;
   delete inst.controlSource;
   delete inst.sacrificeAtCleanup;
   delete inst.offTiming;
@@ -185,6 +196,13 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     }
   }
 
+  // Une carte quitte un cimetière (Gau, Relic Retriever, Hardened Academic, Spirit of Resilience).
+  if (fromZone === "graveyard" && to !== "graveyard" && state.players[inst.owner]) {
+    const o = state.players[inst.owner];
+    o.graveyardLeft = { turn: state.turn, n: (o.graveyardLeft?.turn === state.turn ? o.graveyardLeft.n : 0) + 1 };
+    state.events.push({ kind: "graveyardLeft", iid, player: inst.owner, from: to, snapshot });
+  }
+
   if (inst.isToken && to !== "battlefield") {
     delete state.cards[iid];
     return;
@@ -205,6 +223,10 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     }
     if (opsDb && isArtifact(cardData(opsDb, inst))) state.players[inst.controller].artifactTurn = state.turn;
     mimicBonus(state, inst);
+    if (opsDb && isLand(cardData(opsDb, inst))) {
+      const pl = state.players[inst.controller];
+      pl.landsEntered = { turn: state.turn, n: (pl.landsEntered?.turn === state.turn ? pl.landsEntered.n : 0) + 1 };
+    }
     state.events.push({ kind: "etb", iid, player: inst.controller, from: fromZone });
   }
   if (to === "exile") state.events.push({ kind: "exiled", iid, player: inst.owner, from: fromZone });
@@ -452,6 +474,8 @@ function extraCounters(state: GameState, inst: CardInstance): number {
     if (src.name === "Michelangelo, Weirdness to 11" && creature) n++;
     // Kami of Whispered Hopes : un marqueur de plus sur n'importe quel permanent.
     if (src.name === "Kami of Whispered Hopes") n++;
+    // Benevolent Hydra : un marqueur +1/+1 de plus sur une autre créature que l'on contrôle.
+    if (src.name === "Benevolent Hydra" && creature && src.iid !== inst.iid) n++;
   }
   return n;
 }
@@ -799,6 +823,12 @@ export function becomeMonarch(state: GameState, player: number) {
 export function dealDamage(state: GameState, db: CardDb, source: CardInstance | null, target: Target, amount: number, combat = false, unpreventable = false) {
   if (amount <= 0) return;
   amount = modifyDamage(state, db, source, target, amount, combat);
+  // Inkshield : les blessures de combat infligées à ce joueur sont prévenues ; un Encrier 2/1 volant par blessure prévenue.
+  if (!unpreventable && combat && target.kind === "player" && state.players[target.player]?.inkshield === state.turn) {
+    createToken(state, target.player, tokenDef("Inkling", "Token Creature — Inkling", 2, 1, ["W", "B"], ["Flying"]), amount);
+    log(state, `${playerName(state, target.player)} prévient ${amount} blessure(s) de combat (Inkshield) et crée autant d'Encriers 2/1.`);
+    return;
+  }
   if (!unpreventable && damagePrevented(state, db, source, target, combat)) return;
   if (!unpreventable) amount = preventSome(db, state, target, amount);
   if (amount <= 0) return;
@@ -900,6 +930,12 @@ function damagePrevented(state: GameState, db: CardDb, source: CardInstance | nu
   if (combat && state.combatFog === state.turn) return true; // Fog
   // Maze of Ith : les blessures de combat infligées à cette créature et par elle sont prévenues ce tour-ci.
   if (combat && (source?.grants.includes("NoCombatDamage") || (target.kind === "card" && state.cards[target.iid]?.grants.includes("NoCombatDamage")))) return true;
+  // Arachnogenesis : les créatures qui ne sont pas des Araignées n'infligent pas de blessures de combat ce tour-ci.
+  if (combat && state.fogNonSpider === state.turn && source && !cardData(db, source).typeLine.includes("Spider")) return true;
+  // Temporal Isolation : toutes les blessures infligées par la créature enchantée sont prévenues.
+  if (source && state.battlefield.some((i) => state.cards[i]?.attachedTo === source.iid && state.cards[i].name === "Temporal Isolation" && !state.cards[i].suppressed)) return true;
+  // Serene Sunset : les blessures de combat que ces créatures infligeraient sont prévenues ce tour-ci.
+  if (combat && source?.grants.includes("NoCombatDamageDealt")) return true;
   if (combat && active(source, "Fog Bank")) return true;
   if (target.kind === "player") return state.players[target.player]?.preventTurn === state.turn; // The Needs of the Many
   if (target.kind !== "card") return false;
