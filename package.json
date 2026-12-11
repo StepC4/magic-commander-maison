@@ -1,6 +1,6 @@
 {
   "name": "magic-commander-maison",
-  "version": "0.2.57",
+  "version": "0.2.58",
   "private": true,
   "description": "Logiciel maison pour jouer à Magic Commander entre amis",
   "type": "module",
