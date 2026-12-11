@@ -27,3 +27,4 @@ import "./jan.ts";
 import "./voja.ts";
 import "./zimone.ts";
 import "./witherbloom.ts";
+import "./killian.ts";

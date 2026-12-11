@@ -5,7 +5,7 @@ import { isMoonLand, cardData, subtypes, battlefieldOf, abilitiesLost, grantsFor
 import { ask as askChoice } from "../effects.ts";
 import { type ManaAbility, manaAbilities } from "../mana.ts";
 import { addCounters, log, playerName, moveCard, lifeLocked, payLife, gainLife, dealDamage, moveSacrificed } from "../ops.ts";
-import { isActive } from "../teams.ts";
+import { isActive, isOpponent } from "../teams.ts";
 import type { GameState, Pending, CardInstance, ManaColor } from "../types.ts";
 import { RuleError } from "./setup.ts";
 import { getCard, landFaces, landBack } from "./actions.ts";
@@ -55,6 +55,8 @@ export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: numb
     }
     return;
   }
+  // Blind Obedience : les artefacts et créatures d'un adversaire arrivent engagés.
+  if ((isCreature(cardData(db, inst)) || isArtifact(cardData(db, inst))) && state.battlefield.some((i) => state.cards[i]?.name === "Blind Obedience" && !state.cards[i].suppressed && isOpponent(state, state.cards[i].controller, inst.controller))) inst.tapped = true;
   if (rules.tapped && !(rules.untappedIf && rules.untappedIf(db, state, inst.controller))) inst.tapped = true;
 }
 
@@ -347,6 +349,11 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     const n = power(db, state, inst);
     if (n > 0) out.push({ colors: ["G"], amount: n });
   }
+  // Serra's Sanctum : {W} pour chaque enchantement que l'on contrôle.
+  if (/^\{T\}: Add \{W\} for each enchantment you control\./m.test(text)) {
+    const n = battlefieldOf(state, inst.controller).filter((i) => cardData(db, i).typeLine.includes("Enchantment")).length;
+    if (n > 0) out.push({ colors: ["W"], amount: n });
+  }
   // Gaea's Cradle : {G} par créature que l'on contrôle.
   if (/^\{T\}: Add \{G\} for each creature you control\./m.test(text)) {
     const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i))).length;
@@ -383,6 +390,8 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
   const card = cardData(db, spell);
   if (only === "sliver") return isSliverCard(card);
   if (only === "legendary") return isLegendary(card);
+  // Codsworth, Handy Helper : sorts d'Aura et/ou d'Équipement.
+  if (only === "auraEquipment") return /\b(Aura|Equipment)\b/.test(card.typeLine);
   if (only === "creature") return isCreature(card);
   // Jaya Ballard : sorts d'éphémère ou de rituel.
   if (only === "instantSorcery") return isInstant(card) || isSorcery(card);

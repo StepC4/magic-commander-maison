@@ -163,6 +163,11 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.extraTypes;
   delete inst.extraColors;
   delete inst.nimZombie;
+  delete inst.auraGoad;
+  delete inst.dutyBy;
+  delete inst.auraBan;
+  delete inst.auraAnimated;
+  delete inst.auraSuppressed;
   delete inst.controlSource;
   delete inst.sacrificeAtCleanup;
   delete inst.offTiming;
@@ -807,6 +812,12 @@ export function becomeMonarch(state: GameState, player: number) {
 export function dealDamage(state: GameState, db: CardDb, source: CardInstance | null, target: Target, amount: number, combat = false, unpreventable = false) {
   if (amount <= 0) return;
   amount = modifyDamage(state, db, source, target, amount, combat);
+  // Inkshield : les blessures de combat infligées à ce joueur sont prévenues ; un Encrier 2/1 volant par blessure prévenue.
+  if (!unpreventable && combat && target.kind === "player" && state.players[target.player]?.inkshield === state.turn) {
+    createToken(state, target.player, tokenDef("Inkling", "Token Creature — Inkling", 2, 1, ["W", "B"], ["Flying"]), amount);
+    log(state, `${playerName(state, target.player)} prévient ${amount} blessure(s) de combat (Inkshield) et crée autant d'Encriers 2/1.`);
+    return;
+  }
   if (!unpreventable && damagePrevented(state, db, source, target, combat)) return;
   if (!unpreventable) amount = preventSome(db, state, target, amount);
   if (amount <= 0) return;
@@ -910,6 +921,8 @@ function damagePrevented(state: GameState, db: CardDb, source: CardInstance | nu
   if (combat && (source?.grants.includes("NoCombatDamage") || (target.kind === "card" && state.cards[target.iid]?.grants.includes("NoCombatDamage")))) return true;
   // Arachnogenesis : les créatures qui ne sont pas des Araignées n'infligent pas de blessures de combat ce tour-ci.
   if (combat && state.fogNonSpider === state.turn && source && !cardData(db, source).typeLine.includes("Spider")) return true;
+  // Temporal Isolation : toutes les blessures infligées par la créature enchantée sont prévenues.
+  if (source && state.battlefield.some((i) => state.cards[i]?.attachedTo === source.iid && state.cards[i].name === "Temporal Isolation" && !state.cards[i].suppressed)) return true;
   // Serene Sunset : les blessures de combat que ces créatures infligeraient sont prévenues ce tour-ci.
   if (combat && source?.grants.includes("NoCombatDamageDealt")) return true;
   if (combat && active(source, "Fog Bank")) return true;

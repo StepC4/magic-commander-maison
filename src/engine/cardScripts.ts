@@ -205,7 +205,7 @@ export interface StaticAbility {
   /** Bonus fixe, ou calculé (self = la source de l'effet, other = le permanent concerné). */
   power?: number | ((db: CardDb, state: GameState, self: CardInstance, other: CardInstance) => number);
   toughness?: number | ((db: CardDb, state: GameState, self: CardInstance, other: CardInstance) => number);
-  keywords?: string[];
+  keywords?: string[] | ((db: CardDb, state: GameState, self: CardInstance, other: CardInstance) => string[]);
   /** Capacités activées données aux permanents (ou cartes) concernés. */
   activated?: ActivatedAbility[];
   /** Capacités déclenchées données aux permanents concernés. */
@@ -299,6 +299,16 @@ export interface EtbRules {
   withCounters?: Record<string, number>;
 }
 
+/** Effet d'une aura sur la créature enchantée (stateBased.ts : syncHostEffects). */
+export interface HostEffect {
+  /** La créature enchantée est provoquée (par le contrôleur de l'aura). */
+  goad?: boolean;
+  /** La créature enchantée devient ceci (type, force/endurance de base, couleurs, capacités). */
+  animated?: NonNullable<CardInstance["animated"]>;
+  /** La créature enchantée perd toutes ses autres capacités. */
+  loseAbilities?: boolean;
+}
+
 export interface CardScript {
   spell?: SpellScript;
   activated: ActivatedAbility[];
@@ -312,6 +322,8 @@ export interface CardScript {
   selfColored?: (db: CardDb, state: GameState, player: number, inst: CardInstance) => ManaColor[];
   /** La créature vient d'être retournée face visible (Hooded Hydra : cinq marqueurs). */
   turnedUp?: (db: CardDb, state: GameState, inst: CardInstance) => void;
+  /** Effets d'une aura sur la créature enchantée, synchronisés à chaque vérification des états (provocation, devient une créature…). */
+  hostEffect?: HostEffect;
   /** Le texte de la carte est-il entièrement géré ? (sinon l'interface le signale) */
   complete: boolean;
 }
@@ -349,6 +361,7 @@ export function scriptFor(db: CardDb, card: Card): CardScript {
     selfReduction: hand.selfReduction ?? compiled.selfReduction,
     selfColored: hand.selfColored ?? compiled.selfColored,
     turnedUp: hand.turnedUp ?? compiled.turnedUp,
+    hostEffect: hand.hostEffect ?? compiled.hostEffect,
     complete: hand.complete ?? compiled.complete ?? false,
   };
   // Un script écrit à la main remplace entièrement la partie correspondante s'il le demande.

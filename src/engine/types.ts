@@ -189,6 +189,13 @@ export interface CardInstance {
   extraColors?: string[];
   /** Nim Deathmantle : la créature équipée est un Zombie noir (retiré dès qu'elle n'est plus équipée). */
   nimZombie?: boolean;
+  /** Effets d'une aura synchronisés sur cette créature (provocation, devient une créature, perd ses capacités). */
+  auraGoad?: boolean;
+  /** Immortal Obligation : joueur à qui la créature (avec un marqueur de devoir) doit obéir. */
+  dutyBy?: number;
+  auraBan?: number[];
+  auraAnimated?: boolean;
+  auraSuppressed?: boolean;
   /**
    * Contrôle pris « tant que » une source reste en jeu : Mind Flayer, Sower of Temptation, Dragonlord Silumgar (source = créature)
    * ou Control Magic, Treachery (source = aura attachée à ce permanent).
@@ -348,6 +355,8 @@ export interface Player {
   instantSorceryCast?: { turn: number; n: number };
   /** Créatures mortes ce tour-ci sous le contrôle de ce joueur (Season of Loss). */
   creaturesDied?: { turn: number; n: number };
+  /** Inkshield : tour où les blessures de combat à ce joueur sont prévenues (un Encrier par blessure). */
+  inkshield?: number;
   /** Sorts lancés ce tour-ci dont le coût de mana contient {X} (Zimone, Infinite Analyst). */
   xSpellCast?: { turn: number; n: number };
   /** Irencrag Feat : ce joueur ne peut plus lancer de sort ce tour-ci une fois `n` sorts lancés. */

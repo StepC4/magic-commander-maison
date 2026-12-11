@@ -4,7 +4,7 @@ import { scriptFor } from "../cardScripts.ts";
 import { cardData, isCreature, toughness, hasKeyword, isPlaneswalker, withStaticScope, isLegendary, isRingBearer, isSliverCard, battlefieldOf } from "../characteristics.ts";
 import { regenerate, moveCard, log, livingPlayers, nextPlayer } from "../ops.ts";
 import { isTwoHeaded, TWO_HEADED_POISON, teamOf, teamName } from "../teams.ts";
-import type { GameState } from "../types.ts";
+import type { CardInstance, GameState } from "../types.ts";
 import { keepHand } from "./pending.ts";
 import { nextTurnPlayer, beginTurn, defendersToAsk } from "./turns.ts";
 
@@ -113,6 +113,7 @@ export function checkStateBased(db: CardDb, state: GameState) {
       if (equipped && !inst.nimZombie) inst.nimZombie = true;
       else if (!equipped && inst.nimZombie) delete inst.nimZombie;
     }
+    syncHostEffects(db, state);
     // Contrôle « tant que » : Mind Flayer, Sower of Temptation, Dragonlord Silumgar, Control Magic, Treachery.
     for (const iid of state.battlefield) {
       const inst = state.cards[iid];
@@ -245,5 +246,71 @@ export function afterPlayerLeft(db: CardDb, state: GameState, player: number) {
   if (state.step === "declareBlockers" && state.combat && !state.pending) {
     const next = defendersToAsk(state);
     if (next.length) state.pending = { kind: "declareBlockers", player: next[0] };
+  }
+}
+
+/** Auras qui donnent un effet durable à la créature enchantée (provocation, devient une créature, perd ses capacités). */
+function syncHostEffects(db: CardDb, state: GameState) {
+  for (const iid of state.battlefield) {
+    const host = state.cards[iid];
+    if (!host) continue;
+    const effects = state.battlefield
+      .map((o) => state.cards[o])
+      .filter((o): o is CardInstance => !!o && o.attachedTo === iid && !o.suppressed)
+      .map((o) => ({ aura: o, fx: scriptFor(db, cardData(db, o)).hostEffect }))
+      .filter((e) => !!e.fx);
+    const duty = host.dutyBy !== undefined && (host.counters.duty ?? 0) > 0 ? host.dutyBy : undefined;
+    const goad = effects.find((e) => e.fx!.goad) ?? (duty !== undefined ? { aura: { controller: duty } as CardInstance, fx: { goad: true } } : undefined);
+    if (goad) {
+      if (host.goadedBy === undefined || host.auraGoad) {
+        host.goadedBy = goad.aura.controller;
+        host.goadForever = true;
+        host.auraGoad = true;
+      }
+    } else if (host.auraGoad) {
+      delete host.goadedBy;
+      delete host.goadForever;
+      delete host.auraGoad;
+    }
+    const anim = effects.find((e) => e.fx!.animated);
+    if (anim) {
+      if (!host.animated || host.auraAnimated) {
+        host.animated = { ...anim.fx!.animated!, lasting: true };
+        host.auraAnimated = true;
+      }
+    } else if (host.auraAnimated) {
+      delete host.animated;
+      delete host.auraAnimated;
+    }
+    // Immortal Obligation : la créature ne peut pas attaquer celui à qui elle doit obéir.
+    if (duty !== undefined && !(host.cantAttack ?? []).includes(duty)) {
+      host.cantAttack = [...(host.cantAttack ?? []), duty];
+      host.auraBan = [...(host.auraBan ?? []), duty];
+    }
+    // Eriette of the Charmed Apple : la créature enchantée par une Aura d'un joueur qui la contrôle ne peut pas l'attaquer.
+    if (host.auraBan) host.cantAttack = (host.cantAttack ?? []).filter((p) => !host.auraBan!.includes(p));
+    delete host.auraBan;
+    if (isCreature(cardData(db, host))) {
+      const ban = state.players
+        .map((p) => p.id)
+        .filter(
+          (pid) =>
+            state.battlefield.some((i) => state.cards[i]?.name === "Eriette of the Charmed Apple" && state.cards[i].controller === pid && !state.cards[i].suppressed) &&
+            state.battlefield.some((o) => state.cards[o]?.attachedTo === iid && state.cards[o].controller === pid && cardData(db, state.cards[o]).typeLine.includes("Aura")) &&
+            !(host.cantAttack ?? []).includes(pid),
+        );
+      if (ban.length) {
+        host.cantAttack = [...(host.cantAttack ?? []), ...ban];
+        host.auraBan = ban;
+      }
+    }
+    const lose = effects.some((e) => e.fx!.loseAbilities);
+    if (lose && !host.suppressed) {
+      host.suppressed = true;
+      host.auraSuppressed = true;
+    } else if (!lose && host.auraSuppressed) {
+      delete host.suppressed;
+      delete host.auraSuppressed;
+    }
   }
 }
