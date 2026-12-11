@@ -14,14 +14,21 @@ import type { Action, CardInstance, GameState, Pending } from "./types.ts";
 
 export const VOREL = "Vorel of the Hull Clade";
 export const REACTOR = "Darksteel Reactor";
-const TOAD = "Twenty-Toed Toad";
-const CALENDAR = "The Millennium Calendar";
 
 /** Combos du deck Vorel (même format que COMBOS dans ai.ts) : l'IA garde Darksteel Reactor et va le chercher (Tezzeret the Seeker). */
 export const VOREL_COMBOS: string[][][] = [[[VOREL], [REACTOR]]];
 
-/** Cartes qui doublent des marqueurs (activation répétable ou effet permanent). */
-const DOUBLERS = new Set([VOREL, "Zimone, Paradox Sculptor", "Aetheric Amplifier", "Doubling Season", "Vorinclex, Monstrous Raider"]);
+/** Cartes qui doublent des marqueurs (activation répétable ou effet permanent), reconnues à leur texte. */
+const doublerCache = new Map<string, boolean>();
+function isDoubler(db: CardDb, inst: CardInstance): boolean {
+  let hit = doublerCache.get(inst.name);
+  if (hit === undefined) {
+    const text = safe(() => cardData(db, inst).oracleText, "");
+    hit = /double the number of [^.]*counters?\b|twice that many [^.]*counters?\b/i.test(text);
+    doublerCache.set(inst.name, hit);
+  }
+  return hit;
+}
 
 const safe = <T>(f: () => T, fallback: T): T => {
   try {
@@ -34,28 +41,8 @@ const safe = <T>(f: () => T, fallback: T): T => {
 const live = (inst: CardInstance) => inst.zone === "battlefield" && !inst.suppressed;
 
 /** Le joueur contrôle de quoi doubler des marqueurs : les doublements à venir rapprochent des vingt marqueurs. */
-function hasDoubler(s: GameState, id: number): boolean {
-  return battlefieldOf(s, id).some((i) => live(i) && DOUBLERS.has(i.name));
-}
-
-/**
- * Valeur des marqueurs d'un permanent qui ne se voient pas dans sa force (charge, temps, stockage…).
- * Les marqueurs +1/+1 des créatures comptent déjà par leur force, la loyauté par la valeur du planeswalker.
- */
-/** Par marqueur dont parle le texte de la carte (hors +1/+1, -1/-1 et loyauté, comptés ailleurs). */
-const COUNTER_VALUE = 0.4;
-const usedCache = new Map<string, string[]>();
-/** Types de marqueurs nommés dans le texte de la carte (« charge counter », « ingenuity counters »…). */
-function usedCounters(db: CardDb, inst: CardInstance): string[] {
-  let hit = usedCache.get(inst.name);
-  if (!hit) {
-    const text = safe(() => cardData(db, inst).oracleText, "").replace(/\([^)]*\)/g, "");
-    const kinds = new Set<string>();
-    for (const m of text.matchAll(/\b([a-z]+) counters?\b/g)) if (!["loyalty", "a", "the", "those", "that", "of", "more", "each", "all", "any", "these"].includes(m[1])) kinds.add(m[1]);
-    hit = [...kinds];
-    usedCache.set(inst.name, hit);
-  }
-  return hit;
+function hasDoubler(db: CardDb, s: GameState, id: number): boolean {
+  return battlefieldOf(s, id).some((i) => live(i) && isDoubler(db, i));
 }
 
 /**
@@ -77,70 +64,83 @@ function handPayoff(db: CardDb, s: GameState, inst: CardInstance): number {
   return 0.8 * Math.min(n, target);
 }
 
+/** Par marqueur dont parle le texte de la carte (hors +1/+1, -1/-1 et loyauté, comptés ailleurs). */
+const COUNTER_VALUE = 0.4;
+const usedCache = new Map<string, string[]>();
+/** Types de marqueurs nommés dans le texte de la carte (« charge counter », « ingenuity counters »…). */
+function usedCounters(db: CardDb, inst: CardInstance): string[] {
+  let hit = usedCache.get(inst.name);
+  if (!hit) {
+    const text = safe(() => cardData(db, inst).oracleText, "").replace(/\([^)]*\)/g, "");
+    const kinds = new Set<string>();
+    for (const m of text.matchAll(/\b([a-z]+) counters?\b/g)) if (!["loyalty", "a", "the", "those", "that", "of", "more", "each", "all", "any", "these"].includes(m[1])) kinds.add(m[1]);
+    hit = [...kinds];
+    usedCache.set(inst.name, hit);
+  }
+  return hit;
+}
+
+/**
+ * Valeur des marqueurs d'un permanent qui ne se voient pas dans sa force (charge, temps, stockage…), lue dans son texte.
+ * Les marqueurs +1/+1 des créatures comptent déjà par leur force, la loyauté par la valeur du planeswalker.
+ */
 export function counterValue(db: CardDb, s: GameState, inst: CardInstance): number {
   if (inst.zone !== "battlefield") return 0;
+  const rules = counterRules(db, inst);
   const c = inst.counters;
-  const charge = Math.max(0, c.charge ?? 0);
   let v = 0;
-  switch (inst.name) {
-    case REACTOR: {
-      // Vingt marqueurs = victoire. Avec un doubleur, le combo est en place (un marqueur par entretien, puis on double),
-      // et chaque doublement en moins à faire vaut beaucoup.
-      const doubler = hasDoubler(s, inst.controller);
-      if (doubler) v += 6;
-      if (charge <= 0) break;
-      v += 0.5 * Math.min(charge, 20);
-      if (doubler) {
-        const doublings = Math.ceil(Math.log2(20 / Math.min(charge, 20)));
-        v += 2.5 * Math.max(0, 5 - doublings);
-      }
-      break;
-    }
-    case CALENDAR: {
-      const t = Math.max(0, c.time ?? 0);
-      if (t > 0) v += 1.2 * Math.log2(1 + Math.min(t, 1000)) + (t >= 250 ? 8 : t >= 125 ? 4 : 0);
-      break;
-    }
-    case "Titan Forge":
-      // Trois marqueurs = un Golem 9/9.
-      v += 1.4 * Math.min(charge, 9) + 0.3 * Math.max(0, charge - 9);
-      break;
-    case "Lux Cannon":
-      // Trois marqueurs = détruire un permanent.
-      v += 0.8 * Math.min(charge, 6) + 0.2 * Math.max(0, charge - 6);
-      break;
-    case "Everflowing Chalice":
-    case "Astral Cornucopia":
-      // Chaque marqueur est un mana de plus à chaque tour.
-      v += 1.3 * Math.min(charge, 8) + 0.2 * Math.max(0, charge - 8);
-      break;
-    case "Insight Engine":
-      // Pioche une carte par marqueur à chaque activation.
-      v += 0.6 * Math.min(charge, 6);
-      break;
-    case "Uthros, Titanic Godcore":
-      // Douze marqueurs : un {U} par artefact.
-      v += 0.35 * Math.min(charge, 12) + (charge >= 12 ? 3 : 0);
-      break;
-    case "Surge Node":
-      v += 0.3 * Math.min(charge, 12);
-      break;
-    case TOAD: {
-      const total = Object.values(c).reduce((a, n) => a + Math.max(0, n), 0);
-      // Elle gagne en attaquant avec vingt marqueurs (ou vingt cartes en main).
-      if (total >= 20 || s.players[inst.controller].hand.length >= 20) v += 15;
-      else v += 0.15 * total;
-      break;
-    }
-    default:
-      // Règle générale : un marqueur dont parle le texte de la carte (« Remove a charge counter », « for each ingenuity counter »…)
-      // la rapproche de son effet. Les autres (posés par prolifération sur une carte qui n'en fait rien) ne valent rien.
-      for (const kind of usedCounters(db, inst)) if ((c[kind] ?? 0) > 0) v += (kind === "storage" ? 0.25 : COUNTER_VALUE) * Math.min(c[kind], 10);
-      v += handPayoff(db, s, inst);
+  // Victoire (ou coup fatal) à un nombre de marqueurs : Darksteel Reactor (20), The Millennium Calendar (1 000), Twenty-Toed Toad.
+  // On compte la progression en doublements (les doubleurs y vont par puissances de deux), plus encore avec un doubleur en jeu.
+  if (rules.win) {
+    const { kind, at } = rules.win;
+    const n = kind ? Math.max(0, c[kind] ?? 0) : Object.values(c).reduce((a, x) => a + Math.max(0, x), 0);
+    const doubler = hasDoubler(db, s, inst.controller);
+    if (doubler) v += 5;
+    if (n > 0) v += (doubler ? 14 : 8) * Math.log2(1 + Math.min(n, at)) / Math.log2(1 + at) + (n >= at / 4 ? 4 : n >= at / 8 ? 2 : 0);
   }
-  // Illusionist's Bracers sur Vorel : chaque activation est copiée (deux doublements).
-  if (inst.name === "Illusionist's Bracers" && inst.attachedTo && s.cards[inst.attachedTo]?.name === VOREL && s.cards[inst.attachedTo]?.controller === inst.controller) v += 2.5;
+  for (const [kind, rule] of Object.entries(rules.kinds)) {
+    const n = Math.max(0, c[kind] ?? 0);
+    if (!n || kind === rules.win?.kind) continue;
+    if (rule.perCounter) v += 1.0 * Math.min(n, 8) + 0.2 * Math.max(0, n - 8); // Everflowing Chalice, Insight Engine
+    else if (rule.remove) v += (rule.remove >= 3 ? 1 : 0.5) * Math.min(n, 3 * rule.remove) + 0.2 * Math.max(0, n - 3 * rule.remove); // Titan Forge, Lux Cannon
+    else v += (kind === "storage" ? 0.25 : COUNTER_VALUE) * Math.min(n, 10);
+  }
+  v += handPayoff(db, s, inst);
+  // Illusionist's Bracers (capacités de la créature équipée copiées) sur un doubleur de marqueurs (Vorel) : chaque activation compte double.
+  const host = inst.attachedTo ? s.cards[inst.attachedTo] : undefined;
+  if (host?.controller === inst.controller && isDoubler(db, host) && /ability of equipped creature is activated[^.]*copy/i.test(safe(() => cardData(db, inst).oracleText, ""))) v += 2.5;
   return v;
+}
+
+interface CounterRules {
+  /** Marqueurs qui font gagner (ou perdre la partie aux adversaires) à partir de `at` ; kind vide = tous les marqueurs. */
+  win?: { kind: string; at: number };
+  /** Types de marqueurs dont parle la carte : effet « pour chaque marqueur », ou « retirer N marqueurs : effet ». */
+  kinds: Record<string, { perCounter?: boolean; remove?: number }>;
+}
+const NUMBERS: Record<string, number> = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twenty: 20 };
+const num = (w: string) => NUMBERS[w.toLowerCase()] ?? Number(w.replace(/,/g, ""));
+const rulesCache = new Map<string, CounterRules>();
+/** Ce que la carte fait de ses marqueurs, lu dans son texte (mémorisé par nom). */
+function counterRules(db: CardDb, inst: CardInstance): CounterRules {
+  const hit = rulesCache.get(inst.name);
+  if (hit) return hit;
+  const text = safe(() => cardData(db, inst).oracleText, "").replace(/\([^)]*\)/g, "");
+  const out: CounterRules = { kinds: {} };
+  for (const kind of usedCounters(db, inst)) {
+    if (kind === "+1/+1" || kind === "-1/-1") continue;
+    const rule: { perCounter?: boolean; remove?: number } = {};
+    if (new RegExp(`for each ${kind} counter`, "i").test(text)) rule.perCounter = true;
+    const rm = new RegExp(`Remove (\\w+) ${kind} counters? from [^:]*:`, "i").exec(text);
+    if (rm) rule.remove = num(rm[1]) || 1;
+    out.kinds[kind] = rule;
+  }
+  const win =
+    /(twenty|[\d,]+) or more (?:(\w+) )?counters on [^.]*?(?:you win the game|each opponent loses [\d,]+ life)/i.exec(text) ??
+    /you win the game if there are (twenty|[\d,]+) or more (?:(\w+) )?counters on/i.exec(text);
+  if (win) out.win = { kind: win[2]?.toLowerCase() ?? "", at: num(win[1]) };
+  rulesCache.set(inst.name, out);
+  return out;
 }
 
 // ───────────────────────── Choix des permanents qui reçoivent des marqueurs ─────────────────────────
@@ -237,8 +237,11 @@ export function counterChoice(db: CardDb, s: GameState, p: Pending, value: Value
 function creatureBonus(db: CardDb, s: GameState, iid: string): number {
   const inst = s.cards[iid];
   if (!inst || !safe(() => isCreature(cardData(db, inst)), false)) return 0;
-  if (inst.name === "Fathom Mage") return 1.5;
-  if (inst.name === TOAD || inst.name === "Walking Ballista") return 0.8;
+  const text = safe(() => cardData(db, inst).oracleText, "");
+  // Fathom Mage : chaque marqueur fait piocher.
+  if (/Whenever (one or more )?\+1\/\+1 counters? (is|are) put on/i.test(text)) return 1.5;
+  // Walking Ballista, Twenty-Toed Toad : la carte se sert de ses marqueurs.
+  if (/Remove a \+1\/\+1 counter|counters on (it|this creature)/i.test(text)) return 0.8;
   return 0;
 }
 
