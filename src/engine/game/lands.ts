@@ -244,6 +244,9 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       // Axebane Guardian : X mana répartis comme on veut entre les couleurs.
       const x = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasKeyword(db, state, i, "Defender")).length;
       if (x > 0) out.push({ colors: WUBRG, amount: x, combo: true });
+    } else if (/^\{T\}: Add two mana in any combination of colors\. Spend this mana only to cast creature spells or activate abilities of creature sources\./.test(line)) {
+      // Gwenna, Eyes of Gaea : deux mana répartis comme on veut, pour des sorts de créature ou des capacités de créatures.
+      out.push({ colors: WUBRG, amount: 2, combo: true, only: "creatureOrAbility" });
     } else if (/^\{T\}, Pay 1 life: Add one mana of any color\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, life: 1 });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a Sliver spell\./.test(line)) {
@@ -433,9 +436,21 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
   inst.tapped = true;
   const beforeTap = { ...p.manaPool };
   if (ability.only) {
-    const entry = p.restricted.find((r) => r.color === color && r.only === ability.only);
-    if (entry) entry.n += ability.amount;
-    else p.restricted.push({ color, n: ability.amount, only: ability.only });
+    const addRestricted = (c: ManaColor, n: number) => {
+      const entry = p.restricted.find((r) => r.color === c && r.only === ability.only);
+      if (entry) entry.n += n;
+      else p.restricted.push({ color: c, n, only: ability.only! });
+    };
+    if (ability.combo && mix) {
+      // Mélange de couleurs choisi par le joueur, avec restriction (Gwenna, Eyes of Gaea).
+      const entries = Object.entries(mix) as [ManaColor, number][];
+      const total = entries.reduce((n, [, k]) => n + k, 0);
+      if (total !== ability.amount || entries.some(([c, k]) => k < 0 || !ability.colors.includes(c))) {
+        inst.tapped = false;
+        throw new RuleError(`Répartis exactement ${ability.amount} mana.`);
+      }
+      for (const [c, k] of entries) if (k > 0) addRestricted(c, k);
+    } else addRestricted(color, ability.amount);
   } else if (ability.all) for (const c of ability.all) p.manaPool[c]++;
   else if (ability.combo && mix) {
     // Mélange de couleurs choisi par le joueur (Axebane Guardian).

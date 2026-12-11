@@ -121,6 +121,8 @@ export interface CardInstance {
   chosenColor?: ManaColor;
   /** Copie d'un autre permanent (Phyrexian Metamorph) : ses caractéristiques. */
   copied?: Card;
+  /** Face cachée (métamorphose, manifestation) : une créature 2/2 sans nom. `cost` = coût pour la retourner face visible (absent = impossible). */
+  faceDown?: { cost?: string };
   /** En attente du choix de ce qu'elle copie (ne meurt pas encore comme 0/0). */
   copyPending?: boolean;
   /** Carte double jouée par sa face arrière (terrain). */
@@ -342,6 +344,8 @@ export interface Player {
   damageTaken?: { turn: number; n: number };
   /** Sorts d'éphémère et de rituel lancés ce tour-ci (Urabrask). */
   instantSorceryCast?: { turn: number; n: number };
+  /** Sorts lancés ce tour-ci dont le coût de mana contient {X} (Zimone, Infinite Analyst). */
+  xSpellCast?: { turn: number; n: number };
   /** Irencrag Feat : ce joueur ne peut plus lancer de sort ce tour-ci une fois `n` sorts lancés. */
   castLimit?: { turn: number; n: number };
   /** Past in Flames, Will of the Jeskai : éphémères et rituels de son cimetière qui ont le flashback ce tour-ci. */

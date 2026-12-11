@@ -20,7 +20,25 @@ export function setContinuousGlobals(allColors: Set<number>, gods: Set<string>) 
   notCreature = gods;
 }
 
+/** Créature face cachée : 2/2 incolore, sans nom, sans type de créature et sans capacités. */
+export const FACE_DOWN_CARD: Card = {
+  id: "face-down",
+  name: "Face-down creature",
+  manaCost: "",
+  cmc: 0,
+  typeLine: "Creature",
+  oracleText: "",
+  colors: [],
+  colorIdentity: [],
+  power: "2",
+  toughness: "2",
+  keywords: [],
+  layout: "normal",
+  legal: { commander: true, duel: true },
+};
+
 export function cardData(db: CardDb, inst: CardInstance): Card {
+  if (inst.faceDown) return FACE_DOWN_CARD;
   let card = inst.copied ?? inst.token ?? lookupCard(db, inst.name);
   if (!card) throw new Error(`Carte inconnue : ${inst.name}`);
   // Mutation : la carte du dessus donne ses caractéristiques, avec les mots-clés de toutes les cartes.

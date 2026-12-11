@@ -25,3 +25,4 @@ import "./hobbits.ts";
 import "./zellix.ts";
 import "./jan.ts";
 import "./voja.ts";
+import "./zimone.ts";

@@ -130,6 +130,7 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
   p.spellsCast++;
   const spellCard = cardData(db, inst);
   if (isInstant(spellCard) || isSorcery(spellCard)) p.instantSorceryCast = p.instantSorceryCast?.turn === state.turn ? { turn: state.turn, n: p.instantSorceryCast.n + 1 } : { turn: state.turn, n: 1 };
+  if (/\{X\}/.test(spellCard.manaCost.split(" // ")[0])) p.xSpellCast = { turn: state.turn, n: (p.xSpellCast?.turn === state.turn ? p.xSpellCast.n : 0) + 1 };
   if (!isCreature(spellCard)) p.noncreatureCast = { turn: state.turn, n: (p.noncreatureCast?.turn === state.turn ? p.noncreatureCast.n : 0) + 1 };
   if (isCreature(spellCard) && hasCreatureType(db, state, inst, "Human")) p.humanCast = { turn: state.turn, n: (p.humanCast?.turn === state.turn ? p.humanCast.n : 0) + 1 };
   delete p.affinityTurn;

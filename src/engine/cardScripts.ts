@@ -300,6 +300,10 @@ export interface CardScript {
   etb: EtbRules;
   /** Réduction de son propre coût (affinité…). */
   selfReduction?: (db: CardDb, state: GameState, player: number, inst: CardInstance) => number;
+  /** Mana coloré retiré de son propre coût (Even the Score : {U}{U}{U} de moins). */
+  selfColored?: (db: CardDb, state: GameState, player: number, inst: CardInstance) => ManaColor[];
+  /** La créature vient d'être retournée face visible (Hooded Hydra : cinq marqueurs). */
+  turnedUp?: (db: CardDb, state: GameState, inst: CardInstance) => void;
   /** Le texte de la carte est-il entièrement géré ? (sinon l'interface le signale) */
   complete: boolean;
 }
@@ -335,6 +339,8 @@ export function scriptFor(db: CardDb, card: Card): CardScript {
     costReductions: [...(compiled.costReductions ?? []), ...(hand.costReductions ?? [])],
     etb: { ...(compiled.etb ?? {}), ...(hand.etb ?? {}) },
     selfReduction: hand.selfReduction ?? compiled.selfReduction,
+    selfColored: hand.selfColored ?? compiled.selfColored,
+    turnedUp: hand.turnedUp ?? compiled.turnedUp,
     complete: hand.complete ?? compiled.complete ?? false,
   };
   // Un script écrit à la main remplace entièrement la partie correspondante s'il le demande.

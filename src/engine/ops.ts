@@ -130,6 +130,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.earthbent;
   delete inst.chosenColor;
   delete inst.copied;
+  delete inst.faceDown;
   delete inst.copyPending;
   delete inst.backFace;
   delete inst.suppressedBy;
@@ -452,6 +453,8 @@ function extraCounters(state: GameState, inst: CardInstance): number {
     if (src.name === "Michelangelo, Weirdness to 11" && creature) n++;
     // Kami of Whispered Hopes : un marqueur de plus sur n'importe quel permanent.
     if (src.name === "Kami of Whispered Hopes") n++;
+    // Benevolent Hydra : un marqueur +1/+1 de plus sur une autre créature que l'on contrôle.
+    if (src.name === "Benevolent Hydra" && creature && src.iid !== inst.iid) n++;
   }
   return n;
 }
@@ -900,6 +903,8 @@ function damagePrevented(state: GameState, db: CardDb, source: CardInstance | nu
   if (combat && state.combatFog === state.turn) return true; // Fog
   // Maze of Ith : les blessures de combat infligées à cette créature et par elle sont prévenues ce tour-ci.
   if (combat && (source?.grants.includes("NoCombatDamage") || (target.kind === "card" && state.cards[target.iid]?.grants.includes("NoCombatDamage")))) return true;
+  // Serene Sunset : les blessures de combat que ces créatures infligeraient sont prévenues ce tour-ci.
+  if (combat && source?.grants.includes("NoCombatDamageDealt")) return true;
   if (combat && active(source, "Fog Bank")) return true;
   if (target.kind === "player") return state.players[target.player]?.preventTurn === state.turn; // The Needs of the Many
   if (target.kind !== "card") return false;

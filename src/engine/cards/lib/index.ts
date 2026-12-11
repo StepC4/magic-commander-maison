@@ -8,3 +8,5 @@ export * from "./actions.ts";
 export * from "./lands.ts";
 export * from "./stack.ts";
 export * from "./dungeons.ts";
+export * from "./common.ts";
+export * from "./facedown.ts";
