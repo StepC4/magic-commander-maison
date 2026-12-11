@@ -9,6 +9,7 @@ import { passesUntilTurn } from "../../../engine/autoPass.ts";
 import { isActive, isTwoHeaded, sameTeam } from "../../../engine/teams.ts";
 import { DUNGEON_LABELS, COLOR_LABEL } from "./types.ts";
 import type { Board } from "./useBoard.tsx";
+import { shownName } from "../cardImage.ts";
 
 /** Rendu « battlefield » de la table de jeu. */
 export function makeBattlefield(b: Board) {
@@ -37,15 +38,16 @@ export function makeBattlefield(b: Board) {
           : att && (state.players.length > 2 || att.planeswalker)
             ? `→ ${attackLabel(att)}`
             : blk
-              ? `bloque ${state.cards[blk.attacker]?.name}`
+              ? `bloque ${shownName(state.cards[blk.attacker], viewer)}`
               : blocks.find((b) => b.blocker === inst.iid)
-                ? `bloque ${state.cards[blocks.find((b) => b.blocker === inst.iid)!.attacker].name}`
+                ? `bloque ${shownName(state.cards[blocks.find((b) => b.blocker === inst.iid)!.attacker], viewer)}`
                 : undefined;
       return (
         <CardView
           key={inst.iid}
           state={state}
           inst={inst}
+          viewer={viewer}
           className={`${className ?? ""} ${combatLinked.has(inst.iid) ? "combat-linked" : ""}`}
           highlight={highlightFor(inst)}
           onMouseLeave={() => setHoverCombat(null)}

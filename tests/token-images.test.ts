@@ -16,12 +16,21 @@ describe("images des jetons", () => {
   });
 });
 
-describe("images des permanents face cachée", () => {
-  it("une créature manifestée montre l'image de sa vraie carte (pas un carré sans image)", async () => {
-    const { cardImage } = await import("../src/renderer/game/cardImage.ts");
+describe("créatures face cachée : information cachée", () => {
+  const inst = { iid: "x", name: "Necrotic Hex", zone: "battlefield", counters: {}, faceDown: {}, controller: 1 } as never;
+  it("le contrôleur voit la vraie carte", async () => {
+    const { cardImage, shownName } = await import("../src/renderer/game/cardImage.ts");
     const { default: db } = await import("../data/cards.json");
-    const name = "Necrotic Hex";
-    const inst = { iid: "x", name, zone: "battlefield", counters: {}, faceDown: {} } as never;
-    expect(cardImage(db as never, inst, "small")).toMatch(/^https:\/\/cards\.scryfall\.io\//);
+    expect(cardImage(db as never, inst, "small", 1)).toMatch(/^https:\/\/cards\.scryfall\.io\//);
+    expect(shownName(inst, 1)).toBe("Necrotic Hex");
+  });
+  it("les adversaires et un point de vue inconnu ne voient ni image ni nom", async () => {
+    const { cardImage, shownName } = await import("../src/renderer/game/cardImage.ts");
+    const { default: db } = await import("../data/cards.json");
+    for (const v of [0, 2, undefined]) {
+      expect(cardImage(db as never, inst, "small", v)).toBeUndefined();
+      expect(cardImage(db as never, inst, "large", v)).toBeUndefined();
+      expect(shownName(inst, v)).not.toContain("Necrotic");
+    }
   });
 });
