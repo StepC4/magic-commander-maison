@@ -448,7 +448,7 @@ spell(
         name: "exiler une carte d'un cimetière",
         targets: [{ kind: "graveyardCard", label: "Cible : une carte dans un cimetière" }],
         run: ({ state }, t) => {
-          const c = alive(state, targetCard(t[0]));
+          const c = (state.cards[targetCard(t[0]) ?? ""] as CardInstance | undefined);
           if (c && c.zone === "graveyard") moveCard(state, c.iid, "exile");
         },
       },
@@ -818,7 +818,7 @@ defineCard("Deathrite Shaman", {
       cost: { tap: true },
       targets: [{ kind: "graveyardCard", label: "Cible : une carte de terrain dans un cimetière", where: (state, db, iid) => isLand(cardData(db, state.cards[iid])) }],
       resolve: ({ state, controller, targets }) => {
-        const c = alive(state, targetCard(targets[0]));
+        const c = (state.cards[targetCard(targets[0]) ?? ""] as CardInstance | undefined);
         if (c?.zone === "graveyard") moveCard(state, c.iid, "exile");
         anyColorMana(state, controller, "Deathrite Shaman");
       },
@@ -828,7 +828,7 @@ defineCard("Deathrite Shaman", {
       cost: { mana: "{B}", tap: true },
       targets: [{ kind: "graveyardCard", label: "Cible : un éphémère ou un rituel dans un cimetière", where: (state, db, iid) => { const c = cardData(db, state.cards[iid]); return isInstant(c) || isSorcery(c); } }],
       resolve: ({ state, controller, targets }) => {
-        const c = alive(state, targetCard(targets[0]));
+        const c = (state.cards[targetCard(targets[0]) ?? ""] as CardInstance | undefined);
         if (c?.zone === "graveyard") moveCard(state, c.iid, "exile");
         for (const o of opponents(state, controller)) loseLife(state, o, 2);
       },
@@ -838,7 +838,7 @@ defineCard("Deathrite Shaman", {
       cost: { mana: "{G}", tap: true },
       targets: [{ kind: "graveyardCard", label: "Cible : une carte de créature dans un cimetière", where: (state, db, iid) => isCreature(cardData(db, state.cards[iid])) }],
       resolve: ({ state, controller, targets }) => {
-        const c = alive(state, targetCard(targets[0]));
+        const c = (state.cards[targetCard(targets[0]) ?? ""] as CardInstance | undefined);
         if (c?.zone === "graveyard") moveCard(state, c.iid, "exile");
         gainLife(state, controller, 2);
       },

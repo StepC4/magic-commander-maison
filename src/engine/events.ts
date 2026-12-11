@@ -36,13 +36,16 @@ export function keywordTrigger(state: GameState, name: string, controller: numbe
  * Roaming Throne : une capacité déclenchée d'une autre créature du type choisi que son contrôleur contrôle
  * se déclenche une fois de plus (une fois par Roaming Throne).
  */
-function throneExtras(db: CardDb, state: GameState, inst: CardInstance): number {
-  if (!isCreature(cardData(db, inst))) return 0;
+function throneExtras(db: CardDb, state: GameState, inst: CardInstance, event: GameEvent): number {
+  // Windcrag Siege (Mardu) vaut pour tous les permanents, pas seulement les créatures.
+  const mardu = event.kind === "attacks" ? state.battlefield.filter((i) => state.cards[i]?.name === "Windcrag Siege" && state.cards[i].controller === inst.controller && state.cards[i].chosenType === "Mardu" && !abilitiesLost(db, state, state.cards[i])).length : 0;
+  if (!isCreature(cardData(db, inst))) return mardu;
   // Annie Joins Up : une capacité déclenchée d'une créature légendaire que l'on contrôle se déclenche une fois de plus.
   const annies = isLegendary(cardData(db, inst)) ? state.battlefield.filter((i) => state.cards[i]?.name === "Annie Joins Up" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length : 0;
   // Delney, Streetwise Lookout : une capacité déclenchée d'une créature de force 2 ou moins que l'on contrôle se déclenche une fois de plus.
   const delneys = power(db, state, inst) <= 2 ? state.battlefield.filter((i) => state.cards[i]?.name === "Delney, Streetwise Lookout" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length : 0;
-  return annies + delneys + state.battlefield.filter((i) => {
+  // Windcrag Siege (Mardu) : une capacité déclenchée d'un permanent que l'on contrôle, provoquée par une créature qui attaque, se déclenche une fois de plus.
+  return mardu + annies + delneys + state.battlefield.filter((i) => {
     const t = state.cards[i];
     return !!t && t.name === "Roaming Throne" && t.iid !== inst.iid && t.controller === inst.controller && !!t.chosenType && !abilitiesLost(db, state, t) && hasCreatureType(db, state, inst, t.chosenType);
   }).length;
@@ -51,7 +54,7 @@ function throneExtras(db: CardDb, state: GameState, inst: CardInstance): number 
 /** Met la capacité sur la liste des déclenchements, avec les déclenchements supplémentaires (Roaming Throne). */
 function queueTrigger(db: CardDb, state: GameState, inst: CardInstance, ab: TriggeredAbility, key: string, event: GameEvent) {
   state.triggers.push(triggerItem(state, inst, ab, key, event));
-  for (let k = throneExtras(db, state, inst); k > 0; k--) state.triggers.push(triggerItem(state, inst, ab, key, event));
+  for (let k = throneExtras(db, state, inst, event); k > 0; k--) state.triggers.push(triggerItem(state, inst, ab, key, event));
 }
 
 /** Transforme les événements en attente en capacités déclenchées. */

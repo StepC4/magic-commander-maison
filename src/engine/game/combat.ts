@@ -154,6 +154,8 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
   const nextAttacker = activeTeam(state).find((id) => !combat.declaredBy!.includes(id));
   combat.attackersDeclared = nextAttacker === undefined;
   state.players[player].attackedLastTurn = [...new Set(attacks.map((a) => a.defender))];
+  const pa = state.players[player];
+  pa.attackCount = { turn: state.turn, n: (pa.attackCount?.turn === state.turn ? pa.attackCount.n : 0) + attacks.length };
   for (const a of attacks) {
     const inst = state.cards[a.attacker];
     inst.attackedTurn = state.turn;

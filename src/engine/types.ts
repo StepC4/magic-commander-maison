@@ -357,6 +357,12 @@ export interface Player {
   creaturesDied?: { turn: number; n: number };
   /** Inkshield : tour où les blessures de combat à ce joueur sont prévenues (un Encrier par blessure). */
   inkshield?: number;
+  /** Cartes quittées leur cimetière ce tour-ci (Gau, Relic Retriever, Hardened Academic, Spirit of Resilience). */
+  graveyardLeft?: { turn: number; n: number };
+  /** Nombre de créatures qui ont attaqué lors de la dernière déclaration d'attaquants (Minas Tirith). */
+  attackCount?: { turn: number; n: number };
+  /** Terrains arrivés sous son contrôle ce tour-ci (Smuggler's Share). */
+  landsEntered?: { turn: number; n: number };
   /** Sorts lancés ce tour-ci dont le coût de mana contient {X} (Zimone, Infinite Analyst). */
   xSpellCast?: { turn: number; n: number };
   /** Irencrag Feat : ce joueur ne peut plus lancer de sort ce tour-ci une fois `n` sorts lancés. */
@@ -513,6 +519,10 @@ export interface GameState {
   delveAsked?: string;
   /** Arachnogenesis : jusqu'à la fin de ce tour, les blessures de combat des créatures qui ne sont pas des Araignées sont prévenues. */
   fogNonSpider?: number;
+  /** Phases de combat supplémentaires à jouer après la phase de combat en cours (Fear of Missing Out). */
+  extraCombat?: number;
+  /** Sundering Eruption : tour pendant lequel les créatures sans le vol ne peuvent pas bloquer. */
+  noBlockGround?: number;
   /** Joueur qui est le monarque. */
   monarch?: number;
   /** Tours supplémentaires à jouer (joueurs, dans l'ordre). */

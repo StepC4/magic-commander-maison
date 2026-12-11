@@ -69,7 +69,7 @@ export interface ActivatedAbility {
   /** Seulement quand on pourrait lancer un rituel. */
   sorcery?: boolean;
   /** Zone d'où la capacité s'active (champ de bataille par défaut). */
-  zone?: "battlefield" | "graveyard" | "hand";
+  zone?: "battlefield" | "graveyard" | "hand" | "exile";
   oncePerTurn?: boolean;
   /** Capacité de mana : se résout tout de suite, sans passer par la pile. */
   isMana?: boolean;
@@ -132,6 +132,8 @@ export type EventKind =
   | "blocks"
   /** Une capacité activée (non de mana) est mise sur la pile (item = élément de la pile). */
   | "activated"
+  /** Une carte quitte le cimetière de son propriétaire (iid, player = propriétaire, to = zone d'arrivée). */
+  | "graveyardLeft"
   /** Un permanent se dégage (iid). */
   | "untapped"
   /** Étape de dégagement d'un joueur : amount = nombre de permanents qu'il a dégagés. */

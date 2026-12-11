@@ -1032,7 +1032,7 @@ spell("Immortal Obligation", {
   targets: [{ kind: "graveyardCard", label: "Cible : une carte de créature dans le cimetière d'un adversaire", where: (state, db, iid) => !!state.cards[iid] && isCreature(cardData(db, state.cards[iid])) } ],
   summary: "Renvoie la carte de créature ciblée du cimetière d'un adversaire sur le champ de bataille sous son contrôle avec un marqueur de devoir. Tant qu'elle en a un : provoquée, ne peut pas t'attaquer ni attaquer ce que tu contrôles, ne peut pas bloquer tes créatures.",
   resolve: ({ state, controller, targets }) => {
-    const c = alive(state, targetCard(targets[0]));
+    const c = (state.cards[targetCard(targets[0]) ?? ""] as CardInstance | undefined);
     if (!c || c.zone !== "graveyard") return;
     const owner = c.owner;
     moveCard(state, c.iid, "battlefield");
@@ -1219,7 +1219,7 @@ defineCard("Hall of Heliod's Generosity", {
       cost: { mana: "{1}{W}", tap: true },
       targets: [{ kind: "yourGraveyardCard", label: "Cible : un enchantement dans ton cimetière", where: (state, db, iid) => isEnchantment(cardData(db, state.cards[iid])) }],
       resolve: ({ state, targets }) => {
-        const c = alive(state, targetCard(targets[0]));
+        const c = (state.cards[targetCard(targets[0]) ?? ""] as CardInstance | undefined);
         if (c?.zone === "graveyard") moveCard(state, c.iid, "library", "top");
       },
     },

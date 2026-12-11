@@ -382,6 +382,8 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (state && controlsNamed(state, attacker.controller, "Tetsuko Umezawa, Fugitive") && (power(db, state, attacker) <= 1 || toughness(db, state, attacker) <= 1)) return false;
   if (hasKeyword(db, state, attacker, "Blockable only by Slivers") && !hasCreatureType(db, state, blocker, "Sliver")) return false;
   if (/can't be blocked by creatures with power 2 or less/.test(cardData(db, attacker).oracleText) && !attacker.suppressed && power(db, state, blocker) <= 2) return false;
+  // Sundering Eruption : les créatures sans le vol ne peuvent pas bloquer ce tour-ci.
+  if (state && state.noBlockGround === state.turn && !hasKeyword(db, state, blocker, "Flying")) return false;
   // Immortal Obligation : avec un marqueur de devoir, la créature ne peut pas bloquer les créatures de celui à qui elle doit obéir.
   if (blocker.dutyBy !== undefined && (blocker.counters.duty ?? 0) > 0 && attacker.controller === blocker.dutyBy) return false;
   // Peur : seulement bloquée par des créatures artefacts et/ou noires.

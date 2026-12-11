@@ -2,7 +2,7 @@
 // Elles modifient l'état passé en paramètre (le moteur travaille sur une copie).
 import type { CardDb } from "../shared/cards.ts";
 import type { Card } from "../shared/cards.ts";
-import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isPlaneswalker, isSliverCard, power as powerOf, protectedFrom } from "./characteristics.ts";
+import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isLand, isPlaneswalker, isSliverCard, power as powerOf, protectedFrom } from "./characteristics.ts";
 import { TOKEN_IMAGES, TOKEN_IMAGES_BY_NAME } from "../shared/tokenImages.ts";
 import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
 import { isActive, isOpponent, teamOf } from "./teams.ts";
@@ -196,6 +196,13 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     }
   }
 
+  // Une carte quitte un cimetière (Gau, Relic Retriever, Hardened Academic, Spirit of Resilience).
+  if (fromZone === "graveyard" && to !== "graveyard" && state.players[inst.owner]) {
+    const o = state.players[inst.owner];
+    o.graveyardLeft = { turn: state.turn, n: (o.graveyardLeft?.turn === state.turn ? o.graveyardLeft.n : 0) + 1 };
+    state.events.push({ kind: "graveyardLeft", iid, player: inst.owner, from: to, snapshot });
+  }
+
   if (inst.isToken && to !== "battlefield") {
     delete state.cards[iid];
     return;
@@ -216,6 +223,10 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     }
     if (opsDb && isArtifact(cardData(opsDb, inst))) state.players[inst.controller].artifactTurn = state.turn;
     mimicBonus(state, inst);
+    if (opsDb && isLand(cardData(opsDb, inst))) {
+      const pl = state.players[inst.controller];
+      pl.landsEntered = { turn: state.turn, n: (pl.landsEntered?.turn === state.turn ? pl.landsEntered.n : 0) + 1 };
+    }
     state.events.push({ kind: "etb", iid, player: inst.controller, from: fromZone });
   }
   if (to === "exile") state.events.push({ kind: "exiled", iid, player: inst.owner, from: fromZone });
