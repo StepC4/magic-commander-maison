@@ -1,5 +1,6 @@
 import { db } from "../db.ts";
 import type { CardInstance, GameState } from "../../engine/types.ts";
+import { cardImage } from "./cardImage.ts";
 import { cardData, isCreature, isPlaneswalker, power, toughness } from "../../engine/characteristics.ts";
 
 const COLOR_LABEL: Record<string, string> = { W: "Blanc", U: "Bleu", B: "Noir", R: "Rouge", G: "Vert", C: "Incolore" };
@@ -20,7 +21,7 @@ interface Props {
 
 export function CardView({ inst, state, faceDown, size = "small", highlight, onClick, onContextMenu, onHover, onMouseLeave, badge, className }: Props) {
   const card = inst.token ?? cardData(db, inst);
-  const img = faceDown ? null : size === "small" ? (card?.imageSmall ?? card?.image) : card?.image;
+  const img = faceDown ? null : cardImage(db, inst, size === "small" ? "small" : "large");
   const onField = inst.zone === "battlefield";
   const creature = card && onField && isCreature(card);
   const pw = card && onField && isPlaneswalker(card);
@@ -30,7 +31,7 @@ export function CardView({ inst, state, faceDown, size = "small", highlight, onC
 
   return (
     <div
-      className={`gcard ${size} ${inst.tapped ? "tapped" : ""} ${highlight ? `hl-${highlight}` : ""} ${onClick ? "clickable" : ""} ${inst.token ? "token" : ""} ${className ?? ""}`}
+      className={`gcard ${size} ${inst.tapped ? "tapped" : ""} ${highlight ? `hl-${highlight}` : ""} ${onClick ? "clickable" : ""} ${inst.token ? "token" : ""} ${inst.faceDown ? "face-down" : ""} ${className ?? ""}`}
       onClick={onClick}
       onContextMenu={(e) => {
         if (onContextMenu) {
@@ -43,6 +44,7 @@ export function CardView({ inst, state, faceDown, size = "small", highlight, onC
       title={faceDown ? "" : inst.name}
     >
       {img ? <img src={img} alt={inst.name} draggable={false} /> : <div className="card-back">{faceDown ? "" : inst.name}</div>}
+      {inst.faceDown && !faceDown && <span className="gbadge fd-label">Face cachée</span>}
       {creature && (
         <span className={`pt ${inst.damage ? "damaged" : ""}`}>
           {power(db, state, inst)}/{toughness(db, state, inst) - inst.damage}

@@ -15,3 +15,13 @@ describe("images des jetons", () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe("images des permanents face cachée", () => {
+  it("une créature manifestée montre l'image de sa vraie carte (pas un carré sans image)", async () => {
+    const { cardImage } = await import("../src/renderer/game/cardImage.ts");
+    const { default: db } = await import("../data/cards.json");
+    const name = "Necrotic Hex";
+    const inst = { iid: "x", name, zone: "battlefield", counters: {}, faceDown: {} } as never;
+    expect(cardImage(db as never, inst, "small")).toMatch(/^https:\/\/cards\.scryfall\.io\//);
+  });
+});
