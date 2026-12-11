@@ -15,7 +15,7 @@ import { sameTeam, isTwoHeaded, isOpponent } from "../../../engine/teams.ts";
 import { type Mode, type Menu, AI_PAUSE_MS, COLOR_LABEL, type Props } from "./types.ts";
 
 /** État et gestionnaires de la table de jeu, partagés par les morceaux de son rendu. */
-export function useBoard({ initial, net, onQuit }: Props) {
+export function useBoard({ initial, net, onQuit, onReplay }: Props) {
   const [history, setHistory] = useState<GameState[]>([initial]);
   const state = history[history.length - 1];
   const [error, setError] = useState<string | null>(null);
@@ -657,7 +657,7 @@ export function useBoard({ initial, net, onQuit }: Props) {
 
   const contextFor = (inst: CardInstance) => (e: React.MouseEvent) => setMenu({ x: e.clientX, y: e.clientY, iid: inst.iid });
   return {
-    initial, net, onQuit, history, setHistory, state, error, setError, mode, setMode, preview, setPreview, menu, setMenu, repeat, setRepeat,
+    initial, net, onQuit, onReplay, history, setHistory, state, error, setError, mode, setMode, preview, setPreview, menu, setMenu, repeat, setRepeat,
     mix, setMix, tokenQuery, setTokenQuery, tokenCount, setTokenCount, openGroups, setOpenGroups, otherCounter, setOtherCounter, counterQty,
     setCounterQty, manaQty, setManaQty, loopTimes, setLoopTimes, loopDismissed, setLoopDismissed, curtainFor, setCurtainFor, useCurtain,
     setUseCurtain, autoPass, setAutoPass, autoMana, setAutoMana, aiShown, aiSeats, isAi, aiActs, humans, seatView, setViewer, viewer, notice,

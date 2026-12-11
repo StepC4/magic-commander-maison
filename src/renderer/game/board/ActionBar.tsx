@@ -11,7 +11,7 @@ import type { Board } from "./useBoard.tsx";
 /** Rendu « actionBar » de la table de jeu. */
 export function makeActionBar(b: Board) {
   const {
-    onQuit, state, mode, setMode, aiActs, viewer, attacks, setAttacks, setDefaultTarget, attackDetail, setAttackDetail, stackBatch,
+    net, onQuit, onReplay, state, mode, setMode, aiActs, viewer, attacks, setAttacks, setDefaultTarget, attackDetail, setAttackDetail, stackBatch,
     setStackBatch, blocks, selectedBlocker, selection, actor, dispatch, me, teamPriority, attackChoices, attackKey, defaultAttack, attackLabel,
     pending, startCast, confirmCost, startActivate,
   } = b;
@@ -21,7 +21,13 @@ export function makeActionBar(b: Board) {
       return (
         <div className="action-bar">
           <strong>{state.winner >= 0 ? (isTwoHeaded(state) ? `${teamName(state, state.winner)} gagnent la partie !` : `${state.players[state.winner].name} gagne la partie !`) : "Partie terminée."}</strong>
-          <button className="primary" onClick={onQuit}>
+          {onReplay && (
+            <button className="primary" onClick={onReplay}>
+              🔄 Rejouer (mêmes decks)
+            </button>
+          )}
+          {!onReplay && net?.role === "guest" && <span>L'hôte peut relancer une partie.</span>}
+          <button className={onReplay ? "" : "primary"} onClick={onQuit}>
             Retour
           </button>
         </div>

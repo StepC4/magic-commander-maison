@@ -9,7 +9,7 @@ import { NetHost, NetJoin } from "./NetLobby.tsx";
 interface Props {
   decks: Deck[];
   onStart(setups: PlayerSetup[], format: Format): void;
-  onNetStart(state: GameState, session: NetSession): void;
+  onNetStart(state: GameState, session: NetSession, replay?: { setups: PlayerSetup[]; format: Format }): void;
 }
 
 type SetupMode = "local" | "host" | "join";
