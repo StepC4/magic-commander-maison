@@ -37,6 +37,7 @@ const budget = Number(process.env.BUDGET ?? 100);
 const newBudget = Number(process.env.NEW_BUDGET ?? budget);
 const maxTurns = Number(process.env.TURNS ?? 60);
 const seedShift = Number(process.env.SEED ?? 0);
+const maxSec = Number(process.env.MAX_SEC ?? 240);
 const PLAYERS = 4;
 
 const db = JSON.parse(readFileSync("data/cards.json", "utf8")) as CardDb;
@@ -108,7 +109,8 @@ async function worker(shard: number, shards: number) {
       const outAt: (number | null)[] = s.players.map(() => null);
       try {
         let actions = 0;
-        while (s.winner === null && s.turn <= maxTurns && actions < 20000) {
+        // Garde-fou : une partie qui s'éternise (boucle sans fin…) est arrêtée et classée aux points de vie (MAX_SEC, défaut 240 s).
+        while (s.winner === null && s.turn <= maxTurns && actions < 20000 && Date.now() - t0 < maxSec * 1000) {
           const who = whoMustAct(s);
           if (who === null) break;
           const decide = newSeats.includes(who) ? aiDecide : baseAi.aiDecide;
