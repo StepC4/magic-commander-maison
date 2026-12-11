@@ -1,6 +1,6 @@
 import { db } from "../db.ts";
 import type { CardInstance, GameState } from "../../engine/types.ts";
-import { cardImage } from "./cardImage.ts";
+import { cardImage, isSecret, shownName } from "./cardImage.ts";
 import { cardData, isCreature, isPlaneswalker, power, toughness } from "../../engine/characteristics.ts";
 
 const COLOR_LABEL: Record<string, string> = { W: "Blanc", U: "Bleu", B: "Noir", R: "Rouge", G: "Vert", C: "Incolore" };
@@ -16,12 +16,15 @@ interface Props {
   onHover?(): void;
   onMouseLeave?(): void;
   badge?: string;
+  /** Joueur qui regarde (point de vue) : sans lui, une créature face cachée reste secrète. */
+  viewer?: number;
   className?: string;
 }
 
-export function CardView({ inst, state, faceDown, size = "small", highlight, onClick, onContextMenu, onHover, onMouseLeave, badge, className }: Props) {
+export function CardView({ inst, state, faceDown, size = "small", highlight, onClick, onContextMenu, onHover, onMouseLeave, badge, className, viewer }: Props) {
   const card = inst.token ?? cardData(db, inst);
-  const img = faceDown ? null : cardImage(db, inst, size === "small" ? "small" : "large");
+  const secret = isSecret(inst, viewer);
+  const img = faceDown ? null : cardImage(db, inst, size === "small" ? "small" : "large", viewer);
   const onField = inst.zone === "battlefield";
   const creature = card && onField && isCreature(card);
   const pw = card && onField && isPlaneswalker(card);
@@ -41,10 +44,10 @@ export function CardView({ inst, state, faceDown, size = "small", highlight, onC
       }}
       onMouseEnter={onHover}
       onMouseLeave={onMouseLeave}
-      title={faceDown ? "" : inst.name}
+      title={faceDown ? "" : shownName(inst, viewer)}
     >
-      {img ? <img src={img} alt={inst.name} draggable={false} /> : <div className="card-back">{faceDown ? "" : inst.name}</div>}
-      {inst.faceDown && !faceDown && <span className="gbadge fd-label">Face cachée</span>}
+      {img ? <img src={img} alt={shownName(inst, viewer)} draggable={false} /> : <div className="card-back">{faceDown ? "" : secret ? "Face cachée" : inst.name}</div>}
+      {inst.faceDown && !faceDown && !secret && <span className="gbadge fd-label">Face cachée</span>}
       {creature && (
         <span className={`pt ${inst.damage ? "damaged" : ""}`}>
           {power(db, state, inst)}/{toughness(db, state, inst) - inst.damage}
