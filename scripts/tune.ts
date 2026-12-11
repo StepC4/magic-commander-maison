@@ -125,7 +125,13 @@ if (process.argv[2] === "--worker") {
       const child = spawn(process.execPath, [process.argv[1], "--worker", JSON.stringify({ k, plus, minus })], { stdio: ["ignore", "pipe", "inherit"] });
       let buf = "";
       child.stdout.on("data", (c) => (buf += c));
+      // Garde-fou : une décision ou une action qui ne se termine pas (bug du moteur) bloque la partie ; on abandonne la paire.
+      const timer = setTimeout(() => {
+        console.error(`paire ${k} abandonnée : bloquée plus de ${3 * MAX_SEC} s`);
+        child.kill("SIGKILL");
+      }, 3 * MAX_SEC * 1000);
       child.on("close", () => {
+        clearTimeout(timer);
         try {
           done(JSON.parse(buf.trim().split("\n").pop() ?? "[]"));
         } catch {

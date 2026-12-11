@@ -31,7 +31,8 @@ export const DEFAULT_WEIGHTS: Weights = { life: 1, hand: 1, land: 1, perm: 1, pl
 
 /** Poids réglés par style (absents = poids d'origine). */
 // Réglage du 2026-12-11 sur les decks de départ (aggro plan 0,78…) : +8 % contre l'ancienne IA avec ces decks,
-// mais −16 % avec les decks enregistrés de Stéphane. Annulé ; à refaire avec ses decks (DECKS=…).
+// mais −16 % avec les decks enregistrés de Stéphane. Annulé ; refait avec ses decks (77 étapes) :
+// 65 contre 72 victoires, classement 50,7 % ± 2,2 sur 181 parties = aucun gain, non appliqué.
 export const TUNED: Partial<Record<PlanStyle, Partial<Weights>>> = {};
 
 /** Réglage en cours (scripts/tune.ts) : poids imposés par place à la table, par style. */
