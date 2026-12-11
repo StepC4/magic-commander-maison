@@ -16,6 +16,10 @@ type SetupMode = "local" | "host" | "join";
 
 const DEFAULT_NAMES = ["Joueur 1", "Joueur 2", "Joueur 3", "Joueur 4"];
 
+export function randomDeckId(decks: Deck[]): string {
+  return decks[Math.floor(Math.random() * decks.length)]?.id ?? "";
+}
+
 export function GameSetup({ decks, onStart, onNetStart }: Props) {
   const playable = decks.filter((d) => d.commanders.length > 0);
   const [setupMode, setSetupMode] = useState<SetupMode>("local");
@@ -152,12 +156,18 @@ export function GameSetup({ decks, onStart, onNetStart }: Props) {
                     </option>
                   ))}
                 </select>
+                <button type="button" title="Deck au hasard" onClick={() => setDeckIds((d) => d.map((x, j) => (j === i ? randomDeckId(playable) : x)))}>
+                  🎲
+                </button>
                 {problems[i].length > 0 && <div className="warn">Attention : ce deck a {problems[i].length} problème(s) de construction.</div>}
               </div>
             ))}
           </div>
           {!teamsOk && <div className="warn">Il faut deux joueurs dans chaque équipe.</div>}
           {ai.slice(0, count).every(Boolean) && <div className="warn">Tous les joueurs sont des IA : tu regarderas la partie sans jouer.</div>}
+          <button type="button" onClick={() => setDeckIds((d) => d.map((x, j) => (j < count ? randomDeckId(playable) : x)))}>
+            🎲 Tous les decks au hasard
+          </button>
           <button className="primary big" disabled={!ready} onClick={start}>
             Lancer la partie
           </button>
