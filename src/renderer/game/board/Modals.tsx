@@ -1,9 +1,35 @@
 // Table de jeu : fenêtres de recherche, de carte révélée, de cimetière, de choix de cartes et de zone.
+import { useState, type ReactNode } from "react";
 import { db } from "../../db.ts";
 import { cardData } from "../../../engine/characteristics.ts";
 import { possibleTargets } from "../../../engine/targets.ts";
 import { CardView } from "../CardView.tsx";
 import type { Board } from "./useBoard.tsx";
+
+/**
+ * Fenêtre de choix qu'on peut réduire pour regarder la table (cartes, PV, pile) avant de répondre.
+ * Réduite, il reste un bandeau en bas de l'écran pour la rouvrir. `id` change à chaque nouveau choix : la fenêtre se rouvre.
+ */
+function ChoiceModal({ id, title, className, children }: { id: string; title: string; className: string; children: ReactNode }) {
+  const [hiddenFor, setHiddenFor] = useState<string | null>(null);
+  if (hiddenFor === id) {
+    return (
+      <button className="modal-restore primary" onClick={() => setHiddenFor(null)}>
+        ⤴ Choix en attente : {title}
+      </button>
+    );
+  }
+  return (
+    <div className="modal-backdrop">
+      <div className={`modal ${className}`}>
+        <button className="modal-peek" title="Réduire pour regarder la table" onClick={() => setHiddenFor(id)}>
+          👁 Voir la table
+        </button>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 /** Rendu « searchModal » de la table de jeu. */
 export function makeSearchModal(b: Board) {
@@ -11,31 +37,29 @@ export function makeSearchModal(b: Board) {
   const searchModal = () => {
     if (pending?.kind !== "search" || pending.player !== viewer || curtainFor !== null) return null;
     return (
-      <div className="modal-backdrop">
-        <div className="modal wide">
-          <h2>{pending.prompt}</h2>
-          <p className="hint">
-            Clique sur {pending.max > 1 ? `jusqu'à ${pending.max} cartes` : "une carte"} ({selection.length}/{pending.max}).
-          </p>
-          <div className="zone-grid">
-            {pending.options.map((iid) => (
-              <CardView
-                key={iid}
-                state={state}
-                inst={state.cards[iid]}
-                highlight={selection.includes(iid) ? "selected" : null}
-                onClick={() => toggleSelect(iid, pending.max)}
-                onHover={() => setPreview(cardData(db, state.cards[iid]))}
-              />
-            ))}
-          </div>
-          <div className="row">
-            <button className="primary" disabled={selection.length < pending.min} onClick={() => dispatch({ type: "choose", player: viewer, iids: selection })}>
-              {selection.length ? "Prendre" : "Ne rien prendre"}
-            </button>
-          </div>
+      <ChoiceModal id={`search:${pending.prompt}:${pending.options.join()}`} title={pending.prompt} className="wide">
+        <h2>{pending.prompt}</h2>
+        <p className="hint">
+          Clique sur {pending.max > 1 ? `jusqu'à ${pending.max} cartes` : "une carte"} ({selection.length}/{pending.max}).
+        </p>
+        <div className="zone-grid">
+          {pending.options.map((iid) => (
+            <CardView
+              key={iid}
+              state={state}
+              inst={state.cards[iid]}
+              highlight={selection.includes(iid) ? "selected" : null}
+              onClick={() => toggleSelect(iid, pending.max)}
+              onHover={() => setPreview(cardData(db, state.cards[iid]))}
+            />
+          ))}
         </div>
-      </div>
+        <div className="row">
+          <button className="primary" disabled={selection.length < pending.min} onClick={() => dispatch({ type: "choose", player: viewer, iids: selection })}>
+            {selection.length ? "Prendre" : "Ne rien prendre"}
+          </button>
+        </div>
+      </ChoiceModal>
     );
   };
   return searchModal;
@@ -53,30 +77,28 @@ export function makeShownCardModal(b: Board) {
     const card = cardData(db, inst);
     const rest = ((pending.data.rest as string[] | undefined) ?? []).filter((i) => state.cards[i]);
     return (
-      <div className="modal-backdrop">
-        <div className="modal shown-card">
-          <h2>{pending.prompt}</h2>
-          <div className="shown-row">
-            {card.image ? <img className="big-card" src={card.image} alt={card.name} /> : <div className="card-back big-card">{card.name}</div>}
-            {rest.length > 0 && (
-              <div className="shown-rest">
-                <p className="hint">Autres cartes exilées (elles iront sous la bibliothèque) :</p>
-                <div className="zone-grid">
-                  {rest.map((r) => (
-                    <CardView key={r} state={state} inst={state.cards[r]} onHover={() => setPreview(cardData(db, state.cards[r]))} />
-                  ))}
-                </div>
+      <ChoiceModal id={`shown:${pending.prompt}:${iid}`} title={pending.prompt} className="shown-card">
+        <h2>{pending.prompt}</h2>
+        <div className="shown-row">
+          {card.image ? <img className="big-card" src={card.image} alt={card.name} /> : <div className="card-back big-card">{card.name}</div>}
+          {rest.length > 0 && (
+            <div className="shown-rest">
+              <p className="hint">Autres cartes exilées (elles iront sous la bibliothèque) :</p>
+              <div className="zone-grid">
+                {rest.map((r) => (
+                  <CardView key={r} state={state} inst={state.cards[r]} onHover={() => setPreview(cardData(db, state.cards[r]))} />
+                ))}
               </div>
-            )}
-          </div>
-          <div className="row">
-            <button className="primary" onClick={() => dispatch({ type: "choose", player: viewer, yes: true })}>
-              Oui
-            </button>
-            <button onClick={() => dispatch({ type: "choose", player: viewer, yes: false })}>Non</button>
-          </div>
+            </div>
+          )}
         </div>
-      </div>
+        <div className="row">
+          <button className="primary" onClick={() => dispatch({ type: "choose", player: viewer, yes: true })}>
+            Oui
+          </button>
+          <button onClick={() => dispatch({ type: "choose", player: viewer, yes: false })}>Non</button>
+        </div>
+      </ChoiceModal>
     );
   };
   return shownCardModal;
@@ -92,18 +114,16 @@ export function makeGraveTargetModal(b: Board) {
     if (spec?.kind !== "graveyardCard" && spec?.kind !== "yourGraveyardCard" && spec?.kind !== "yourGraveyardOrExileCard") return null;
     const options = possibleTargets(state, db, spec, viewer, mode.iid || undefined).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
     return (
-      <div className="modal-backdrop">
-        <div className="modal wide">
-          <h2>{spec.label}</h2>
-          <div className="zone-grid">
-            {options.map((iid) => (
-              <CardView key={iid} state={state} inst={state.cards[iid]} highlight="target" onClick={() => chooseTarget({ kind: "card", iid })} onHover={() => setPreview(cardData(db, state.cards[iid]))} />
-            ))}
-          </div>
-          {!options.length && <p className="hint">Aucune carte possible.</p>}
-          {mode.purpose.what !== "trigger" && <button onClick={() => setMode({ kind: "idle" })}>Annuler</button>}
+      <ChoiceModal id={`grave:${mode.iid}:${mode.chosen.length}:${spec.label}`} title={spec.label} className="wide">
+        <h2>{spec.label}</h2>
+        <div className="zone-grid">
+          {options.map((iid) => (
+            <CardView key={iid} state={state} inst={state.cards[iid]} highlight="target" onClick={() => chooseTarget({ kind: "card", iid })} onHover={() => setPreview(cardData(db, state.cards[iid]))} />
+          ))}
         </div>
-      </div>
+        {!options.length && <p className="hint">Aucune carte possible.</p>}
+        {mode.purpose.what !== "trigger" && <button onClick={() => setMode({ kind: "idle" })}>Annuler</button>}
+      </ChoiceModal>
     );
   };
   return graveTargetModal;
@@ -118,31 +138,29 @@ export function makeChooseCardsModal(b: Board) {
     const offTable = pending.options.filter((i) => state.cards[i] && state.cards[i].zone !== "battlefield" && !(state.cards[i].zone === "hand" && state.cards[i].owner === viewer));
     if (!offTable.length) return null;
     return (
-      <div className="modal-backdrop">
-        <div className="modal wide">
-          <h2>{pending.prompt}</h2>
-          <p className="hint">
-            {pending.min === 0 ? "Jusqu'à" : "Choisis"} {pending.max} carte(s) ({selection.length}/{pending.max}).
-          </p>
-          <div className="zone-grid">
-            {pending.options.map((iid) => (
-              <CardView
-                key={iid}
-                state={state}
-                inst={state.cards[iid]}
-                highlight={selection.includes(iid) ? "selected" : null}
-                onClick={() => toggleSelect(iid, pending.max)}
-                onHover={() => setPreview(cardData(db, state.cards[iid]))}
-              />
-            ))}
-          </div>
-          <div className="row">
-            <button className="primary" disabled={selection.length < pending.min} onClick={() => dispatch({ type: "choose", player: viewer, iids: selection })}>
-              Valider
-            </button>
-          </div>
+      <ChoiceModal id={`choose:${pending.prompt}:${pending.options.join()}`} title={pending.prompt} className="wide">
+        <h2>{pending.prompt}</h2>
+        <p className="hint">
+          {pending.min === 0 ? "Jusqu'à" : "Choisis"} {pending.max} carte(s) ({selection.length}/{pending.max}).
+        </p>
+        <div className="zone-grid">
+          {pending.options.map((iid) => (
+            <CardView
+              key={iid}
+              state={state}
+              inst={state.cards[iid]}
+              highlight={selection.includes(iid) ? "selected" : null}
+              onClick={() => toggleSelect(iid, pending.max)}
+              onHover={() => setPreview(cardData(db, state.cards[iid]))}
+            />
+          ))}
         </div>
-      </div>
+        <div className="row">
+          <button className="primary" disabled={selection.length < pending.min} onClick={() => dispatch({ type: "choose", player: viewer, iids: selection })}>
+            Valider
+          </button>
+        </div>
+      </ChoiceModal>
     );
   };
   return chooseCardsModal;

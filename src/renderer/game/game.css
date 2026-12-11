@@ -171,3 +171,9 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 /* Vis-à-vis de combat du bloqueur / attaquant survolé : clignote en cyan, au-dessus des autres cartes. */
 .gcard.combat-linked { box-shadow: 0 0 0 4px #00e5ff, 0 0 18px 4px #00e5ff; z-index: 20; animation: combat-linked-pulse 0.9s ease-in-out infinite alternate; }
 @keyframes combat-linked-pulse { from { box-shadow: 0 0 0 4px #00e5ff, 0 0 6px 2px #00e5ff; } to { box-shadow: 0 0 0 4px #00e5ff, 0 0 22px 8px #00e5ff; } }
+
+/* Fenêtre de choix réductible : « Voir la table » la cache, le bandeau du bas la rouvre. */
+.modal { position: relative; }
+.modal-peek { position: absolute; top: 10px; right: 10px; font-size: 12px; padding: 3px 8px; }
+.modal .modal-peek + h2 { padding-right: 130px; }
+.modal-restore { position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%); z-index: 45; max-width: 70vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-shadow: 0 4px 18px #000a; }
