@@ -9,7 +9,8 @@ import { lookupCard } from "../shared/cards.ts";
 import { GameSetup } from "./game/GameSetup.tsx";
 import { GameBoard } from "./game/GameBoard.tsx";
 import { createGame } from "../engine/game.ts";
-import type { GameState } from "../engine/types.ts";
+import type { GameState, PlayerSetup } from "../engine/types.ts";
+import type { Format } from "../shared/deckValidation.ts";
 import type { NetSession } from "./net/session.ts";
 
 export function App() {
@@ -17,7 +18,7 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [tab, setTab] = useState<"decks" | "play">("decks");
-  const [game, setGame] = useState<{ state: GameState; net?: NetSession } | null>(null);
+  const [game, setGame] = useState<{ state: GameState; net?: NetSession; replay?: { setups: PlayerSetup[]; format: Format } } | null>(null);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -77,6 +78,14 @@ export function App() {
               key={game.state.seed}
               initial={game.state}
               net={game.net}
+              onReplay={
+                game.replay && game.net?.role !== "guest"
+                  ? () => {
+                      const { setups, format } = game.replay!;
+                      setGame({ ...game, state: createGame(db, setups, format) });
+                    }
+                  : undefined
+              }
               onQuit={() => {
                 game.net?.close();
                 setGame(null);
@@ -85,8 +94,8 @@ export function App() {
           ) : (
             <GameSetup
               decks={decks}
-              onStart={(setups, format) => setGame({ state: createGame(db, setups, format) })}
-              onNetStart={(state, net) => setGame({ state, net })}
+              onStart={(setups, format) => setGame({ state: createGame(db, setups, format), replay: { setups, format } })}
+              onNetStart={(state, net, replay) => setGame({ state, net, replay })}
             />
           )}
         </div>

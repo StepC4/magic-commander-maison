@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { db } from "../db.ts";
 import { createGame } from "../../engine/game.ts";
 import { FORMAT_LABELS, type Deck, type Format } from "../../shared/deckValidation.ts";
-import type { DeckInput, GameState } from "../../engine/types.ts";
+import type { DeckInput, GameState, PlayerSetup } from "../../engine/types.ts";
 import { GuestSession, HostSession, type NetSession } from "../net/session.ts";
 import { freeAiNames } from "../../shared/aiNames.ts";
 import { DEFAULT_PORT, MAX_PLAYERS, type LobbyPlayer } from "../net/protocol.ts";
@@ -11,7 +11,7 @@ import { canHost } from "../net/transport.ts";
 
 interface Props {
   decks: Deck[];
-  onStart(state: GameState, session: NetSession): void;
+  onStart(state: GameState, session: NetSession, replay?: { setups: PlayerSetup[]; format: Format }): void;
 }
 
 const remember = (key: string, fallback: string) => {
@@ -117,7 +117,8 @@ export function NetHost({ decks, onStart }: Props) {
     if (!session) return;
     started.current = true;
     const setups = session.start().map((x, i) => (thg ? { ...x, team: teams[i] } : x));
-    onStart(createGame(db, setups, thg ? "multi" : format), session);
+    const fmt: Format = thg ? "multi" : format;
+    onStart(createGame(db, setups, fmt), session, { setups, format: fmt });
   };
 
   if (!canHost()) return <p className="warn">Pour héberger une partie, utilise l'application installée sur Windows.</p>;
