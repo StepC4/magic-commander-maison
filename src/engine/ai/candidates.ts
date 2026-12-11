@@ -31,6 +31,12 @@ export interface Candidate {
   lastMoment?: boolean;
   /** La capacité engage la créature qui la porte ({T}) : elle ne pourrait plus attaquer ni bloquer. */
   tapsCreature?: boolean;
+  /**
+   * Capacité à vitesse d'éphémère payée seulement en mana (Bristly Bill qui double les marqueurs, The Ozolith, Adaptation…) :
+   * pendant son propre tour, le mana sert d'abord aux cartes de la main ; elle se joue avec le mana qui reste,
+   * au mieux à la fin du tour du joueur qui nous précède (les terrains se dégagent aussitôt).
+   */
+  deferrable?: boolean;
 }
 
 /** Choix des cartes à payer en coût supplémentaire : les moins précieuses. */
@@ -415,6 +421,16 @@ export function abilityCandidates(db: CardDb, s: GameState, me: number, instantO
         (!!cost.sacrificeSelf ||
           (!!cost.tap && inst.controller === me && creature(inst.iid)) ||
           ((!!cost.tapCreatures || !!cost.sacrifice) && costChoices.some(creature)));
+      const deferrable =
+        !ab.sorcery &&
+        !equip &&
+        inst.zone === "battlefield" &&
+        inst.controller === me &&
+        !!cost.mana &&
+        !/^(\{0\})?$/.test(cost.mana.trim()) &&
+        !(cost.tap && creature(inst.iid)) &&
+        !cost.life && !cost.sacrificeSelf && !cost.loyalty && !cost.removeCounters && !cost.putCounter && !cost.sacrifice && !cost.discard &&
+        !cost.exileSelf && !cost.discardSelf && !cost.removeCounterFrom && !cost.exileFromGraveyard && !cost.tapCreatures;
       for (const targets of targetOptions(db, s, me, ab.targets ?? [], inst.iid, 6)) {
         // Rééquiper la créature qui porte déjà l'équipement ne sert à rien.
         if (equip && targets[0]?.kind === "card" && targets[0].iid === inst.attachedTo) continue;
@@ -424,7 +440,8 @@ export function abilityCandidates(db: CardDb, s: GameState, me: number, instantO
             label: `${inst.name} : ${ab.label}`,
             actions: [...taps, { type: "activate", player: me, iid: inst.iid, ability: index, x, targets, costChoices: choices }],
             ability: true,
-            lastMoment,
+            lastMoment: lastMoment || deferrable,
+            deferrable,
             tapsCreature: !!cost.tap && inst.controller === me && creature(inst.iid),
           });
       }
