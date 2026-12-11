@@ -9,7 +9,7 @@
 //
 // Usage : node scripts/tune.ts            (reprend l'état enregistré s'il existe)
 // Variables : STEPS (étapes, défaut 400), JOBS (paires jouées en parallèle par étape, défaut 4), BUDGET (ms, défaut 100),
-//   TURNS (défaut 60), STATE (fichier d'état, défaut tune-state.json), C (amplitude des essais, défaut 0.15), A (pas, défaut 0.005).
+//   TURNS (défaut 60), DECKS (decks.json de l'application au lieu de data/decks), STATE (fichier d'état, défaut tune-state.json), C (amplitude des essais, défaut 0.15), A (pas, défaut 0.005).
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import type { CardDb } from "../src/shared/cards.ts";
@@ -43,10 +43,13 @@ interface SeatResult {
 }
 
 const db = JSON.parse(readFileSync("data/cards.json", "utf8")) as CardDb;
-const decks = readdirSync("data/decks").sort().map((f) => {
-  const parsed = parseDeckList(readFileSync(`data/decks/${f}`, "utf8"));
-  return deckFromParsed(db, parsed, parsed.commanders[0]?.name ?? f, "duel");
-});
+// DECKS=chemin : decks enregistrés par l'application (decks.json) au lieu de data/decks.
+const decks: { name: string; commanders: string[]; cards: { name: string; count: number }[] }[] = process.env.DECKS
+  ? JSON.parse(readFileSync(process.env.DECKS, "utf8"))
+  : readdirSync("data/decks").sort().map((f) => {
+      const parsed = parseDeckList(readFileSync(`data/decks/${f}`, "utf8"));
+      return deckFromParsed(db, parsed, parsed.commanders[0]?.name ?? f, "duel");
+    });
 
 function rng(seed: number) {
   let a = seed >>> 0;
