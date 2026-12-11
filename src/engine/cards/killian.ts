@@ -537,17 +537,14 @@ defineCard("Abigale, Eloquent First-Year", {
       label: "Arrive : jusqu'à une autre créature ciblée perd toutes ses capacités ; mets-y un marqueur de vol, de initiative et de lien de vie",
       event: "etb",
       condition: self,
-      resolve: ({ state, controller, source }) => {
-        const options = state.battlefield.filter((i) => i !== source?.iid && isCreature(cardData(db0(), state.cards[i])));
+      resolve: ({ db, state, controller, source }) => {
+        const options = state.battlefield.filter((i) => i !== source?.iid && isCreature(cardData(db, state.cards[i])));
         choose(state, controller, "Abigale : jusqu'à une autre créature perd ses capacités et reçoit trois marqueurs de mots-clés.", options, 0, 1, "abigale");
       },
     },
   ],
 });
-let dbRef: CardDb | null = null;
-const db0 = () => dbRef as CardDb;
-defineChoice("abigale", (db, state, _p, answer) => {
-  dbRef = db;
+defineChoice("abigale", (_db, state, _p, answer) => {
   const c = alive(state, answer.iids?.[0]);
   if (!c) return;
   c.suppressed = true;
