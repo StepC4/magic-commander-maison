@@ -129,7 +129,7 @@ select, input[type="text"], input[type="number"], input:not([type]), textarea {
 .type-toggle { padding: 3px 8px; font-size: 12px; opacity: 0.55; }
 .type-toggle.on { opacity: 1; outline: 2px solid var(--accent); }
 
-.modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; }
 .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; width: 640px; max-width: 95vw; display: flex; flex-direction: column; gap: 10px; }
 .modal h2 { margin: 0; }
 .hint { color: var(--muted); margin: 0; font-size: 12px; }
