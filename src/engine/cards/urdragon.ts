@@ -579,14 +579,14 @@ defineCard("Blood Spatter Analysis", {
       label: "Des créatures meurent : meule 1, marqueur de sang",
       event: "dies",
       condition: (db, state, me, e) => !!e.snapshot && isCreature(cardData(db, e.snapshot)) && !alreadyTriggered(state, me, "marqueur de sang"),
-      resolve: ({ state, controller, source }) => {
+      resolve: ({ db, state, controller, source }) => {
         if (!source || source.zone !== "battlefield") return;
         mill(state, controller, 1);
         addCounters(state, source.iid, "bloodstain", 1);
         if ((source.counters.bloodstain ?? 0) < 5) return;
         moveCard(state, source.iid, "graveyard");
         log(state, `${source.name} est sacrifié (5 marqueurs de sang).`);
-        const options = state.players[controller].graveyard.filter((i) => isCreature(cardData(roomDb!, state.cards[i])));
+        const options = state.players[controller].graveyard.filter((i) => isCreature(cardData(db, state.cards[i])));
         choose(state, controller, "Blood Spatter Analysis : quelle créature reprendre en main ?", options, 1, 1, "toHand");
       },
     },
