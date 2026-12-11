@@ -344,6 +344,8 @@ export interface Player {
   damageTaken?: { turn: number; n: number };
   /** Sorts d'éphémère et de rituel lancés ce tour-ci (Urabrask). */
   instantSorceryCast?: { turn: number; n: number };
+  /** Créatures mortes ce tour-ci sous le contrôle de ce joueur (Season of Loss). */
+  creaturesDied?: { turn: number; n: number };
   /** Sorts lancés ce tour-ci dont le coût de mana contient {X} (Zimone, Infinite Analyst). */
   xSpellCast?: { turn: number; n: number };
   /** Irencrag Feat : ce joueur ne peut plus lancer de sort ce tour-ci une fois `n` sorts lancés. */
@@ -494,6 +496,10 @@ export interface GameState {
   tappedMemo?: string[];
   /** Créatures non-jetons mortes ce tour-ci. */
   diedThisTurn?: number;
+  /** Delve : sort dont le joueur vient de choisir les cartes à exiler (évite de le demander deux fois). */
+  delveAsked?: string;
+  /** Arachnogenesis : jusqu'à la fin de ce tour, les blessures de combat des créatures qui ne sont pas des Araignées sont prévenues. */
+  fogNonSpider?: number;
   /** Joueur qui est le monarque. */
   monarch?: number;
   /** Tours supplémentaires à jouer (joueurs, dans l'ordre). */

@@ -903,6 +903,8 @@ function damagePrevented(state: GameState, db: CardDb, source: CardInstance | nu
   if (combat && state.combatFog === state.turn) return true; // Fog
   // Maze of Ith : les blessures de combat infligées à cette créature et par elle sont prévenues ce tour-ci.
   if (combat && (source?.grants.includes("NoCombatDamage") || (target.kind === "card" && state.cards[target.iid]?.grants.includes("NoCombatDamage")))) return true;
+  // Arachnogenesis : les créatures qui ne sont pas des Araignées n'infligent pas de blessures de combat ce tour-ci.
+  if (combat && state.fogNonSpider === state.turn && source && !cardData(db, source).typeLine.includes("Spider")) return true;
   // Serene Sunset : les blessures de combat que ces créatures infligeraient sont prévenues ce tour-ci.
   if (combat && source?.grants.includes("NoCombatDamageDealt")) return true;
   if (combat && active(source, "Fog Bank")) return true;

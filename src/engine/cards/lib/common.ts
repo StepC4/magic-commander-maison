@@ -130,6 +130,7 @@ export function modalSpell(opts: {
     targets: specsOf(combos[0]),
     summary: opts.summary,
     resolve: run(combos[0]),
+    ...(opts.costOf?.(combos[0]) ? { baseCost: opts.costOf(combos[0])! } : {}),
     alt: combos.slice(1).map((combo, k) => ({
       key: `modes${k + 1}`,
       label: `Modes : ${describe(combo)}`,

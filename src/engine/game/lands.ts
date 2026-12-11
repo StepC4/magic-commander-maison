@@ -146,6 +146,8 @@ export function playLand(db: CardDb, state: GameState, player: number, iid: stri
     log(state, `${p.name} joue ${name} (face arrière de ${inst.name}).`);
     if (/you may pay 3 life\. If you don't, it enters tapped/.test(cardData(db, state.cards[iid]).oracleText)) {
       askYesNo(state, player, `Payer 3 PV pour que ${name} arrive dégagé ?`, "payLifeUntapped", { iid, life: 3 });
+    } else if (/^This land enters tapped\.$/m.test(cardData(db, state.cards[iid]).oracleText)) {
+      state.cards[iid].tapped = true;
     }
     return;
   }
@@ -284,6 +286,15 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     }
   }
   if (inst.zone === "battlefield" && grantsFor(db, state, inst).some((g) => g.st.manaAny)) out.push({ colors: WUBRG, amount: 1 });
+  // Brightcap Badger : les Champignons et les Saprolings ont « {T} : Ajoutez {G} ».
+  const grantedColor = inst.zone === "battlefield" ? grantsFor(db, state, inst).find((g) => g.st.manaColor)?.st.manaColor : undefined;
+  if (grantedColor) out.push({ colors: [grantedColor], amount: 1 });
+  // Itlimoc, Cradle of the Sun : {G} pour chaque créature que l'on contrôle.
+  const perCreature = /^\{T\}: Add \{([WUBRGC])\} for each creature you control\./m.exec(text);
+  if (perCreature) {
+    const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i))).length;
+    if (n > 0) out.push({ colors: [perCreature[1] as ManaColor], amount: n });
+  }
   // Verge : la seconde couleur seulement si l'on contrôle un terrain de l'un des deux types.
   const verge = /^\{T\}: Add \{([WUBRG])\}\. Activate only if you control an? (\w+) or an? (\w+)\./m.exec(text);
   if (verge) {

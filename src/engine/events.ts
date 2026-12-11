@@ -80,6 +80,11 @@ export function processEvents(db: CardDb, state: GameState) {
     if (event.kind === "dies" && event.snapshot && !event.snapshot.isToken && isCreature(cardData(db, event.snapshot))) {
       state.diedThisTurn = (state.diedThisTurn ?? 0) + 1;
     }
+    // Season of Loss : créatures (jetons compris) mortes ce tour-ci sous le contrôle de chaque joueur.
+    if (event.kind === "dies" && event.snapshot && isCreature(cardData(db, event.snapshot))) {
+      const pl = state.players[event.snapshot.controller];
+      if (pl) pl.creaturesDied = { turn: state.turn, n: (pl.creaturesDied?.turn === state.turn ? pl.creaturesDied.n : 0) + 1 };
+    }
     // Une créature (jeton compris) est morte ce tour-ci (Barad-dûr).
     if (event.kind === "dies" && event.snapshot && isCreature(cardData(db, event.snapshot))) state.creatureDiedTurn = state.turn;
     // L'Anneau : capacités du porteur selon le niveau de son contrôleur.

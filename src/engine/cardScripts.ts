@@ -212,6 +212,8 @@ export interface StaticAbility {
   triggered?: TriggeredAbility[];
   /** Les permanents concernés ont « {T} : Ajoutez un mana de la couleur de votre choix ». */
   manaAny?: boolean;
+  /** Les permanents concernés ont « {T} : Ajoutez {G} » (Brightcap Badger : Champignons et Saprolings). */
+  manaColor?: ManaColor;
   /** Les cartes concernées peuvent être lancées comme si elles avaient le flash. */
   flash?: boolean;
   /** Les cartes concernées peuvent être lancées depuis le dessus de la bibliothèque. */
@@ -264,6 +266,12 @@ export interface SpellScript {
   additional?: AdditionalCost;
   /** Coût supplémentaire « payer X points de vie » : X est choisi au lancement (Toxic Deluge). */
   lifeX?: boolean;
+  /** Coût de mana du sort lancé normalement, s'il diffère du coût imprimé (sorts à options payantes : Spree). */
+  baseCost?: string;
+  /** Delve : chaque carte exilée de son cimetière paie {1} (le joueur choisit les cartes au lancement). */
+  delve?: boolean;
+  /** Valeur maximale de X (Open the Way : le nombre de joueurs). */
+  maxX?(state: GameState): number;
   /**
    * Remplacement de l'arrivée d'un sort de permanent (Mox Diamond) : renvoie true si le script s'en charge
    * (il appellera ensuite finishPermanentSpell).
