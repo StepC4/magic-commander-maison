@@ -32,6 +32,8 @@ const stateFile = process.env.STATE ?? "tune-state.json";
 const C = Number(process.env.C ?? 0.15);
 const A = Number(process.env.A ?? 0.005);
 const PLAYERS = 4;
+/** Durée maximale d'une partie (secondes). */
+const MAX_SEC = Number(process.env.MAX_SEC ?? 240);
 
 type Theta = Record<string, Weights>;
 interface SeatResult {
@@ -73,9 +75,11 @@ function playPair(k: number, plus: Theta, minus: Theta): SeatResult[] {
     setSeatWeights(seats as never);
     let s: GameState = createGame(db, table.map((d, i) => ({ name: `IA ${i + 1}`, deck: { name: decks[d].name, commanders: decks[d].commanders, cards: decks[d].cards } })), "multi", 500000 + k);
     const outAt: (number | null)[] = s.players.map(() => null);
+    const t0 = Date.now();
     try {
       let actions = 0;
-      while (s.winner === null && s.turn <= maxTurns && actions < 20000) {
+      // Garde-fou : une partie qui s'éternise (boucle sans fin…) est arrêtée et classée aux points de vie.
+      while (s.winner === null && s.turn <= maxTurns && actions < 20000 && Date.now() - t0 < MAX_SEC * 1000) {
         const who = whoMustAct(s);
         if (who === null) break;
         const acts = aiDecide(db, s, who, { budgetMs: budget });
