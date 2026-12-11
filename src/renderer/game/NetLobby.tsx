@@ -138,6 +138,9 @@ export function NetHost({ decks, onStart }: Props) {
               </option>
             ))}
           </select>
+          <button type="button" title="Deck au hasard" onClick={() => setDeckId(decks[Math.floor(Math.random() * decks.length)]?.id ?? deckId)}>
+            🎲
+          </button>
         </label>
       </div>
       {!session ? (
@@ -174,6 +177,9 @@ export function NetHost({ decks, onStart }: Props) {
                   </option>
                 ))}
               </select>
+              <button type="button" title="Deck au hasard" onClick={() => setAiDeckId(decks[Math.floor(Math.random() * decks.length)]?.id ?? aiDeckId)}>
+                🎲
+              </button>
               <select value={aiName} onChange={(e) => setAiName(e.target.value)} title="Nom de l'ordinateur">
                 <option value="">Nom au hasard</option>
                 {freeAiNames(players.map((p) => p.name)).map((n) => (
@@ -290,6 +296,9 @@ export function NetJoin({ decks, onStart }: Props) {
               </option>
             ))}
           </select>
+          <button type="button" title="Deck au hasard" disabled={!!session} onClick={() => setDeckId(decks[Math.floor(Math.random() * decks.length)]?.id ?? deckId)}>
+            🎲
+          </button>
         </label>
       </div>
       <div className="row">
