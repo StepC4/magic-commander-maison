@@ -19,6 +19,7 @@
     "fetch-token-images": "node scripts/fetch-token-images.ts",
     "coverage:mes-decks": "node scripts/user-decks-check.ts",
     "test": "vitest run",
+    "test:changed": "node scripts/test-changed.ts",
     "typecheck": "tsc --noEmit"
   },
   "build": {

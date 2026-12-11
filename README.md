@@ -80,7 +80,8 @@ Prérequis : [Node.js](https://nodejs.org) 22 ou plus récent.
 ```bash
 npm install
 npm start          # construit puis ouvre l'application
-npm test           # tests automatiques
+npm test           # tous les tests (~1 min)
+npm run test:changed  # seulement les tests touchés par tes changements (contre main)
 npm run typecheck  # vérification des types
 npm run coverage   # cartes programmées, deck par deck (--list pour le détail)
 npm run coverage:mes-decks   # idem pour les decks enregistrés dans l'application installée
