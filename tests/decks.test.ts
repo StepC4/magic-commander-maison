@@ -23,7 +23,7 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 20 decks", () => {
+  it("contient les 24 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Anim Pakal, Thousandth Moon",
       "Animar, Soul of Elements",
@@ -32,10 +32,12 @@ describe("decks de départ", () => {
       "Bristly Bill, Spine Sower",
       "Daretti, Scrap Savant",
       "Electro, Assaulting Battery",
+      "Excava, the Risen Past",
       "Jan Jansen, Chaos Crafter",
       "Jhoira, Ageless Innovator",
       "Jhoira, Weatherlight Captain",
       "Kenrith, the Returned King",
+      "Killian, Decisive Mentor",
       "Sai, Master Thopterist",
       "The First Sliver",
       "The Notary Hobbits",
@@ -43,7 +45,9 @@ describe("decks de départ", () => {
       "Urza, Lord High Artificer",
       "Voja, Jaws of the Conclave",
       "Vorel of the Hull Clade",
+      "Witherbloom, the Balancer",
       "Zellix, Sanity Flayer",
+      "Zimone, Infinite Analyst",
       "animar-anthony",
     ]);
   });
