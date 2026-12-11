@@ -174,14 +174,14 @@ export function useBoard({ initial, net, onQuit }: Props) {
       const count = aiCount.current;
       if (count.turn !== asked.turn) aiCount.current = { turn: asked.turn, n: 0 };
       const tooMany = aiCount.current.n++ > 250;
-      const { actions } = tooMany && !asked.pending ? { actions: [{ type: "pass", player } as Action] } : await askAi(asked, player, 1500);
+      const { actions, error } = tooMany && !asked.pending ? { actions: [{ type: "pass", player } as Action], error: undefined } : await askAi(asked, player, 1500);
       if (cancelled || latest.current !== asked) return;
       // Petite pause pour qu'on puisse suivre ce que fait l'ordinateur… sauf quand il passe simplement
       // (longues piles de déclenchements : rien à voir, on avance tout de suite).
       const wait = actions.length === 1 && actions[0].type === "pass" ? 0 : AI_PAUSE_MS - (performance.now() - askedAt);
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       if (cancelled || latest.current !== asked) return;
-      let err = actions.length ? play(actions) : "aucun coup trouvé";
+      let err = actions.length ? play(actions) : `aucun coup trouvé${error ? ` (${error})` : ""}`;
       // L'IA s'est trompée : elle passe, pour ne jamais bloquer la partie.
       if (err && !asked.pending) err = play([{ type: "pass", player }]);
       if (err) setError(`${asked.players[player].name} (IA) : ${err}`);

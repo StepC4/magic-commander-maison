@@ -60,15 +60,24 @@ function discardNow(state: GameState, player: number, iids: string[]): string[] 
 }
 
 /** Défausse jusqu'à N cartes, puis pioche autant (Thrilling Discovery, Fable II, Tersa, Melded Moxite…). */
-function rummage(state: GameState, player: number, max: number, name: string, draw: (n: number) => number = (n) => n) {
+/**
+ * Défausse puis pioche. `draw` : nombre de cartes piochées si on a défaussé (par défaut autant que défaussées) ;
+ * `min` : défausse obligatoire ; `always` : pioche même sans rien défausser (Fear of Missing Out).
+ * Pas de fonction dans l'état de la partie : l'application interdit `new Function` (CSP), d'où des nombres.
+ */
+function rummage(state: GameState, player: number, max: number, name: string, opts: { draw?: number; min?: number; always?: boolean } = {}) {
   const hand = state.players[player].hand;
-  if (!hand.length) return;
-  choose(state, player, `${name} : défausse jusqu'à ${max} carte(s) (puis tu pioches).`, [...hand], 0, Math.min(max, hand.length), "excRummage", { draw: draw.toString(), max });
+  if (!hand.length) {
+    if (opts.always) drawCards(state, player, opts.draw ?? 0);
+    return;
+  }
+  const min = Math.min(opts.min ?? 0, hand.length);
+  choose(state, player, `${name} : défausse ${min ? `${min} carte(s)` : `jusqu'à ${max} carte(s)`} (puis tu pioches).`, [...hand], min, Math.min(max, hand.length), "excRummage", { draw: opts.draw ?? null, always: !!opts.always, max });
 }
 defineChoice("excRummage", (_db, state, player, answer, data) => {
   const n = discardNow(state, player, answer.iids ?? []).length;
-  const f = new Function(`return (${data.draw as string})`)() as (n: number) => number;
-  if (n > 0) drawCards(state, player, f(n));
+  const draw = typeof data.draw === "number" ? data.draw : n;
+  if (n > 0 || data.always) drawCards(state, player, draw);
 });
 
 /** « Tu peux défausser une carte. Si tu le fais, pioche deux cartes » (Bitter Reunion, Melded Moxite). */
@@ -76,7 +85,7 @@ const mayDiscardDraw2 = (name: string): TriggeredAbility => ({
   label: "Arrive : tu peux défausser une carte ; si tu le fais, pioche deux cartes",
   event: "etb",
   condition: self,
-  resolve: ({ state, controller }) => rummage(state, controller, 1, name, () => 2),
+  resolve: ({ state, controller }) => rummage(state, controller, 1, name, { draw: 2 }),
 });
 
 function channelCost(base: { generic: number; color: string }) {
@@ -198,7 +207,7 @@ defineCard("Chivalric Alliance", {
 defineCard("Fear of Missing Out", {
   complete: true,
   triggered: [
-    { label: "Arrive : défausse une carte, puis pioche une carte", event: "etb", condition: self, resolve: ({ state, controller }) => rummage(state, controller, 1, "Fear of Missing Out", () => 1) },
+    { label: "Arrive : défausse une carte, puis pioche une carte", event: "etb", condition: self, resolve: ({ state, controller }) => rummage(state, controller, 1, "Fear of Missing Out", { draw: 1, min: 1, always: true }) },
     {
       label: "Délire — première attaque du tour, avec quatre types de cartes ou plus dans ton cimetière : dégage une créature ciblée ; phase de combat supplémentaire",
       event: "attacks",
