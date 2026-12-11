@@ -13,6 +13,7 @@ import { isGroupHug } from "./groupHug.ts";
 import { comboValue, winProgress, controlsName, comboMissing, comboNames, possibleCombos } from "./combos.ts";
 import { hasArtifactRecursion, judging } from "./quick.ts";
 import { ongoingValue } from "./ongoing.ts";
+import { DEFAULT_WEIGHTS, weightsFor, type Weights } from "./weights.ts";
 
 // ───────────────────────── Évaluation d'une position ─────────────────────────
 
@@ -175,15 +176,15 @@ function lifeScore(life: number): number {
 type HugView = "hugSelf" | "hugOpp" | undefined;
 const HUG_OPP_RESOURCES = 0.35;
 
-function playerValue(db: CardDb, s: GameState, id: number, view?: HugView): number {
+function playerValue(db: CardDb, s: GameState, id: number, view?: HugView, W: Weights = DEFAULT_WEIGHTS): number {
   const q = s.players[id];
   if (q.lost) return -1000;
-  let v = lifeScore(q.life) - q.poison * 3;
+  let v = W.life * lifeScore(q.life) - q.poison * 3;
   if (view === "hugSelf" && q.life > 30) v = lifeScore(30) + 0.2 * (q.life - 30) - q.poison * 3;
   if (view === "hugOpp" && q.life > 20) v = lifeScore(20) + 0.4 * (q.life - 20) - q.poison * 3;
   const cmdr = Math.max(0, ...Object.values(q.commanderDamage));
   if (cmdr >= 8) v -= (cmdr - 7) * 1.5;
-  v += Math.min(q.hand.length, 8) * (view === "hugSelf" ? 1.6 : view === "hugOpp" ? 1.1 * HUG_OPP_RESOURCES + 0.15 : 1.1);
+  v += W.hand * Math.min(q.hand.length, 8) * (view === "hugSelf" ? 1.6 : view === "hugOpp" ? 1.1 * HUG_OPP_RESOURCES + 0.15 : 1.1);
   // Pioches promises au prochain entretien (Mishra's Bauble, Urza's Bauble).
   v += (s.upkeepDraws ?? []).filter((who) => who === id).length * UPKEEP_DRAW_VALUE;
   // Cartes jouables ailleurs que dans la main ce tour-ci (Urza, aventure, présage…) : presque comme en main.
@@ -195,7 +196,7 @@ function playerValue(db: CardDb, s: GameState, id: number, view?: HugView): numb
   const combo = comboValue(s, id);
   v += combo;
   // Plan de jeu du deck (court, moyen, long terme : src/engine/aiPlan.ts).
-  if (!view) v += safe(() => planBonus(db, s, id, combo), 0);
+  if (!view) v += W.plan * safe(() => planBonus(db, s, id, combo), 0);
   v += winProgress(db, s, id);
   v += saiComboValue(s, id);
   // Bibliothèque vide : la défaite à la prochaine pioche… sauf avec Laboratory Maniac, qui la change en victoire.
@@ -209,10 +210,10 @@ function playerValue(db: CardDb, s: GameState, id: number, view?: HugView): numb
     // Le joueur group hug n'attaque pas : grandir ses créatures (Kenrith {1}{G}) compte moins que piocher.
     if (view === "hugSelf") val -= 1.0 * Math.max(0, inst.counters["+1/+1"] ?? 0);
     // Une aura ou un équipement posé chez l'adversaire (Pacifism…) n'aide pas sa créature : on le compte quand même pour son contrôleur.
-    v += val;
+    v += W.perm * val;
   }
   // Les premiers terrains comptent plus : on a besoin de mana pour jouer.
-  v += Math.min(lands, 7) * 0.6 * (view === "hugOpp" ? HUG_OPP_RESOURCES : 1);
+  v += W.land * Math.min(lands, 7) * 0.6 * (view === "hugOpp" ? HUG_OPP_RESOURCES : 1);
   v += burdens(db, s, id);
   v += storedRedValue(db, s, id);
   return v;
@@ -375,15 +376,16 @@ export function evaluate(db: CardDb, s: GameState, me: number): number {
   if (!opps.length) return 100000;
   const weights = focus?.me === me ? focus.weights : opponentWeights(s, me, db);
   const hug = isGroupHug(s, me);
-  let mine = playerValue(db, s, me, hug ? "hugSelf" : undefined);
+  const W = weightsFor(db, s, me);
+  let mine = playerValue(db, s, me, hug ? "hugSelf" : undefined, W);
   // Troll à deux têtes : le jeu du coéquipier compte presque autant que le sien (sans compter deux fois la vie partagée).
   const mate = teammateOf(s, me);
-  if (mate !== undefined && !s.players[mate].lost) mine += 0.8 * (playerValue(db, s, mate, hug ? "hugSelf" : undefined) - lifeValue(s, mate));
+  if (mate !== undefined && !s.players[mate].lost) mine += 0.8 * (playerValue(db, s, mate, hug ? "hugSelf" : undefined, W) - lifeValue(s, mate));
   let total = 0;
   let wsum = 0;
   let top = -Infinity;
   for (const q of opps) {
-    const v = playerValue(db, s, q.id, hug ? "hugOpp" : undefined);
+    const v = playerValue(db, s, q.id, hug ? "hugOpp" : undefined, W);
     const w = weights[q.id] ?? 1;
     total += v * w;
     wsum += w;
@@ -392,5 +394,5 @@ export function evaluate(db: CardDb, s: GameState, me: number): number {
   // Les adversaires éliminés comptent beaucoup (plus encore celui qu'on visait).
   let dead = 0;
   for (const q of s.players) if (isOpponent(s, me, q.id) && q.lost) dead += 60 * (weights[q.id] ?? 1);
-  return mine - 0.8 * (total / wsum) - 0.2 * top + dead;
+  return mine - 0.8 * W.oppAvg * (total / wsum) - 0.2 * W.oppTop * top + dead;
 }

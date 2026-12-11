@@ -1,4 +1,5 @@
 // IA : choix des attaques et des blocages.
+import { weightsFor } from "./weights.ts";
 import { sameTeam } from "../teams.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import { battlefieldOf, isCreature, cardData, abilitiesLost, hasKeyword, power, isLand, isPlaneswalker, canBlock } from "../characteristics.ts";
@@ -51,7 +52,7 @@ function combatScore(db: CardDb, s: GameState, me: number): number {
   const life = s.players[me].life;
   // Une contre-attaque mortelle est très grave ; sinon on compte une partie des dégâts attendus.
   if (danger >= life) v -= 40 + (danger - life);
-  else v -= danger * 0.35;
+  else v -= danger * 0.35 * weightsFor(db, s, me).crack;
   return v;
 }
 
