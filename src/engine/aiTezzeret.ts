@@ -5,10 +5,37 @@
 // car le marqueur de loyauté gagné « gratuitement » valait plus, pour la note de la position, qu'un petit artefact.
 import type { CardDb } from "../shared/cards.ts";
 import { battlefieldOf, cardData, isArtifact } from "./characteristics.ts";
+import { abilityList } from "./game.ts";
+import { costOf } from "./cardScripts.ts";
 import type { Action, CardInstance, GameState, Pending } from "./types.ts";
 import { arcumWant } from "./aiSai.ts";
 
 export const TEZZERET = "Tezzeret the Seeker";
+
+/**
+ * Planeswalker tuteur, reconnu à son texte : « −X: Search your library for a(n) <type> card with mana value X or less,
+ * put it onto the battlefield » (Tezzeret the Seeker). Renvoie le type cherché, ou null.
+ */
+const tutorCache = new Map<string, string | null>();
+export function tutorType(db: CardDb, inst: CardInstance): string | null {
+  let hit = tutorCache.get(inst.name);
+  if (hit === undefined) {
+    const text = safe(() => cardData(db, inst).oracleText, "");
+    const m = /^[−-]X: Search your library for an? (\w+) card with mana value X or less, put it onto the battlefield/im.exec(text);
+    hit = m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : null;
+    tutorCache.set(inst.name, hit);
+  }
+  return hit;
+}
+
+/** Index de ses capacités : le +N (le premier coût de loyauté positif) et le −X. */
+function tutorAbilities(db: CardDb, s: GameState, inst: CardInstance): { plus: number; minus: number } {
+  const list = safe(() => abilityList(db, s, inst), []);
+  return {
+    plus: list.findIndex(({ ab }) => (safe(() => costOf(db, s, ab, inst)?.loyalty, undefined) ?? 0) > 0),
+    minus: list.findIndex(({ ab }) => /^[−-]X/.test(ab.label)),
+  };
+}
 
 /** Fonctions de ai.ts (passées en paramètre pour éviter une importation circulaire). */
 export interface TezzeretHelpers {
@@ -83,13 +110,14 @@ export interface TutorPlan {
  */
 export function tezzeretTutor(db: CardDb, s: GameState, me: number, tez: CardInstance, h: TezzeretHelpers): TutorPlan | null {
   const loyalty = tez.counters.loyalty ?? 0;
+  const type = tutorType(db, tez) ?? "Artifact";
   const base = judge(db, s, me, h);
   const seen = new Set<string>();
   const options: { iid: string; cmc: number; pre: number }[] = [];
   for (const iid of s.players[me].library) {
     const inst = s.cards[iid];
     const card = inst && safe(() => cardData(db, inst), undefined);
-    if (!card || !isArtifact(card) || card.cmc > loyalty || seen.has(inst.name)) continue;
+    if (!card || !card.typeLine.includes(type) || card.cmc > loyalty || seen.has(inst.name)) continue;
     seen.add(inst.name);
     options.push({ iid, cmc: card.cmc, pre: h.comboPieceScore(s, me, inst.name) + 0.5 * card.cmc });
   }
@@ -140,19 +168,22 @@ export function tezzeretPlan(
       const last = acts[acts.length - 1];
       return last?.type === "activate" && last.iid === iid && last.ability === ability;
     }) ?? null;
-  const tezzes = battlefieldOf(s, me).filter((i) => i.name === TEZZERET && (find(i.iid, 0) || find(i.iid, 1)));
+  const tezzes = battlefieldOf(s, me)
+    .filter((i) => !i.suppressed && tutorType(db, i))
+    .map((i) => ({ inst: i, ...tutorAbilities(db, s, i) }))
+    .filter((t) => (t.plus >= 0 && find(t.inst.iid, t.plus)) || (t.minus >= 0 && find(t.inst.iid, t.minus)));
   if (!tezzes.length) return null;
-  const ids = new Set(tezzes.map((t) => t.iid));
   const held = (acts: Action[]) => {
     const last = acts[acts.length - 1];
-    return last?.type === "activate" && ids.has(last.iid) && (last.ability === 0 || last.ability === 1);
+    return last?.type === "activate" && tezzes.some((t) => t.inst.iid === last.iid && (last.ability === t.plus || last.ability === t.minus));
   };
-  const tez = tezzes[0];
-  const tutor = find(tez.iid, 1) ? tezzeretTutor(db, s, me, tez, h) : null;
-  if (tutor?.combo) return { now: find(tez.iid, 1)!, held };
-  const plus = find(tez.iid, 0);
+  const { inst: tez, plus: plusIdx, minus: minusIdx } = tezzes[0];
+  const minus = minusIdx >= 0 ? find(tez.iid, minusIdx) : null;
+  const tutor = minus ? tezzeretTutor(db, s, me, tez, h) : null;
+  if (tutor?.combo) return { now: minus!, held };
+  const plus = plusIdx >= 0 ? find(tez.iid, plusIdx) : null;
   let later: Action[] | undefined;
-  if (tutor && (!plus || tutor.score > plusOneScore(db, s, me))) later = find(tez.iid, 1)!;
+  if (tutor && (!plus || tutor.score > plusOneScore(db, s, me))) later = minus!;
   else if (plus) later = plus;
   return { held, later };
 }

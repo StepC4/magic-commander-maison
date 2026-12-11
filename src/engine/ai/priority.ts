@@ -104,7 +104,9 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   // 0 bis. Une boucle vient d'être détectée (Animar + Ancestral Statue…) : la répéter si elle rapporte.
   const name = s.players[me].name;
   const repeats = s.log.filter((l) => l.turn === s.turn && l.text.startsWith(`${name} répète la boucle`)).length;
-  if (s.loopOffer?.player === me && !s.pending && repeats < 2 && !saiHandlesLoop(s)) {
+  // Une boucle de blessures peut viser chaque adversaire à son tour : autant de répétitions que d'adversaires (plus une).
+  const foesLeft = s.players.filter((q) => !q.lost && isOpponent(s, me, q.id)).length;
+  if (s.loopOffer?.player === me && !s.pending && repeats < Math.max(2, foesLeft + 1) && !saiHandlesLoop(s)) {
     const loop = bestLoop(db, s, me, deadline);
     if (loop) return loop;
   }
