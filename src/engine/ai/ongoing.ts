@@ -18,6 +18,12 @@ const TOKEN_ENGINE = 1.0;
 const DRAIN_ENGINE = 1.0;
 /** Réduction du coût des sorts. */
 const COST_REDUCER = 1.0;
+/** Marqueurs +1/+1 multipliés (Hardened Scales, Branching Evolution, Doubling Season…). */
+const COUNTER_BOOST = 1.5;
+/** Marqueurs +1/+1 posés à répétition (à chaque combat, à chaque terrain…). */
+const COUNTER_ENGINE = 0.8;
+/** Terrain supplémentaire par tour (Exploration, Azusa) : mana et atterrissages. */
+const EXTRA_LAND = 1.0;
 /** Au plus : la valeur durable ne doit pas dépasser celle d'une bonne créature. */
 const CAP = 3.5;
 
@@ -31,6 +37,8 @@ function lines(card: Card): string[] {
     .toLowerCase()
     .split("\n")
     .map((l) => l.trim())
+    // Mot de capacité (« Landfall — Whenever… ») : seule la règle compte.
+    .map((l) => l.replace(/^[a-z' ]+ — (?=(whenever|at the beginning|when)\b)/, ""))
     .filter(Boolean);
 }
 
@@ -60,14 +68,21 @@ export function ongoingValue(card: Card): number {
   let v = 0;
   if (!/\bLand\b/.test(card.typeLine)) {
     const ls = lines(card);
-    v += MANA_VALUE * Math.min(manaAmount(ls), 3);
+    let mana = manaAmount(ls);
+    // Mana en plus quand un terrain est engagé (Utopia Sprawl, Wild Growth, Nissa) ou à chaque terrain posé (Lotus Cobra).
+    for (const l of ls) {
+      const extra = /tapped for mana, (its controller|you) adds? (an additional|additional) (.+)$|whenever you tap an? [a-z]+ for mana, add an additional (.+)$/.exec(l);
+      if (extra) mana = Math.max(mana, /\btwo\b/.test(extra[3] ?? extra[4] ?? "") ? 2 : Math.max(1, ((extra[3] ?? extra[4] ?? "").match(/\{[wubrgc]\}/g) ?? []).length));
+      if (/^whenever a land you control enters, add /.test(l)) mana = Math.max(mana, 1);
+    }
+    v += MANA_VALUE * Math.min(mana, 3);
     // Les déclenchements d'un équipement ou d'une aura dépendent de la créature qui le porte (et de ses attaques) : pas comptés.
     const repeated = ls.filter((l) => /^(whenever|at the beginning)/.test(l) && !/\b(equipped|enchanted) creature\b/.test(l));
     let draw = 0;
     let tokens = false;
     let drain = false;
     for (const l of repeated) {
-      if (/\bdraws? (a|an additional|two|three|\w+) cards?\b|\bdraw cards? equal/.test(l)) {
+      if (/\bdraws? (a|an additional|two|three|\w+|that many) cards?\b|\bdraw cards? equal/.test(l)) {
         // « that player draws », « each player draws » : les adversaires en profitent aussi (Howling Mine).
         draw = Math.max(draw, /\bdraws\b/.test(l) && !/\byou (may )?draw\b/.test(l) ? SHARED_DRAW : DRAW_ENGINE);
       }
@@ -75,6 +90,16 @@ export function ongoingValue(card: Card): number {
       if (/each opponent loses|deals? \d+ damage to each opponent|target (opponent|player) loses \d+ life|deals? \d+ damage to any target/.test(l)) drain = true;
     }
     v += draw + (tokens ? TOKEN_ENGINE : 0) + (drain ? DRAIN_ENGINE : 0);
+    // Marqueurs +1/+1 multipliés pour toutes ses créatures (remplacement « that many plus one », « twice that many »).
+    if (ls.some((l) => /(counters? would be put on|if you would put one or more counters on) [^.]*(you control|your)[^.]*(that many plus|twice that many)/.test(l))) v += COUNTER_BOOST;
+    // Marqueurs +1/+1 posés à chaque tour ou à chaque terrain.
+    // Seulement sur d'autres créatures (une créature qui ne grandit qu'elle-même compte déjà par sa force).
+    else {
+      const self = card.name.split(/[ ,]/)[0].toLowerCase();
+      const onSelf = (l: string) => new RegExp(`counters? on (this \\w+|${self.replace(/[^a-z0-9]/g, ".")}\\b)`).test(l);
+      if (repeated.some((l) => /\bput (a|an|one|two|three|x|\w+) \+1\/\+1 counters?\b|\bdouble the number of \+1\/\+1 counters\b/.test(l) && !onSelf(l))) v += COUNTER_ENGINE;
+    }
+    if (ls.some((l) => /you may play (an|one|two) additional lands?/.test(l))) v += EXTRA_LAND;
     if (ls.some((l) => /spells? you cast (that [^.]*)?costs? \{\d+\} less|costs? \{\d+\} less to cast/.test(l) && !/this spell costs/.test(l))) v += COST_REDUCER;
   }
   v = Math.min(v, CAP);

@@ -125,7 +125,9 @@ describe("IA : Vorel of the Hull Clade", () => {
     const s = table(["Titan Forge"]);
     lands(s, 3, 0);
     const f = put(s, "Titan Forge", "battlefield", { charge: 2 });
-    const charged = aiPlay(s, endOfMain1);
+    // Le marqueur se met avec le mana resté libre, au plus tard à la fin du tour du joueur qui précède Alice.
+    const t0 = s.turn;
+    const charged = aiPlay(s, (t) => t.turn > t0 && t.activePlayer === 0, 400);
     expect(charged.cards[f].counters.charge).toBe(3);
     // Forge dégagée avec trois marqueurs : le Golem.
     let end = table(["Titan Forge"]);

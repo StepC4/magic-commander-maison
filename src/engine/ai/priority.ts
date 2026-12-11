@@ -22,6 +22,12 @@ import { tezHelpers } from "./choices.ts";
 
 // ───────────────────────── Priorité ─────────────────────────
 
+/** Pour les scripts de diagnostic : reçoit les coups essayés à chaque décision de priorité. */
+let traceHook: ((s: GameState, me: number, tried: { label: string; ability: boolean; gain: number; chosen: boolean }[]) => void) | null = null;
+export function setTraceHook(fn: typeof traceHook): void {
+  traceHook = fn;
+}
+
 /**
  * Répéter la boucle détectée par le moteur : on essaie plusieurs nombres de répétitions
  * et on garde le meilleur (une boucle qui gagne la partie est jouée jusqu'au bout).
@@ -175,6 +181,9 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
 
   const boosts = manaBoosts(db, s, me);
   let candidates = [...castCandidates(db, s, me, !main, boosts), ...abilityCandidates(db, s, me, !main, boosts)];
+  // Pendant son tour, avant la phase principale (entretien, pioche…), le mana du tour est gardé pour les cartes de la main :
+  // une capacité payée en mana attend la phase principale (après les sorts) ou le combat.
+  if (active && (s.step === "untap" || s.step === "upkeep" || s.step === "draw")) candidates = candidates.filter((c) => !c.deferrable);
   if (!candidates.length) return pass;
 
   // Tezzeret the Seeker : tuteur d'abord (−X), et seulement une fois le reste joué, sauf pièce de combo à aller chercher.
@@ -274,8 +283,12 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
     }
   }
 
+  // Pendant son tour, les cartes de la main d'abord : une capacité payée en mana à vitesse d'éphémère
+  // (doubler les marqueurs, Adaptation…) attend le mana qui reste, sauf si aucun sort ne rapporte.
+  const spellFirst = main && active && tried.some((t) => !t.c.ability && t.gain > 0);
   let best: (typeof tried)[number] | null = null;
-  for (const t of tried) if (t.gain > (best?.gain ?? 0) + 1e-6) best = t;
+  for (const t of tried) if (!(spellFirst && t.c.deferrable) && t.gain > (best?.gain ?? 0) + 1e-6) best = t;
+  traceHook?.(s, me, tried.map((t) => ({ label: t.c.label, ability: !!t.c.ability, gain: t.gain, chosen: t === best })));
   if (best) return best.play;
   if (tez?.later) return tez.later;
   return pass;
