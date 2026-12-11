@@ -8,6 +8,7 @@ import "../src/engine/compile.ts";
 import "../src/engine/cards/index.ts";
 import { knownTokens, tokenDef, tokenKey } from "../src/engine/ops.ts";
 import type { Card } from "../src/shared/cards.ts";
+import { TOKEN_IMAGES, TOKEN_IMAGES_BY_NAME } from "../src/shared/tokenImages.ts";
 
 const OUT = join(import.meta.dirname, "..", "src", "shared", "tokenImages.ts");
 const HEADERS = { "User-Agent": "MagicCommanderMaison/0.1", Accept: "application/json" };
@@ -71,11 +72,14 @@ async function main() {
   tokenDef("Phyrexian Horror", "Token Creature — Phyrexian Horror", 1, 1, ["R"], ["Trample", "Haste"]);
   const tokens = knownTokens();
   console.log(`${tokens.length} jetons connus…`);
-  const byKey: Record<string, string> = {};
-  const byName: Record<string, string> = {};
+  // Incrémental : on garde les images déjà récupérées et on ne cherche que les jetons sans image (FULL=1 pour tout refaire).
+  const full = process.env.FULL === "1";
+  const byKey: Record<string, string> = full ? {} : { ...TOKEN_IMAGES };
+  const byName: Record<string, string> = full ? {} : { ...TOKEN_IMAGES_BY_NAME };
   const missing: string[] = [];
   for (const { key, def, label } of tokens) {
     if (tokenKey(def) !== key) continue;
+    if (byKey[key]) continue;
     const image = await find(def);
     if (!image) {
       missing.push(label);
