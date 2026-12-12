@@ -211,9 +211,9 @@ export function quickBlocks(db: CardDb, s: GameState, me: number): Block[] {
   const blockers = battlefieldOf(s, me).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false));
   const used = new Set<string>();
   const blocks: Block[] = [];
-  let damage = incoming.filter((a) => !a.planeswalker).reduce((n, a) => n + Math.max(0, safe(() => power(db, s, s.cards[a.attacker]), 0)), 0);
   const life = s.players[me].life;
-  const sorted = [...incoming].sort((a, b) => safe(() => power(db, s, s.cards[b.attacker]), 0) - safe(() => power(db, s, s.cards[a.attacker]), 0));
+  const pw = (i: CardInstance) => Math.max(0, safe(() => power(db, s, i), 0));
+  const sorted = [...incoming].sort((a, b) => pw(s.cards[b.attacker]) - pw(s.cards[a.attacker]));
   for (const a of sorted) {
     const att = s.cards[a.attacker];
     if (!att || safe(() => hasKeyword(db, s, att, "Menace"), false)) continue;
@@ -226,12 +226,61 @@ export function quickBlocks(db: CardDb, s: GameState, me: number): Block[] {
       const trade = options.filter((b) => outcome(b).attackerDies && permanentValue(db, s, b) <= permanentValue(db, s, att)).sort((x, y) => permanentValue(db, s, x) - permanentValue(db, s, y))[0];
       pick = trade;
     }
-    if (!pick && damage >= life && !a.planeswalker) pick = [...options].sort((x, y) => permanentValue(db, s, x) - permanentValue(db, s, y))[0];
     if (pick) {
       used.add(pick.iid);
       blocks.push({ blocker: pick.iid, attacker: a.attacker });
-      if (!a.planeswalker && !safe(() => hasKeyword(db, s, att, "Trample"), false)) damage -= Math.max(0, safe(() => power(db, s, att), 0));
     }
+  }
+  // Attaque mortelle (points de vie OU blessures de commandant, piétinement compris) : on ajoute les bloqueurs
+  // qui réduisent le plus le danger, même au prix de créatures perdues. Avant, seuls les points de vie comptaient
+  // et un bloqueur sur un piétineur passait pour inutile : l'IA laissait passer un commandant mortel.
+  const kw = (i: CardInstance, k: string) => safe(() => hasKeyword(db, s, i, k), false);
+  const excess = (bl: Block[]) => {
+    let dmg = 0;
+    let over = 0;
+    for (const a of incoming) {
+      const att = s.cards[a.attacker];
+      if (!att) continue;
+      const mine = bl.filter((x) => x.attacker === a.attacker).map((x) => s.cards[x.blocker]);
+      let through = pw(att);
+      if (mine.length) {
+        if (!kw(att, "Trample")) through = 0;
+        else {
+          const absorb = mine.reduce((n, b) => n + (kw(att, "Deathtouch") ? 1 : Math.max(0, safe(() => toughness(db, s, b), 1) - b.damage)), 0);
+          through = Math.max(0, through - absorb);
+        }
+      }
+      if (kw(att, "Double strike")) through *= 2;
+      if (a.planeswalker) continue;
+      dmg += through;
+      if (att.isCommander) {
+        const already = s.players[a.defender]?.commanderDamage[att.iid] ?? 0;
+        over += Math.max(0, already + through - 20);
+      }
+    }
+    over += Math.max(0, dmg - life + 1);
+    return { over, dmg };
+  };
+  let cur = excess(blocks);
+  while (cur.over > 0) {
+    let best: { block: Block; ex: { over: number; dmg: number }; value: number } | null = null;
+    for (const b of blockers) {
+      if (used.has(b.iid)) continue;
+      for (const a of incoming) {
+        const att = s.cards[a.attacker];
+        if (!att || !safe(() => canBlock(db, s, b, att), false)) continue;
+        // Menace : il faut au moins deux bloqueurs ; on ne l'ajoute que s'il y en a déjà un.
+        if (kw(att, "Menace") && !blocks.some((x) => x.attacker === a.attacker)) continue;
+        const block = { blocker: b.iid, attacker: a.attacker };
+        const ex = excess([...blocks, block]);
+        const value = permanentValue(db, s, b);
+        if (!best || ex.over < best.ex.over || (ex.over === best.ex.over && (ex.dmg < best.ex.dmg || (ex.dmg === best.ex.dmg && value < best.value)))) best = { block, ex, value };
+      }
+    }
+    if (!best || (best.ex.over >= cur.over && best.ex.dmg >= cur.dmg)) break;
+    used.add(best.block.blocker);
+    blocks.push(best.block);
+    cur = best.ex;
   }
   return blocks;
 }

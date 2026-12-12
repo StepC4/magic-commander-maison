@@ -31,14 +31,18 @@ export function crackBack(db: CardDb, s: GameState, me: number): number {
     if (attackBanned(s, q.id, me)) return 0;
     let attackers = battlefieldOf(s, q.id)
       .filter((i) => safe(() => isCreature(cardData(db, i)), false) && !safe(() => hasKeyword(db, s, i, "Defender"), false))
-      .map((i) => Math.max(0, safe(() => power(db, s, i), 0)))
+      .map((i) => ({ inst: i, pw: Math.max(0, safe(() => power(db, s, i), 0)) }))
       // Ensnaring Bridge : les créatures de force supérieure à la main de son contrôleur ne peuvent pas attaquer.
-      .filter((pw) => !bridges.some((b) => pw > s.players[b.controller].hand.length))
-      .sort((a, b) => b - a);
+      .filter(({ pw }) => !bridges.some((b) => pw > s.players[b.controller].hand.length))
+      .sort((a, b) => b.pw - a.pw);
     // Ghostly Prison, Propaganda, Sphere of Safety : il faut payer chaque attaquant avec ses terrains.
     if (tax > 0) attackers = attackers.slice(0, Math.floor(battlefieldOf(s, q.id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length / tax));
     // Chaque bloqueur arrête une attaque (la plus grosse).
-    return attackers.slice(guards).reduce((a, b) => a + b, 0);
+    const through = attackers.slice(guards);
+    // Un commandant non bloqué qui atteindrait 21 blessures de commandant tue quels que soient nos points de vie.
+    const cmd = s.players[me].commanderDamage;
+    if (through.some(({ inst, pw }) => inst.isCommander && pw > 0 && (cmd[inst.iid] ?? 0) + pw >= 21)) return s.players[me].life;
+    return through.reduce((a, b) => a + b.pw, 0);
   });
   if (!threats.length) return 0;
   threats.sort((a, b) => b - a);
