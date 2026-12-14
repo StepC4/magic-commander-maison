@@ -207,6 +207,8 @@ export interface CardInstance {
   sacrificeAtCleanup?: boolean;
   /** Lancé à un moment où l'on n'aurait pas pu lancer un rituel (Necromancy). */
   offTiming?: boolean;
+  /** Sort lancé par Torrential Gearhulk : exilé à la place d'aller au cimetière. */
+  exileInstead?: boolean;
 }
 
 export interface Playable {

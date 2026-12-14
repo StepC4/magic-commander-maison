@@ -94,6 +94,14 @@ export function processEvents(db: CardDb, state: GameState) {
     if (event.kind === "dies" && event.iid && event.snapshot && !event.snapshot.isToken && event.snapshot.grants.includes("ReturnOnDeath")) {
       state.triggers.push(keywordTrigger(state, "returnOnDeath", event.snapshot.owner, `${event.snapshot.name} meurt : elle revient engagée`, event, event.iid));
     }
+    // Undying (Flayer of the Hatebound, Mikaeus, the Unhallowed) : si elle n'avait pas de marqueur +1/+1, elle revient avec un marqueur +1/+1.
+    if (event.kind === "dies" && event.iid && event.snapshot && !event.snapshot.isToken && isCreature(cardData(db, event.snapshot)) && (event.snapshot.counters["+1/+1"] ?? 0) <= 0 && hasKeyword(db, state, { ...event.snapshot, zone: "battlefield" } as CardInstance, "Undying")) {
+      state.triggers.push(keywordTrigger(state, "undying", event.snapshot.owner, `${event.snapshot.name} meurt : elle revient avec un marqueur +1/+1 (persistance)`, event, event.iid));
+    }
+    // Undying Malice : « Quand cette créature meurt, renvoie-la engagée sous le contrôle de son propriétaire avec un marqueur +1/+1 ».
+    if (event.kind === "dies" && event.iid && event.snapshot && !event.snapshot.isToken && event.snapshot.grants.includes("ReturnOnDeathCounter")) {
+      state.triggers.push(keywordTrigger(state, "returnOnDeathCounter", event.snapshot.owner, `${event.snapshot.name} meurt : elle revient engagée avec un marqueur +1/+1`, event, event.iid));
+    }
     // Une créature (jeton compris) est morte ce tour-ci (Barad-dûr).
     if (event.kind === "dies" && event.snapshot && isCreature(cardData(db, event.snapshot))) state.creatureDiedTurn = state.turn;
     // L'Anneau : capacités du porteur selon le niveau de son contrôleur.

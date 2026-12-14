@@ -58,11 +58,11 @@ const goad = (state: GameState, c: CardInstance, by: number) => {
 
 // ───────────────────────── Rôles ─────────────────────────
 
-const WICKED_ROLE = tokenDef("Wicked Role", "Token Enchantment — Aura Role", null, null, [], [], "Enchant creature. Enchanted creature gets +1/+1. When this Aura is put into a graveyard from the battlefield, each opponent loses 1 life.");
+export const WICKED_ROLE = tokenDef("Wicked Role", "Token Enchantment — Aura Role", null, null, [], [], "Enchant creature. Enchanted creature gets +1/+1. When this Aura is put into a graveyard from the battlefield, each opponent loses 1 life.");
 const SORCERER_ROLE = tokenDef("Sorcerer Role", "Token Enchantment — Aura Role", null, null, [], [], 'Enchant creature. Enchanted creature gets +1/+1 and has "Whenever this creature attacks, scry 1."');
 
 /** Crée un Rôle attaché à la créature ; un autre Rôle du même contrôleur sur elle va au cimetière. */
-function giveRole(db: CardDb, state: GameState, controller: number, host: CardInstance, def: typeof WICKED_ROLE) {
+export function giveRole(db: CardDb, state: GameState, controller: number, host: CardInstance, def: typeof WICKED_ROLE) {
   for (const iid of [...state.battlefield]) {
     const r = state.cards[iid];
     if (r?.attachedTo === host.iid && r.controller === controller && cardData(db, r).typeLine.includes("Role")) moveCard(state, iid, "graveyard");

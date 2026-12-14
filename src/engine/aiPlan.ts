@@ -131,6 +131,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer avec les Signets, jouer des éphémères et des rituels peu chers pour déclencher Kykar, Guttersnipe, Archmage Emeritus et Storm-Kiln Artist (Esprits, Trésors, jetons, blessures), puis finir avec les blessures et les gros Requins",
     engine: ["Kykar, Wind's Fury", "Guttersnipe", "Archmage Emeritus", "Storm-Kiln Artist", "Vivi Ornitier", "Shark Typhoon", "Jeskai Ascendancy", "Whirlwind of Thought", "Rhystic Study", "Birgi, God of Storytelling // Harnfel, Horn of Bounty", "Harmonic Prodigy", "Narset, Enlightened Exile"],
   },
+  "Marchesa, the Black Rose": {
+    style: "value",
+    summary: "accélérer avec les Signets, poser des créatures qui font quelque chose en arrivant, les rejouer avec Panharmonicon, Conjurer's Closet et Thassa, sacrifier avec Viscera Seer et finir avec Gray Merchant ou les Titans",
+    engine: ["Marchesa, the Black Rose", "Panharmonicon", "Conjurer's Closet", "Thassa, Deep-Dwelling", "Mikaeus, the Unhallowed", "Viscera Seer", "Carrion Feeder", "Necropolis Regent", "Flayer of the Hatebound", "The Ozolith"],
+  },
   "Witherbloom, the Balancer": {
     style: "value",
     summary: "accélérer, faire des jetons (Saprolings, Peste, Fées) et les sacrifier (Phyrexian Altar, Ashnod's Altar) pour drainer avec Zulaport Cutthroat et Ayara",

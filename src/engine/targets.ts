@@ -47,7 +47,9 @@ export type TargetKind =
   /** Un artefact qu'un adversaire contrôle (Vandalblast). */
   | "artifactOpponent"
   /** Une carte d'artefact dans un cimetière ou un artefact sur le champ de bataille (Daretti, Ingenious Iconoclast). */
-  | "artifactAnywhere";
+  | "artifactAnywhere"
+  /** Un sort (n'importe lequel) ou un permanent (Venser, Shaper Savant). */
+  | "spellOrPermanent";
 
 export interface TargetSpec {
   kind: TargetKind;
@@ -81,6 +83,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     const item = state.stack.find((s) => s.iid === t.iid && !s.ability);
     return !!item && isOpponent(state, caster, item.controller);
   }
+  if (spec.kind === "spellOrPermanent" && inst.zone === "stack") return state.stack.some((s) => s.iid === t.iid && !s.ability);
   if (spec.kind === "graveyardCard") return inst.zone === "graveyard";
   if (spec.kind === "artifactAnywhere" && inst.zone === "graveyard") return isArtifact(card);
   if (spec.kind === "yourGraveyardCard") return inst.zone === "graveyard" && inst.owner === caster;
@@ -144,6 +147,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     case "nonblackCreature":
       return isCreature(card) && !card.colors.includes("B");
     case "permanent":
+    case "spellOrPermanent":
       return true;
     case "nonlandPermanent":
     case "nonland":
@@ -172,7 +176,7 @@ export function possibleTargets(state: GameState, db: CardDb, spec: TargetSpec, 
   }
   const spells = state.stack.map((s) => s.iid).filter((x): x is string => !!x);
   const pool =
-    spec.kind === "spellOrNonlandPermanentOpponent"
+    spec.kind === "spellOrNonlandPermanentOpponent" || spec.kind === "spellOrPermanent"
       ? [...spells, ...state.battlefield]
       : spec.kind === "spell" || spec.kind === "creatureSpell"
       ? spells

@@ -314,6 +314,9 @@ function resolveSplices(db: CardDb, state: GameState, item: StackItem) {
 
 /** Retire une carte de la pile et la met dans une zone. */
 function leaveStack(state: GameState, inst: CardInstance, to: "graveyard" | "battlefield" | "exile" | "hand") {
+  // Torrential Gearhulk : « si ce sort devait être mis dans votre cimetière, exilez-le à la place ».
+  if (inst.exileInstead && to === "graveyard") to = "exile";
+  delete inst.exileInstead;
   inst.zone = "hand";
   state.players[inst.owner].hand.push(inst.iid);
   moveCard(state, inst.iid, to);

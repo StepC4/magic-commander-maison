@@ -1,0 +1,92 @@
+// NOM DU DECK : Marchesa, the Black Rose
+1 Marchesa, the Black Rose [Commander]
+1 Mikaeus, the Unhallowed
+1 Necropolis Regent
+1 Flayer of the Hatebound
+1 Thassa, Deep-Dwelling
+1 Panharmonicon
+1 The Ozolith
+1 Conjurer's Closet
+1 Viscera Seer
+1 Carrion Feeder
+1 Ravenous Chupacabra
+1 Shriekmaw
+1 Noxious Gearhulk
+1 Hostage Taker
+1 Agent of Treachery
+1 Fleshbag Marauder
+1 Plaguecrafter
+1 Man-o'-War
+1 Venser, Shaper Savant
+1 Baleful Strix
+1 Massacre Wurm
+1 Mulldrifter
+1 Solemn Simulacrum
+1 Rune-Scarred Demon
+1 Gonti, Lord of Luxury
+1 Charming Scoundrel
+1 Archaeomancer
+1 Mnemonic Wall
+1 Snapcaster Mage
+1 Torrential Gearhulk
+1 Gravedigger
+1 Spark Double
+1 Phantasmal Image
+1 Gray Merchant of Asphodel
+1 Inferno Titan
+1 Grave Titan
+1 Siege-Gang Commander
+1 Damnation
+1 Blasphemous Act
+1 Toxic Deluge
+1 Decree of Pain
+1 Crux of Fate
+1 Chain Reaction
+1 Counterspell
+1 Arcane Denial
+1 Infernal Grasp
+1 Terminate
+1 Bedevil
+1 Chaos Warp
+1 Undying Malice
+1 Supernatural Stamina
+1 Animate Dead
+1 Reanimate
+1 Sol Ring
+1 Arcane Signet
+1 Mind Stone
+1 Talisman of Dominance
+1 Talisman of Indulgence
+1 Talisman of Creativity
+1 Dimir Signet
+1 Rakdos Signet
+1 Izzet Signet
+1 Command Tower
+1 Exotic Orchard
+1 Watery Grave
+1 Blood Crypt
+1 Steam Vents
+1 Polluted Delta
+1 Bloodstained Mire
+1 Scalding Tarn
+1 Fabled Passage
+1 Drowned Catacomb
+1 Dragonskull Summit
+1 Sulfur Falls
+1 Underground River
+1 Sulfurous Springs
+1 Shivan Reef
+1 Choked Estuary
+1 Foreboding Ruins
+1 Sunken Hollow
+1 Smoldering Marsh
+1 Morphic Pool
+1 Luxury Suite
+1 Training Center
+1 Xander's Lounge
+1 Crumbling Necropolis
+1 Bojuka Bog
+1 Phyrexian Gargantua
+4 Island
+5 Swamp
+3 Mountain
