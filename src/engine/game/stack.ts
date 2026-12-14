@@ -17,6 +17,18 @@ import { canCastNow, findAlt, additionalCost, commanderTax, payMana, spellManaCo
 import { planManaPayment } from "./queries.ts";
 
 export function castSpell(db: CardDb, state: GameState, player: number, iid: string, x: number, targets: Target[], mode?: string, costChoices: string[] = []) {
+  // Aventure : la carte a les caractéristiques de l'aventure dès son lancement (coût, réductions, type du sort lancé).
+  const inst = getCard(state, iid);
+  const adventure = !!mode && canCastNow(db, state, player, inst, mode) && !!findAlt(db, cardData(db, inst), mode)?.adventure;
+  if (adventure) inst.adventureCasting = true;
+  try {
+    castSpellOf(db, state, player, iid, x, targets, mode, costChoices);
+  } finally {
+    delete inst.adventureCasting;
+  }
+}
+
+function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, x: number, targets: Target[], mode?: string, costChoices: string[] = []) {
   const inst = getCard(state, iid);
   const p = state.players[player];
   if (!canCastNow(db, state, player, inst, mode)) throw new RuleError(`Tu ne peux pas lancer ${inst.name} maintenant.`);
@@ -406,7 +418,8 @@ export function resolveTop(db: CardDb, state: GameState) {
       leaveStack(state, after, alt.adventure || alt.fromGraveyard ? "exile" : "graveyard");
       if (alt.adventure) {
         after.playable = { player: item.controller, creatureOnly: true };
-        log(state, `${inst.name} part à l'aventure : la créature pourra être lancée depuis l'exil.`);
+        const land = isLand(cardData(db, after));
+        log(state, `${inst.name} part à l'aventure : ${land ? "le terrain pourra être joué" : "la créature pourra être lancée"} depuis l'exil.`);
       }
     }
     return;

@@ -451,7 +451,7 @@ defineCard("Evendo, Waking Haven", {
   activated: [
     {
       label: "Station (engager une autre créature : marqueurs de charge égaux à sa force)",
-      cost: { tapCreatures: { n: 1, label: "une autre créature", filter: (db, _s, inst) => isCreature(cardData(db, inst)) } },
+      cost: { tapCreatures: { n: 1, label: "une autre créature", filter: (db, _s, inst, src) => inst.iid !== src?.iid && isCreature(cardData(db, inst)) } },
       sorcery: true,
       resolve: ({ db, state, source, item }) => {
         const me = alive(state, source?.iid);

@@ -108,6 +108,24 @@ export function spellManaCost(db: CardDb, inst: CardInstance, mode?: string): st
 
 /** Ajustement du mana générique (taxe de commandant, X, réductions). Peut être négatif. */
 export function genericAdjustment(db: CardDb, state: GameState, player: number, inst: CardInstance, x: number, mode?: string): number {
+  return asAdventure(db, inst, mode, () => genericAdjustmentOf(db, state, player, inst, x, mode));
+}
+
+/**
+ * Calcule `fn` avec la carte vue comme son aventure si `mode` est son aventure : les réductions voient
+ * un éphémère ou un rituel (Witherbloom donne l'affinité à Fungus Frolic, Lasting Fayth, Reactor Raid).
+ */
+export function asAdventure<T>(db: CardDb, inst: CardInstance, mode: string | undefined, fn: () => T): T {
+  if (!mode || inst.adventureCasting || !findAlt(db, cardData(db, inst), mode)?.adventure) return fn();
+  inst.adventureCasting = true;
+  try {
+    return fn();
+  } finally {
+    delete inst.adventureCasting;
+  }
+}
+
+function genericAdjustmentOf(db: CardDb, state: GameState, player: number, inst: CardInstance, x: number, mode?: string): number {
   const cost = parseCost(spellManaCost(db, inst, mode));
   const adjust = commanderTax(state, inst) + cost.x * x - costReduction(db, state, player, inst);
   if (!trinisphere(db, state)) return adjust;
@@ -225,7 +243,8 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   const fromExile = ((inst.zone === "exile" || inst.zone === "graveyard") && playableBy(state, player, inst)) || aftermath || (foretold && altModes(db, state, player, inst).length > 0);
   if (!fromExile && (!(inst.zone === "hand" || (inst.zone === "command" && inst.isCommander) || fromTop) || inst.owner !== player)) return false;
   const card = cardData(db, inst);
-  if (isLand(card)) return false;
+  // Terrain avec une aventure (Zanarkand // Lasting Fayth) : seule l'aventure se lance.
+  if (isLand(card) && !(mode && findAlt(db, card, mode)?.adventure)) return false;
   if (state.players[player].noncreatureLock !== undefined && !isCreature(card)) return false;
   // Rituel légendaire : seulement si l'on contrôle une créature ou un planeswalker légendaire.
   if (isLegendary(card) && isSorcery(card) && !battlefieldOf(state, player).some((i) => isLegendary(cardData(db, i)) && (isCreature(cardData(db, i)) || isPlaneswalker(cardData(db, i))))) return false;

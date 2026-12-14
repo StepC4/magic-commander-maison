@@ -127,6 +127,8 @@ export interface CardInstance {
   copyPending?: boolean;
   /** Carte double jouée par sa face arrière (terrain). */
   backFace?: boolean;
+  /** Carte en train d'être lancée comme son aventure (calcul du coût) : elle a déjà les caractéristiques de l'aventure. */
+  adventureCasting?: boolean;
   /** Dernier tour où la créature a attaqué. */
   attackedTurn?: number;
   /** A perdu ses capacités tant que ce permanent reste en jeu (The Wondrous Wasp, Tishana's Tidebinder). */

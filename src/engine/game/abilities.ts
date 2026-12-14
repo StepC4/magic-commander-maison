@@ -118,7 +118,7 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
   }
   if (c.discard && state.players[player].hand.filter((i) => i !== inst.iid && (!c.discardFilter || c.discardFilter(db, state, state.cards[i]))).length < c.discard) return "Pas assez de cartes à défausser.";
   if (c.tapCreatures) {
-    const avail = battlefieldOf(state, player).filter((i) => !i.tapped && i.iid !== (c.tap ? inst.iid : "") && c.tapCreatures!.filter(db, state, i));
+    const avail = battlefieldOf(state, player).filter((i) => !i.tapped && i.iid !== (c.tap ? inst.iid : "") && c.tapCreatures!.filter(db, state, i, inst));
     const short = c.tapCreatures.minPower !== undefined ? avail.reduce((n, i) => n + power(db, state, i), 0) < c.tapCreatures.minPower : avail.length < c.tapCreatures.n;
     if (short) return `Il faut engager ${c.tapCreatures.label}.`;
   }
@@ -189,7 +189,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
         ? choices.length > 0 && choices.reduce((n, i) => n + (state.cards[i] ? power(db, state, state.cards[i]) : 0), 0) >= minPower
         : choices.length === c.tapCreatures.n) &&
       new Set(choices).size === choices.length &&
-      choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && !state.cards[i].tapped && !(c.tap && i === inst.iid) && c.tapCreatures!.filter(db, state, state.cards[i]));
+      choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && !state.cards[i].tapped && !(c.tap && i === inst.iid) && c.tapCreatures!.filter(db, state, state.cards[i], inst));
     if (!ok) throw new RuleError(`Choisis ${c.tapCreatures.label} à engager.`);
   }
   const costMv = choices.map((i) => (state.cards[i] ? cardData(db, state.cards[i]).cmc : 0));
@@ -220,6 +220,11 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   if (c.sacrifice) for (const i of choices) moveSacrificed(state, i);
   if (c.removeCounterFrom) removeOneCounter(state, player, choices[0]);
   if (c.discard) for (const i of choices) moveCard(state, i, "graveyard");
+  if (c.discardHand) {
+    const hand = [...state.players[player].hand];
+    for (const i of hand) moveCard(state, i, "graveyard");
+    if (hand.length) log(state, `${playerName(state, player)} se défausse de sa main (${hand.length} carte(s)).`);
+  }
   if (c.exileFromGraveyard) {
     const gone = state.players[player].graveyard.filter((i) => i !== inst.iid).slice(0, c.exileFromGraveyard);
     for (const i of gone) moveCard(state, i, "exile");

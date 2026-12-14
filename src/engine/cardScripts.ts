@@ -32,6 +32,8 @@ export interface AbilityCost {
   discard?: number;
   /** Exiler la carte depuis le cimetière (capacités jouées depuis le cimetière). */
   exileSelf?: boolean;
+  /** Défausser toute sa main (Tarrian's Journal). */
+  discardHand?: boolean;
   /** Défausser cette carte (cyclage). */
   discardSelf?: boolean;
   /** Retirer un marqueur (de la sorte de son choix) d'un permanent que l'on contrôle (Power Conduit) : le permanent est choisi comme un sacrifice. */
@@ -42,7 +44,7 @@ export interface AbilityCost {
   tapCreatures?: {
     n: number;
     label: string;
-    filter(db: CardDb, state: GameState, inst: CardInstance): boolean;
+    filter(db: CardDb, state: GameState, inst: CardInstance, source?: CardInstance): boolean;
     /** Selle (saddle) : autant de créatures qu'on veut, de force totale au moins minPower (n est alors ignoré). */
     minPower?: number;
   };

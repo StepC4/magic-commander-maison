@@ -1,7 +1,7 @@
 // « Compilateur » de textes de règles : reconnaît les formulations les plus courantes
 // et en déduit les capacités, sans avoir à écrire un script pour chaque carte.
 import type { Card, CardDb } from "../shared/cards.ts";
-import { hasHandScript, setCompiler, type ActivatedAbility, type CardScript, type StaticAbility, type TriggeredAbility } from "./cardScripts.ts";
+import { defineChoice, hasHandScript, setCompiler, type ActivatedAbility, type CardScript, type StaticAbility, type TriggeredAbility } from "./cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isLand } from "./characteristics.ts";
 import { addCounters, dealDamage, drawCards, gainLife, log, playerName } from "./ops.ts";
 import { ask, landFilter, parseNumber, searchLibrary } from "./effects.ts";
@@ -68,6 +68,18 @@ function matchesScope(db: CardDb, state: GameState, scope: { other: boolean; sub
   return true;
 }
 
+// Fabled Passage : une fois la recherche faite, le terrain trouvé se dégage si l'on contrôle quatre terrains ou plus.
+defineChoice("fetchUntapAt4", (db, state, player, answer) => {
+  const lands = battlefieldOf(state, player).filter((i) => isLand(cardData(db, i))).length;
+  if (lands < 4) return;
+  for (const iid of answer.iids ?? []) {
+    const c = state.cards[iid];
+    if (c?.zone !== "battlefield" || c.controller !== player || !c.tapped) continue;
+    c.tapped = false;
+    log(state, `${c.name} se dégage (${playerName(state, player)} contrôle ${lands} terrains).`);
+  }
+});
+
 export function compileCard(card: Card, useReader = true): Partial<CardScript> {
   const activated: ActivatedAbility[] = [];
   const triggered: TriggeredAbility[] = [];
@@ -121,15 +133,22 @@ export function compileCard(card: Card, useReader = true): Partial<CardScript> {
     }
 
     // ── Fetchlands ──
-    if ((m = /^\{T\}, (?:Pay 1 life, )?Sacrifice this land: Search your library for an? (.+?) card, put it onto the battlefield( tapped)?, then shuffle\./.exec(line))) {
+    // Fabled Passage : « Then if you control four or more lands, untap that land. »
+    if ((m = /^\{T\}, (?:Pay 1 life, )?Sacrifice this land: Search your library for an? (.+?) card, put it onto the battlefield( tapped)?, then shuffle\.( Then if you control four or more lands, untap that land\.)?$/.exec(line))) {
       const what = m[1];
       const tapped = !!m[2];
+      const untapAt4 = !!m[3];
       const payLife = line.includes("Pay 1 life");
       activated.push({
         label: `Chercher ${what === "basic land" ? "un terrain de base" : `un ${what.replace(" or ", " ou ")}`}${payLife ? " (1 PV)" : ""}`,
         cost: { tap: true, sacrificeSelf: true, life: payLife ? 1 : undefined },
         resolve: ({ db, state, controller }) =>
-          searchLibrary(db, state, controller, landFilter(what), { to: "battlefield", tapped, prompt: `Choisis un terrain (${what === "basic land" ? "terrain de base" : what.replace(" or ", " ou ")}).` }),
+          searchLibrary(db, state, controller, landFilter(what), {
+            to: "battlefield",
+            tapped,
+            prompt: `Choisis un terrain (${what === "basic land" ? "terrain de base" : what.replace(" or ", " ou ")})${untapAt4 ? " : il arrive engagé, puis se dégage si tu contrôles quatre terrains ou plus" : ""}.`,
+            ...(untapAt4 ? { then: { key: "fetchUntapAt4", data: {} } } : {}),
+          }),
       });
       handled++;
       continue;
@@ -347,6 +366,10 @@ export function compileCard(card: Card, useReader = true): Partial<CardScript> {
   }
   const total = all.length;
   script.complete = handled + manaLines >= total;
+  // Seule la face avant est lue : une aventure, une moitié de carte scindée ou une face arrière modale non-terrain
+  // (un sort) reste à programmer à la main (Zanarkand // Lasting Fayth).
+  const back = card.faces?.[1];
+  if (back && (card.layout === "adventure" || card.layout === "split" || (card.layout === "modal_dfc" && !back.typeLine.includes("Land")))) script.complete = false;
   // Carte sans script écrit à la main que ces règles ne gèrent pas entièrement : le lecteur automatique
   // essaie de comprendre tout son texte (tout ou rien, voir reader.ts).
   if (!script.complete && useReader && !hasHandScript(card.name)) {
