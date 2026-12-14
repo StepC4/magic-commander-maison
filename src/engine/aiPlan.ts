@@ -126,6 +126,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer, lancer des sorts avec {X} pour grossir Zimone et doubler les terrains et les marqueurs (Doubling Season, Unbound Flourishing), puis finir avec de grosses Hydres",
     engine: ["Zimone, Infinite Analyst", "Doubling Season", "Unbound Flourishing", "Guardian Project", "Seedborn Muse", "Wilderness Reclamation", "The Great Henge", "Beast Whisperer", "Walking Ballista"],
   },
+  "Kykar, Wind's Fury": {
+    style: "value",
+    summary: "accélérer avec les Signets, jouer des éphémères et des rituels peu chers pour déclencher Kykar, Guttersnipe, Archmage Emeritus et Storm-Kiln Artist (Esprits, Trésors, jetons, blessures), puis finir avec les blessures et les gros Requins",
+    engine: ["Kykar, Wind's Fury", "Guttersnipe", "Archmage Emeritus", "Storm-Kiln Artist", "Vivi Ornitier", "Shark Typhoon", "Jeskai Ascendancy", "Whirlwind of Thought", "Rhystic Study", "Birgi, God of Storytelling // Harnfel, Horn of Bounty", "Harmonic Prodigy", "Narset, Enlightened Exile"],
+  },
   "Witherbloom, the Balancer": {
     style: "value",
     summary: "accélérer, faire des jetons (Saprolings, Peste, Fées) et les sacrifier (Phyrexian Altar, Ashnod's Altar) pour drainer avec Zulaport Cutthroat et Ayara",

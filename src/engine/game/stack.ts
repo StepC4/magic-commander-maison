@@ -159,6 +159,8 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
   inst.castFrom = inst.zone;
   inst.zone = "stack";
   inst.castMode = mode;
+  // Face arrière d'une carte double jouée comme sort (Harnfel, Horn of Bounty) : la carte est cette face dès la pile.
+  if (mode === "back") inst.backFace = true;
   p.spellsCast++;
   const spellCard = cardData(db, inst);
   if (isInstant(spellCard) || isSorcery(spellCard)) p.instantSorceryCast = p.instantSorceryCast?.turn === state.turn ? { turn: state.turn, n: p.instantSorceryCast.n + 1 } : { turn: state.turn, n: 1 };
@@ -430,7 +432,10 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
   const card = cardData(db, inst);
   const script = scriptFor(db, card);
   const offTiming = inst.offTiming;
+  const backCast = inst.castMode === "back";
   leaveStack(state, inst, "battlefield");
+  if (backCast) inst.backFace = true; // face arrière jouée comme sort (Harnfel) : le permanent reste cette face
+
   if (offTiming) inst.offTiming = true;
   inst.controller = item.controller;
   inst.sick = true;

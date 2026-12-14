@@ -109,7 +109,10 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
   for (const p of state.players) {
     // Electro, Ashling : le mana rouge non dépensé reste dans la réserve. Maîtrise du feu : jusqu'à la fin du combat.
     const keepRed = keepsRedMana(db, state, p.id);
-    const red = keepRed ? p.manaPool.R : inCombat ? Math.min(p.manaPool.R, p.combatMana ?? 0) : 0;
+    // Birgi, God of Storytelling : le mana rouge qu'il a ajouté reste jusqu'à la fin du tour.
+    const birgi = p.keptRed?.turn === state.turn ? Math.min(p.manaPool.R, p.keptRed.n) : 0;
+    if (p.keptRed) p.keptRed = p.keptRed.turn === state.turn ? { turn: state.turn, n: birgi } : undefined;
+    const red = keepRed ? p.manaPool.R : Math.max(birgi, inCombat ? Math.min(p.manaPool.R, p.combatMana ?? 0) : 0);
     const redRestricted = keepRed ? p.restricted.filter((r) => r.color === "R") : [];
     if (!inCombat) p.combatMana = 0;
     else p.combatMana = Math.min(p.combatMana ?? 0, red);

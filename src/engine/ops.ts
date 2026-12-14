@@ -427,13 +427,13 @@ function mimicBonus(state: GameState, inst: CardInstance) {
   }
 }
 
-/** Mondrak, Glory Dominus et Elspeth, Storm Slayer : deux fois plus de jetons (un facteur 2 par exemplaire). */
+/** Mondrak, Glory Dominus, Elspeth, Storm Slayer et Anointed Procession : deux fois plus de jetons (un facteur 2 par exemplaire). */
 export function tokenDoublers(state: GameState, player: number): number {
   return state.battlefield.filter((sid) => {
     const s = state.cards[sid];
     if (!s || s.controller !== player || s.suppressed) return false;
     const name = opsDb ? cardData(opsDb, s).name : s.name;
-    return name === "Mondrak, Glory Dominus" || name === "Elspeth, Storm Slayer";
+    return name === "Mondrak, Glory Dominus" || name === "Elspeth, Storm Slayer" || name === "Anointed Procession";
   }).length;
 }
 

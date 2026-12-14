@@ -29,3 +29,4 @@ import "./zimone.ts";
 import "./witherbloom.ts";
 import "./killian.ts";
 import "./excava.ts";
+import "./kykar.ts";
