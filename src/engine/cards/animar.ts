@@ -40,7 +40,7 @@ const toHandSearch = (db: CardDb, state: GameState, player: number, filter: (c: 
 const costMv = (item: StackItem) => ((item.data?.costMv as number[] | undefined) ?? [])[0] ?? 0;
 
 /** Évocation : sacrifiée en arrivant. */
-const evokeSacrifice: TriggeredAbility = {
+export const evokeSacrifice: TriggeredAbility = {
   label: "Évoquée : sacrifiée",
   event: "etb",
   condition: (_db, _s, me, e) => e.iid === me.iid && me.castMode === "evoke",
@@ -64,7 +64,7 @@ function spiritGuide(color: ManaColor): ActivatedAbility {
 }
 
 /** Choix successifs de cibles « n'importe quelle cible » (joueurs, créatures, planeswalkers). */
-function anyTargetOptions(db: CardDb, state: GameState, player: number, sourceIid?: string): string[] {
+export function anyTargetOptions(db: CardDb, state: GameState, player: number, sourceIid?: string): string[] {
   const out: string[] = [];
   const spec = { kind: "any" as const, label: "" };
   for (const p of state.players) if (isValidTarget(state, db, spec, { kind: "player", player: p.id }, player, sourceIid)) out.push(`p:${p.id}`);
@@ -72,11 +72,11 @@ function anyTargetOptions(db: CardDb, state: GameState, player: number, sourceIi
   return out;
 }
 
-function optionLabel(state: GameState, o: string): string {
+export function optionLabel(state: GameState, o: string): string {
   return o.startsWith("p:") ? playerName(state, parseInt(o.slice(2), 10)) : (state.cards[o.slice(2)]?.name ?? "?");
 }
 
-function optionTarget(o: string): Target {
+export function optionTarget(o: string): Target {
   return o.startsWith("p:") ? { kind: "player", player: parseInt(o.slice(2), 10) } : { kind: "card", iid: o.slice(2) };
 }
 

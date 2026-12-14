@@ -23,7 +23,7 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 25 decks", () => {
+  it("contient les 26 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Anim Pakal, Thousandth Moon",
       "Animar, Soul of Elements",
@@ -39,6 +39,7 @@ describe("decks de départ", () => {
       "Kenrith, the Returned King",
       "Killian, Decisive Mentor",
       "Kykar, Wind's Fury",
+      "Marchesa, the Black Rose",
       "Sai, Master Thopterist",
       "The First Sliver",
       "The Notary Hobbits",

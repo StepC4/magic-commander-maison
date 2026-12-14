@@ -30,3 +30,4 @@ import "./witherbloom.ts";
 import "./killian.ts";
 import "./excava.ts";
 import "./kykar.ts";
+import "./marchesa.ts";
