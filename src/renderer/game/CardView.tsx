@@ -1,6 +1,7 @@
 import { db } from "../db.ts";
 import type { CardInstance, GameState } from "../../engine/types.ts";
 import { cardImage, isSecret, shownName } from "./cardImage.ts";
+import { doorOpen } from "../../engine/cards/lib/rooms.ts";
 import { cardData, isCreature, isPlaneswalker, power, toughness } from "../../engine/characteristics.ts";
 
 const COLOR_LABEL: Record<string, string> = { W: "Blanc", U: "Bleu", B: "Noir", R: "Rouge", G: "Vert", C: "Incolore" };
@@ -31,6 +32,10 @@ export function CardView({ inst, state, faceDown, size = "small", highlight, onC
   const counters = Object.entries(inst.counters).filter(([k, v]) => v > 0 && k !== "loyalty");
   // Choix faits en arrivant (Painter's Servant, Utopia Sprawl, Cloud Key, Phyrexian Revoker…).
   const chosen = onField && !faceDown ? [inst.chosenColor && COLOR_LABEL[inst.chosenColor], inst.chosenType, inst.chosenName].filter(Boolean).join(" · ") : "";
+
+  // Salle (Room) : état des deux portes.
+  const room = onField && !faceDown && card && card.typeLine.includes("Room") && card.faces?.length === 2 ? card.faces : null;
+  const doors = room ? room.map((f, i) => `${doorOpen(inst, i as 0 | 1) ? "🔓" : "🔒"} ${f.name}`).join(" · ") : "";
 
   return (
     <div
@@ -66,6 +71,11 @@ export function CardView({ inst, state, faceDown, size = "small", highlight, onC
       {chosen && (
         <span className={`chosen ${inst.chosenColor ? `c-${inst.chosenColor}` : ""}`} title={`Choisi : ${chosen}`}>
           {chosen}
+        </span>
+      )}
+      {doors && (
+        <span className="chosen" title="Portes de la Salle (🔒 verrouillée, 🔓 déverrouillée) : clic sur la carte → Déverrouiller">
+          {doors}
         </span>
       )}
       {onField && inst.sick && creature && <span className="sick" title="Mal d'invocation">zZ</span>}

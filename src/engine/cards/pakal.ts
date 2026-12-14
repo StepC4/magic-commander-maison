@@ -19,6 +19,7 @@ import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, creaturesOf, delay, spell, targetCard, TREASURE } from "./lib/base.ts";
 import { unearth, warpSpell } from "./lib/keywords.ts";
 import { filterMana, karoo } from "./lib/lands.ts";
+import { doorOpen, unlockDoor } from "./lib/rooms.ts";
 import { scry } from "./lib/library.ts";
 
 // ───────────────────────── Aides ─────────────────────────
@@ -1094,21 +1095,6 @@ defineCard("Elspeth, Storm Slayer", {
 
 // ───────────────────────── Salle : Dollmaker's Shop // Porcelain Gallery ─────────────────────────
 
-const doorOpen = (me: CardInstance, door: 0 | 1) => (me.doors ? me.doors[door] : door === 1 ? me.castMode === "gallery" : me.castMode !== "gallery");
-
-const unlock = (door: 0 | 1, cost: string, name: string): ActivatedAbility => ({
-  label: `Déverrouiller ${name} (${cost}) — comme un rituel`,
-  sorcery: true,
-  cost: { mana: cost },
-  restriction: (_db, _s, inst) => (doorOpen(inst, door) ? "Cette porte est déjà déverrouillée." : null),
-  resolve: ({ state, source }) => {
-    const me = alive(state, source?.iid);
-    if (!me || doorOpen(me, door)) return;
-    me.doors = [true, true];
-    log(state, `${playerName(state, me.controller)} déverrouille ${name}.`);
-  },
-});
-
 const gallerySize: StaticAbility = {
   label: "Porcelain Gallery : les créatures que tu contrôles ont pour force et endurance de base le nombre de créatures que tu contrôles",
   appliesTo: (db, _s, me, o) => doorOpen(me, 1) && o.zone === "battlefield" && o.controller === me.controller && isCreature(cardData(db, o)),
@@ -1128,7 +1114,7 @@ defineCard("Dollmaker's Shop // Porcelain Gallery", {
     alt: [{ key: "gallery", label: "Lancer Porcelain Gallery {4}{W}{W}", cost: "{4}{W}{W}", targets: [] }],
     resolve: () => {},
   },
-  activated: [unlock(0, "{1}{W}", "Dollmaker's Shop"), unlock(1, "{4}{W}{W}", "Porcelain Gallery")],
+  activated: [unlockDoor(0, "{1}{W}", "Dollmaker's Shop"), unlockDoor(1, "{4}{W}{W}", "Porcelain Gallery")],
   statics: [gallerySize],
   triggered: [
     {
