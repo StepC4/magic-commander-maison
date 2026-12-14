@@ -235,8 +235,139 @@ function strikesNow(db: CardDb, state: GameState, inst: CardInstance, firstStrik
   return ds || !struckFirst.includes(inst.iid);
 }
 
+/** Blessures mortelles pour un bloqueur (702.2c : 1 suffit avec le contact mortel ; les blessures déjà marquées comptent). */
+export function lethalFor(db: CardDb, state: GameState, blocker: CardInstance, deathtouch: boolean): number {
+  const left = Math.max(0, toughness(db, state, blocker) - blocker.damage);
+  return deathtouch ? Math.min(1, left) : left;
+}
+
+/** Valeur d'un bloqueur qu'on peut tuer (0 s'il survivra quoi qu'il arrive : indestructible, protection). */
+function killValue(db: CardDb, state: GameState, attacker: CardInstance, blocker: CardInstance): number {
+  if (hasKeyword(db, state, blocker, "Indestructible")) return 0;
+  if (protectedFrom(db, blocker, cardData(db, attacker).colors, state)) return 0;
+  const card = cardData(db, blocker);
+  let v = 2 * Math.max(0, power(db, state, blocker)) + Math.max(0, toughness(db, state, blocker)) + (card.cmc ?? 0) + 1;
+  if (blocker.isCommander) v += 8;
+  for (const k of ["Deathtouch", "Lifelink", "Flying", "First strike", "Double strike", "Trample", "Vigilance"]) if (hasKeyword(db, state, blocker, k)) v += 1;
+  if (blocker.token) v -= 1;
+  return Math.max(1, v);
+}
+
+/**
+ * Répartition par défaut des blessures d'un attaquant bloqué (IA, et proposition faite au joueur) :
+ * tuer les bloqueurs qui valent le plus avec les blessures disponibles ; le piétinement n'envoie l'excédent au joueur
+ * qu'une fois chaque bloqueur couvert de blessures mortelles (510.1c-d, règles de Foundations).
+ */
+export function autoAssignDamage(db: CardDb, state: GameState, attackerIid: string, blockerIids: string[], amount: number, trample: boolean, deathtouch: boolean): Record<string, number> {
+  const attacker = state.cards[attackerIid];
+  const blockers = blockerIids.map((i) => state.cards[i]).filter(Boolean);
+  const out: Record<string, number> = {};
+  for (const b of blockers) out[b.iid] = 0;
+  if (!blockers.length) {
+    if (trample && amount > 0) out.defender = amount;
+    return out;
+  }
+  const lethal = blockers.map((b) => lethalFor(db, state, b, deathtouch));
+  const total = lethal.reduce((a, n) => a + n, 0);
+  if (trample && amount >= total) {
+    blockers.forEach((b, i) => (out[b.iid] = lethal[i]));
+    if (amount > total) out.defender = amount - total;
+    return out;
+  }
+  const value = blockers.map((b) => (attacker ? killValue(db, state, attacker, b) : 1));
+  // Meilleur ensemble de bloqueurs à tuer (recherche complète jusqu'à 12 bloqueurs, sinon gloutonne).
+  let best: number[] = [];
+  if (blockers.length <= 12) {
+    let bestV = -1;
+    let bestCost = Infinity;
+    for (let mask = 0; mask < 1 << blockers.length; mask++) {
+      let cost = 0;
+      let v = 0;
+      for (let i = 0; i < blockers.length; i++) if (mask & (1 << i)) ((cost += lethal[i]), (v += value[i]));
+      if (cost > amount) continue;
+      if (v > bestV || (v === bestV && cost < bestCost)) {
+        bestV = v;
+        bestCost = cost;
+        best = blockers.map((_, i) => i).filter((i) => mask & (1 << i));
+      }
+    }
+  } else {
+    let left = amount;
+    for (const i of blockers.map((_, i) => i).sort((a, b) => value[b] / Math.max(1, lethal[b]) - value[a] / Math.max(1, lethal[a]))) {
+      if (lethal[i] <= left) ((left -= lethal[i]), best.push(i));
+    }
+  }
+  let left = amount;
+  for (const i of best) ((out[blockers[i].iid] = lethal[i]), (left -= lethal[i]));
+  // Le reste sur les survivants qui valent le plus (sans le piétinement, rien ne peut aller au joueur).
+  const rest = blockers.map((_, i) => i).filter((i) => !best.includes(i)).sort((a, b) => value[b] - value[a]);
+  for (const i of rest) {
+    if (left <= 0) break;
+    const n = Math.min(left, lethal[i]);
+    out[blockers[i].iid] += n;
+    left -= n;
+  }
+  if (left > 0) out[(rest[0] !== undefined ? blockers[rest[0]] : blockers[best[0] ?? 0]).iid] += left;
+  return out;
+}
+
+/** Vérifie une répartition choisie par le joueur ; renvoie un message d'erreur, ou null si elle est permise. */
+export function assignmentError(db: CardDb, state: GameState, p: Extract<GameState["pending"], { kind: "assignDamage" }>, assign: Record<string, number>): string | null {
+  let sum = 0;
+  for (const [k, n] of Object.entries(assign)) {
+    if (!Number.isInteger(n) || n < 0) return "Les blessures doivent être des nombres entiers positifs.";
+    if (k === "defender" ? !p.trample : !p.blockers.includes(k)) return "Blessures attribuées à une cible qui ne bloque pas.";
+    sum += n;
+  }
+  if (sum !== p.amount) return `Il faut répartir exactement ${p.amount} blessure(s) (${sum} attribuée(s)).`;
+  if ((assign.defender ?? 0) > 0) {
+    for (const b of p.blockers) {
+      const inst = state.cards[b];
+      if (inst?.zone === "battlefield" && (assign[b] ?? 0) < lethalFor(db, state, inst, p.deathtouch))
+        return `Piétinement : ${inst.name} doit recevoir des blessures mortelles avant que le reste aille au joueur.`;
+    }
+  }
+  return null;
+}
+
+/** Le joueur choisit sa répartition (créature bloquée par plusieurs créatures) ; les blessures de l'étape sont ensuite infligées. */
+export function assignDamage(db: CardDb, state: GameState, player: number, assign: Record<string, number>) {
+  const p = state.pending;
+  if (p?.kind !== "assignDamage" || p.player !== player) throw new RuleError("Aucune répartition de blessures à choisir.");
+  const err = assignmentError(db, state, p, assign);
+  if (err) throw new RuleError(err);
+  const combat = state.combat!;
+  (combat.assigned ??= {})[p.attacker] = { ...assign };
+  state.pending = null;
+  combatDamage(db, state, p.firstStrike);
+}
+
 export function combatDamage(db: CardDb, state: GameState, firstStrikeStep: boolean) {
   const combat = state.combat!;
+  // Un joueur humain choisit d'abord comment répartir les blessures de chaque créature bloquée par plusieurs créatures
+  // (seulement quand il n'a pas de quoi toutes les tuer : sinon la répartition par défaut est la bonne).
+  for (const attack of combat.attacks) {
+    const attacker = state.cards[attack.attacker];
+    if (!attacker || attacker.zone !== "battlefield" || combat.assigned?.[attacker.iid]) continue;
+    if (state.ai?.includes(attacker.controller) || !strikesNow(db, state, attacker, firstStrikeStep, combat.struckFirst)) continue;
+    const blockers = combat.blocks.filter((b) => b.attacker === attack.attacker).map((b) => state.cards[b.blocker]).filter((b) => b && b.zone === "battlefield");
+    if (blockers.length < 2) continue;
+    const amount = combatAmount(db, state, attacker);
+    const deathtouch = hasKeyword(db, state, attacker, "Deathtouch");
+    const total = blockers.reduce((n, b) => n + lethalFor(db, state, b, deathtouch), 0);
+    if (amount <= 0 || amount >= total) continue;
+    state.pending = {
+      kind: "assignDamage",
+      player: attacker.controller,
+      attacker: attacker.iid,
+      amount,
+      blockers: blockers.map((b) => b.iid),
+      trample: hasKeyword(db, state, attacker, "Trample"),
+      deathtouch,
+      firstStrike: firstStrikeStep,
+    };
+    return;
+  }
   const struck: string[] = [];
   const events: (() => void)[] = [];
 
@@ -286,15 +417,16 @@ export function combatDamage(db: CardDb, state: GameState, firstStrikeStep: bool
       continue;
     }
     const deathtouch = hasKeyword(db, state, attacker, "Deathtouch");
-    blockers.forEach((blocker, i) => {
-      const lethal = deathtouch ? 1 : Math.max(0, toughness(db, state, blocker) - blocker.damage);
-      const last = i === blockers.length - 1;
-      const amount = last && !trample ? dmg : Math.min(dmg, lethal);
-      dmg -= amount;
-      if (!protectedFrom(db, blocker, cardData(db, attacker).colors, state)) events.push(() => dealDamage(state, db, attacker, { kind: "card", iid: blocker.iid }, amount, true));
-    });
-    if (dmg > 0 && trample) hitDefender(dmg);
+    // 510.1c (Foundations) : répartition libre entre les bloqueurs, choisie par le joueur ou par défaut.
+    const chosen = combat.assigned?.[attacker.iid];
+    const split = chosen ?? autoAssignDamage(db, state, attacker.iid, blockers.map((b) => b.iid), dmg, trample, deathtouch);
+    for (const blocker of blockers) {
+      const amount = split[blocker.iid] ?? 0;
+      if (amount > 0 && !protectedFrom(db, blocker, cardData(db, attacker).colors, state)) events.push(() => dealDamage(state, db, attacker, { kind: "card", iid: blocker.iid }, amount, true));
+    }
+    if (trample) hitDefender(split.defender ?? 0);
   }
   for (const e of events) e();
+  combat.assigned = undefined;
   if (firstStrikeStep) combat.struckFirst = struck;
 }

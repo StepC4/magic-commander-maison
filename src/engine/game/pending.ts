@@ -14,7 +14,7 @@ import { cleanupDiscards, beginTurn } from "./turns.ts";
 import { applyEtbRules, askYesNo } from "./lands.ts";
 import { autoPay } from "./costs.ts";
 import { putOnStack, copySpell } from "./stack.ts";
-import { declareAttackers, declareBlockers } from "./combat.ts";
+import { declareAttackers, declareBlockers, assignDamage } from "./combat.ts";
 import { offerNewTargets } from "./copies.ts";
 
 // ───────────────────────── Choix en attente ─────────────────────────
@@ -63,6 +63,12 @@ export function handlePending(db: CardDb, state: GameState, action: Action) {
     case "declareBlockers":
       if (action.type === "declareBlockers") {
         declareBlockers(db, state, p.id, action.blocks);
+        return;
+      }
+      break;
+    case "assignDamage":
+      if (action.type === "assignDamage") {
+        assignDamage(db, state, p.id, action.assign);
         return;
       }
       break;

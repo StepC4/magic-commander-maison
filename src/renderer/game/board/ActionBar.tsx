@@ -94,6 +94,13 @@ export function makeActionBar(b: Board) {
         </div>
       );
     }
+    if (pending?.kind === "assignDamage") {
+      return (
+        <div className="action-bar">
+          <span>Répartis les blessures de {state.cards[pending.attacker]?.name} entre ses bloqueurs.</span>
+        </div>
+      );
+    }
     if (pending?.kind === "spellTargets") {
       return (
         <div className="action-bar">
