@@ -3,6 +3,8 @@ import { useState, type ReactNode } from "react";
 import { db } from "../../db.ts";
 import { cardData } from "../../../engine/characteristics.ts";
 import { possibleTargets } from "../../../engine/targets.ts";
+import { autoAssignDamage, lethalFor, assignmentError } from "../../../engine/game.ts";
+import type { GameState } from "../../../engine/types.ts";
 import { CardView } from "../CardView.tsx";
 import type { Board } from "./useBoard.tsx";
 
@@ -164,6 +166,81 @@ export function makeChooseCardsModal(b: Board) {
     );
   };
   return chooseCardsModal;
+}
+
+type AssignPending = Extract<GameState["pending"], { kind: "assignDamage" }>;
+
+/** Répartition des blessures d'un attaquant bloqué par plusieurs créatures (règles de Foundations : répartition libre). */
+function AssignDamageBody({ b, pending }: { b: Board; pending: AssignPending }) {
+  const { state, setPreview, viewer, dispatch } = b;
+  const [assign, setAssign] = useState<Record<string, number>>(() => autoAssignDamage(db, state, pending.attacker, pending.blockers, pending.amount, pending.trample, pending.deathtouch));
+  const attacker = state.cards[pending.attacker];
+  const used = Object.values(assign).reduce((a, n) => a + n, 0);
+  const left = pending.amount - used;
+  const error = left === 0 ? assignmentError(db, state, pending, assign) : null;
+  const bump = (key: string, d: number) => setAssign((a) => ({ ...a, [key]: Math.max(0, (a[key] ?? 0) + d) }));
+  const counter = (key: string) => (
+    <div className="row" style={{ justifyContent: "center", gap: 6 }}>
+      <button disabled={(assign[key] ?? 0) <= 0} onClick={() => bump(key, -1)}>
+        −
+      </button>
+      <strong style={{ minWidth: 24, textAlign: "center" }}>{assign[key] ?? 0}</strong>
+      <button disabled={left <= 0} onClick={() => bump(key, 1)}>
+        +
+      </button>
+    </div>
+  );
+  return (
+    <>
+      <h2>Répartis les {pending.amount} blessures de {attacker?.name}</h2>
+      <p className="hint">
+        Il reste {left} blessure(s) à répartir.{pending.deathtouch ? " Contact mortel : 1 blessure suffit pour tuer." : ""}
+        {pending.trample ? " Piétinement : le joueur ne reçoit l'excédent qu'une fois chaque bloqueur couvert de blessures mortelles." : ""}
+      </p>
+      <div className="zone-grid">
+        {pending.blockers.map((iid) => {
+          const inst = state.cards[iid];
+          if (!inst) return null;
+          const lethal = lethalFor(db, state, inst, pending.deathtouch);
+          return (
+            <div key={iid} style={{ textAlign: "center" }}>
+              <CardView state={state} inst={inst} highlight={(assign[iid] ?? 0) >= lethal ? "target" : null} onHover={() => setPreview(cardData(db, inst))} />
+              <div className="hint">mortelles : {lethal}</div>
+              {counter(iid)}
+            </div>
+          );
+        })}
+        {pending.trample && (
+          <div style={{ textAlign: "center", alignSelf: "center" }}>
+            <div>🧑 Joueur défenseur</div>
+            {counter("defender")}
+          </div>
+        )}
+      </div>
+      {error && <p className="hint">{error}</p>}
+      <div className="row">
+        <button className="primary" disabled={left !== 0 || !!error} onClick={() => dispatch({ type: "assignDamage", player: viewer, assign })}>
+          Valider
+        </button>
+        <button onClick={() => setAssign(autoAssignDamage(db, state, pending.attacker, pending.blockers, pending.amount, pending.trample, pending.deathtouch))}>Proposition par défaut</button>
+      </div>
+    </>
+  );
+}
+
+/** Rendu « assignDamageModal » de la table de jeu. */
+export function makeAssignDamageModal(b: Board) {
+  const { curtainFor, viewer, pending } = b;
+  const assignDamageModal = () => {
+    if (pending?.kind !== "assignDamage" || pending.player !== viewer || curtainFor !== null) return null;
+    const id = `assign:${pending.attacker}:${pending.firstStrike}:${pending.blockers.join()}`;
+    return (
+      <ChoiceModal id={id} title={`Blessures de ${b.state.cards[pending.attacker]?.name ?? "l'attaquant"}`} className="wide">
+        <AssignDamageBody key={id} b={b} pending={pending} />
+      </ChoiceModal>
+    );
+  };
+  return assignDamageModal;
 }
 
 /** Rendu « zoneModal » de la table de jeu. */

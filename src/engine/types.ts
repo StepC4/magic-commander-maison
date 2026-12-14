@@ -427,6 +427,8 @@ export interface Combat {
   declaredBy?: number[];
   /** Créatures ayant infligé des dégâts à l'étape d'initiative. */
   struckFirst: string[];
+  /** Répartition des blessures choisie par le joueur pour une créature bloquée par plusieurs créatures (iid du bloqueur ou "defender" → blessures). */
+  assigned?: Record<string, Record<string, number>>;
 }
 
 export type Pending =
@@ -461,7 +463,9 @@ export type Pending =
   /** Choisir un mode parmi plusieurs. */
   | { kind: "chooseMode"; player: number; prompt: string; modes: string[]; key: string; data: Record<string, unknown> }
   /** Choisir des permanents à sacrifier (ou autres cartes) pour payer un coût ou un effet. */
-  | { kind: "choosePermanents"; player: number; prompt: string; options: string[]; min: number; max: number; key: string; data: Record<string, unknown> };
+  | { kind: "choosePermanents"; player: number; prompt: string; options: string[]; min: number; max: number; key: string; data: Record<string, unknown> }
+  /** Répartir les blessures de combat d'une créature bloquée par plusieurs créatures (règles de Foundations : répartition libre). */
+  | { kind: "assignDamage"; player: number; attacker: string; amount: number; blockers: string[]; trample: boolean; deathtouch: boolean; firstStrike: boolean };
 
 export interface GameState {
   format: Format;
@@ -571,6 +575,8 @@ export type Action =
   | { type: "choose"; player: number; iids?: string[]; yes?: boolean; mode?: number; targets?: Target[] }
   | { type: "declareAttackers"; player: number; attacks: Attack[] }
   | { type: "declareBlockers"; player: number; blocks: Block[] }
+  /** Répartition des blessures d'un attaquant bloqué par plusieurs créatures : iid du bloqueur (ou "defender" avec le piétinement) → blessures. */
+  | { type: "assignDamage"; player: number; assign: Record<string, number> }
   | { type: "discard"; player: number; iids: string[] }
   | { type: "concede"; player: number }
   // Outils manuels pour les cartes dont l'effet n'est pas encore programmé.

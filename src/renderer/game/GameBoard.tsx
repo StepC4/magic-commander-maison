@@ -12,7 +12,7 @@ import { useBoard } from "./board/useBoard.tsx";
 import { makeBattlefield, makePlayerPanel, makeOppArea } from "./board/Battlefield.tsx";
 import { makeActionBar, makeLoopBar } from "./board/ActionBar.tsx";
 import { makeMenuContent } from "./board/CardMenu.tsx";
-import { makeSearchModal, makeShownCardModal, makeGraveTargetModal, makeChooseCardsModal, makeZoneModal } from "./board/Modals.tsx";
+import { makeSearchModal, makeShownCardModal, makeGraveTargetModal, makeChooseCardsModal, makeZoneModal, makeAssignDamageModal } from "./board/Modals.tsx";
 
 export function GameBoard(props: Props) {
   const board = useBoard(props);
@@ -32,6 +32,7 @@ export function GameBoard(props: Props) {
   const graveTargetModal = makeGraveTargetModal(board);
   const chooseCardsModal = makeChooseCardsModal(board);
   const zoneModal = makeZoneModal(board);
+  const assignDamageModal = makeAssignDamageModal(board);
 
   const topOpponents = opponents.length === 3 ? opponents.slice(0, 2) : opponents;
   const bottomOpponent = opponents.length === 3 ? opponents[2] : null;
@@ -234,6 +235,7 @@ export function GameBoard(props: Props) {
       {chooseCardsModal()}
       {graveTargetModal()}
       {shownCardModal()}
+      {assignDamageModal()}
       {notice && <div className="net-banner">{notice}</div>}
       {curtainFor !== null && (
         <div className="curtain">

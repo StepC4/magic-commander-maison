@@ -10,7 +10,7 @@ export { isSorcerySpeed, applyEtbRules, creatureTypesFor, askCreatureType, askYe
 export { commanderTax, costReduction, coloredReduction, findAlt, foretellAlt, spellManaCost, genericAdjustment, trinisphere, castableFromTop, canSeeTop, playableBy, citadelTop, altModes, graveyardCastAlt, canCastNow, barracudaLocked, autoPay, additionalCost } from "./game/costs.ts";
 export { emitTargeted, castWithoutPaying, copySpell, stackItemSpecs, finishPermanentSpell } from "./game/stack.ts";
 export { abilityList, activatedAbilities, cannotActivate, hasAnyCounter } from "./game/abilities.ts";
-export { canAttack, attackBanned, cantBeAttacked, attackTaxFor, cantAttackOwner, publicEnemies, requiredDefenders } from "./game/combat.ts";
+export { canAttack, attackBanned, cantBeAttacked, attackTaxFor, cantAttackOwner, publicEnemies, requiredDefenders, autoAssignDamage, lethalFor, assignmentError } from "./game/combat.ts";
 export { checkStateBased } from "./game/stateBased.ts";
 export { whoMustAct, playableLands, playableExile, manaSources, blockersFor, planManaPayment, planAutoTap, planTapAll } from "./game/queries.ts";
 export { type CopyHint, targetChoiceLabel, offerNewTargets } from "./game/copies.ts";

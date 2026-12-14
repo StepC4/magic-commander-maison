@@ -2,7 +2,7 @@
 import { isOpponent, sameTeam } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
 import { cardData, isLand, battlefieldOf, isCreature, power, hasKeyword, canBlock, toughness } from "../characteristics.ts";
-import { cantBeAttacked, attackTaxFor, attackBanned, canAttack, requiredDefenders, cantAttackOwner, stackItemSpecs } from "../game.ts";
+import { cantBeAttacked, attackTaxFor, attackBanned, canAttack, requiredDefenders, cantAttackOwner, stackItemSpecs, autoAssignDamage } from "../game.ts";
 import { type TargetSpec, possibleTargets } from "../targets.ts";
 import { sliverTypeChoice } from "../aiSliver.ts";
 import { colorChoice } from "../aiColor.ts";
@@ -375,6 +375,8 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
       return [{ type: "declareAttackers", player: me, attacks: quickAttacks(db, s, me) }];
     case "declareBlockers":
       return [{ type: "declareBlockers", player: me, blocks: quickBlocks(db, s, me) }];
+    case "assignDamage":
+      return [{ type: "assignDamage", player: me, assign: autoAssignDamage(db, s, p.attacker, p.blockers, p.amount, p.trample, p.deathtouch) }];
     case "search": {
       const land = safe(() => landSearchChoice(db, s, p), null);
       if (land) return land;
