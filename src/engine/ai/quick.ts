@@ -376,7 +376,7 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
     case "declareBlockers":
       return [{ type: "declareBlockers", player: me, blocks: quickBlocks(db, s, me) }];
     case "assignDamage":
-      return [{ type: "assignDamage", player: me, assign: autoAssignDamage(db, s, p.attacker, p.blockers, p.amount, p.trample, p.deathtouch) }];
+      return [{ type: "assignDamage", player: me, assign: autoAssignDamage(db, s, p.source, p.recipients, p.amount, p.trample, p.deathtouch) }];
     case "search": {
       const land = safe(() => landSearchChoice(db, s, p), null);
       if (land) return land;

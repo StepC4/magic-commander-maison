@@ -97,7 +97,9 @@ export function makeActionBar(b: Board) {
     if (pending?.kind === "assignDamage") {
       return (
         <div className="action-bar">
-          <span>Répartis les blessures de {state.cards[pending.attacker]?.name} entre ses bloqueurs.</span>
+          <span>
+            Répartis les blessures de {state.cards[pending.source]?.name} entre {pending.blocking ? "les attaquants qu'il bloque" : "ses bloqueurs"}.
+          </span>
         </div>
       );
     }

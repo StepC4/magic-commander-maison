@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { db } from "../../db.ts";
 import type { Card } from "../../../shared/cards.ts";
-import { decider, whoMustAct, applyAction, RuleError, planTapAll, playableLands, manaSources, planAutoTap, additionalCost, spellManaCost, findAlt, activatedAbilities, hasAnyCounter, cannotActivate, planManaPayment, landFaces, landBack, canCastNow, altModes, manaOptions, canAttack, blockersFor } from "../../../engine/game.ts";
+import { decider, whoMustAct, applyAction, RuleError, planTapAll, playableLands, manaSources, planAutoTap, additionalCost, spellManaCost, findAlt, activatedAbilities, hasAnyCounter, cannotActivate, planManaPayment, landFaces, landBack, canCastNow, altModes, manaOptions, canAttack, blockersFor, maxBlocks } from "../../../engine/game.ts";
 import { isPlaneswalker, cardData } from "../../../engine/characteristics.ts";
 import { scriptFor, costOf } from "../../../engine/cardScripts.ts";
 import { abilityOf } from "../../../engine/events.ts";
@@ -593,8 +593,12 @@ export function useBoard({ initial, net, onQuit, onReplay }: Props) {
           setError(`${state.cards[selectedBlocker].name} ne peut pas bloquer ${inst.name}.`);
           return;
         }
-        setBlocks((b) => [...b.filter((x) => x.blocker !== selectedBlocker), { blocker: selectedBlocker, attacker: inst.iid }]);
-        setSelectedBlocker(null);
+        // Un bloqueur qui peut bloquer plusieurs créatures reste choisi tant qu'il lui reste des blocages.
+        const max = maxBlocks(db, state, state.cards[selectedBlocker]);
+        const mine = blocks.filter((x) => x.blocker === selectedBlocker && x.attacker !== inst.iid);
+        const kept = max > 1 ? mine.slice(-(max - 1)) : [];
+        setBlocks((b) => [...b.filter((x) => x.blocker !== selectedBlocker), ...kept, { blocker: selectedBlocker, attacker: inst.iid }]);
+        if (kept.length + 1 >= max) setSelectedBlocker(null);
       }
       return;
     }
