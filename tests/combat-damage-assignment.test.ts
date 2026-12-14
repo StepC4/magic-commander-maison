@@ -57,7 +57,7 @@ function blocked(attackerAi: boolean, grants: string[] = []) {
 describe("répartition des blessures de combat entre plusieurs bloqueurs", () => {
   it("le joueur humain choisit : tout sur la Battlesphere", () => {
     let { s, arch, sphere, m1, m2 } = blocked(false);
-    expect(s.pending).toMatchObject({ kind: "assignDamage", player: 0, attacker: arch, amount: 3 });
+    expect(s.pending).toMatchObject({ kind: "assignDamage", player: 0, source: arch, amount: 3 });
     s = act(s, { type: "assignDamage", player: 0, assign: { [sphere]: 3, [m1]: 0, [m2]: 0 } });
     expect(s.cards[sphere].damage).toBe(3);
     expect(s.cards[m1].zone).toBe("battlefield");
@@ -93,7 +93,70 @@ describe("répartition des blessures de combat entre plusieurs bloqueurs", () =>
     s.cards[arch].counters["+1/+1"] = 6; // 8/8 : de quoi tuer la Battlesphere (7) ou les deux Myr, pas les trois
     const split = autoAssignDamage(cards, s, arch, [sphere, m1], 8, false, false);
     expect(split[sphere]).toBe(7);
-    const pending = { kind: "assignDamage" as const, player: 0, attacker: arch, amount: 3, blockers: [sphere, m1], trample: false, deathtouch: false, firstStrike: false };
+    const pending = { kind: "assignDamage" as const, player: 0, source: arch, amount: 3, recipients: [sphere, m1], blocking: false, trample: false, deathtouch: false, firstStrike: false };
     expect(quickChoice(cards, s, pending)[0]).toMatchObject({ type: "assignDamage", player: 0 });
+  });
+});
+
+// Deux jetons 3/3 attaquent ; Myr Battlesphere (4/7) peut bloquer une créature de plus et les bloque tous les deux.
+function doubleBlock(blockerAi: boolean, grant = true) {
+  const deckA = { name: "A", commanders: ["Voja, Jaws of the Conclave"], cards: [{ name: "Forest", count: 41 }] };
+  const deckB = { name: "B", commanders: ["Daretti, Scrap Savant"], cards: [{ name: "Mountain", count: 40 }, { name: "Myr Battlesphere", count: 1 }] };
+  let s = createGame(cards, [{ name: "Bot", deck: deckA, ai: true }, { name: "Moi", deck: deckB, ai: blockerAi }], "multi", 7);
+  while (s.pending?.kind === "mulligan") s = act(s, { type: "keep", player: s.pending.player });
+  let guard = 80;
+  while ((s.activePlayer !== 0 || s.step !== "main1") && guard-- > 0) {
+    if (s.pending?.kind === "declareAttackers") s = act(s, { type: "declareAttackers", player: s.pending.player, attacks: [] });
+    else if (s.pending?.kind === "declareBlockers") s = act(s, { type: "declareBlockers", player: s.pending.player, blocks: [] });
+    else if (s.pending?.kind === "discard") s = act(s, { type: "discard", player: s.pending.player, iids: s.players[s.pending.player].hand.slice(0, s.pending.count) });
+    else s = act(s, { type: "pass", player: s.priority });
+  }
+  const sphereInst = Object.values(s.cards).find((c) => c.owner === 1 && c.name === "Myr Battlesphere")!;
+  const p1 = s.players[1];
+  for (const z of [p1.library, p1.hand]) if (z.includes(sphereInst.iid)) z.splice(z.indexOf(sphereInst.iid), 1);
+  Object.assign(sphereInst, { zone: "battlefield", controller: 1, tapped: false, sick: false });
+  s.battlefield.push(sphereInst.iid);
+  if (grant) sphereInst.grants.push("BlockAdditional");
+  const sphere = sphereInst.iid;
+  const [w1, w2] = createToken(s, 0, tokenDef("Wolf", "Token Creature — Wolf", 3, 3, ["G"]), 2);
+  for (const w of [w1, w2]) s.cards[w].sick = false;
+  guard = 40;
+  while (s.pending?.kind !== "declareBlockers" && guard-- > 0) {
+    if (s.pending?.kind === "declareAttackers") s = act(s, { type: "declareAttackers", player: 0, attacks: [{ attacker: w1, defender: 1 }, { attacker: w2, defender: 1 }] });
+    else s = act(s, { type: "pass", player: s.priority });
+  }
+  return { s, sphere, w1, w2 };
+}
+
+const toDamage = (s: GameState) => {
+  let guard = 20;
+  while (s.step !== "combatDamage" && !s.pending && guard-- > 0) s = act(s, { type: "pass", player: s.priority });
+  return s;
+};
+
+describe("un bloqueur qui bloque plusieurs attaquants répartit ses blessures", () => {
+  it("sans capacité, une créature ne bloque qu'un attaquant", () => {
+    const { s, sphere, w1, w2 } = doubleBlock(false, false);
+    expect(() => act(s, { type: "declareBlockers", player: 1, blocks: [{ blocker: sphere, attacker: w1 }, { blocker: sphere, attacker: w2 }] })).toThrow(/bloque déjà/);
+  });
+
+  it("le joueur humain choisit : 3 sur le premier loup, 1 sur le second", () => {
+    const b = doubleBlock(false);
+    let s = act(b.s, { type: "declareBlockers", player: 1, blocks: [{ blocker: b.sphere, attacker: b.w1 }, { blocker: b.sphere, attacker: b.w2 }] });
+    s = toDamage(s);
+    expect(s.pending).toMatchObject({ kind: "assignDamage", player: 1, source: b.sphere, amount: 4, blocking: true, trample: false });
+    s = act(s, { type: "assignDamage", player: 1, assign: { [b.w1]: 3, [b.w2]: 1 } });
+    expect(s.battlefield).not.toContain(b.w1);
+    expect(s.cards[b.w2].damage).toBe(1);
+    // La Battlesphere reçoit les 6 blessures des deux loups et survit (7 d'endurance).
+    expect(s.cards[b.sphere].damage).toBe(6);
+  });
+
+  it("l'ordinateur tue un des deux attaquants au lieu de blesser les deux", () => {
+    const b = doubleBlock(true);
+    let s = act(b.s, { type: "declareBlockers", player: 1, blocks: [{ blocker: b.sphere, attacker: b.w1 }, { blocker: b.sphere, attacker: b.w2 }] });
+    s = toDamage(s);
+    expect(s.pending).toBeNull();
+    expect([b.w1, b.w2].filter((w) => s.battlefield.includes(w))).toHaveLength(1);
   });
 });

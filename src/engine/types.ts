@@ -427,7 +427,7 @@ export interface Combat {
   declaredBy?: number[];
   /** Créatures ayant infligé des dégâts à l'étape d'initiative. */
   struckFirst: string[];
-  /** Répartition des blessures choisie par le joueur pour une créature bloquée par plusieurs créatures (iid du bloqueur ou "defender" → blessures). */
+  /** Répartition des blessures choisie par le joueur pour une créature qui en blesse plusieurs (iid de la créature blessée ou "defender" → blessures), par iid de la source. */
   assigned?: Record<string, Record<string, number>>;
 }
 
@@ -464,8 +464,11 @@ export type Pending =
   | { kind: "chooseMode"; player: number; prompt: string; modes: string[]; key: string; data: Record<string, unknown> }
   /** Choisir des permanents à sacrifier (ou autres cartes) pour payer un coût ou un effet. */
   | { kind: "choosePermanents"; player: number; prompt: string; options: string[]; min: number; max: number; key: string; data: Record<string, unknown> }
-  /** Répartir les blessures de combat d'une créature bloquée par plusieurs créatures (règles de Foundations : répartition libre). */
-  | { kind: "assignDamage"; player: number; attacker: string; amount: number; blockers: string[]; trample: boolean; deathtouch: boolean; firstStrike: boolean };
+  /**
+   * Répartir les blessures de combat d'une créature entre plusieurs créatures (règles de Foundations : répartition libre) :
+   * un attaquant bloqué par plusieurs créatures, ou un bloqueur qui bloque plusieurs attaquants (`blocking`).
+   */
+  | { kind: "assignDamage"; player: number; source: string; amount: number; recipients: string[]; blocking: boolean; trample: boolean; deathtouch: boolean; firstStrike: boolean };
 
 export interface GameState {
   format: Format;

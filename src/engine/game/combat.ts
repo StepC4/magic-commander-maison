@@ -187,15 +187,31 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
   state.passes = 0;
 }
 
+const NUMBER_WORDS: Record<string, number> = { an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
+
+/** Nombre de créatures qu'un bloqueur peut bloquer (« can block an additional creature each combat », « any number of creatures »). */
+export function maxBlocks(db: CardDb, state: GameState, inst: CardInstance): number {
+  if (abilitiesLost(db, state, inst)) return 1;
+  if (inst.grants.includes("BlockAny")) return Infinity;
+  const text = cardData(db, inst).oracleText;
+  if (/can block any number of creatures/i.test(text)) return Infinity;
+  const m = /can block (an|one|two|three|four|five) additional creatures? each combat/i.exec(text);
+  const extra = (m ? NUMBER_WORDS[m[1].toLowerCase()] : 0) + inst.grants.filter((g) => g === "BlockAdditional").length;
+  return 1 + extra;
+}
+
 export function declareBlockers(db: CardDb, state: GameState, player: number, blocks: { blocker: string; attacker: string }[]) {
   const combat = state.combat!;
-  const used = new Set<string>();
+  const used = new Map<string, number>();
+  const pairs = new Set<string>();
   for (const b of blocks) {
     const blocker = getCard(state, b.blocker);
     const attacker = getCard(state, b.attacker);
     if (blocker.controller !== player || blocker.zone !== "battlefield") throw new RuleError(`${blocker.name} n'est pas à toi.`);
-    if (used.has(b.blocker)) throw new RuleError(`${blocker.name} bloque déjà.`);
-    used.add(b.blocker);
+    const n = (used.get(b.blocker) ?? 0) + 1;
+    if (n > maxBlocks(db, state, blocker) || pairs.has(`${b.blocker}>${b.attacker}`)) throw new RuleError(`${blocker.name} bloque déjà.`);
+    used.set(b.blocker, n);
+    pairs.add(`${b.blocker}>${b.attacker}`);
     const attack = combat.attacks.find((a) => a.attacker === b.attacker);
     if (!attack || !sameTeam(state, attack.defender, player)) throw new RuleError(`${attacker.name} ne t'attaque pas.`);
     if (!canBlock(db, state, blocker, attacker)) throw new RuleError(`${blocker.name} ne peut pas bloquer ${attacker.name}.`);
@@ -316,12 +332,12 @@ export function assignmentError(db: CardDb, state: GameState, p: Extract<GameSta
   let sum = 0;
   for (const [k, n] of Object.entries(assign)) {
     if (!Number.isInteger(n) || n < 0) return "Les blessures doivent être des nombres entiers positifs.";
-    if (k === "defender" ? !p.trample : !p.blockers.includes(k)) return "Blessures attribuées à une cible qui ne bloque pas.";
+    if (k === "defender" ? !p.trample : !p.recipients.includes(k)) return "Blessures attribuées à une créature qui n'est pas dans ce combat.";
     sum += n;
   }
   if (sum !== p.amount) return `Il faut répartir exactement ${p.amount} blessure(s) (${sum} attribuée(s)).`;
   if ((assign.defender ?? 0) > 0) {
-    for (const b of p.blockers) {
+    for (const b of p.recipients) {
       const inst = state.cards[b];
       if (inst?.zone === "battlefield" && (assign[b] ?? 0) < lethalFor(db, state, inst, p.deathtouch))
         return `Piétinement : ${inst.name} doit recevoir des blessures mortelles avant que le reste aille au joueur.`;
@@ -337,32 +353,54 @@ export function assignDamage(db: CardDb, state: GameState, player: number, assig
   const err = assignmentError(db, state, p, assign);
   if (err) throw new RuleError(err);
   const combat = state.combat!;
-  (combat.assigned ??= {})[p.attacker] = { ...assign };
+  (combat.assigned ??= {})[p.source] = { ...assign };
   state.pending = null;
   combatDamage(db, state, p.firstStrike);
 }
 
+/** Bloqueurs encore en jeu d'un attaquant. */
+function blockersOf(state: GameState, attacker: string): CardInstance[] {
+  return state.combat!.blocks.filter((b) => b.attacker === attacker).map((b) => state.cards[b.blocker]).filter((b) => b && b.zone === "battlefield");
+}
+
+/** Attaquants encore en jeu (et toujours attaquants) que bloque ce bloqueur. */
+function attackersBlockedBy(state: GameState, blocker: string): CardInstance[] {
+  const combat = state.combat!;
+  return [...new Set(combat.blocks.filter((b) => b.blocker === blocker).map((b) => b.attacker))]
+    .filter((a) => combat.attacks.some((x) => x.attacker === a))
+    .map((a) => state.cards[a])
+    .filter((a) => a && a.zone === "battlefield");
+}
+
 export function combatDamage(db: CardDb, state: GameState, firstStrikeStep: boolean) {
   const combat = state.combat!;
-  // Un joueur humain choisit d'abord comment répartir les blessures de chaque créature bloquée par plusieurs créatures
-  // (seulement quand il n'a pas de quoi toutes les tuer : sinon la répartition par défaut est la bonne).
+  // Un joueur humain choisit d'abord comment répartir les blessures de chaque créature bloquée par plusieurs créatures,
+  // ou qui bloque plusieurs attaquants (seulement quand il n'a pas de quoi toutes les tuer : sinon la répartition par défaut est la bonne).
+  const asks: { source: CardInstance; recipients: CardInstance[]; blocking: boolean }[] = [];
   for (const attack of combat.attacks) {
     const attacker = state.cards[attack.attacker];
-    if (!attacker || attacker.zone !== "battlefield" || combat.assigned?.[attacker.iid]) continue;
-    if (state.ai?.includes(attacker.controller) || !strikesNow(db, state, attacker, firstStrikeStep, combat.struckFirst)) continue;
-    const blockers = combat.blocks.filter((b) => b.attacker === attack.attacker).map((b) => state.cards[b.blocker]).filter((b) => b && b.zone === "battlefield");
-    if (blockers.length < 2) continue;
-    const amount = combatAmount(db, state, attacker);
-    const deathtouch = hasKeyword(db, state, attacker, "Deathtouch");
-    const total = blockers.reduce((n, b) => n + lethalFor(db, state, b, deathtouch), 0);
+    if (!attacker || attacker.zone !== "battlefield") continue;
+    asks.push({ source: attacker, recipients: blockersOf(state, attacker.iid), blocking: false });
+  }
+  for (const blocker of new Set(combat.blocks.map((b) => b.blocker))) {
+    const inst = state.cards[blocker];
+    if (inst?.zone === "battlefield") asks.push({ source: inst, recipients: attackersBlockedBy(state, blocker), blocking: true });
+  }
+  for (const { source, recipients, blocking } of asks) {
+    if (combat.assigned?.[source.iid] || recipients.length < 2) continue;
+    if (state.ai?.includes(source.controller) || !strikesNow(db, state, source, firstStrikeStep, combat.struckFirst)) continue;
+    const amount = combatAmount(db, state, source);
+    const deathtouch = hasKeyword(db, state, source, "Deathtouch");
+    const total = recipients.reduce((n, r) => n + lethalFor(db, state, r, deathtouch), 0);
     if (amount <= 0 || amount >= total) continue;
     state.pending = {
       kind: "assignDamage",
-      player: attacker.controller,
-      attacker: attacker.iid,
+      player: source.controller,
+      source: source.iid,
       amount,
-      blockers: blockers.map((b) => b.iid),
-      trample: hasKeyword(db, state, attacker, "Trample"),
+      recipients: recipients.map((r) => r.iid),
+      blocking,
+      trample: !blocking && hasKeyword(db, state, source, "Trample"),
       deathtouch,
       firstStrike: firstStrikeStep,
     };
@@ -371,22 +409,28 @@ export function combatDamage(db: CardDb, state: GameState, firstStrikeStep: bool
   const struck: string[] = [];
   const events: (() => void)[] = [];
 
+  // Blessures des bloqueurs : un bloqueur qui bloque plusieurs attaquants répartit ses blessures entre eux (510.1d).
+  for (const iid of new Set(combat.blocks.map((b) => b.blocker))) {
+    const blocker = state.cards[iid];
+    if (!blocker || blocker.zone !== "battlefield" || !strikesNow(db, state, blocker, firstStrikeStep, combat.struckFirst)) continue;
+    struck.push(blocker.iid);
+    const attackers = attackersBlockedBy(state, iid);
+    const dmg = combatAmount(db, state, blocker);
+    if (!attackers.length || dmg <= 0) continue;
+    const deathtouch = hasKeyword(db, state, blocker, "Deathtouch");
+    const split = attackers.length === 1 ? { [attackers[0].iid]: dmg } : (combat.assigned?.[iid] ?? autoAssignDamage(db, state, iid, attackers.map((a) => a.iid), dmg, false, deathtouch));
+    for (const attacker of attackers) {
+      const amount = split[attacker.iid] ?? 0;
+      if (amount <= 0 || protectedFrom(db, attacker, cardData(db, blocker).colors, state)) continue;
+      events.push(() => dealDamage(state, db, blocker, { kind: "card", iid: attacker.iid }, amount, true));
+    }
+  }
+
   for (const attack of combat.attacks) {
     const attacker = state.cards[attack.attacker];
     if (!attacker || attacker.zone !== "battlefield") continue;
-    const blockers = combat.blocks
-      .filter((b) => b.attacker === attack.attacker)
-      .map((b) => state.cards[b.blocker])
-      .filter((b) => b && b.zone === "battlefield");
+    const blockers = blockersOf(state, attack.attacker);
     const wasBlocked = combat.blocks.some((b) => b.attacker === attack.attacker);
-
-    for (const blocker of blockers) {
-      if (!strikesNow(db, state, blocker, firstStrikeStep, combat.struckFirst)) continue;
-      struck.push(blocker.iid);
-      const dmg = combatAmount(db, state, blocker);
-      if (protectedFrom(db, attacker, cardData(db, blocker).colors, state)) continue;
-      events.push(() => dealDamage(state, db, blocker, { kind: "card", iid: attacker.iid }, dmg, true));
-    }
 
     if (!strikesNow(db, state, attacker, firstStrikeStep, combat.struckFirst)) continue;
     struck.push(attacker.iid);

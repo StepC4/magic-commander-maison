@@ -31,16 +31,20 @@ export function makeBattlefield(b: Board) {
       state.battlefield.map((i) => state.cards[i]).filter((c) => c && attachedTo(c) === host);
     const cardFor = (inst: CardInstance, className?: string, stack?: CardInstance[]) => {
       const att = state.combat?.attacks.find((a) => a.attacker === inst.iid);
-      const blk = state.combat?.blocks.find((b) => b.blocker === inst.iid);
+      // Un bloqueur peut bloquer plusieurs attaquants : on les nomme tous.
+      const blockedNames = (list: { blocker: string; attacker: string }[] | undefined) =>
+        (list ?? []).filter((b) => b.blocker === inst.iid).map((b) => shownName(state.cards[b.attacker], viewer)).join(", ");
+      const blk = blockedNames(state.combat?.blocks);
+      const pendingBlk = blockedNames(blocks);
       const badge =
         inst.iid in attacks && (state.players.length > 2 || attacks[inst.iid].planeswalker)
           ? `→ ${attackLabel(attacks[inst.iid])}`
           : att && (state.players.length > 2 || att.planeswalker)
             ? `→ ${attackLabel(att)}`
             : blk
-              ? `bloque ${shownName(state.cards[blk.attacker], viewer)}`
-              : blocks.find((b) => b.blocker === inst.iid)
-                ? `bloque ${shownName(state.cards[blocks.find((b) => b.blocker === inst.iid)!.attacker], viewer)}`
+              ? `bloque ${blk}`
+              : pendingBlk
+                ? `bloque ${pendingBlk}`
                 : undefined;
       return (
         <CardView
