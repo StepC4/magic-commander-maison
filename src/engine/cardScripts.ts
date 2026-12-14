@@ -167,7 +167,9 @@ export type EventKind =
   /** Un joueur crée un jeton (iid = le jeton, player = son contrôleur) : Mirkwood Bats. */
   | "tokenCreated"
   /** Un joueur sacrifie un permanent (iid, snapshot, player = son contrôleur) : Mirkwood Bats. */
-  | "sacrificed";
+  | "sacrificed"
+  /** Salle (Room) : une porte vient d'être déverrouillée (iid = la Salle, amount = 0 pour la première porte, 1 pour la seconde, player = qui la déverrouille). */
+  | "unlock";
 
 export interface GameEvent {
   kind: EventKind;

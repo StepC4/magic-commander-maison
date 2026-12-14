@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import { lookupCard, type CardDb } from "../src/shared/cards.ts";
 import { parseDeckList } from "../src/shared/deckParser.ts";
-import { activatedAbilities, applyAction, createGame, updatePainter } from "../src/engine/game.ts";
+import { activatedAbilities, cannotActivate, applyAction, createGame, updatePainter } from "../src/engine/game.ts";
 import { cardData, hasKeyword, isCreature, power, toughness } from "../src/engine/characteristics.ts";
 import { scriptFor } from "../src/engine/cardScripts.ts";
 import "../src/engine/cards/index.ts";
@@ -366,11 +366,46 @@ describe("deck Anim Pakal : cartes", () => {
     expect(power(cards, s, s.cards[asp])).toBe(1);
     mana(s, 4);
     mana(s, 2, "W");
-    s = resolveAll(act(s, { type: "activate", player: 0, iid: room, ability: ab(s, room, "Déverrouiller Porcelain Gallery") }));
+    // Action spéciale : pas de pile, la porte est déverrouillée tout de suite.
+    s = act(s, { type: "activate", player: 0, iid: room, ability: ab(s, room, "🔓 Déverrouiller Porcelain Gallery") });
+    expect(s.stack).toHaveLength(0);
     expect(s.cards[room].doors).toEqual([true, true]);
     // Deux créatures : chacune a pour force et endurance de base 2.
     expect(power(cards, s, s.cards[asp])).toBe(2);
     expect(toughness(cards, s, s.cards[mother])).toBe(2);
+  });
+
+  it("Salle lancée par Porcelain Gallery : on déverrouille ensuite Dollmaker's Shop ; pas deux fois, pas hors phase principale", () => {
+    let s = ready();
+    const room = take(s, 0, "Dollmaker's Shop // Porcelain Gallery", "hand");
+    mana(s, 4);
+    mana(s, 2, "W");
+    s = resolveAll(act(s, { type: "cast", player: 0, iid: room, mode: "gallery" }));
+    expect(s.cards[room].castMode).toBe("gallery");
+    const shop = ab(s, room, "🔓 Déverrouiller Dollmaker's Shop");
+    expect(cannotActivate(cards, s, 0, s.cards[room], ab(s, room, "🔓 Déverrouiller Porcelain Gallery"))).toMatch(/déjà/);
+    expect(cannotActivate(cards, s, 0, s.cards[room], shop)).toBeNull();
+    mana(s, 1);
+    mana(s, 1, "W");
+    s = act(s, { type: "activate", player: 0, iid: room, ability: shop });
+    expect(s.cards[room].doors).toEqual([true, true]);
+    expect(cannotActivate(cards, s, 0, s.cards[room], shop)).toMatch(/déjà/);
+  });
+
+  it("Salle : événement « unlock » à chaque déverrouillage (déclencheurs « quand vous déverrouillez cette porte »)", () => {
+    let s = ready();
+    const room = take(s, 0, "Dollmaker's Shop // Porcelain Gallery", "battlefield");
+    // Les événements sont consommés par applyAction : on appelle la résolution directement.
+    activatedAbilities(cards, s, s.cards[room])[ab(s, room, "🔓 Déverrouiller Porcelain Gallery")].resolve({ db: cards, state: s, controller: 0, source: s.cards[room], targets: [] } as never);
+    expect(s.events.some((e) => e.kind === "unlock" && e.iid === room && e.amount === 1)).toBe(true);
+    expect(s.cards[room].doors).toEqual([true, true]);
+  });
+
+  it("Salle : impossible de déverrouiller hors de sa phase principale", () => {
+    let s = ready();
+    const room = take(s, 0, "Dollmaker's Shop // Porcelain Gallery", "battlefield");
+    s.step = "end";
+    expect(cannotActivate(cards, s, 0, s.cards[room], ab(s, room, "🔓 Déverrouiller Porcelain Gallery"))).toMatch(/principale/);
   });
 
   it("Dollmaker's Shop : une créature non-Jouet attaque, un Jouet est créé", () => {
