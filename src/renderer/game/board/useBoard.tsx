@@ -377,7 +377,7 @@ export function useBoard({ initial, net, onQuit, onReplay }: Props) {
     const ab = activatedAbilities(db, state, src)[mode.index];
     const cost = costOf(db, state, ab, src);
     if (mode.zone === "hand") return inst.iid !== src.iid && (!cost.discardFilter || cost.discardFilter(db, state, inst));
-    if (cost.tapCreatures) return inst.controller === viewer && !inst.tapped && !(cost.tap && inst.iid === src.iid) && cost.tapCreatures.filter(db, state, inst);
+    if (cost.tapCreatures) return inst.controller === viewer && !inst.tapped && !(cost.tap && inst.iid === src.iid) && cost.tapCreatures.filter(db, state, inst, src);
     if (cost.removeCounterFrom) return inst.controller === viewer && hasAnyCounter(inst);
     return inst.controller === viewer && !!cost.sacrifice?.filter(db, state, inst);
   };
@@ -429,7 +429,7 @@ export function useBoard({ initial, net, onQuit, onReplay }: Props) {
     }
     const minPower = cost.tapCreatures?.minPower;
     // Selle : autant de créatures qu'on veut (jusqu'à toutes celles qui conviennent).
-    const need = minPower !== undefined ? state.battlefield.filter((i) => state.cards[i].controller === viewer && !state.cards[i].tapped && !(cost.tap && i === inst.iid) && cost.tapCreatures!.filter(db, state, state.cards[i])).length : (cost.sacrifice?.n ?? cost.tapCreatures?.n ?? (cost.removeCounterFrom ? 1 : undefined) ?? cost.discard ?? 0);
+    const need = minPower !== undefined ? state.battlefield.filter((i) => state.cards[i].controller === viewer && !state.cards[i].tapped && !(cost.tap && i === inst.iid) && cost.tapCreatures!.filter(db, state, state.cards[i], inst)).length : (cost.sacrifice?.n ?? cost.tapCreatures?.n ?? (cost.removeCounterFrom ? 1 : undefined) ?? cost.discard ?? 0);
     if (need > 0 && !step.costChoices) {
       setMode({
         kind: "cost",

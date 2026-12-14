@@ -138,6 +138,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.faceDown;
   delete inst.copyPending;
   delete inst.backFace;
+  delete inst.adventureCasting;
   delete inst.suppressedBy;
   delete inst.chosenName;
   delete inst.frozen;

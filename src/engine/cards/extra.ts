@@ -13,6 +13,7 @@ import { addCounters, becomeMonarch, createToken, dealDamage, destroy, drawCards
 import { possibleTargets } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
 import { alive, choose, creaturesOf, self, spell, targetCard } from "./lib/base.ts";
+import { modalSpell } from "./lib/index.ts";
 import { annihilator, becomeCreature, convoke, onCast, putOnto, unearth } from "./lib/keywords.ts";
 
 // ───────────────────────── Aides ─────────────────────────
@@ -312,14 +313,24 @@ defineChoice("kindredSummons", (db, state, player, answer, data) => {
   log(state, `Kindred Summons : ${found.map((i) => state.cards[i].name).join(", ") || "aucune créature"} (${type}) arrive(nt) sur le champ de bataille.`);
 });
 
-spell("Return of the Wildspeaker", {
-  targets: [],
-  summary: "Au choix : piocher autant que la plus grande force parmi tes non-Humains, ou +3/+3 à tes créatures non-Humaines.",
-  resolve: ({ state, controller }) => ask(state, { kind: "chooseMode", player: controller, prompt: "Return of the Wildspeaker : quel mode ?", modes: ["Piocher (plus grande force parmi tes non-Humains)", "Tes créatures non-Humaines gagnent +3/+3"], key: "wildspeaker", data: {} }),
-});
-defineChoice("wildspeaker", (db, state, player, answer) => {
+// « Choose one » : le mode se choisit au lancement (un mode de lancement par choix).
+spell(
+  "Return of the Wildspeaker",
+  modalSpell({
+    cost: "{4}{G}",
+    pick: 1,
+    instant: true,
+    summary: "Choisis un mode au lancement : piocher autant que la plus grande force parmi tes non-Humains, ou +3/+3 à tes créatures non-Humaines.",
+    modes: [
+      { name: "piocher (plus grande force parmi tes non-Humains)", targets: [], run: ({ db, state, controller }) => wildspeaker(db, state, controller, 0) },
+      { name: "tes créatures non-Humaines gagnent +3/+3", targets: [], run: ({ db, state, controller }) => wildspeaker(db, state, controller, 1) },
+    ],
+  }),
+);
+defineChoice("wildspeaker", (db, state, player, answer) => wildspeaker(db, state, player, answer.mode ?? 0));
+function wildspeaker(db: CardDb, state: GameState, player: number, mode: number) {
   const nonHumans = creaturesOf(db, state, player).filter((c) => !hasCreatureType(db, state, c, "Human"));
-  if ((answer.mode ?? 0) === 0) {
+  if (mode === 0) {
     const n = Math.max(0, ...nonHumans.map((c) => powerOf(db, state, c)));
     drawCards(state, player, n);
     log(state, `${playerName(state, player)} pioche ${n} carte(s).`);
@@ -327,7 +338,7 @@ defineChoice("wildspeaker", (db, state, player, answer) => {
     for (const c of nonHumans) pump(state, c.iid, 3, 3);
     log(state, `Les créatures non-Humaines de ${playerName(state, player)} gagnent +3/+3.`);
   }
-});
+}
 
 const powerOf = (db: CardDb, state: GameState, inst: CardInstance) => power(db, state, inst);
 

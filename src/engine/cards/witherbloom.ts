@@ -2,8 +2,8 @@
 // Règles ajoutées au moteur pour ces cartes : délire (Empty the Pits), X maximal (Open the Way), coût de base d'un sort à options
 // (Dance of the Tumbleweeds), mana d'une créature (Itlimoc, Brightcap Badger), Arachnogenesis (fogNonSpider), créatures mortes ce tour.
 import type { CardDb } from "../../shared/cards.ts";
-import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type TriggeredAbility } from "../cardScripts.ts";
-import { battlefieldOf, cardData, isArtifact, isCreature, isInstant, isLand, isPlaneswalker, isSorcery, power } from "../characteristics.ts";
+import { choiceHandler, defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
+import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isInstant, isLand, isPlaneswalker, isSorcery, power } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
 import { abilityByKey } from "../events.ts";
 import { addCounters, createToken, destroy, dealDamage, drawCards, gainLife, log, loseLife, moveCard, opponents, payLife, playerName, random, sacrifice, shuffle, tokenDef } from "../ops.ts";
@@ -66,7 +66,8 @@ defineCard("Witherbloom, the Balancer", {
       label: "Tes éphémères et rituels ont l'affinité pour les créatures",
       amount: (db, state, me, s) => {
         const card = cardData(db, s);
-        return s.owner === me.controller && (isInstant(card) || isSorcery(card)) ? creatureCount(db, state, me.controller) : 0;
+        // Seuls les sorts du contrôleur passent ici (costReduction) : une carte d'un adversaire lancée par Outrageous Robbery compte aussi.
+        return isInstant(card) || isSorcery(card) ? creatureCount(db, state, me.controller) : 0;
       },
     },
   ],
@@ -184,7 +185,7 @@ defineCard("Brightcap Badger // Fungus Frolic", {
   statics: [
     {
       label: "Chaque Champignon et chaque Saproling que tu contrôles a « {T} : ajoute {G} »",
-      appliesTo: (db, _s, me, o) => o.zone === "battlefield" && o.controller === me.controller && /\b(Fungus|Saproling)\b/.test(cardData(db, o).typeLine.split("—")[1] ?? ""),
+      appliesTo: (db, s, me, o) => o.zone === "battlefield" && o.controller === me.controller && isCreature(cardData(db, o)) && (hasCreatureType(db, s, o, "Fungus") || hasCreatureType(db, s, o, "Saproling")),
       manaColor: "G",
     },
   ],
@@ -218,7 +219,7 @@ defineCard("Brightcap Badger // Fungus Frolic", {
 
 const WIZARD_PUMP = (state: GameState, db: CardDb, controller: number) => {
   for (const c of creaturesOf(db, state, controller)) {
-    if (!/\bWizard\b/.test(cardData(db, c).typeLine.split("—")[1] ?? "")) continue;
+    if (!hasCreatureType(db, state, c, "Wizard")) continue; // changelins compris (Springleaf Parade)
     c.grants.push("Lifelink");
     c.boost[0] += 1;
   }
@@ -288,17 +289,34 @@ spell("Necrotic Hex", {
   targets: [],
   summary: "Chaque joueur sacrifie six créatures de son choix. Tu crées six Zombies 2/2 noirs engagés.",
   resolve: ({ db, state, controller }) => {
-    for (const p of state.players) {
-      if (p.lost) continue;
-      const options = creaturesOf(db, state, p.id).map((i) => i.iid);
-      choose(state, p.id, "Necrotic Hex : choisis six créatures à sacrifier.", options, 6, 6, "sacrificeChosen");
-    }
-    // Les Zombies arrivent une fois les sacrifices faits (ils ne peuvent pas être sacrifiés).
-    ask(state, { kind: "yesNo", player: controller, prompt: "Necrotic Hex : crée six Zombies 2/2 engagés ?", key: "hexZombies", data: {} });
-    void db;
+    // Les Zombies arrivent une fois les sacrifices faits (ils ne peuvent pas être sacrifiés) : le dernier choix les crée.
+    eachPlayerSacrifices(db, state, 6, "Necrotic Hex : choisis six créatures à sacrifier.", { key: "hexZombies", controller, data: {} });
   },
 });
 defineChoice("hexZombies", (_db, state, player) => tapped(state, make(state, player, ZOMBIE, 6)));
+
+/**
+ * Chaque joueur sacrifie n créatures de son choix, puis la suite (`then`) s'applique une fois tous les sacrifices faits
+ * (tout de suite si personne n'a de créature).
+ */
+function eachPlayerSacrifices(db: CardDb, state: GameState, n: number, prompt: string, then: { key: string; controller: number; data: Record<string, unknown> }) {
+  const who = state.players.filter((p) => !p.lost && creaturesOf(db, state, p.id).length > 0);
+  if (!who.length) {
+    abilityThen(db, state, then);
+    return;
+  }
+  who.forEach((p, k) => {
+    const options = creaturesOf(db, state, p.id).map((i) => i.iid);
+    choose(state, p.id, prompt, options, n, n, "witherSacrifice", k === who.length - 1 ? { then } : {});
+  });
+}
+const abilityThen = (db: CardDb, state: GameState, then: { key: string; controller: number; data: Record<string, unknown> }) =>
+  choiceHandler(then.key)?.(db, state, then.controller, {}, then.data);
+defineChoice("witherSacrifice", (db, state, _p, answer, data) => {
+  for (const iid of answer.iids ?? []) sacrifice(state, iid);
+  const then = data.then as { key: string; controller: number; data: Record<string, unknown> } | undefined;
+  if (then) abilityThen(db, state, then);
+});
 
 spell("Ezuri's Predation", {
   targets: [],
@@ -345,15 +363,11 @@ spell("In Garruk's Wake", {
 spell("Dregs of Sorrow", {
   targets: [],
   summary: "Détruit X créatures non noires ciblées. Tu pioches X cartes.",
-  resolve: ({ db, state, controller, x }) => {
-    const options = state.battlefield.filter((i) => {
-      const c = state.cards[i];
-      if (!c) return false;
-      const card = cardData(db, c);
-      return isCreature(card) && !card.colors.includes("B");
-    });
-    choose(state, controller, `Dregs of Sorrow : choisis ${x} créature(s) non noire(s) à détruire.`, options, Math.min(x, options.length), x, "dregsDestroy", { x });
-    void db;
+  resolve: ({ db, state, controller, x, item }) => {
+    // X cibles choisies à la résolution, parmi les cibles légales (défense talismanique, protection…).
+    const options = targetOptions(db, state, { kind: "creature", label: "", where: (st, d, i) => !cardData(d, st.cards[i]).colors.includes("B") }, controller, item.iid);
+    if (options.length && x > 0) choose(state, controller, `Dregs of Sorrow : choisis ${x} créature(s) non noire(s) à détruire.`, options, Math.min(x, options.length), x, "dregsDestroy", { x });
+    else drawCards(state, controller, x);
   },
 });
 defineChoice("dregsDestroy", (db, state, player, answer, data) => {
@@ -400,7 +414,8 @@ spell("Imp's Mischief", {
     const card = item.iid && state.cards[item.iid] ? cardData(db, state.cards[item.iid]) : null;
     if (item.targets.length !== 1) return;
     changeTarget(db, state, controller, item);
-    if (card) loseLife(state, controller, card.cmc);
+    // Valeur de mana du sort sur la pile : X compris.
+    if (card) loseLife(state, controller, card.cmc + item.x * (card.manaCost.match(/\{X\}/g)?.length ?? 0));
   },
 });
 
@@ -548,7 +563,7 @@ defineChoice("danceToken", (db, state, player) => danceElemental(db, state, play
 
 // ───────────────────────── Sorts avec {X} ─────────────────────────
 
-spell("Empty the Pits", { targets: [], delve: true, summary: "Délire. Crée X Zombies 2/2 noirs engagés.", resolve: ({ state, controller, x }) => tapped(state, make(state, controller, ZOMBIE, x)) });
+spell("Empty the Pits", { targets: [], delve: true, summary: "Delve (chaque carte exilée de ton cimetière paie {1}). Crée X Zombies 2/2 noirs engagés.", resolve: ({ state, controller, x }) => tapped(state, make(state, controller, ZOMBIE, x)) });
 
 spell("Open the Way", {
   targets: [],
@@ -631,13 +646,11 @@ defineChoice("wildestDreams", (_db, state, _p, answer) => {
 spell("Spinning Wheel Kick", {
   targets: [{ kind: "creatureYouControl", label: "Cible : une créature que tu contrôles" }],
   summary: "La créature ciblée inflige à chacune de X créatures et/ou planeswalkers ciblés des blessures égales à sa force.",
-  resolve: ({ db, state, controller, targets, x }) => {
+  resolve: ({ db, state, controller, targets, x, item }) => {
     const src = alive(state, targetCard(targets[0]));
     if (!src) return;
-    const options = state.battlefield.filter((i) => {
-      const c = state.cards[i];
-      return !!c && (isCreature(cardData(db, c)) || isPlaneswalker(cardData(db, c)));
-    });
+    // X cibles choisies à la résolution, parmi les cibles légales (défense talismanique, protection…).
+    const options = targetOptions(db, state, { kind: "creatureOrPlaneswalker", label: "" }, controller, item.iid);
     choose(state, controller, `Spinning Wheel Kick : choisis ${x} créature(s) et/ou planeswalker(s) qui subissent des blessures.`, options, Math.min(x, options.length), x, "wheelKick", { src: src.iid });
   },
 });
@@ -669,7 +682,7 @@ const darkSalvationEffect = (db: CardDb, state: GameState, controller: number, x
   make(state, t.player, ZOMBIE, x);
   const victim = targets[1]?.kind === "card" ? alive(state, targets[1].iid) : null;
   if (victim) {
-    const zombies = battlefieldOf(state, t.player).filter((i) => /\bZombie\b/.test(cardData(db, i).typeLine.split("—")[1] ?? "")).length;
+    const zombies = battlefieldOf(state, t.player).filter((i) => isCreature(cardData(db, i)) && hasCreatureType(db, state, i, "Zombie")).length;
     victim.boost = [victim.boost[0] - zombies, victim.boost[1] - zombies];
     log(state, `${victim.name} reçoit -${zombies}/-${zombies} jusqu'à la fin du tour.`);
   }
@@ -687,7 +700,7 @@ spell("Dark Salvation", {
 });
 
 spell("Season of Loss", seasonOfLoss());
-function seasonOfLoss() {
+function seasonOfLoss(): SpellScript {
   const costs = [1, 2, 3];
   const combos: number[][] = [];
   const rec = (start: number, acc: number[], total: number) => {
@@ -696,38 +709,46 @@ function seasonOfLoss() {
   };
   rec(0, [], 0);
   combos.sort((a, b) => a.length - b.length || a.join().localeCompare(b.join()));
-  return modalSpell({
+  const base = modalSpell({
     cost: "{3}{B}{B}",
     pick: 1,
     combos,
     summary: "Choisis jusqu'à cinq {P} de modes (le même plusieurs fois possible) : {P} chaque joueur sacrifie une créature ; {P}{P} tu pioches une carte par créature morte sous ton contrôle ce tour ; {P}{P}{P} chaque adversaire perd X PV, X étant le nombre de cartes de créature dans ton cimetière.",
     modes: [
-      {
-        name: "{P} chaque joueur sacrifie une créature",
-        targets: [],
-        run: ({ db, state }) => {
-          for (const p of state.players) if (!p.lost) choose(state, p.id, "Season of Loss : choisis une créature à sacrifier.", creaturesOf(db, state, p.id).map((i) => i.iid), 1, 1, "sacrificeChosen");
-        },
-      },
-      {
-        name: "{P}{P} piocher par créature morte",
-        targets: [],
-        run: ({ state, controller }) => {
-          const d = state.players[controller].creaturesDied;
-          drawCards(state, controller, d?.turn === state.turn ? d.n : 0);
-        },
-      },
-      {
-        name: "{P}{P}{P} chaque adversaire perd X PV",
-        targets: [],
-        run: ({ db, state, controller }) => {
-          const x = state.players[controller].graveyard.filter((i) => isCreature(cardData(db, state.cards[i]))).length;
-          for (const o of opponents(state, controller)) loseLife(state, o, x);
-        },
-      },
+      { name: "{P} chaque joueur sacrifie une créature", targets: [], run: () => undefined },
+      { name: "{P}{P} piocher par créature morte", targets: [], run: () => undefined },
+      { name: "{P}{P}{P} chaque adversaire perd X PV", targets: [], run: () => undefined },
     ],
   });
+  // Les modes s'appliquent dans l'ordre : la pioche et la perte de PV attendent la fin des sacrifices choisis avant elles.
+  return {
+    ...base,
+    resolve: ({ db, state, controller }) => seasonRun(db, state, controller, combos[0]),
+    alt: (base.alt ?? []).map((a, k) => ({ ...a, resolve: ({ db, state, controller }) => seasonRun(db, state, controller, combos[k + 1]) })),
+  };
 }
+function seasonRun(db: CardDb, state: GameState, controller: number, modes: number[]) {
+  for (let k = 0; k < modes.length; k++) {
+    const m = modes[k];
+    if (m === 0) {
+      eachPlayerSacrifices(db, state, 1, "Season of Loss : choisis une créature à sacrifier.", { key: "seasonRest", controller, data: { modes: modes.slice(k + 1) } });
+      return;
+    }
+    if (m === 1) {
+      // Les morts des sacrifices qui viennent d'avoir lieu ne sont pas encore comptées (événements pas encore traités).
+      const d = state.players[controller].creaturesDied;
+      const fresh = state.events.filter((e) => e.kind === "dies" && e.snapshot && e.snapshot.controller === controller && isCreature(cardData(db, e.snapshot))).length;
+      drawCards(state, controller, (d?.turn === state.turn ? d.n : 0) + fresh);
+    } else {
+      const x = state.players[controller].graveyard.filter((i) => isCreature(cardData(db, state.cards[i]))).length;
+      for (const o of opponents(state, controller)) loseLife(state, o, x);
+    }
+  }
+}
+defineChoice("seasonRest", (db, state, player, _answer, data) => {
+  const modes = data.modes as number[];
+  if (modes.length) seasonRun(db, state, player, modes);
+});
 
 spell("Arachnogenesis", {
   targets: [],
@@ -932,18 +953,23 @@ defineCard("Field of the Dead", {
       condition: (db, state, me, e) => {
         const o = e.iid ? state.cards[e.iid] : undefined;
         if (!o || o.controller !== me.controller || o.zone !== "battlefield" || !isLand(cardData(db, o))) return false;
-        const names = new Set(battlefieldOf(state, me.controller).filter((i) => isLand(cardData(db, i))).map((i) => cardData(db, i).name));
-        return names.size >= 7;
+        return sevenLandNames(db, state, me.controller);
       },
-      resolve: ({ state, controller }) => void make(state, controller, ZOMBIE, 1),
+      // « if » : la condition est vérifiée de nouveau à la résolution.
+      resolve: ({ db, state, controller }) => {
+        if (sevenLandNames(db, state, controller)) make(state, controller, ZOMBIE, 1);
+      },
     },
   ],
 });
 
+const sevenLandNames = (db: CardDb, state: GameState, p: number) =>
+  new Set(battlefieldOf(state, p).filter((i) => isLand(cardData(db, i))).map((i) => cardData(db, i).name)).size >= 7;
+
 /** Station : engager une autre créature pour mettre des marqueurs de charge égaux à sa force. */
 const station: ActivatedAbility = {
   label: "Station (engager une autre créature : marqueurs de charge égaux à sa force)",
-  cost: { tapCreatures: { n: 1, label: "une autre créature", filter: isCreatureInst } },
+  cost: { tapCreatures: { n: 1, label: "une autre créature", filter: (db, _s, i, src) => i.iid !== src?.iid && isCreature(cardData(db, i)) } },
   sorcery: true,
   resolve: ({ db, state, source, item }) => {
     const me = alive(state, source?.iid);
@@ -1029,11 +1055,10 @@ defineCard("Tarrian's Journal // The Tomb of Aclazotz", {
     },
     {
       label: "{2}, {T}, défausse ta main : transforme Tarrian's Journal",
-      cost: { mana: "{2}", tap: true },
-      resolve: ({ state, controller, source }) => {
+      cost: { mana: "{2}", tap: true, discardHand: true },
+      resolve: ({ state, source }) => {
         const me = alive(state, source?.iid);
-        if (!me) return;
-        for (const iid of [...state.players[controller].hand]) moveCard(state, iid, "graveyard");
+        if (!me || me.transformed) return;
         me.transformed = true;
         log(state, "Tarrian's Journal se transforme en The Tomb of Aclazotz.");
       },
@@ -1061,7 +1086,7 @@ defineCard("Growing Rites of Itlimoc // Itlimoc, Cradle of the Sun", {
   complete: true,
   triggered: [
     {
-      label: "Arrive : regarde les quatre cartes du dessus ; tu peux révéler une créature et la mettre en main, le reste va sous la bibliothèque",
+      label: "Arrive : regarde les quatre cartes du dessus ; tu peux révéler une créature et la mettre en main, le reste va sous la bibliothèque dans l'ordre de ton choix",
       event: "etb",
       condition: (_db, _s, me, e) => e.iid === me.iid && !me.transformed,
       resolve: ({ db, state, controller }) => {
@@ -1098,8 +1123,31 @@ defineChoice("ritesLook", (_db, state, player, answer, data) => {
     moveCard(state, got, "hand");
     log(state, `${playerName(state, player)} révèle ${state.cards[got].name} et le met dans sa main.`);
   }
-  bottomRandom(state, player, (data.top as string[]).filter((i) => i !== got && state.cards[i]?.zone === "library"));
+  orderBottom(state, player, (data.top as string[]).filter((i) => i !== got && state.cards[i]?.zone === "library"));
 });
+/** « Mets le reste au-dessous de ta bibliothèque dans l'ordre de ton choix » : une carte à la fois, la première choisie tout en dessous… en premier. */
+function orderBottom(state: GameState, player: number, rest: string[]) {
+  if (rest.length <= 1) {
+    bottomInOrder(state, player, rest);
+    return;
+  }
+  ask(state, { kind: "choosePermanents", player, prompt: `Growing Rites of Itlimoc : quelle carte mettre au-dessous de ta bibliothèque maintenant ? (${rest.length} restantes ; la dernière choisie sera tout en dessous)`, options: rest, min: 1, max: 1, key: "ritesBottom", data: { rest } });
+}
+defineChoice("ritesBottom", (_db, state, player, answer, data) => {
+  const rest = (data.rest as string[]).filter((i) => state.cards[i]?.zone === "library");
+  const pick = answer.iids?.[0] && rest.includes(answer.iids[0]) ? answer.iids[0] : rest[0];
+  if (!pick) return;
+  bottomInOrder(state, player, [pick]);
+  orderBottom(state, player, rest.filter((i) => i !== pick));
+});
+function bottomInOrder(state: GameState, player: number, iids: string[]) {
+  const lib = state.players[player].library;
+  for (const iid of iids) {
+    const at = lib.indexOf(iid);
+    if (at >= 0) lib.splice(at, 1);
+    lib.push(iid);
+  }
+}
 defineCard("Itlimoc, Cradle of the Sun", { complete: true }); // « {T} : {G} » et « {T} : {G} par créature » : gérés par le moteur (lands.ts)
 
 defineKeywordAbility("returnOnDeath", {
@@ -1115,3 +1163,54 @@ defineKeywordAbility("returnOnDeath", {
   },
 });
 karoo("Golgari Rot Farm");
+
+// ───────────────────────── Terrains avec une aventure ─────────────────────────
+// La face terrain (« arrive engagé », « {T} : ajoute… ») est gérée par le moteur ; l'aventure se lance depuis la main,
+// puis la carte part en exil d'où le terrain pourra être joué.
+
+const HERO = tokenDef("Hero", "Token Creature — Hero", 1, 1, []);
+defineCard("Hero", { complete: true });
+
+/** Sort principal d'une carte-terrain : jamais lancé (c'est un terrain), seulement son aventure. */
+const landAdventure = (summary: string, alt: NonNullable<SpellScript["alt"]>[number]): SpellScript => ({ targets: [], summary, resolve: () => undefined, alt: [alt] });
+
+defineCard("Zanarkand, Ancient Metropolis // Lasting Fayth", {
+  complete: true,
+  etb: { tapped: true },
+  spell: landAdventure("Terrain (arrive engagé, {T} : {G}). Aventure Lasting Fayth {4}{G}{G} (rituel) : crée un Héros 1/1 incolore, avec un marqueur +1/+1 par terrain que tu contrôles.", {
+    key: "adventure",
+    adventure: true,
+    label: "Aventure : Lasting Fayth {4}{G}{G}",
+    cost: "{4}{G}{G}",
+    targets: [],
+    resolve: ({ db, state, controller }) => {
+      const [hero] = make(state, controller, HERO, 1);
+      const lands = battlefieldOf(state, controller).filter((i) => isLand(cardData(db, i))).length;
+      if (hero && state.cards[hero]?.zone === "battlefield" && lands > 0) addCounters(state, hero, "+1/+1", lands);
+    },
+  }),
+});
+
+defineCard("Midgar, City of Mako // Reactor Raid", {
+  complete: true,
+  etb: { tapped: true },
+  spell: landAdventure("Terrain (arrive engagé, {T} : {B}). Aventure Reactor Raid {2}{B} (rituel) : tu peux sacrifier un artefact ou une créature ; si tu le fais, pioche deux cartes.", {
+    key: "adventure",
+    adventure: true,
+    label: "Aventure : Reactor Raid {2}{B}",
+    cost: "{2}{B}",
+    targets: [],
+    resolve: ({ db, state, controller }) => {
+      const options = battlefieldOf(state, controller)
+        .filter((i) => isArtifact(cardData(db, i)) || isCreature(cardData(db, i)))
+        .map((i) => i.iid);
+      choose(state, controller, "Reactor Raid : sacrifier un artefact ou une créature pour piocher deux cartes ? (facultatif)", options, 0, 1, "reactorRaid");
+    },
+  }),
+});
+defineChoice("reactorRaid", (_db, state, player, answer) => {
+  const iid = answer.iids?.[0];
+  if (!iid || state.cards[iid]?.zone !== "battlefield") return;
+  sacrifice(state, iid);
+  if (state.cards[iid]?.zone !== "battlefield") drawCards(state, player, 2);
+});

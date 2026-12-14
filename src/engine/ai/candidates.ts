@@ -114,7 +114,7 @@ export function manaBoosts(db: CardDb, s: GameState, me: number, limit = 16): Ma
         if (!cost?.tapCreatures || cost.mana || cost.life || cost.sacrifice || cost.sacrificeSelf) continue;
         if (safe(() => cannotActivate(db, t, me, inst, index), "x") !== null) continue;
         const options = battlefieldOf(t, me)
-          .filter((i) => !i.tapped && i.iid !== inst.iid && safe(() => cost.tapCreatures!.filter(db, t, i), false))
+          .filter((i) => !i.tapped && i.iid !== inst.iid && safe(() => cost.tapCreatures!.filter(db, t, i, inst), false))
           // Les artefacts qui produisent eux-mêmes du mana servent au paiement normal.
           .filter((i) => !safe(() => manaOptions(db, t, i).length > 0, false))
           .sort((a, b) => {
@@ -341,7 +341,7 @@ function animationUseful(s: GameState, me: number, inst: CardInstance): boolean 
 function freeAbility(c: AbilityCost | undefined): boolean {
   if (!c) return true;
   const mana = !!c.mana && !/^(\{0\})?$/.test(c.mana.trim());
-  return !mana && !c.tap && !c.life && !c.sacrificeSelf && !c.loyalty && !c.removeCounters && !c.putCounter && !c.sacrifice && !c.discard && !c.exileSelf && !c.discardSelf && !c.removeCounterFrom && !c.exileFromGraveyard && !c.tapCreatures;
+  return !mana && !c.tap && !c.life && !c.sacrificeSelf && !c.loyalty && !c.removeCounters && !c.putCounter && !c.sacrifice && !c.discard && !c.exileSelf && !c.discardSelf && !c.discardHand && !c.removeCounterFrom && !c.exileFromGraveyard && !c.tapCreatures;
 }
 
 export function abilityCandidates(db: CardDb, s: GameState, me: number, instantOnly: boolean, boosts: ManaBoost[] = [{ pre: [], state: s }]): Candidate[] {
@@ -390,7 +390,7 @@ export function abilityCandidates(db: CardDb, s: GameState, me: number, instantO
       if (need > 0) {
         let options: string[];
         if (cost.sacrifice) options = battlefieldOf(s, me).filter((i) => safe(() => cost.sacrifice!.filter(db, s, i, inst), false)).map((i) => i.iid);
-        else if (cost.tapCreatures) options = battlefieldOf(s, me).filter((i) => !i.tapped && !(cost.tap && i.iid === inst.iid) && safe(() => cost.tapCreatures!.filter(db, s, i), false)).map((i) => i.iid);
+        else if (cost.tapCreatures) options = battlefieldOf(s, me).filter((i) => !i.tapped && !(cost.tap && i.iid === inst.iid) && safe(() => cost.tapCreatures!.filter(db, s, i, inst), false)).map((i) => i.iid);
         else options = p.hand.filter((i) => i !== inst.iid && (!cost.discardFilter || safe(() => cost.discardFilter!(db, s, s.cards[i]), false)));
         // Jan Jansen : on ne sacrifie pas un rocher de mana (Sol Ring…) pour deux petits jetons ; les Trésors, eux, servent à ça.
         if (cost.sacrifice && inst.name === "Jan Jansen, Chaos Crafter")
@@ -430,7 +430,7 @@ export function abilityCandidates(db: CardDb, s: GameState, me: number, instantO
         !/^(\{0\})?$/.test(cost.mana.trim()) &&
         !(cost.tap && creature(inst.iid)) &&
         !cost.life && !cost.sacrificeSelf && !cost.loyalty && !cost.removeCounters && !cost.putCounter && !cost.sacrifice && !cost.discard &&
-        !cost.exileSelf && !cost.discardSelf && !cost.removeCounterFrom && !cost.exileFromGraveyard && !cost.tapCreatures;
+        !cost.exileSelf && !cost.discardSelf && !cost.discardHand && !cost.removeCounterFrom && !cost.exileFromGraveyard && !cost.tapCreatures;
       for (const targets of targetOptions(db, s, me, ab.targets ?? [], inst.iid, 6)) {
         // Rééquiper la créature qui porte déjà l'équipement ne sert à rien.
         if (equip && targets[0]?.kind === "card" && targets[0].iid === inst.attachedTo) continue;

@@ -74,6 +74,14 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
     const backCmc = spellBack ? [...back.manaCost.matchAll(/\{([^}]+)\}/g)].reduce((n, m) => n + (/^\d+$/.test(m[1]) ? parseInt(m[1], 10) : m[1] === "X" ? 0 : 1), 0) : 0;
     card = { ...card, typeLine: back.typeLine, oracleText: back.oracleText, manaCost: spellBack ? back.manaCost : "", cmc: backCmc, colors: [...backColors] as never, power: back.power, toughness: back.toughness, keywords: [], faces: undefined, image: back.image ?? card.image, imageSmall: back.image ? back.image.replace("/normal/", "/small/") : card.imageSmall };
   }
+  // Aventure lancée (sur la pile, ou pendant son lancement) : la carte n'a que les caractéristiques de l'aventure (715.3) :
+  // Fungus Frolic est un éphémère, Lasting Fayth un rituel (et non un terrain).
+  if ((inst.adventureCasting || (inst.zone === "stack" && inst.castMode === "adventure")) && card.layout === "adventure" && card.faces?.[1]) {
+    const adv = card.faces[1];
+    const advColors = (["W", "U", "B", "R", "G"] as const).filter((c) => adv.manaCost.includes(c));
+    const advCmc = [...adv.manaCost.matchAll(/\{([^}]+)\}/g)].reduce((n, m) => n + (/^\d+$/.test(m[1]) ? parseInt(m[1], 10) : m[1] === "X" ? 0 : 1), 0);
+    card = { ...card, typeLine: adv.typeLine, oracleText: adv.oracleText, manaCost: adv.manaCost, cmc: advCmc, colors: [...advColors] as never, power: undefined, toughness: undefined, keywords: [], faces: undefined };
+  }
   if (painterColor && !card.colors.includes(painterColor as never)) card = { ...card, colors: [...card.colors, painterColor as never] };
   if (inst.zone === "battlefield" && allColorsFor.has(inst.controller) && !card.typeLine.includes("Land")) card = { ...card, colors: ["W", "U", "B", "R", "G"] };
   if (notCreature.has(inst.iid) && !inst.animated) card = { ...card, typeLine: card.typeLine.replace(" Creature", ""), power: undefined, toughness: undefined };
