@@ -320,6 +320,13 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     battlefieldOf(state, inst.controller).some((r) => cardData(db, r).name === "Rishkar, Peema Renegade" && !abilitiesLost(db, state, r))
   )
     out.push({ colors: ["G"], amount: 1 });
+  // Sorcerer Class (niveau 2) : les créatures ont « {T} : Ajoutez {U} ou {R} » (pour des éphémères, des rituels ou un niveau de Classe).
+  if (
+    inst.zone === "battlefield" &&
+    isCreature(card) &&
+    battlefieldOf(state, inst.controller).some((r) => cardData(db, r).name === "Sorcerer Class" && (r.classLevel ?? 1) >= 2 && !abilitiesLost(db, state, r))
+  )
+    out.push({ colors: ["U", "R"], amount: 1, only: "instantSorceryClass" });
   // The Notary Hobbits : {C} par Halfelin que l'on contrôle.
   if (/^\{T\}: Add \{C\} for each Halfling you control\./m.test(text)) {
     const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasCreatureType(db, state, i, "Halfling")).length;
@@ -386,6 +393,11 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
   if (only === "powerstone") return !spell || isArtifact(cardData(db, spell));
   // Castle Garenbrig : sorts de créature et capacités activées de créatures.
   if (only === "creatureOrAbility") return spell ? isCreature(cardData(db, spell)) : !!abilitySource && isCreature(cardData(db, abilitySource));
+  // Sorcerer Class : éphémères, rituels, ou gagner un niveau de Classe.
+  if (only === "instantSorceryClass") {
+    if (!spell) return !!abilitySource && cardData(db, abilitySource).typeLine.includes("Class");
+    return isInstant(cardData(db, spell)) || isSorcery(cardData(db, spell));
+  }
   if (!spell) return false;
   const card = cardData(db, spell);
   if (only === "sliver") return isSliverCard(card);

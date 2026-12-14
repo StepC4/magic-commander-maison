@@ -349,6 +349,8 @@ export interface Player {
   spellTax?: { turn: number; n: number };
   /** Mana rouge de maîtrise du feu (firebending) : il reste dans la réserve jusqu'à la fin du combat. */
   combatMana?: number;
+  /** Mana rouge de Birgi, God of Storytelling : il reste dans la réserve jusqu'à la fin du tour indiqué. */
+  keptRed?: { turn: number; n: number };
   /** Blessures reçues ce tour-ci (Spinerock Knoll). */
   damageTaken?: { turn: number; n: number };
   /** Sorts d'éphémère et de rituel lancés ce tour-ci (Urabrask). */

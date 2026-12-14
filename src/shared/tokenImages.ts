@@ -48,9 +48,9 @@ export const TOKEN_IMAGES: Record<string, string> = {
  "Mutagen|/||": "https://cards.scryfall.io/normal/front/6/5/6559c423-449c-4e8e-8384-3ce78183e317.jpg?1783904002",
  "Mutavault|/||": "https://cards.scryfall.io/normal/front/3/d/3d2f5d31-a1c6-465f-b518-b40acdfab8aa.jpg?1783904323",
  "Myr|1/1||": "https://cards.scryfall.io/normal/front/e/4/e41f83c6-c20f-455a-b630-5fad99fa54ad.jpg?1789737643",
+ "Nymph|2/2|W|": "./tokens/nymph.jpg",
  "Orc Army|0/0|B|": "https://cards.scryfall.io/normal/front/6/9/6943f966-fd21-427c-a13f-44727edcaa4b.jpg?1783916045",
  "Pest|1/1|BG|": "https://cards.scryfall.io/normal/front/4/0/40b22872-7b7b-4a6d-a343-4152e552b00a.jpg?1783903561",
- "Nymph|2/2|W|": "./tokens/nymph.jpg",
  "Phyrexian Beast|4/4|G|": "https://cards.scryfall.io/normal/front/1/1/11bafc20-499d-42ab-a2d4-8cd656008994.jpg?1789754669",
  "Phyrexian Horror|1/1|R|Trample,Haste": "https://cards.scryfall.io/normal/front/d/a/da13c90f-9ed2-4262-88e2-17daa294537b.jpg?1783918169",
  "Phyrexian Mite|1/1||Toxic": "https://cards.scryfall.io/normal/front/e/9/e9c68c64-f3b9-45b7-83d1-bd1439a49942.jpg?1789737661",
@@ -69,6 +69,7 @@ export const TOKEN_IMAGES: Record<string, string> = {
  "Shapeshifter|1/1||Changeling": "https://cards.scryfall.io/normal/front/c/2/c2963ce1-f9d8-437a-9489-e0913a8b8d26.jpg?1783904328",
  "Shapeshifter|2/2|U|Changeling": "https://cards.scryfall.io/normal/front/1/4/140142e2-0cfa-48a8-aab9-b0a399c48435.jpg?1783906681",
  "Shapeshifter|3/2||Changeling": "https://cards.scryfall.io/normal/front/b/6/b66aadb2-cbbb-4150-b4b4-bb0dc5327394.jpg?1783902809",
+ "Shark|3/3|U|Flying": "https://cards.scryfall.io/normal/front/f/9/f9424ef2-d271-4929-83e0-12775420bac3.jpg?1783909757",
  "Skeleton|1/1|B|": "https://cards.scryfall.io/normal/front/b/6/b63b11cd-4a96-49d5-aee1-b0ff02ef49bb.jpg?1783919204",
  "Skeleton|4/1|B|Menace": "https://cards.scryfall.io/normal/front/c/f/cf4c245f-af2f-46a7-81f3-670a04940901.jpg?1783922321",
  "Sliver Army|0/0|B|": "https://cards.scryfall.io/normal/front/b/9/b9821f26-04b4-460b-880e-5052122b21ae.jpg?1783915231",
@@ -98,7 +99,6 @@ export const TOKEN_IMAGES: Record<string, string> = {
 
 /** Image de secours par nom de jeton (quand la clé exacte, avec la force/endurance, est inconnue). */
 export const TOKEN_IMAGES_BY_NAME: Record<string, string> = {
- "Nymph": "./tokens/nymph.jpg",
  "Ape": "https://cards.scryfall.io/normal/front/9/f/9fc2b0f6-f126-47a2-8316-febf92e90006.jpg?1793363555",
  "Bear": "https://cards.scryfall.io/normal/front/3/1/31661af9-a40a-418c-82e3-b74aa14cc7c4.jpg?1785497718",
  "Beast": "https://cards.scryfall.io/normal/front/c/a/ca8e8a9a-d673-4644-9eec-f4f549307d9b.jpg?1793363664",
@@ -142,6 +142,7 @@ export const TOKEN_IMAGES_BY_NAME: Record<string, string> = {
  "Mutagen": "https://cards.scryfall.io/normal/front/6/5/6559c423-449c-4e8e-8384-3ce78183e317.jpg?1783904002",
  "Mutavault": "https://cards.scryfall.io/normal/front/3/d/3d2f5d31-a1c6-465f-b518-b40acdfab8aa.jpg?1783904323",
  "Myr": "https://cards.scryfall.io/normal/front/e/4/e41f83c6-c20f-455a-b630-5fad99fa54ad.jpg?1789737643",
+ "Nymph": "./tokens/nymph.jpg",
  "Orc Army": "https://cards.scryfall.io/normal/front/6/9/6943f966-fd21-427c-a13f-44727edcaa4b.jpg?1783916045",
  "Pest": "https://cards.scryfall.io/normal/front/4/0/40b22872-7b7b-4a6d-a343-4152e552b00a.jpg?1783903561",
  "Phyrexian Beast": "https://cards.scryfall.io/normal/front/1/1/11bafc20-499d-42ab-a2d4-8cd656008994.jpg?1789754669",
@@ -160,6 +161,7 @@ export const TOKEN_IMAGES_BY_NAME: Record<string, string> = {
  "Saproling": "https://cards.scryfall.io/normal/front/2/4/248ade83-ac57-42d6-985c-1e4cc3639f36.jpg?1783903570",
  "Servo": "https://cards.scryfall.io/normal/front/5/7/57890ef7-9006-47b9-9f8b-42b665123607.jpg?1783906794",
  "Shapeshifter": "https://cards.scryfall.io/normal/front/c/2/c2963ce1-f9d8-437a-9489-e0913a8b8d26.jpg?1783904328",
+ "Shark": "https://cards.scryfall.io/normal/front/f/9/f9424ef2-d271-4929-83e0-12775420bac3.jpg?1783909757",
  "Skeleton": "https://cards.scryfall.io/normal/front/b/6/b63b11cd-4a96-49d5-aee1-b0ff02ef49bb.jpg?1783919204",
  "Sliver": "https://cards.scryfall.io/normal/front/b/f/bf7501ee-783d-49c6-b381-1db056360b40.jpg?1783905787",
  "Sliver Army": "https://cards.scryfall.io/normal/front/b/9/b9821f26-04b4-460b-880e-5052122b21ae.jpg?1783915231",

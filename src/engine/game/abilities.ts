@@ -105,7 +105,9 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
     if (c.loyalty < 0 && (inst.counters.loyalty ?? 0) < -c.loyalty) return "Pas assez de loyauté.";
   }
   if (ab.sorcery && !isSorcerySpeed(state, player)) return "Seulement pendant ta phase principale, pile vide.";
-  if (ab.oncePerTurn && inst.activations[`a${index}`]) return "Une seule fois par tour.";
+  // Birgi, God of Storytelling : les créatures peuvent se vanter (boast) deux fois par tour au lieu d'une.
+  const timesPerTurn = ab.label.startsWith("Vantardise") && battlefieldOf(state, inst.controller).some((o) => o.name.startsWith("Birgi, God of Storytelling") && !o.backFace && !abilitiesLost(db, state, o)) ? 2 : 1;
+  if (ab.oncePerTurn && (inst.activations[`a${index}`] ?? 0) >= timesPerTurn) return "Une seule fois par tour.";
   if (c.life && (state.players[player].life < c.life || lifeLocked(state, player))) return "Pas assez de points de vie.";
   if (c.removeCounters && (inst.counters[c.removeCounters.kind] ?? 0) < c.removeCounters.n) return "Pas assez de marqueurs.";
   if (c.removeCounterFrom && !battlefieldOf(state, player).some((i) => hasAnyCounter(i))) return "Aucun permanent à toi n'a de marqueur.";

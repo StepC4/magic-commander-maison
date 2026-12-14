@@ -1104,6 +1104,28 @@
    "duel": true
   }
  },
+ "anointed procession": {
+  "id": "7246d45b-2185-4cdd-981b-5419b7d52bce",
+  "name": "Anointed Procession",
+  "manaCost": "{3}{W}",
+  "cmc": 4,
+  "typeLine": "Enchantment",
+  "oracleText": "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/a/9a52c265-6920-4929-ba0a-70da08df01f1.jpg?1783936544",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/a/9a52c265-6920-4929-ba0a-70da08df01f1.jpg?1783936544",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "anticausal vestige": {
   "id": "aceea999-90ab-472c-86a7-48af1542cbcf",
   "name": "Anticausal Vestige",
@@ -1353,6 +1375,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/a/a/aac088e2-dd80-42f2-b20d-4e7a6a419e63.jpg?1783908780",
   "imageSmall": "https://cards.scryfall.io/small/front/a/a/aac088e2-dd80-42f2-b20d-4e7a6a419e63.jpg?1783908780",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "archmage emeritus": {
+  "id": "8305d576-21d8-4ce7-8eda-a7cd9793aca5",
+  "name": "Archmage Emeritus",
+  "manaCost": "{2}{U}{U}",
+  "cmc": 4,
+  "typeLine": "Creature — Human Wizard",
+  "oracleText": "Magecraft — Whenever you cast or copy an instant or sorcery spell, draw a card.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Magecraft"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/d/dd547601-d650-4a02-a3a4-890bcef03a7c.jpg?1783903793",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/d/dd547601-d650-4a02-a3a4-890bcef03a7c.jpg?1783903793",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -1840,6 +1888,32 @@
    "duel": true
   }
  },
+ "aziza, mage tower captain": {
+  "id": "70e10cb9-ae27-4dba-9a0d-34a78f924774",
+  "name": "Aziza, Mage Tower Captain",
+  "manaCost": "{R}{W}",
+  "cmc": 2,
+  "typeLine": "Legendary Creature — Djinn Sorcerer",
+  "oracleText": "Whenever you cast an instant or sorcery spell, you may tap three untapped creatures you control. If you do, copy that spell. You may choose new targets for the copy.",
+  "colors": [
+   "R",
+   "W"
+  ],
+  "colorIdentity": [
+   "R",
+   "W"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/2/6261e89a-dbf1-481a-823e-6bb00be57195.jpg?1783903650",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/2/6261e89a-dbf1-481a-823e-6bb00be57195.jpg?1783903650",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "azorius chancery": {
   "id": "189fc8f4-17ac-4f1d-82c8-8401445bdaf4",
   "name": "Azorius Chancery",
@@ -2320,6 +2394,28 @@
    "duel": true
   }
  },
+ "battle hymn": {
+  "id": "4b977117-741c-4157-8fcf-719e475a8a4c",
+  "name": "Battle Hymn",
+  "manaCost": "{1}{R}",
+  "cmc": 2,
+  "typeLine": "Instant",
+  "oracleText": "Add {R} for each creature you control.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/3/43b5d46e-7054-44f8-9a14-b412f2f0ab86.jpg?1783940689",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/3/43b5d46e-7054-44f8-9a14-b412f2f0ab86.jpg?1783940689",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "battlefield forge": {
   "id": "6b75b94e-83b7-457e-ac41-7ca90b5a59aa",
   "name": "Battlefield Forge",
@@ -2791,6 +2887,48 @@
   "image": "https://cards.scryfall.io/normal/front/4/9/492c2f9a-51e7-4e0f-9899-23bf43ea988b.jpg?1783903230",
   "imageSmall": "https://cards.scryfall.io/small/front/4/9/492c2f9a-51e7-4e0f-9899-23bf43ea988b.jpg?1783903230",
   "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "birgi, god of storytelling // harnfel, horn of bounty": {
+  "id": "fb81e4d3-1d8c-4779-be62-87cf49277e51",
+  "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
+  "manaCost": "{2}{R}",
+  "cmc": 3,
+  "typeLine": "Legendary Creature — God // Legendary Artifact",
+  "oracleText": "Whenever you cast a spell, add {R}. Until end of turn, you don't lose this mana as steps and phases end.\nCreatures you control can boast twice during each of your turns rather than once.\n//\nDiscard a card: Exile the top two cards of your library. You may play those cards this turn.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/4/44657ab1-0a6a-4a5f-9688-86f239083821.jpg?1783928241",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/4/44657ab1-0a6a-4a5f-9688-86f239083821.jpg?1783928241",
+  "faces": [
+   {
+    "name": "Birgi, God of Storytelling",
+    "manaCost": "{2}{R}",
+    "typeLine": "Legendary Creature — God",
+    "oracleText": "Whenever you cast a spell, add {R}. Until end of turn, you don't lose this mana as steps and phases end.\nCreatures you control can boast twice during each of your turns rather than once.",
+    "power": "3",
+    "toughness": "3",
+    "image": "https://cards.scryfall.io/normal/front/4/4/44657ab1-0a6a-4a5f-9688-86f239083821.jpg?1783928241"
+   },
+   {
+    "name": "Harnfel, Horn of Bounty",
+    "manaCost": "{4}{R}",
+    "typeLine": "Legendary Artifact",
+    "oracleText": "Discard a card: Exile the top two cards of your library. You may play those cards this turn.",
+    "image": "https://cards.scryfall.io/normal/back/4/4/44657ab1-0a6a-4a5f-9688-86f239083821.jpg?1783928241"
+   }
+  ],
+  "layout": "modal_dfc",
   "legal": {
    "commander": true,
    "duel": true
@@ -6255,6 +6393,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/e/1/e1375f17-bc25-4a65-98b7-4785bbdbe974.jpg?1783930115",
   "imageSmall": "https://cards.scryfall.io/small/front/e/1/e1375f17-bc25-4a65-98b7-4785bbdbe974.jpg?1783930115",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "crash through": {
+  "id": "41c15160-ee8c-42e3-bc6c-593b8c8ae335",
+  "name": "Crash Through",
+  "manaCost": "{R}",
+  "cmc": 1,
+  "typeLine": "Sorcery",
+  "oracleText": "Creatures you control gain trample until end of turn. (Each of those creatures can deal excess combat damage to the player or planeswalker it's attacking.)\nDraw a card.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/e/9eb16918-6363-4849-8d74-e26822a0ddf7.jpg?1783908924",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/e/9eb16918-6363-4849-8d74-e26822a0ddf7.jpg?1783908924",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -9885,6 +10045,28 @@
    "duel": true
   }
  },
+ "expedite": {
+  "id": "3501a839-eef5-44e4-8637-b5754780454e",
+  "name": "Expedite",
+  "manaCost": "{R}",
+  "cmc": 1,
+  "typeLine": "Instant",
+  "oracleText": "Target creature gains haste until end of turn.\nDraw a card.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/8/b86c0628-0b61-44f2-91cc-1c3c309631ce.jpg?1783928712",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/8/b86c0628-0b61-44f2-91cc-1c3c309631ce.jpg?1783928712",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "expedition map": {
   "id": "8fcf50cd-e6d0-4516-850f-d42ee75dcc3a",
   "name": "Expedition Map",
@@ -9967,6 +10149,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/1/2/122c01e6-38a6-456e-971e-9004df85ac1c.jpg?1783927356",
   "imageSmall": "https://cards.scryfall.io/small/front/1/2/122c01e6-38a6-456e-971e-9004df85ac1c.jpg?1783927356",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "expressive iteration": {
+  "id": "c7aecca5-2f67-4245-ab2d-e723d8b23a67",
+  "name": "Expressive Iteration",
+  "manaCost": "{U}{R}",
+  "cmc": 2,
+  "typeLine": "Sorcery",
+  "oracleText": "Look at the top three cards of your library. Put one of them into your hand, put one of them on the bottom of your library, and exile one of them. You may play the exiled card this turn.",
+  "colors": [
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/6/96f866ec-a163-4095-b088-d93fa0b6f6f7.jpg?1783903226",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/6/96f866ec-a163-4095-b088-d93fa0b6f6f7.jpg?1783903226",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -10421,6 +10627,28 @@
    "duel": true
   }
  },
+ "favorable winds": {
+  "id": "2361ca87-6352-4ba3-8d91-b3d71242914d",
+  "name": "Favorable Winds",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Enchantment",
+  "oracleText": "Creatures you control with flying get +1/+1.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/d/1de89026-13a6-4ae3-9059-460bdd657285.jpg?1783933985",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/d/1de89026-13a6-4ae3-9059-460bdd657285.jpg?1783933985",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "fear of missing out": {
   "id": "236ce592-1321-4a7c-b695-fd84496f8924",
   "name": "Fear of Missing Out",
@@ -10780,6 +11008,28 @@
    "duel": true
   }
  },
+ "fiery inscription": {
+  "id": "111889d4-bcca-4b1f-ad48-3077e2f5136f",
+  "name": "Fiery Inscription",
+  "manaCost": "{2}{R}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "When this enchantment enters, the Ring tempts you.\nWhenever you cast an instant or sorcery spell, this enchantment deals 2 damage to each opponent.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/c/8c321159-43e5-40fc-9f0c-4ecc4f6cfd20.jpg?1783916287",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/c/8c321159-43e5-40fc-9f0c-4ecc4f6cfd20.jpg?1783916287",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "fiery islet": {
   "id": "026f4a4b-eedd-44e1-9d37-ca4fb8d6db98",
   "name": "Fiery Islet",
@@ -10966,6 +11216,30 @@
    "duel": true
   }
  },
+ "flame of anor": {
+  "id": "ecd49d85-9c8c-4cc9-9a83-072ecd433677",
+  "name": "Flame of Anor",
+  "manaCost": "{1}{U}{R}",
+  "cmc": 3,
+  "typeLine": "Instant",
+  "oracleText": "Choose one. If you control a Wizard as you cast this spell, you may choose two instead.\n• Target player draws two cards.\n• Destroy target artifact.\n• Flame of Anor deals 5 damage to target creature.",
+  "colors": [
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/4/04779a7e-b453-48b9-b392-6d6fd0b8d283.jpg?1783916255",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/4/04779a7e-b453-48b9-b392-6d6fd0b8d283.jpg?1783916255",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "flame slash": {
   "id": "8d98d674-6811-4d45-b22a-63792e272a2b",
   "name": "Flame Slash",
@@ -11028,6 +11302,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/b/d/bda2fa87-81c0-41ac-8831-556ce392c058.jpg?1783911261",
   "imageSmall": "https://cards.scryfall.io/small/front/b/d/bda2fa87-81c0-41ac-8831-556ce392c058.jpg?1783911261",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "flashback": {
+  "id": "02070488-9203-4304-9392-a111d20218c5",
+  "name": "Flashback",
+  "manaCost": "{R}",
+  "cmc": 1,
+  "typeLine": "Instant",
+  "oracleText": "Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (You may cast that card from your graveyard for its flashback cost. Then exile it.)",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/b/1b832fda-d7c4-4566-884c-2a8b6da15488.jpg?1783903669",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/b/1b832fda-d7c4-4566-884c-2a8b6da15488.jpg?1783903669",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -11613,6 +11909,28 @@
    "duel": true
   }
  },
+ "frantic search": {
+  "id": "16e015b2-f8a3-4b1a-80be-58a8f5fb5e8c",
+  "name": "Frantic Search",
+  "manaCost": "{2}{U}",
+  "cmc": 3,
+  "typeLine": "Instant",
+  "oracleText": "Draw two cards, then discard two cards. Untap up to three lands.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/5/4547db5f-f031-4dc1-8a61-532c9be4533a.jpg?1793111872",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/5/4547db5f-f031-4dc1-8a61-532c9be4533a.jpg?1793111872",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "fraying sanity": {
   "id": "ab4e9284-7904-413e-97b0-69793be79cc5",
   "name": "Fraying Sanity",
@@ -12100,6 +12418,32 @@
    "duel": true
   }
  },
+ "geist of saint thalia": {
+  "id": "ef32a4a9-14e2-4738-b4c2-53ce5e1d2a53",
+  "name": "Geist of Saint Thalia",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Legendary Creature — Spirit Cleric",
+  "oracleText": "Flying\nNoncreature spells you cast cost {1} less to cast.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "1",
+  "toughness": "2",
+  "keywords": [
+   "Flying"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/c/9c334530-0880-46b5-a358-9603eee3cecf.jpg?1789128026",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/c/9c334530-0880-46b5-a358-9603eee3cecf.jpg?1789128026",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "gemhide sliver": {
   "id": "2c09ca09-8e62-4fe3-9b3d-61573dd2ffbc",
   "name": "Gemhide Sliver",
@@ -12156,8 +12500,8 @@
    "W"
   ],
   "keywords": [],
-  "image": "https://cards.scryfall.io/normal/front/c/3/c3f9b454-97e9-4c77-b37a-e974221ae385.jpg?1783903247",
-  "imageSmall": "https://cards.scryfall.io/small/front/c/3/c3f9b454-97e9-4c77-b37a-e974221ae385.jpg?1783903247",
+  "image": "https://cards.scryfall.io/normal/front/f/c/fc70e127-ffc8-45ed-9ca3-7f9f926ac4d5.jpg?1783913897",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/c/fc70e127-ffc8-45ed-9ca3-7f9f926ac4d5.jpg?1783913897",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -12502,6 +12846,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/3/b/3b583cc8-95e6-4772-afe3-d405b65836e0.jpg?1783927494",
   "imageSmall": "https://cards.scryfall.io/small/front/3/b/3b583cc8-95e6-4772-afe3-d405b65836e0.jpg?1783927494",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "gitaxian probe": {
+  "id": "1d67f5ff-1fce-45e5-b6a1-416c569351e2",
+  "name": "Gitaxian Probe",
+  "manaCost": "{U/P}",
+  "cmc": 1,
+  "typeLine": "Sorcery",
+  "oracleText": "({U/P} can be paid with either {U} or 2 life.)\nLook at target player's hand.\nDraw a card.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/9/995486ce-58bb-4753-a812-0ca73ef1a235.jpg?1783941320",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/9/995486ce-58bb-4753-a812-0ca73ef1a235.jpg?1783941320",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -13404,6 +13770,30 @@
    "duel": true
   }
  },
+ "guttersnipe": {
+  "id": "c6bdaf76-6a03-4695-9c4b-f040e73435af",
+  "name": "Guttersnipe",
+  "manaCost": "{2}{R}",
+  "cmc": 3,
+  "typeLine": "Creature — Goblin Shaman",
+  "oracleText": "Whenever you cast an instant or sorcery spell, this creature deals 2 damage to each opponent.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/6/f6bb1ffc-2251-4655-b8f9-4c8047dd5d5f.jpg?1785497556",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/6/f6bb1ffc-2251-4655-b8f9-4c8047dd5d5f.jpg?1785497556",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "gwenna, eyes of gaea": {
   "id": "7d95e72a-461e-4993-a190-847466a4b17c",
   "name": "Gwenna, Eyes of Gaea",
@@ -13626,6 +14016,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/9/9/99cfd1a8-49fd-4cc0-96f2-f9f159ce5d55.jpg?1783903765",
   "imageSmall": "https://cards.scryfall.io/small/front/9/9/99cfd1a8-49fd-4cc0-96f2-f9f159ce5d55.jpg?1783903765",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "harmonic prodigy": {
+  "id": "2e2ace5b-4018-43af-8e72-ebafec1a7739",
+  "name": "Harmonic Prodigy",
+  "manaCost": "{1}{R}",
+  "cmc": 2,
+  "typeLine": "Creature — Human Wizard",
+  "oracleText": "Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)\nIf a triggered ability of a Shaman or another Wizard you control triggers, that ability triggers an additional time.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "1",
+  "toughness": "3",
+  "keywords": [
+   "Prowess"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/3/63a565e3-d7a8-469d-898f-49fef634c107.jpg?1783903818",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/3/63a565e3-d7a8-469d-898f-49fef634c107.jpg?1783903818",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -15926,6 +16342,54 @@
    "duel": true
   }
  },
+ "jeska's will": {
+  "id": "0fd114c4-092b-4e28-b0dc-ef529f3bc73e",
+  "name": "Jeska's Will",
+  "manaCost": "{2}{R}",
+  "cmc": 3,
+  "typeLine": "Sorcery",
+  "oracleText": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Add {R} for each card in target opponent's hand.\n• Exile the top three cards of your library. You may play them this turn.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/9/99e0c371-1024-4432-9fd9-3bc29c8d38e4.jpg?1783912996",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/9/99e0c371-1024-4432-9fd9-3bc29c8d38e4.jpg?1783912996",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "jeskai ascendancy": {
+  "id": "c3c802ba-dfbb-4f63-ae9a-e29c2e30013d",
+  "name": "Jeskai Ascendancy",
+  "manaCost": "{U}{R}{W}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever you cast a noncreature spell, creatures you control get +1/+1 until end of turn. Untap those creatures.\nWhenever you cast a noncreature spell, you may draw a card. If you do, discard a card.",
+  "colors": [
+   "R",
+   "U",
+   "W"
+  ],
+  "colorIdentity": [
+   "R",
+   "U",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/a/9a8399fc-4cba-44c5-888e-2cfc0f6739f6.jpg?1783921825",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/a/9a8399fc-4cba-44c5-888e-2cfc0f6739f6.jpg?1783921825",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "jeskai barricade": {
   "id": "7a2fa0a6-1324-4714-8896-6bb97640578a",
   "name": "Jeskai Barricade",
@@ -16949,6 +17413,36 @@
    "duel": true
   }
  },
+ "kykar, wind's fury": {
+  "id": "71a80491-eea2-4661-9446-26a87efbf4a8",
+  "name": "Kykar, Wind's Fury",
+  "manaCost": "{1}{U}{R}{W}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Bird Wizard",
+  "oracleText": "Flying\nWhenever you cast a noncreature spell, create a 1/1 white Spirit creature token with flying.\nSacrifice a Spirit: Add {R}.",
+  "colors": [
+   "R",
+   "U",
+   "W"
+  ],
+  "colorIdentity": [
+   "R",
+   "U",
+   "W"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [
+   "Flying"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/d/fdb034c8-bae0-4f66-98f1-1b3cdc072f17.jpg?1783915615",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/d/fdb034c8-bae0-4f66-98f1-1b3cdc072f17.jpg?1783915615",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "kynaios and tiro of meletis": {
   "id": "53ee4254-fef7-49ec-aafc-0320987764e6",
   "name": "Kynaios and Tiro of Meletis",
@@ -17695,8 +18189,8 @@
   "keywords": [
    "Vigilance"
   ],
-  "image": "https://cards.scryfall.io/normal/front/e/5/e58c2b2c-4206-4e9c-97c4-4b58baa554de.jpg?1793111849",
-  "imageSmall": "https://cards.scryfall.io/small/front/e/5/e58c2b2c-4206-4e9c-97c4-4b58baa554de.jpg?1793111849",
+  "image": "https://cards.scryfall.io/normal/front/9/e/9e83a0ef-4fea-45ba-86c0-130d6687f7fe.jpg?1783913028",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/e/9e83a0ef-4fea-45ba-86c0-130d6687f7fe.jpg?1783913028",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -20506,6 +21000,27 @@
    "duel": true
   }
  },
+ "mystic gate": {
+  "id": "e9f5feb2-2c1a-46ce-885a-4f378d7d10af",
+  "name": "Mystic Gate",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{W/U}, {T}: Add {W}{W}, {W}{U}, or {U}{U}.",
+  "colors": [],
+  "colorIdentity": [
+   "U",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/a/fa32d90e-1153-42ab-b8ff-0eb82698692c.jpg?1789599906",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/a/fa32d90e-1153-42ab-b8ff-0eb82698692c.jpg?1789599906",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "mystic monastery": {
   "id": "834b8f71-9a45-42ae-9e99-e749fa6fb45e",
   "name": "Mystic Monastery",
@@ -20592,6 +21107,34 @@
   "legal": {
    "commander": true,
    "duel": false
+  }
+ },
+ "narset, enlightened exile": {
+  "id": "d92725de-ead0-4a6c-83db-55ec3acc7184",
+  "name": "Narset, Enlightened Exile",
+  "manaCost": "{1}{U}{R}{W}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Human Monk",
+  "oracleText": "Creatures you control have prowess.\nWhenever Narset attacks, exile target noncreature, nonland card with mana value less than Narset's power from a graveyard and copy it. You may cast the copy without paying its mana cost.",
+  "colors": [
+   "R",
+   "U",
+   "W"
+  ],
+  "colorIdentity": [
+   "R",
+   "U",
+   "W"
+  ],
+  "power": "3",
+  "toughness": "4",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/2/827ecc44-0b00-4515-8953-bc91fa03705a.jpg?1783916515",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/2/827ecc44-0b00-4515-8953-bc91fa03705a.jpg?1783916515",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
   }
  },
  "narset, parter of veils": {
@@ -23280,6 +23823,30 @@
    "duel": true
   }
  },
+ "preordain": {
+  "id": "ac641490-ca14-48d7-8cc4-b69ce984befa",
+  "name": "Preordain",
+  "manaCost": "{U}",
+  "cmc": 1,
+  "typeLine": "Sorcery",
+  "oracleText": "Scry 2, then draw a card. (To scry 2, look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [
+   "Scry"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/d/dd29a0e5-c1de-4e8a-8866-715e9f9cde1f.jpg?1783907099",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/d/dd29a0e5-c1de-4e8a-8866-715e9f9cde1f.jpg?1783907099",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "priest of titania": {
   "id": "3a198a16-17b9-481e-b516-5bc945c7e247",
   "name": "Priest of Titania",
@@ -25955,6 +26522,31 @@
    "duel": true
   }
  },
+ "saheeli, sublime artificer": {
+  "id": "ab655810-f67e-4576-9174-35b16f5e3235",
+  "name": "Saheeli, Sublime Artificer",
+  "manaCost": "{1}{U/R}{U/R}",
+  "cmc": 3,
+  "typeLine": "Legendary Planeswalker — Saheeli",
+  "oracleText": "Whenever you cast a noncreature spell, create a 1/1 colorless Servo artifact creature token.\n−2: Target artifact you control becomes a copy of another target artifact or creature you control until end of turn, except it's an artifact in addition to its other types.",
+  "colors": [
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "loyalty": "5",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/e/ce35a39a-6dcd-4bbc-b43b-bd1a5425cb05.jpg?1783915410",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/e/ce35a39a-6dcd-4bbc-b43b-bd1a5425cb05.jpg?1783915410",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "saheeli, the gifted": {
   "id": "0e084342-31ff-47a5-9fd8-5b385add7a1a",
   "name": "Saheeli, the Gifted",
@@ -26772,6 +27364,27 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/b/3/b3dd3c7d-4685-4579-b483-14ddaaaddf5b.jpg?1783908863",
   "imageSmall": "https://cards.scryfall.io/small/front/b/3/b3dd3c7d-4685-4579-b483-14ddaaaddf5b.jpg?1783908863",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "sea of clouds": {
+  "id": "672e190d-8ea0-4a2e-b74f-5d35304631e4",
+  "name": "Sea of Clouds",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you have two or more opponents.\n{T}: Add {W} or {U}.",
+  "colors": [],
+  "colorIdentity": [
+   "U",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/7/f74c8ecf-cc03-40b5-9fad-15a2952727f7.jpg?1793281488",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/7/f74c8ecf-cc03-40b5-9fad-15a2952727f7.jpg?1793281488",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -27599,6 +28212,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/b/7/b70a4e73-fab1-4ad5-89e9-738f6aaf6a24.jpg?1793197514",
   "imageSmall": "https://cards.scryfall.io/small/front/b/7/b70a4e73-fab1-4ad5-89e9-738f6aaf6a24.jpg?1793197514",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "shark typhoon": {
+  "id": "8c0520fa-276b-4d21-b4a9-dce1fce59f6b",
+  "name": "Shark Typhoon",
+  "manaCost": "{5}{U}",
+  "cmc": 6,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever you cast a noncreature spell, create an X/X blue Shark creature token with flying, where X is that spell's mana value.\nCycling {X}{1}{U} ({X}{1}{U}, Discard this card: Draw a card.)\nWhen you cycle this card, create an X/X blue Shark creature token with flying.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [
+   "Cycling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/0/605ca3c0-7c9a-4bc1-9795-82aeb6f552ee.jpg?1789599836",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/0/605ca3c0-7c9a-4bc1-9795-82aeb6f552ee.jpg?1789599836",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -28780,6 +29417,28 @@
    "duel": true
   }
  },
+ "snap": {
+  "id": "ac914d98-221e-426c-8a50-342896b15f9e",
+  "name": "Snap",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Instant",
+  "oracleText": "Return target creature to its owner's hand. Untap up to two lands.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/1/f13406c6-f208-402a-94d3-a94a24f03563.jpg?1783918488",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/1/f13406c6-f208-402a-94d3-a94a24f03563.jpg?1783918488",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "snow-covered forest": {
   "id": "5f0d3be8-e63e-4ade-ae58-6b0c14f2ce6d",
   "name": "Snow-Covered Forest",
@@ -29059,6 +29718,30 @@
   "image": "https://cards.scryfall.io/normal/front/4/d/4d1e229a-ed04-4d8d-90a9-5a451ca81470.jpg?1783903799",
   "imageSmall": "https://cards.scryfall.io/small/front/4/d/4d1e229a-ed04-4d8d-90a9-5a451ca81470.jpg?1783903799",
   "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "sorcerer class": {
+  "id": "19ba0f2d-4de3-49a0-be7d-da0aa220cd8a",
+  "name": "Sorcerer Class",
+  "manaCost": "{U}{R}",
+  "cmc": 2,
+  "typeLine": "Enchantment — Class",
+  "oracleText": "(Gain the next level as a sorcery to add its ability.)\nWhen this Class enters, draw two cards, then discard two cards.\n{U}{R}: Level 2\nCreatures you control have \"{T}: Add {U} or {R}. Spend this mana only to cast an instant or sorcery spell or to gain a Class level.\"\n{3}{U}{R}: Level 3\nWhenever you cast an instant or sorcery spell, that spell deals damage to each opponent equal to the number of instant and sorcery spells you've cast this turn.",
+  "colors": [
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/7/f754b385-a28d-48de-a91f-2b4f33cc47f7.jpg?1783926444",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/7/f754b385-a28d-48de-a91f-2b4f33cc47f7.jpg?1783926444",
+  "layout": "class",
   "legal": {
    "commander": true,
    "duel": true
@@ -30246,6 +30929,33 @@
    "duel": true
   }
  },
+ "storm-kiln artist": {
+  "id": "a145ff8c-5812-4bcb-bd16-9839dc25121d",
+  "name": "Storm-Kiln Artist",
+  "manaCost": "{3}{R}",
+  "cmc": 4,
+  "typeLine": "Creature — Dwarf Shaman",
+  "oracleText": "This creature gets +1/+0 for each artifact you control.\nMagecraft — Whenever you cast or copy an instant or sorcery spell, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Treasure",
+   "Magecraft"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/a/da7ae8e0-cb6b-4386-8a30-9527d1af9be5.jpg?1783903773",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/a/da7ae8e0-cb6b-4386-8a30-9527d1af9be5.jpg?1783903773",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "stormbreath dragon": {
   "id": "7a770865-9383-45aa-883f-21ee649d1ea3",
   "name": "Stormbreath Dragon",
@@ -30978,8 +31688,8 @@
    "W"
   ],
   "keywords": [],
-  "image": "https://cards.scryfall.io/normal/front/4/6/4645eebf-c9fc-4ee7-b646-61dc1205b4b0.jpg?1793111861",
-  "imageSmall": "https://cards.scryfall.io/small/front/4/6/4645eebf-c9fc-4ee7-b646-61dc1205b4b0.jpg?1793111861",
+  "image": "https://cards.scryfall.io/normal/front/f/7/f7e12477-d59f-442b-a678-1be746d0b7be.jpg?1789599810",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/7/f7e12477-d59f-442b-a678-1be746d0b7be.jpg?1789599810",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -33768,6 +34478,27 @@
    "duel": true
   }
  },
+ "training center": {
+  "id": "e3570ac7-c593-40e3-bbd6-ec3da6d8158d",
+  "name": "Training Center",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you have two or more opponents.\n{T}: Add {U} or {R}.",
+  "colors": [],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/d/4d7ade96-689e-46a8-9ee3-ac1852effca6.jpg?1793112069",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/d/4d7ade96-689e-46a8-9ee3-ac1852effca6.jpg?1793112069",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "training grounds": {
   "id": "8de3eabe-9a8f-4865-beef-a4888c081d39",
   "name": "Training Grounds",
@@ -34043,6 +34774,30 @@
   "legal": {
    "commander": true,
    "duel": true
+  }
+ },
+ "treasure cruise": {
+  "id": "5b6bdf5a-2742-4851-92cd-a857a3852836",
+  "name": "Treasure Cruise",
+  "manaCost": "{7}{U}",
+  "cmc": 8,
+  "typeLine": "Sorcery",
+  "oracleText": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nDraw three cards.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [
+   "Delve"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/2/42c45880-15c7-4259-8066-c04d031d8216.jpg?1783903788",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/2/42c45880-15c7-4259-8066-c04d031d8216.jpg?1783903788",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": false
   }
  },
  "treasure dredger": {
@@ -35530,6 +36285,32 @@
    "duel": true
   }
  },
+ "vivi ornitier": {
+  "id": "0452be2a-e97a-4269-a9e3-b616265ecb2e",
+  "name": "Vivi Ornitier",
+  "manaCost": "{1}{U}{R}",
+  "cmc": 3,
+  "typeLine": "Legendary Creature — Wizard",
+  "oracleText": "{0}: Add X mana in any combination of {U} and/or {R}, where X is Vivi Ornitier's power. Activate only during your turn and only once each turn.\nWhenever you cast a noncreature spell, put a +1/+1 counter on Vivi Ornitier and it deals 1 damage to each opponent.",
+  "colors": [
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "power": "0",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/c/ecc1027a-8c07-44a0-bdde-fa2844cff694.jpg?1783906561",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/c/ecc1027a-8c07-44a0-bdde-fa2844cff694.jpg?1783906561",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "vivien's arkbow": {
   "id": "efe3204d-2013-47a1-ad68-adfbb2d0be8f",
   "name": "Vivien's Arkbow",
@@ -36519,6 +37300,32 @@
    "duel": true
   }
  },
+ "whirlwind of thought": {
+  "id": "6467cbb7-1e4e-482d-a20f-6cb9fc0f1ad1",
+  "name": "Whirlwind of Thought",
+  "manaCost": "{1}{U}{R}{W}",
+  "cmc": 4,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever you cast a noncreature spell, draw a card.",
+  "colors": [
+   "R",
+   "U",
+   "W"
+  ],
+  "colorIdentity": [
+   "R",
+   "U",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/1/e1de5fb8-7206-44a6-b827-5c6a21c25296.jpg?1789599828",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/1/e1de5fb8-7206-44a6-b827-5c6a21c25296.jpg?1789599828",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "whispersilk cloak": {
   "id": "9ad4f730-a18e-4a7c-a468-a926c718c741",
   "name": "Whispersilk Cloak",
@@ -36790,6 +37597,28 @@
    "duel": true
   }
  },
+ "winged words": {
+  "id": "c623aeb1-e6d4-48fe-bd2a-a7a6729aa4df",
+  "name": "Winged Words",
+  "manaCost": "{2}{U}",
+  "cmc": 3,
+  "typeLine": "Sorcery",
+  "oracleText": "This spell costs {1} less to cast if you control a creature with flying.\nDraw two cards.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/b/4b1ec48d-46d6-4921-9937-ae7ac7154adf.jpg?1783908743",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/b/4b1ec48d-46d6-4921-9937-ae7ac7154adf.jpg?1783908743",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "wingmantle chaplain": {
   "id": "99e24041-910e-4ae2-a55b-b938d752eeff",
   "name": "Wingmantle Chaplain",
@@ -36950,6 +37779,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/7/1/71d13f19-482b-4a2e-9692-b7d7caf2f9f5.jpg?1783923109",
   "imageSmall": "https://cards.scryfall.io/small/front/7/1/71d13f19-482b-4a2e-9692-b7d7caf2f9f5.jpg?1783923109",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "wizard's staff": {
+  "id": "30c3c700-46f4-4a77-8c45-5c7e3a21bd62",
+  "name": "Wizard's Staff",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Artifact — Equipment",
+  "oracleText": "Equipped creature has prowess. (Whenever its controller casts a noncreature spell, that creature gets +1/+1 until end of turn.)\nIf a triggered ability of equipped creature triggers, that ability triggers an additional time.\nEquip Wizard {1}\nEquip {3}",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [
+   "Equip"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/d/0de529a7-bdc5-4581-a169-1ad123bc099a.jpg?1785152406",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/d/0de529a7-bdc5-4581-a169-1ad123bc099a.jpg?1785152406",
   "layout": "normal",
   "legal": {
    "commander": true,

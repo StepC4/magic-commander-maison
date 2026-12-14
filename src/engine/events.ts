@@ -279,6 +279,20 @@ export function processEvents(db: CardDb, state: GameState) {
           for (let k = 0; k < pans; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
         }
       }
+      // Harmonic Prodigy : la capacité déclenchée d'un Chaman ou d'un autre Sorcier que son contrôleur contrôle se déclenche une fois de plus.
+      // Wizard's Staff : celle de la créature équipée aussi.
+      if (inst.zone === "battlefield" && isCreature(cardData(db, inst))) {
+        const shaman = hasCreatureType(db, state, inst, "Shaman");
+        const wizard = hasCreatureType(db, state, inst, "Wizard");
+        let more = 0;
+        for (const i of state.battlefield) {
+          const o = state.cards[i];
+          if (!o || abilitiesLost(db, state, o)) continue;
+          if (o.name === "Harmonic Prodigy" && o.controller === inst.controller && (shaman || (wizard && o.iid !== inst.iid))) more++;
+          if (o.name === "Wizard's Staff" && o.attachedTo === inst.iid) more++;
+        }
+        for (let k = 0; k < more; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
+      }
     };
     // Effets continus en jeu : calculés une fois pour tous les permanents examinés (beaucoup de jetons = beaucoup d'appels).
     const sources = staticSources(db, state);
