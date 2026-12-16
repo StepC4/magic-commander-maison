@@ -8,6 +8,8 @@ import { type Attack, STEP_LABELS } from "../../../engine/types.ts";
 import { isTwoHeaded, teamName } from "../../../engine/teams.ts";
 import type { Board } from "./useBoard.tsx";
 
+import { EndDecks } from "./EndDecks.tsx";
+
 /** Rendu « actionBar » de la table de jeu. */
 export function makeActionBar(b: Board) {
   const {
@@ -21,11 +23,7 @@ export function makeActionBar(b: Board) {
       return (
         <div className="action-bar">
           <strong>{state.winner >= 0 ? (isTwoHeaded(state) ? `${teamName(state, state.winner)} gagnent la partie !` : `${state.players[state.winner].name} gagne la partie !`) : "Partie terminée."}</strong>
-          {onReplay && (
-            <button className="primary" onClick={onReplay}>
-              🔄 Rejouer (mêmes decks)
-            </button>
-          )}
+          <EndDecks state={state} net={net} decks={b.decks} deckNames={b.deckNames} aiSeats={b.aiSeats} onReplay={onReplay} />
           {!onReplay && net?.role === "guest" && <span>L'hôte peut relancer une partie.</span>}
           <button className={onReplay ? "" : "primary"} onClick={onQuit}>
             Retour

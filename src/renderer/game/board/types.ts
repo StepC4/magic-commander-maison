@@ -1,7 +1,8 @@
 // Table de jeu : types et constantes partagés par les morceaux de la table.
 import type { TargetSpec } from "../../../engine/targets.ts";
 import type { NetSession } from "../../net/session.ts";
-import type { GameState, Target, ManaColor } from "../../../engine/types.ts";
+import type { Deck } from "../../../shared/deckValidation.ts";
+import type { DeckInput, GameState, Target, ManaColor } from "../../../engine/types.ts";
 
 export interface Props {
   initial: GameState;
@@ -9,7 +10,11 @@ export interface Props {
   net?: NetSession;
   onQuit(): void;
   /** Fin de partie : relance une partie avec les mêmes decks, joueurs et options (absent pour un invité). */
-  onReplay?(): void;
+  onReplay?(decks?: (DeckInput | undefined)[]): void;
+  /** Decks enregistrés, pour en changer entre deux parties. */
+  decks?: Deck[];
+  /** Nom du deck actuel de chaque joueur (local). */
+  deckNames?: string[];
 }
 
 /** Donjons : nom et nombre de salles. */
