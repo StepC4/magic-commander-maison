@@ -5,9 +5,17 @@ import { validateDeck, FORMAT_LABELS, type Deck, type Format } from "../../share
 import type { GameState, PlayerSetup } from "../../engine/types.ts";
 import type { NetSession } from "../net/session.ts";
 import { NetHost, NetJoin } from "./NetLobby.tsx";
+import { lookupCard } from "../../shared/cards.ts";
+
+function SetupCommander({ deck }: { deck?: Deck }) {
+  const card = deck?.commanders[0] ? lookupCard(db, deck.commanders[0]) : undefined;
+  return card?.image ? <img className="setup-cmd" src={card.image} alt={card.name} draggable={false} /> : <div className="setup-cmd empty" />;
+}
 
 interface Props {
   decks: Deck[];
+  /** Deck choisi avec « Jouer ce deck » (nouveau look) : donné au joueur 1. */
+  firstDeckId?: string | null;
   onStart(setups: PlayerSetup[], format: Format): void;
   onNetStart(state: GameState, session: NetSession, replay?: { setups: PlayerSetup[]; format: Format }): void;
 }
@@ -20,12 +28,14 @@ export function randomDeckId(decks: Deck[]): string {
   return decks[Math.floor(Math.random() * decks.length)]?.id ?? "";
 }
 
-export function GameSetup({ decks, onStart, onNetStart }: Props) {
+export function GameSetup({ decks, firstDeckId, onStart, onNetStart }: Props) {
   const playable = decks.filter((d) => d.commanders.length > 0);
   const [setupMode, setSetupMode] = useState<SetupMode>("local");
   const [count, setCount] = useState(2);
   const [names, setNames] = useState(DEFAULT_NAMES);
-  const [deckIds, setDeckIds] = useState(() => [0, 1, 2, 3].map((i) => playable[i % Math.max(1, playable.length)]?.id ?? ""));
+  const [deckIds, setDeckIds] = useState(() =>
+    [0, 1, 2, 3].map((i) => (i === 0 && firstDeckId && playable.some((d) => d.id === firstDeckId) ? firstDeckId : (playable[i % Math.max(1, playable.length)]?.id ?? ""))),
+  );
   const [format, setFormat] = useState<Format>("duel");
   /** Troll à deux têtes (4 joueurs) : équipe de chaque siège. */
   const [twoHeaded, setTwoHeaded] = useState(false);
@@ -125,6 +135,8 @@ export function GameSetup({ decks, onStart, onNetStart }: Props) {
           <div className="setup-players">
             {Array.from({ length: count }, (_, i) => (
               <div key={i} className="setup-player">
+                {/* Nouveau look seulement (caché en classique) : le commandant du deck choisi. */}
+                <SetupCommander deck={playable.find((d) => d.id === deckIds[i])} />
                 <input value={names[i]} onChange={(e) => setNames((n) => n.map((x, j) => (j === i ? e.target.value : x)))} />
                 {thg && (
                   <select value={teams[i]} onChange={(e) => setTeams((t) => t.map((x, j) => (j === i ? Number(e.target.value) : x)))} title="Équipe">
