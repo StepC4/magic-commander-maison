@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import { db } from "../db.ts";
 import { lookupCard } from "../../shared/cards.ts";
 import { canSeeTop, castableFromTop, canCastNow, playableExile } from "../../engine/game.ts";
@@ -23,6 +24,17 @@ export function GameBoard(props: Props) {
   // Nouveau look : table en zones, pile dans une fenêtre posée sur la table (au lieu de la colonne de droite).
   const { isNewLook } = useLook();
   useTableFx(board.state, isNewLook);
+  // Menus ouverts au clic (outils manuels, joueur) : toujours entièrement à l'écran, même sur un petit écran.
+  useLayoutEffect(() => {
+    for (const el of document.querySelectorAll<HTMLElement>(".board .menu:not(.centered)")) {
+      const margin = 8;
+      el.style.maxHeight = `${window.innerHeight - 2 * margin}px`;
+      el.style.overflowY = "auto";
+      const r = el.getBoundingClientRect();
+      if (r.bottom > window.innerHeight - margin) el.style.top = `${Math.max(margin, window.innerHeight - margin - r.height)}px`;
+      if (r.right > window.innerWidth - margin) el.style.left = `${Math.max(margin, window.innerWidth - margin - r.width)}px`;
+    }
+  });
   const {
     net, onQuit, history, state, error, setError, preview, setPreview, menu, setMenu, curtainFor, setCurtainFor, useCurtain, setUseCurtain,
     autoPass, setAutoPass, autoMana, setAutoMana, setOrderTriggers, isAi, humans, seatView, setViewer, viewer, notice, guest, setHoverStack, logRef, actor,

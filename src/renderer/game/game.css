@@ -188,3 +188,5 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .trigger-order li .label { flex: 1; }
 .trigger-order li button { padding: 2px 8px; }
 .setup-cmd { display: none; }
+/* Menus centrés : jamais plus hauts que la fenêtre (on fait défiler dedans). */
+.menu.centered { max-height: calc(100vh - 24px); overflow-y: auto; }
