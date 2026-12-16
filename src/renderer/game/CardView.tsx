@@ -49,6 +49,7 @@ export function CardView({ inst, state, faceDown, size = "small", highlight, onC
       }}
       onMouseEnter={onHover}
       onMouseLeave={onMouseLeave}
+      data-iid={inst.iid}
       title={faceDown ? "" : shownName(inst, viewer)}
     >
       {img ? <img src={img} alt={shownName(inst, viewer)} draggable={false} /> : <div className="card-back">{faceDown ? "" : secret ? "Face cachée" : inst.name}</div>}

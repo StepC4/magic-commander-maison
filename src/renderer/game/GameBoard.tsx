@@ -12,10 +12,14 @@ import { useBoard } from "./board/useBoard.tsx";
 import { makeBattlefield, makePlayerPanel, makeOppArea } from "./board/Battlefield.tsx";
 import { makeActionBar, makeLoopBar } from "./board/ActionBar.tsx";
 import { makeMenuContent } from "./board/CardMenu.tsx";
+import { StackWindow } from "./board/StackWindow.tsx";
+import { useLook } from "../look.ts";
 import { makeSearchModal, makeShownCardModal, makeGraveTargetModal, makeChooseCardsModal, makeZoneModal, makeAssignDamageModal, makeOrderTriggersModal } from "./board/Modals.tsx";
 
 export function GameBoard(props: Props) {
   const board = useBoard(props);
+  // Nouveau look : table en zones, pile dans une fenêtre posée sur la table (au lieu de la colonne de droite).
+  const { isNewLook } = useLook();
   const {
     net, onQuit, history, state, error, setError, preview, setPreview, menu, setMenu, curtainFor, setCurtainFor, useCurtain, setUseCurtain,
     autoPass, setAutoPass, autoMana, setAutoMana, setOrderTriggers, isAi, humans, seatView, setViewer, viewer, notice, guest, setHoverStack, logRef, actor,
@@ -40,7 +44,7 @@ export function GameBoard(props: Props) {
 
   return (
     <div
-      className="board"
+      className={`board ${isNewLook ? "board-new" : ""} players-${state.players.length}`}
       onClick={(e) => {
         // Un clic dans un menu (ex. « Ajouter du mana… » qui ouvre un autre menu) ne doit pas le refermer.
         if ((e.target as HTMLElement).closest?.(".menu")) return;
@@ -103,6 +107,7 @@ export function GameBoard(props: Props) {
         </div>
         {bottomOpponent && oppArea(bottomOpponent)}
         </div>
+        {isNewLook && <StackWindow b={board} />}
         {loopBar()}
         {actionBar()}
         {error && (
@@ -123,7 +128,7 @@ export function GameBoard(props: Props) {
           </div>
         </div>
         <div className="side-preview">{preview?.image ? <img src={preview.image} alt={preview.name} /> : null}</div>
-        {state.stack.length > 0 && (
+        {!isNewLook && state.stack.length > 0 && (
           <div className="stack">
             <h4>Pile</h4>
             {[...state.stack].reverse().map((s, i) => {
