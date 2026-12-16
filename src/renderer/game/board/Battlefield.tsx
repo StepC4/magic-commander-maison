@@ -155,6 +155,7 @@ export function makePlayerPanel(b: Board) {
     const cmdDamage = Object.entries(p.commanderDamage).filter(([, d]) => d > 0);
     return (
       <div
+        data-pid={pid}
         className={`player-panel ${targetable ? "hl-target clickable" : ""} ${hoveredTargets.some((t) => t.kind === "player" && t.player === pid) ? "hl-targeted" : ""} ${isActive(state, pid) ? "active" : ""} ${p.lost ? "lost" : ""}`}
         onClick={() => targetable && chooseTarget({ kind: "player", player: pid })}
         onContextMenu={(e) => {
