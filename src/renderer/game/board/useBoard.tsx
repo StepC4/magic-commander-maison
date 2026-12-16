@@ -11,8 +11,9 @@ import { parseCost } from "../../../engine/mana.ts";
 import type { GameState, ManaColor, Attack, Block, Action, Target, CardInstance } from "../../../engine/types.ts";
 import { passKey, autoAction } from "../../../engine/autoPass.ts";
 import { askAi } from "../aiClient.ts";
+import { aiPauseMs } from "../../look.ts";
 import { sameTeam, isTwoHeaded, isOpponent } from "../../../engine/teams.ts";
-import { type Mode, type Menu, AI_PAUSE_MS, COLOR_LABEL, type Props } from "./types.ts";
+import { type Mode, type Menu, COLOR_LABEL, type Props } from "./types.ts";
 
 const ORDER_KEY = "mcm-order-triggers";
 
@@ -202,7 +203,7 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
       if (cancelled || latest.current !== asked) return;
       // Petite pause pour qu'on puisse suivre ce que fait l'ordinateur… sauf quand il passe simplement
       // (longues piles de déclenchements : rien à voir, on avance tout de suite).
-      const wait = actions.length === 1 && actions[0].type === "pass" ? 0 : AI_PAUSE_MS - (performance.now() - askedAt);
+      const wait = actions.length === 1 && actions[0].type === "pass" ? 0 : aiPauseMs() - (performance.now() - askedAt);
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       if (cancelled || latest.current !== asked) return;
       let err = actions.length ? play(actions) : `aucun coup trouvé${error ? ` (${error})` : ""}`;
