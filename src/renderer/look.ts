@@ -33,6 +33,19 @@ export const setLook = (look: Look) => write(LOOK_KEY, look);
 export const animationsOn = (): boolean => getLook() === "nouveau" && read(ANIM_KEY, "1") === "1";
 export const setAnimations = (on: boolean) => write(ANIM_KEY, on ? "1" : "0");
 
+/** Rythme de l'IA : pause avant chaque vraie action de l'ordinateur (jamais quand il passe simplement,
+ *  donc les grosses piles de déclenchements vont toujours aussi vite). Look classique : 0,45 s comme avant. */
+export type AiPace = "rapide" | "posee" | "lente";
+const PACE_KEY = "mcm-ai-pace";
+export const AI_PACE_MS: Record<AiPace, number> = { rapide: 450, posee: 900, lente: 1500 };
+export const AI_PACE_LABELS: Record<AiPace, string> = { rapide: "Rapide (0,45 s, comme avant)", posee: "Posée (0,9 s)", lente: "Lente (1,5 s)" };
+export const getAiPace = (): AiPace => {
+  const v = read(PACE_KEY, "posee");
+  return v === "rapide" || v === "lente" ? v : "posee";
+};
+export const setAiPace = (pace: AiPace) => write(PACE_KEY, pace);
+export const aiPauseMs = (): number => (getLook() === "nouveau" ? AI_PACE_MS[getAiPace()] : AI_PACE_MS.rapide);
+
 /** Pose les classes sur <html> : look-new, et no-anim si les animations sont coupées. */
 export function applyLook() {
   const root = document.documentElement;
@@ -48,5 +61,5 @@ export function useLook() {
     window.addEventListener(EVENT, on);
     return () => window.removeEventListener(EVENT, on);
   }, []);
-  return { look: getLook(), isNewLook: getLook() === "nouveau", animations: animationsOn() };
+  return { look: getLook(), isNewLook: getLook() === "nouveau", animations: animationsOn(), aiPace: getAiPace() };
 }

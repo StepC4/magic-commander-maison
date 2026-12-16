@@ -14,12 +14,15 @@ import { makeActionBar, makeLoopBar } from "./board/ActionBar.tsx";
 import { makeMenuContent } from "./board/CardMenu.tsx";
 import { StackWindow } from "./board/StackWindow.tsx";
 import { useLook } from "../look.ts";
+import { useTableFx } from "./board/tableFx.ts";
+import { AiRecap } from "./board/AiRecap.tsx";
 import { makeSearchModal, makeShownCardModal, makeGraveTargetModal, makeChooseCardsModal, makeZoneModal, makeAssignDamageModal, makeOrderTriggersModal } from "./board/Modals.tsx";
 
 export function GameBoard(props: Props) {
   const board = useBoard(props);
   // Nouveau look : table en zones, pile dans une fenêtre posée sur la table (au lieu de la colonne de droite).
   const { isNewLook } = useLook();
+  useTableFx(board.state, isNewLook);
   const {
     net, onQuit, history, state, error, setError, preview, setPreview, menu, setMenu, curtainFor, setCurtainFor, useCurtain, setUseCurtain,
     autoPass, setAutoPass, autoMana, setAutoMana, setOrderTriggers, isAi, humans, seatView, setViewer, viewer, notice, guest, setHoverStack, logRef, actor,
@@ -108,6 +111,7 @@ export function GameBoard(props: Props) {
         {bottomOpponent && oppArea(bottomOpponent)}
         </div>
         {isNewLook && <StackWindow b={board} />}
+        {isNewLook && <AiRecap state={state} isAi={isAi} watcher={!isAi(seatView)} />}
         {loopBar()}
         {actionBar()}
         {error && (
