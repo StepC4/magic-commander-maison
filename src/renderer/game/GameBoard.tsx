@@ -12,13 +12,13 @@ import { useBoard } from "./board/useBoard.tsx";
 import { makeBattlefield, makePlayerPanel, makeOppArea } from "./board/Battlefield.tsx";
 import { makeActionBar, makeLoopBar } from "./board/ActionBar.tsx";
 import { makeMenuContent } from "./board/CardMenu.tsx";
-import { makeSearchModal, makeShownCardModal, makeGraveTargetModal, makeChooseCardsModal, makeZoneModal, makeAssignDamageModal } from "./board/Modals.tsx";
+import { makeSearchModal, makeShownCardModal, makeGraveTargetModal, makeChooseCardsModal, makeZoneModal, makeAssignDamageModal, makeOrderTriggersModal } from "./board/Modals.tsx";
 
 export function GameBoard(props: Props) {
   const board = useBoard(props);
   const {
     net, onQuit, history, state, error, setError, preview, setPreview, menu, setMenu, curtainFor, setCurtainFor, useCurtain, setUseCurtain,
-    autoPass, setAutoPass, autoMana, setAutoMana, isAi, humans, seatView, setViewer, viewer, notice, guest, setHoverStack, logRef, actor,
+    autoPass, setAutoPass, autoMana, setAutoMana, setOrderTriggers, isAi, humans, seatView, setViewer, viewer, notice, guest, setHoverStack, logRef, actor,
     stopsNext, dispatch, undo, me, opponents, chooseTarget, clickHand, stackTargetable, highlightFor, contextFor,
   } = board;
   const battlefield = makeBattlefield(board);
@@ -33,6 +33,7 @@ export function GameBoard(props: Props) {
   const chooseCardsModal = makeChooseCardsModal(board);
   const zoneModal = makeZoneModal(board);
   const assignDamageModal = makeAssignDamageModal(board);
+  const orderTriggersModal = makeOrderTriggersModal(board);
 
   const topOpponents = opponents.length === 3 ? opponents.slice(0, 2) : opponents;
   const bottomOpponent = opponents.length === 3 ? opponents[2] : null;
@@ -205,6 +206,11 @@ export function GameBoard(props: Props) {
               {passesUntilTurn(state, seatView) ? "✋ Reprendre la main" : "⏭ Passer jusqu'à mon prochain tour"}
             </button>
           )}
+          {state.winner === null && !isAi(seatView) && !state.players[seatView]?.lost && (
+            <label className="check" title="Règle 603.3b : quand plusieurs de tes capacités se déclenchent en même temps, tu choisis dans quel ordre elles vont sur la pile. Décoché : le logiciel les range lui-même.">
+              <input type="checkbox" checked={!!state.orderTriggers?.includes(seatView)} onChange={(e) => setOrderTriggers(e.target.checked)} /> Choisir l'ordre de mes déclenchements
+            </label>
+          )}
           <label className="check" title="Décoché : engage toi-même tes terrains (clic) avant de lancer le sort">
             <input type="checkbox" checked={autoMana} onChange={(e) => setAutoMana(e.target.checked)} /> Paiement automatique du mana
           </label>
@@ -236,6 +242,7 @@ export function GameBoard(props: Props) {
       {graveTargetModal()}
       {shownCardModal()}
       {assignDamageModal()}
+      {orderTriggersModal()}
       {notice && <div className="net-banner">{notice}</div>}
       {curtainFor !== null && (
         <div className="curtain">

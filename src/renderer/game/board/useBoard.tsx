@@ -14,6 +14,8 @@ import { askAi } from "../aiClient.ts";
 import { sameTeam, isTwoHeaded, isOpponent } from "../../../engine/teams.ts";
 import { type Mode, type Menu, AI_PAUSE_MS, COLOR_LABEL, type Props } from "./types.ts";
 
+const ORDER_KEY = "mcm-order-triggers";
+
 /** État et gestionnaires de la table de jeu, partagés par les morceaux de son rendu. */
 export function useBoard({ initial, net, onQuit, onReplay }: Props) {
   const [history, setHistory] = useState<GameState[]>([initial]);
@@ -160,6 +162,28 @@ export function useBoard({ initial, net, onQuit, onReplay }: Props) {
     setError(err);
     return err === null;
   };
+
+  /** Option « Choisir l'ordre de mes déclenchements » (603.3b), retenue sur cet ordinateur pour les parties suivantes. */
+  const setOrderTriggers = (on: boolean) => {
+    try {
+      localStorage.setItem(ORDER_KEY, on ? "1" : "0");
+    } catch {
+      /* stockage indisponible */
+    }
+    dispatch({ type: "orderTriggersOption", player: seatView, on });
+  };
+  // Début de partie : on remet l'option si le joueur l'avait cochée (son siège en réseau, le seul humain sinon).
+  useEffect(() => {
+    let saved = false;
+    try {
+      saved = localStorage.getItem(ORDER_KEY) === "1";
+    } catch {
+      /* stockage indisponible */
+    }
+    const seat = net ? net.seat : humans.length === 1 ? humans[0] : null;
+    if (!saved || seat === null || isAi(seat) || latest.current.orderTriggers?.includes(seat)) return;
+    dispatch({ type: "orderTriggersOption", player: seat, on: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // IA locale : quand c'est à un siège de l'ordinateur d'agir, on lui demande son coup.
   /** Garde-fou : nombre d'actions de l'IA pendant le tour en cours. */
@@ -664,7 +688,7 @@ export function useBoard({ initial, net, onQuit, onReplay }: Props) {
     initial, net, onQuit, onReplay, history, setHistory, state, error, setError, mode, setMode, preview, setPreview, menu, setMenu, repeat, setRepeat,
     mix, setMix, tokenQuery, setTokenQuery, tokenCount, setTokenCount, openGroups, setOpenGroups, otherCounter, setOtherCounter, counterQty,
     setCounterQty, manaQty, setManaQty, loopTimes, setLoopTimes, loopDismissed, setLoopDismissed, curtainFor, setCurtainFor, useCurtain,
-    setUseCurtain, autoPass, setAutoPass, autoMana, setAutoMana, aiShown, aiSeats, isAi, aiActs, humans, seatView, setViewer, viewer, notice,
+    setUseCurtain, autoPass, setAutoPass, autoMana, setAutoMana, setOrderTriggers, aiShown, aiSeats, isAi, aiActs, humans, seatView, setViewer, viewer, notice,
     setNotice, guest, attacks, setAttacks, defaultTarget, setDefaultTarget, attackDetail, setAttackDetail, stackBatch, setStackBatch, blocks,
     setBlocks, selectedBlocker, setSelectedBlocker, selection, setSelection, hoverStack, setHoverStack, hoverCombat, setHoverCombat, zoneView,
     setZoneView, logRef, actor, stopsNext, latest, autoPassRef, passedRef, play, dispatch, aiCount, undo, lastSpace, tapAll, me, opponents,

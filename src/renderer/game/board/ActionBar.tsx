@@ -110,6 +110,13 @@ export function makeActionBar(b: Board) {
         </div>
       );
     }
+    if (pending?.kind === "orderTriggers") {
+      return (
+        <div className="action-bar">
+          <span>Choisis l'ordre de tes déclenchements.</span>
+        </div>
+      );
+    }
     if (pending?.kind === "triggerTargets") {
       return (
         <div className="action-bar">
