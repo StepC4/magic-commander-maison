@@ -12,12 +12,26 @@ import { createGame } from "../engine/game.ts";
 import type { GameState, PlayerSetup } from "../engine/types.ts";
 import type { Format } from "../shared/deckValidation.ts";
 import type { NetSession } from "./net/session.ts";
+import { useLook } from "./look.ts";
+import { HomeScreen } from "./HomeScreen.tsx";
+import { OptionsDialog } from "./OptionsDialog.tsx";
+import { DeckOverview } from "./DeckOverview.tsx";
+import { ColorPips } from "./Mana.tsx";
+import { commanderIdentity, deckSize } from "../shared/deckValidation.ts";
 
 export function App() {
   const [decks, setDecks] = useState<Deck[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
-  const [tab, setTab] = useState<"decks" | "play">("decks");
+  const { isNewLook } = useLook();
+  // Nouveau look : on arrive sur l'écran d'accueil (« home »). Look classique : directement sur Mes decks.
+  const [tab, setTab] = useState<"home" | "decks" | "play">(() => (isNewLook ? "home" : "decks"));
+  const [options, setOptions] = useState(false);
+  /** Nouveau look : fiche du deck d'abord, l'éditeur seulement après « Éditer la liste ». */
+  const [editing, setEditing] = useState(false);
+  /** Deck choisi avec « Jouer ce deck » : proposé au joueur 1 dans Nouvelle partie. */
+  const [playDeckId, setPlayDeckId] = useState<string | null>(null);
+  const [deckFilter, setDeckFilter] = useState("");
   const [game, setGame] = useState<{ state: GameState; net?: NetSession; replay?: { setups: PlayerSetup[]; format: Format } } | null>(null);
   const loaded = useRef(false);
 
@@ -35,6 +49,20 @@ export function App() {
     if (loaded.current && decks) saveDecks(decks);
   }, [decks]);
 
+  // Échap : retour au menu d'accueil (nouveau look), sauf pendant une partie.
+  useEffect(() => {
+    if (!isNewLook) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || options || importing || (tab === "play" && game)) return;
+      if ((e.target as HTMLElement)?.closest?.("input, textarea, select")) return;
+      setTab("home");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isNewLook, options, importing, tab, game]);
+  // Passage au look classique : il n'a pas d'accueil.
+  const shownTab = !isNewLook && tab === "home" ? "decks" : tab;
+
   const selected = useMemo(() => decks?.find((d) => d.id === selectedId) ?? null, [decks, selectedId]);
 
   if (!decks) return <div className="loading">Chargement…</div>;
@@ -45,6 +73,7 @@ export function App() {
   const addDeck = (deck: Deck) => {
     setDecks((all) => [...all!, deck]);
     setSelectedId(deck.id);
+    setEditing(true);
   };
 
   const newDeck = () =>
@@ -58,20 +87,34 @@ export function App() {
 
   const duplicateDeck = (deck: Deck) => addDeck({ ...deck, id: newDeckId(), name: `${deck.name} (copie)` });
 
+  const optionsDialog = options && <OptionsDialog onClose={() => setOptions(false)} />;
+  if (shownTab === "home")
+    return (
+      <div className="app">
+        <HomeScreen decks={decks} onPlay={() => setTab("play")} onDecks={() => setTab("decks")} onOptions={() => setOptions(true)} />
+        {optionsDialog}
+      </div>
+    );
+
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">Magic Commander Maison</div>
+        <div className="brand" onClick={isNewLook ? () => setTab("home") : undefined} title={isNewLook ? "Menu d'accueil (Échap)" : undefined}>
+          Magic Commander Maison
+        </div>
         <nav>
-          <button className={`tab ${tab === "decks" ? "active" : ""}`} onClick={() => setTab("decks")}>
+          <button className={`tab ${shownTab === "decks" ? "active" : ""}`} onClick={() => setTab("decks")}>
             Mes decks
           </button>
-          <button className={`tab ${tab === "play" ? "active" : ""}`} onClick={() => setTab("play")}>
+          <button className={`tab ${shownTab === "play" ? "active" : ""}`} onClick={() => setTab("play")}>
             Jouer
           </button>
         </nav>
+        <button className="topbar-options" onClick={() => setOptions(true)} title="Look, animations">
+          ⚙ Options
+        </button>
       </header>
-      {tab === "play" && (
+      {shownTab === "play" && (
         <div className="main">
           {game ? (
             <GameBoard
@@ -102,13 +145,14 @@ export function App() {
           ) : (
             <GameSetup
               decks={decks}
+              firstDeckId={playDeckId}
               onStart={(setups, format) => setGame({ state: createGame(db, setups, format), replay: { setups, format } })}
               onNetStart={(state, net, replay) => setGame({ state, net, replay })}
             />
           )}
         </div>
       )}
-      <div className="main" style={tab === "play" ? { display: "none" } : undefined}>
+      <div className="main" style={shownTab === "play" ? { display: "none" } : undefined}>
         <aside className="sidebar">
           <div className="sidebar-actions">
             <button className="primary" onClick={newDeck}>
@@ -116,15 +160,30 @@ export function App() {
             </button>
             <button onClick={() => setImporting(true)}>Importer une liste</button>
           </div>
+          {isNewLook && (
+            <input className="deck-filter" type="search" placeholder="Rechercher un deck ou un commandant" value={deckFilter} onChange={(e) => setDeckFilter(e.target.value)} />
+          )}
           <ul className="deck-list">
-            {decks.map((d) => {
+            {decks.filter((d) => !isNewLook || !deckFilter.trim() || [d.name, ...d.commanders].some((n) => n.toLowerCase().includes(deckFilter.trim().toLowerCase()))).map((d) => {
               const cmd = d.commanders[0] ? lookupCard(db, d.commanders[0]) : undefined;
               return (
-                <li key={d.id} className={d.id === selectedId ? "active" : ""} onClick={() => setSelectedId(d.id)}>
-                  {cmd?.imageSmall ? <img src={cmd.imageSmall.replace("/small/", "/art_crop/")} alt="" /> : <div className="noart" />}
+                <li key={d.id} className={d.id === selectedId ? "active" : ""} onClick={() => (setSelectedId(d.id), setEditing(false))}>
+                  {isNewLook ? (
+                    cmd?.imageSmall ? <img className="deck-thumb" src={cmd.imageSmall} alt="" /> : <div className="noart deck-thumb" />
+                  ) : cmd?.imageSmall ? (
+                    <img src={cmd.imageSmall.replace("/small/", "/art_crop/")} alt="" />
+                  ) : (
+                    <div className="noart" />
+                  )}
                   <div>
                     <div className="deck-name">{d.name}</div>
-                    <div className="deck-meta">{d.format === "duel" ? "Duel" : "Multijoueur"}</div>
+                    {isNewLook ? (
+                      <div className="deck-meta">
+                        <ColorPips colors={[...commanderIdentity(db, d.commanders)]} /> {deckSize(d)} cartes · {d.format === "duel" ? "Duel" : "Multijoueur"}
+                      </div>
+                    ) : (
+                      <div className="deck-meta">{d.format === "duel" ? "Duel" : "Multijoueur"}</div>
+                    )}
                   </div>
                 </li>
               );
@@ -132,14 +191,31 @@ export function App() {
           </ul>
         </aside>
         <section className="content">
-          {selected ? (
-            <DeckEditor
+          {selected && isNewLook && !editing ? (
+            <DeckOverview
+              key={selected.id}
+              deck={selected}
+              onEdit={() => setEditing(true)}
+              onPlay={() => {
+                setPlayDeckId(selected.id);
+                setTab("play");
+              }}
+            />
+          ) : selected ? (
+            <div className="editor-wrap">
+              {isNewLook && (
+                <div className="editor-back">
+                  <button onClick={() => setEditing(false)}>← Fiche du deck</button>
+                </div>
+              )}
+              <DeckEditor
               key={selected.id}
               deck={selected}
               onChange={updateDeck}
               onDelete={() => deleteDeck(selected.id)}
               onDuplicate={() => duplicateDeck(selected)}
-            />
+              />
+            </div>
           ) : (
             <div className="empty">Crée ou importe un deck pour commencer.</div>
           )}
@@ -154,6 +230,7 @@ export function App() {
           }}
         />
       )}
+      {optionsDialog}
     </div>
   );
 }
