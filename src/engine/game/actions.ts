@@ -230,6 +230,13 @@ function manualAction(db: CardDb, state: GameState, action: Action): boolean {
       log(state, action.on ? `${p.name} passe tout jusqu'à son prochain tour.` : `${p.name} reprend la main.`);
       return true;
     }
+    case "orderTriggersOption": {
+      const list = (state.orderTriggers ?? []).filter((x) => x !== p.id);
+      if (action.on) list.push(p.id);
+      state.orderTriggers = list.length ? list : undefined;
+      log(state, action.on ? `${p.name} choisira l'ordre de ses déclenchements.` : `${p.name} laisse le logiciel ordonner ses déclenchements.`);
+      return true;
+    }
     case "stopAtNext": {
       const list = (state.stopNext ?? []).filter((x) => x !== p.id);
       if (action.on) list.push(p.id);

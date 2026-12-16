@@ -5,7 +5,7 @@ import { lookupCard, type Card } from "../shared/cards.ts";
 import { emblemAbility, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
 import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isLand, isLegendary, isPermanentCard, power, subtypes } from "./characteristics.ts";
 import { moveCard } from "./ops.ts";
-import { log, nextPlayer } from "./ops.ts";
+import { log, nextPlayer, playerName } from "./ops.ts";
 import { possibleTargets } from "./targets.ts";
 import type { CardInstance, GameState, StackItem } from "./types.ts";
 
@@ -444,6 +444,15 @@ export function flushTriggers(db: CardDb, state: GameState) {
   state.triggers = [];
   for (let i = 0; i < sorted.length; i++) {
     const item = sorted[i];
+    // 603.3b : un joueur qui l'a demandé ordonne lui-même ses déclenchements simultanés.
+    if (i === 0 || sorted[i - 1].controller !== item.controller) {
+      const group = sorted.filter((t) => t.controller === item.controller);
+      if (needsOrdering(state, group)) {
+        state.pending = { kind: "orderTriggers", player: item.controller, items: group };
+        state.triggers = sorted.slice(i);
+        return;
+      }
+    }
     const ability = abilityOf(db, state, item);
     if (ability?.targets?.length) {
       const options = possibleTargets(state, db, ability.targets[0], item.controller, item.source);
@@ -460,7 +469,30 @@ export function flushTriggers(db: CardDb, state: GameState) {
   }
 }
 
+/** Faut-il demander l'ordre de ces déclenchements (même contrôleur) ? Seulement si le joueur l'a demandé et que l'ordre compte. */
+function needsOrdering(state: GameState, group: StackItem[]): boolean {
+  if (group.length < 2 || !state.orderTriggers?.includes(group[0].controller)) return false;
+  if (group.every((t) => t.ordered)) return false;
+  // Déclenchements identiques (même capacité, même description, exemplaires différents compris) : l'ordre ne change rien.
+  return group.some((t) => t.ability !== group[0].ability || t.label !== group[0].label);
+}
+
+/**
+ * Applique l'ordre choisi (`order` : ids, le premier résout en premier) aux déclenchements en attente du joueur.
+ * Le dernier mis sur la pile résout en premier : on les range donc à l'envers.
+ */
+export function applyTriggerOrder(state: GameState, player: number, ids: string[], order: string[]) {
+  const asked = new Set(ids);
+  const byId = new Map(state.triggers.filter((t) => t.controller === player && asked.has(t.id)).map((t) => [t.id, t]));
+  if (order.length !== byId.size || new Set(order).size !== order.length || order.some((id) => !byId.has(id))) return false;
+  const chosen = [...order].reverse().map((id) => ({ ...byId.get(id)!, ordered: true }));
+  state.triggers = [...chosen, ...state.triggers.filter((t) => !byId.has(t.id))];
+  log(state, `${playerName(state, player)} ordonne ses déclenchements : ${order.map((id) => byId.get(id)!.label).join(" puis ")}.`);
+  return true;
+}
+
 export function pushTrigger(state: GameState, item: StackItem) {
+  delete item.ordered;
   state.stack.push(item);
   log(state, `Déclenchement : ${item.label}.`);
   for (const t of item.targets) emit(state, t.kind === "card" ? { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id } : { kind: "targeted", player: t.player, controller: item.controller, item: item.id });

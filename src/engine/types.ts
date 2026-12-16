@@ -402,6 +402,8 @@ export interface StackItem {
   data?: Record<string, unknown>;
   /** Copie d'un sort (réplique, Reflections of Littjara) : pas de carte réelle. */
   copy?: boolean;
+  /** Déclenchement en attente dont le joueur a déjà choisi l'ordre (603.3b). */
+  ordered?: boolean;
 }
 
 export interface Attack {
@@ -458,6 +460,8 @@ export type Pending =
   | { kind: "spellTargets"; player: number; iid: string }
   /** Choisir les cibles d'une capacité déclenchée avant de la mettre sur la pile. */
   | { kind: "triggerTargets"; player: number; item: StackItem }
+  /** Ordonner ses propres déclenchements simultanés (603.3b) : réponse `choose` avec `order` = ids, le premier résout en premier. */
+  | { kind: "orderTriggers"; player: number; items: StackItem[] }
   /** Choix oui/non (ex. payer 2 PV pour un shockland). */
   | { kind: "yesNo"; player: number; prompt: string; key: string; data: Record<string, unknown> }
   /** Choisir un mode parmi plusieurs. */
@@ -502,6 +506,8 @@ export interface GameState {
   passUntilTurn?: number[];
   /** Joueurs qui veulent la main à leur prochaine priorité : ni arrêt automatique ni passe automatique d'ici là. */
   stopNext?: number[];
+  /** Joueurs qui choisissent eux-mêmes l'ordre de leurs déclenchements simultanés (603.3b). */
+  orderTriggers?: number[];
   /** Capacités déclenchées en attente d'être mises sur la pile. */
   triggers: StackItem[];
   /** Suite des choix en attente après un "pending" (file de continuations). */
@@ -575,7 +581,7 @@ export type Action =
   | { type: "tapForMana"; player: number; iid: string; color: ManaColor; mix?: Partial<Record<ManaColor, number>> }
   | { type: "cast"; player: number; iid: string; x?: number; targets?: Target[]; mode?: string; costChoices?: string[] }
   | { type: "activate"; player: number; iid: string; ability: number; x?: number; targets?: Target[]; costChoices?: string[]; color?: ManaColor }
-  | { type: "choose"; player: number; iids?: string[]; yes?: boolean; mode?: number; targets?: Target[] }
+  | { type: "choose"; player: number; iids?: string[]; yes?: boolean; mode?: number; targets?: Target[]; /** Ordre de résolution des déclenchements (ids). */ order?: string[] }
   | { type: "declareAttackers"; player: number; attacks: Attack[] }
   | { type: "declareBlockers"; player: number; blocks: Block[] }
   /** Répartition des blessures d'un attaquant bloqué par plusieurs créatures : iid du bloqueur (ou "defender" avec le piétinement) → blessures. */
@@ -603,7 +609,9 @@ export type Action =
   | { type: "repeatLoop"; player: number; times: number }
   /** Passer toutes les priorités jusqu'au début de son prochain tour (`on: false` pour annuler). */
   | { type: "passUntilMyTurn"; player: number; on: boolean }
-  | { type: "stopAtNext"; player: number; on: boolean };
+  | { type: "stopAtNext"; player: number; on: boolean }
+  /** Option : choisir soi-même l'ordre de ses déclenchements simultanés (`on: false` = ordre automatique). */
+  | { type: "orderTriggersOption"; player: number; on: boolean };
 
 export interface DeckInput {
   name: string;

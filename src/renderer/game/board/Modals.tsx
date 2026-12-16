@@ -245,6 +245,66 @@ export function makeAssignDamageModal(b: Board) {
   return assignDamageModal;
 }
 
+type OrderPending = Extract<GameState["pending"], { kind: "orderTriggers" }>;
+
+/** Ranger ses déclenchements simultanés (603.3b) : le premier de la liste résout en premier. */
+function OrderTriggersBody({ b, pending }: { b: Board; pending: OrderPending }) {
+  const { state, setPreview, viewer, dispatch } = b;
+  const [order, setOrder] = useState<string[]>(() => [...pending.items].reverse().map((t) => t.id));
+  const byId = new Map(pending.items.map((t) => [t.id, t]));
+  const move = (i: number, d: number) =>
+    setOrder((o) => {
+      const n = [...o];
+      [n[i], n[i + d]] = [n[i + d], n[i]];
+      return n;
+    });
+  return (
+    <>
+      <h2>Ordre de tes déclenchements</h2>
+      <p className="hint">Ils vont sur la pile en même temps. Le premier de la liste se résout en premier (il est mis sur la pile en dernier).</p>
+      <ol className="trigger-order">
+        {order.map((id, i) => {
+          const t = byId.get(id)!;
+          const src = t.source ? state.cards[t.source] : undefined;
+          return (
+            <li key={id} onMouseEnter={() => (src ? setPreview(cardData(db, src)) : undefined)}>
+              <span className="label">
+                {i + 1}. {t.label}
+              </span>
+              <button disabled={i === 0} title="Résoudre plus tôt" onClick={() => move(i, -1)}>
+                ▲
+              </button>
+              <button disabled={i === order.length - 1} title="Résoudre plus tard" onClick={() => move(i, 1)}>
+                ▼
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="row">
+        <button className="primary" onClick={() => dispatch({ type: "choose", player: viewer, order })}>
+          Valider l'ordre
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** Rendu « orderTriggersModal » de la table de jeu. */
+export function makeOrderTriggersModal(b: Board) {
+  const { curtainFor, viewer, pending } = b;
+  const orderTriggersModal = () => {
+    if (pending?.kind !== "orderTriggers" || pending.player !== viewer || curtainFor !== null) return null;
+    const id = `order:${pending.items.map((t) => t.id).join()}`;
+    return (
+      <ChoiceModal id={id} title="Ordre de tes déclenchements" className="wide">
+        <OrderTriggersBody key={id} b={b} pending={pending} />
+      </ChoiceModal>
+    );
+  };
+  return orderTriggersModal;
+}
+
 /** Rendu « zoneModal » de la table de jeu. */
 export function makeZoneModal(b: Board) {
   const { state, setPreview, setMenu, setRepeat, viewer, zoneView, setZoneView, actor, teamPriority, hiddenAway, usesOf, openManual, contextFor } = b;

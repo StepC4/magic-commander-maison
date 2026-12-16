@@ -3,7 +3,7 @@ import type { CardDb } from "../../shared/cards.ts";
 import { scriptFor, choiceHandler, defineChoice } from "../cardScripts.ts";
 import { cardData } from "../characteristics.ts";
 import { finishSearch } from "../effects.ts";
-import { abilityOf, pushTrigger, flushTriggers } from "../events.ts";
+import { abilityOf, pushTrigger, flushTriggers, applyTriggerOrder } from "../events.ts";
 import { moveCard, shuffle, drawCards, log, describeTarget, playerName } from "../ops.ts";
 import { isValidTarget } from "../targets.ts";
 import { isActive } from "../teams.ts";
@@ -122,6 +122,18 @@ export function handlePending(db: CardDb, state: GameState, action: Action) {
         });
         state.pending = null;
         pushTrigger(state, { ...pending.item, targets, label: `${pending.item.label} → ${targets.map((t) => describeTarget(state, t)).join(", ")}` });
+        flushTriggers(db, state);
+        return;
+      }
+      break;
+    case "orderTriggers":
+      if (action.type === "choose") {
+        const order = action.order ?? pending.items.map((t) => t.id);
+        state.pending = null;
+        if (!applyTriggerOrder(state, pending.player, pending.items.map((t) => t.id), order)) {
+          state.pending = pending;
+          throw new RuleError("Range tous tes déclenchements, chacun une fois.");
+        }
         flushTriggers(db, state);
         return;
       }

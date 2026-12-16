@@ -391,6 +391,9 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
       const t = quickTargets(db, s, me, specs, p.iid, HARMFUL.test(sourceText(db, s, p.iid)));
       return [{ type: "choose", player: me, targets: t ?? [] }];
     }
+    case "orderTriggers":
+      // L'IA garde l'ordre proposé (elle ne demande jamais à ordonner ; siège humain repris par l'IA).
+      return [{ type: "choose", player: me, order: p.items.map((t) => t.id) }];
     case "triggerTargets": {
       const specs = safe(() => stackItemSpecs(db, s, p.item), [] as TargetSpec[]);
       const text = sourceText(db, s, p.item.source) || p.item.label;
