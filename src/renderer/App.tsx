@@ -78,11 +78,19 @@ export function App() {
               key={game.state.seed}
               initial={game.state}
               net={game.net}
+              decks={decks}
+              deckNames={game.replay?.setups.map((s) => s.deck.name)}
               onReplay={
                 game.replay && game.net?.role !== "guest"
-                  ? () => {
-                      const { setups, format } = game.replay!;
-                      setGame({ ...game, state: createGame(db, setups, format) });
+                  ? (picks) => {
+                      const { format } = game.replay!;
+                      const host = game.net?.role === "host" ? game.net : null;
+                      // Nouveaux decks : l'hôte garde les decks des invités (envoyés par eux), le reste vient des choix.
+                      const setups = game.replay!.setups.map((s, i) => {
+                        const deck = (host ? host.seatDecks()[i] : undefined) ?? picks?.[i] ?? s.deck;
+                        return { ...s, deck: picks?.[i] && !host ? picks[i]! : deck };
+                      });
+                      setGame({ ...game, state: createGame(db, setups, format), replay: { setups, format } });
                     }
                   : undefined
               }

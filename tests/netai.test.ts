@@ -128,3 +128,20 @@ describe("places IA en réseau", () => {
     expect(last?.state.ai).toEqual([1]);
   });
 });
+
+describe("changer de deck entre deux parties", () => {
+  it("un invité envoie un autre deck : l'hôte le garde pour la partie suivante", async () => {
+    const net = fakeTransport();
+    const host = new HostSession("Stéphane", deck("Bristly Bill, Spine Sower"), net.transport);
+    await host.open();
+    net.join(1, "Paul");
+    host.start();
+    net.say(1, { t: "deck", deck: deck("The Ur-Dragon") });
+    expect(host.seatDecks().map((d) => d.name)).toEqual(["Bristly Bill, Spine Sower", "The Ur-Dragon"]);
+    host.setSeatDeck(0, deck("Animar, Soul of Elements"));
+    expect(host.players().map((p) => p.deckName)).toEqual(["Animar, Soul of Elements", "The Ur-Dragon"]);
+    // Message invalide ignoré.
+    net.say(1, { t: "deck", deck: null });
+    expect(host.seatDecks()[1].name).toBe("The Ur-Dragon");
+  });
+});

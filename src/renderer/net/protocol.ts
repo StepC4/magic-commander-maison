@@ -16,7 +16,9 @@ export interface LobbyPlayer {
 
 export type ToHost =
   | { t: "join"; name: string; deck: DeckInput; version: string }
-  | { t: "actions"; actions: Action[] };
+  | { t: "actions"; actions: Action[] }
+  /** Un invité change son deck pour la partie suivante. */
+  | { t: "deck"; deck: DeckInput };
 
 export type ToGuest =
   | { t: "lobby"; players: LobbyPlayer[]; you: number }

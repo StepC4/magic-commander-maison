@@ -75,6 +75,18 @@ export class HostSession {
     this.sendLobby();
   }
 
+  /** Change le deck d'une place (fin de partie : prochaine partie sans recréer le salon). */
+  setSeatDeck(seat: number, deck: DeckInput) {
+    if (!this.seats[seat]) return;
+    this.seats[seat] = { ...this.seats[seat], deck };
+    this.lobby.emit(this.players());
+  }
+
+  /** Decks actuels de chaque place. */
+  seatDecks(): DeckInput[] {
+    return this.seats.map((s) => s.deck);
+  }
+
   kick(seat: number) {
     const s = this.seats[seat];
     if (seat === 0 || !s || this.started) return;
@@ -160,6 +172,11 @@ export class HostSession {
       this.seats.push({ name, deck: msg.deck, clientId: id });
       this.notice.emit(`${name} a rejoint la partie.`);
       this.sendLobby();
+    } else if (msg.t === "deck") {
+      const seat = this.seatOf(id);
+      if (seat === null || !msg.deck || !Array.isArray(msg.deck.cards) || !Array.isArray(msg.deck.commanders)) return;
+      this.setSeatDeck(seat, msg.deck);
+      this.notice.emit(`${this.seats[seat].name} jouera avec ${msg.deck.name} à la prochaine partie.`);
     } else if (msg.t === "actions") {
       const seat = this.seatOf(id);
       if (seat === null || !this.started || !Array.isArray(msg.actions)) return;
@@ -234,6 +251,12 @@ export class GuestSession {
 
   sendActions(actions: Action[]) {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "actions", actions } satisfies ToHost));
+    else this.error.emit("Pas de connexion avec l'hôte.");
+  }
+
+  /** Choisit son deck pour la partie suivante (l'hôte le prend en compte au « Rejouer »). */
+  sendDeck(deck: DeckInput) {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "deck", deck } satisfies ToHost));
     else this.error.emit("Pas de connexion avec l'hôte.");
   }
 
