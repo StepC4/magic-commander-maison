@@ -8,7 +8,7 @@ import { GuestSession, HostSession, type NetSession } from "../net/session.ts";
 import { freeAiNames } from "../../shared/aiNames.ts";
 import { DEFAULT_PORT, MAX_PLAYERS, type LobbyPlayer } from "../net/protocol.ts";
 import { canHost } from "../net/transport.ts";
-import { DeckChoice } from "./DeckChoice.tsx";
+import { DeckChoice, PlayerCommander } from "./DeckChoice.tsx";
 
 interface Props {
   decks: Deck[];
@@ -46,6 +46,7 @@ function PlayerList({ players, onKick }: { players: LobbyPlayer[]; onKick?: (sea
     <ul className="net-players">
       {players.map((p, i) => (
         <li key={i}>
+          <PlayerCommander name={p.commander} />
           {p.ai && "🤖 "}
           <b>{p.name}</b> {i === 0 && <span className="muted">(hôte)</span>}
           {p.ai && <span className="muted">(ordinateur)</span>} · {p.deckName}

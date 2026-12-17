@@ -9,6 +9,8 @@ export const MAX_PLAYERS = 4;
 export interface LobbyPlayer {
   name: string;
   deckName: string;
+  /** Commandant du deck (pour afficher sa carte). */
+  commander?: string;
   connected: boolean;
   /** Place jouée par l'ordinateur de l'hôte. */
   ai?: boolean;

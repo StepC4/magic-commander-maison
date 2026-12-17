@@ -52,7 +52,7 @@ export class HostSession {
   }
 
   players(): LobbyPlayer[] {
-    return this.seats.map((s, i) => ({ name: s.name, deckName: s.deck.name, connected: i === 0 || !!s.ai || s.clientId !== null, ...(s.ai ? { ai: true } : {}) }));
+    return this.seats.map((s, i) => ({ name: s.name, deckName: s.deck.name, ...(s.deck.commanders[0] ? { commander: s.deck.commanders[0] } : {}), connected: i === 0 || !!s.ai || s.clientId !== null, ...(s.ai ? { ai: true } : {}) }));
   }
 
   /** Ajoute une place jouée par l'ordinateur de l'hôte ; renvoie un message d'erreur ou null. */
