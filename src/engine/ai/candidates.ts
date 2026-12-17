@@ -181,14 +181,28 @@ export function filterBoosts(db: CardDb, start: GameState, pre: Action[], me: nu
         ...taps.map((m): Action => ({ type: "tapForMana", player: me, iid: m.iid, color: m.color })),
         { type: "activate", player: me, iid: inst.iid, ability: index, x: 0, targets: [] },
       ];
-      const next = tryActions(db, t, steps);
-      if (!next) continue;
-      const boost = { pre: [...done, ...steps], state: next };
-      out.push(boost);
-      const before = t.players[me].manaPool;
-      const after = next.players[me].manaPool;
-      const score = (Object.keys(after) as ManaColor[]).reduce((n, c) => n + Math.max(0, after[c] - before[c]) * (demand[c] ?? 0), 0);
-      if (!best || score > best.score) best = { boost, score };
+      const first = tryActions(db, t, steps);
+      if (!first) continue;
+      // Mana d'une couleur au choix (Arcum's Astrolabe, Prismatic Lens) : un état par couleur.
+      const ask = first.pending;
+      const choices: { extra: Action[]; state: GameState }[] =
+        ask?.kind === "chooseMode" && ask.player === me && ask.key === "addManaColor"
+          ? ask.modes.flatMap((_, mode) => {
+              const extra: Action[] = [{ type: "choose", player: me, mode } as Action];
+              const st = tryActions(db, first, extra);
+              return st && !st.pending ? [{ extra, state: st }] : [];
+            })
+          : first.pending
+            ? []
+            : [{ extra: [], state: first }];
+      for (const { extra, state: next } of choices) {
+        const boost = { pre: [...done, ...steps, ...extra], state: next };
+        out.push(boost);
+        const before = t.players[me].manaPool;
+        const after = next.players[me].manaPool;
+        const score = (Object.keys(after) as ManaColor[]).reduce((n, c) => n + Math.max(0, after[c] - before[c]) * (demand[c] ?? 0), 0);
+        if (!best || score > best.score) best = { boost, score };
+      }
     }
     if (best) {
       t = best.boost.state;

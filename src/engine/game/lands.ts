@@ -224,6 +224,10 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
   if (/^\{T\}, Remove a depletion counter from this land: Add \{U\}\{U\}\./m.test(text) && (inst.counters.depletion ?? 0) > 0) out.push({ colors: ["U"], amount: 2, depletion: true });
   // Everflowing Chalice : {C} par marqueur de charge.
   if (/^\{T\}: Add \{C\} for each charge counter on this artifact\./m.test(text) && (inst.counters.charge ?? 0) > 0) out.push({ colors: ["C"], amount: inst.counters.charge });
+  // Astral Cornucopia : un mana d'une couleur par marqueur de charge.
+  if (/^\{T\}: Choose a color\. Add one mana of that color for each charge counter on this artifact\./m.test(text) && (inst.counters.charge ?? 0) > 0) anyColor(inst.counters.charge);
+  // Lotus Bloom : trois manas d'une couleur en se sacrifiant.
+  if (/^\{T\}, Sacrifice this artifact: Add three mana of any one color\./m.test(text)) anyColor(3, { sacrifice: true });
   // Spire of Industry.
   if (/^\{T\}, Pay 1 life: Add one mana of any color\. Activate only if you control an artifact\./m.test(text) && battlefieldOf(state, inst.controller).some((i) => isArtifact(cardData(db, i)))) anyColor(1, { life: 1 });
   // Terrains « prospères » : la couleur choisie en arrivant.
