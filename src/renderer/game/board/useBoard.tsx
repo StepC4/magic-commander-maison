@@ -24,6 +24,8 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
   const state = history[history.length - 1];
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: "idle" });
+  /** Sort à modes en cours de lancement : modes cochés (indices, avec répétitions possibles). */
+  const [modalPick, setModalPick] = useState<{ iid: string; selected: number[] } | null>(null);
   const [preview, setPreview] = useState<Card | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
   /** Nombre d'activations d'affilée de la prochaine capacité (choisi dans le menu de la carte). */
@@ -539,9 +541,15 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
       const full = cardData(db, inst);
       const split = full.layout === "split" && full.faces?.length === 2 ? full.faces : null;
       const half = split && inst.zone !== "graveyard" ? `${split[0].name}${split[0].manaCost ? ` ${split[0].manaCost}` : ""}` : "";
-      if (canCastNow(db, state, viewer, inst)) out.push({ label: inst.playable?.free ? "Lancer sans payer son coût" : half ? `Lancer ${half}` : "Lancer", run: () => startCast(inst) });
+      const modal = scriptFor(db, cardData(db, inst)).spell?.modal;
+      const modalKeys = new Set((modal?.entries ?? []).map((e) => e.key).filter(Boolean));
       const alts = altModes(db, state, viewer, inst);
-      for (const alt of alts) if (canCastNow(db, state, viewer, inst, alt.key)) out.push({ label: alt.label, run: () => startCast(inst, undefined, alt.key) });
+      const castable = (key?: string) => canCastNow(db, state, viewer, inst, key);
+      if (modal && modal.entries.some((e) => castable(e.key))) {
+        // Sort à modes : une seule entrée, puis une liste de modes à cocher.
+        out.push({ label: "Lancer (choisir les modes)…", run: () => setModalPick({ iid: inst.iid, selected: [] }) });
+      } else if (canCastNow(db, state, viewer, inst)) out.push({ label: inst.playable?.free ? "Lancer sans payer son coût" : half ? `Lancer ${half}` : "Lancer", run: () => startCast(inst) });
+      for (const alt of alts) if (!modalKeys.has(alt.key) && canCastNow(db, state, viewer, inst, alt.key)) out.push({ label: alt.label, run: () => startCast(inst, undefined, alt.key) });
       // Suite (aftermath) : en main, on montre quand même la seconde moitié pour expliquer pourquoi elle n'est pas lançable.
       if (split && inst.zone === "hand" && /Aftermath/i.test(split[1].oracleText) && !alts.length)
         out.push({ label: `${split[1].name} ${split[1].manaCost} — suite : seulement depuis le cimetière`, run: () => setError(`${split[1].name} est une suite (aftermath) : elle se lance seulement depuis le cimetière, après que ${split[0].name} y soit allée.`) });
@@ -737,7 +745,7 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
 
   const contextFor = (inst: CardInstance) => (e: React.MouseEvent) => setMenu({ x: e.clientX, y: e.clientY, iid: inst.iid });
   return {
-    initial, net, onQuit, onReplay, decks, deckNames, history, setHistory, state, error, setError, mode, setMode, preview, setPreview, menu, setMenu, repeat, setRepeat,
+    initial, net, onQuit, onReplay, decks, deckNames, history, setHistory, state, error, setError, mode, setMode, modalPick, setModalPick, preview, setPreview, menu, setMenu, repeat, setRepeat,
     mix, setMix, tokenQuery, setTokenQuery, tokenCount, setTokenCount, openGroups, setOpenGroups, otherCounter, setOtherCounter, counterQty,
     setCounterQty, manaQty, setManaQty, loopTimes, setLoopTimes, loopDismissed, setLoopDismissed, curtainFor, setCurtainFor, useCurtain,
     setUseCurtain, autoPass, setAutoPass, autoMana, setAutoMana, setOrderTriggers, aiShown, aiSeats, isAi, aiActs, humans, seatView, setViewer, viewer, notice,

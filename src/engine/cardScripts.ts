@@ -265,9 +265,28 @@ export interface AltCost {
   fromGraveyard?: boolean;
 }
 
+/** Sort à modes : l'interface propose une liste de modes à cocher ; chaque combinaison permise est un mode de lancement. */
+export interface ModalInfo {
+  modes: string[];
+  min: number;
+  max: number;
+  repeat: boolean;
+  /** Combinaisons de modes permises (indices triés) et le mode de lancement qui les lance (absent = lancement normal). */
+  entries: { combo: number[]; key?: string }[];
+}
+
+/** Mode de lancement correspondant aux modes cochés (indices, dans n'importe quel ordre), ou null si la combinaison est interdite. */
+export function modalCastKey(modal: ModalInfo, picked: number[]): { key?: string } | null {
+  const sorted = [...picked].sort((a, b) => a - b).join();
+  const e = modal.entries.find((en) => [...en.combo].sort((a, b) => a - b).join() === sorted);
+  return e ? { key: e.key } : null;
+}
+
 export interface SpellScript {
   targets: TargetSpec[];
   alt?: AltCost[];
+  /** Sort à modes (voir ModalInfo). */
+  modal?: ModalInfo;
   /** Coût supplémentaire obligatoire (Deadly Dispute). */
   additional?: AdditionalCost;
   /** Coût supplémentaire « payer X points de vie » : X est choisi au lancement (Toxic Deluge). */
