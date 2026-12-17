@@ -3,10 +3,11 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { db } from "../../db.ts";
 import type { Card } from "../../../shared/cards.ts";
 import { autoManaForSpell, autoManaForCost } from "../../../engine/autoMana.ts";
-import { decider, whoMustAct, applyAction, RuleError, planTapAll, playableLands, manaSources, additionalCost, spellManaCost, findAlt, activatedAbilities, hasAnyCounter, cannotActivate, landFaces, landBack, canCastNow, altModes, manaOptions, canAttack, blockersFor, maxBlocks } from "../../../engine/game.ts";
+import { decider, whoMustAct, applyAction, RuleError, planTapAll, playableLands, manaSources, planAutoTap, additionalCost, spellManaCost, findAlt, activatedAbilities, hasAnyCounter, cannotActivate, landFaces, landBack, canCastNow, altModes, manaOptions, canAttack, blockersFor, maxBlocks } from "../../../engine/game.ts";
 import { isPlaneswalker, cardData } from "../../../engine/characteristics.ts";
 import { scriptFor, costOf } from "../../../engine/cardScripts.ts";
 import { abilityOf } from "../../../engine/events.ts";
+import { handTapAbility, canTapToPay, tapToPayChoices } from "../../../engine/handTapPay.ts";
 import { isValidTarget } from "../../../engine/targets.ts";
 import { parseCost } from "../../../engine/mana.ts";
 import type { GameState, ManaColor, Attack, Block, Action, Target, CardInstance } from "../../../engine/types.ts";
@@ -363,9 +364,18 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
   const pending = state.pending?.player === viewer ? state.pending : null;
 
   // ───── Lancer un sort ─────
-  const tryCast = (iid: string, targets: Target[] = [], x = 0, castMode?: string, costChoices?: string[]) => {
+  const tryCast = (iid: string, targets: Target[] = [], x = 0, castMode?: string, costChoices?: string[], direct = false) => {
+    const now = latest.current;
+    const inst = now.cards[iid];
+    // Convocation / improvisation : on laisse d'abord le joueur engager ses permanents d'un simple clic.
+    const cost = inst ? spellManaCost(db, inst, castMode) : "";
+    const free = !!inst?.playable?.free || ((!cost || cost === "{0}") && x === 0);
+    if (!direct && !free && tapToPayChoices(db, now, viewer, inst).length) {
+      setMode({ kind: "tapPay", iid, targets, x, castMode, costChoices, tapped: [], start: now });
+      return;
+    }
     // Paiement automatique : terrains et sources « {T} : ajouter », puis Signets et filtres s'il le faut.
-    const taps: Action[] = (autoMana ? autoManaForSpell(db, state, viewer, iid, x, castMode) : null) ?? [];
+    const taps: Action[] = (autoMana ? autoManaForSpell(db, now, viewer, iid, x, castMode) : null) ?? [];
     if (dispatch(...taps, { type: "cast", player: viewer, iid, x, targets, mode: castMode, costChoices })) setMode({ kind: "idle" });
   };
 
@@ -391,6 +401,34 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
     }
     tryCast(inst.iid, [], x, castMode, costChoices);
   };
+
+  /** Convocation / improvisation : engage ce permanent pour payer le sort en cours ; tout est payé → on lance. */
+  const payTap = (perm: CardInstance) => {
+    if (mode.kind !== "tapPay") return;
+    const ability = handTapAbility(db, latest.current, latest.current.cards[mode.iid]);
+    if (ability < 0 || !dispatch({ type: "activate", player: viewer, iid: mode.iid, ability, targets: [], x: 0, costChoices: [perm.iid] })) return;
+    const next = { ...mode, tapped: [...mode.tapped, perm.iid] };
+    setMode(next);
+    if (guest) return;
+    const plan = planAutoTap(db, latest.current, viewer, mode.iid, mode.x, mode.castMode);
+    if (plan && plan.length === 0) tryCast(mode.iid, mode.targets, mode.x, mode.castMode, mode.costChoices, true);
+  };
+  const confirmPay = () => {
+    if (mode.kind === "tapPay") tryCast(mode.iid, mode.targets, mode.x, mode.castMode, mode.costChoices, true);
+  };
+  /** Annule le lancement : les permanents déjà engagés se dégagent (retour à l'état d'avant). */
+  const cancelPay = () => {
+    if (mode.kind === "tapPay" && mode.tapped.length && !guest && history.includes(mode.start)) {
+      const start = mode.start;
+      setHistory((h) => (h.includes(start) ? h.slice(0, h.indexOf(start) + 1) : h));
+      latest.current = start;
+    }
+    setMode({ kind: "idle" });
+  };
+  // Le sort a quitté la main (lancé, défaussé…) : fin du paiement.
+  useEffect(() => {
+    if (mode.kind === "tapPay" && state.cards[mode.iid]?.zone !== "hand") setMode({ kind: "idle" });
+  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Ce carte peut-elle servir de coût supplémentaire pour le mode « cost » en cours ? */
   const costFits = (inst: CardInstance): boolean => {
@@ -516,7 +554,10 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
       const combo = manaOptions(db, state, inst).find((a) => a.combo);
       if (combo && combo.amount > 1) out.push({ label: `${combo.amount} mana en mélange de couleurs…`, run: () => (setMix({}), setMenu({ x: 0, y: 0, iid: `mix:${inst.iid}` })) });
     }
+    // Convocation / improvisation : pas d'entrée dans le menu, on engage les permanents au clic pendant le lancement.
+    const handTap = handTapAbility(db, state, inst);
     activatedAbilities(db, state, inst).forEach((ab, i) => {
+      if (i === handTap) return;
       if (cannotActivate(db, state, viewer, inst, i) === null) out.push({ label: ab.label, run: () => startActivate(inst, i) });
     });
     return out;
@@ -581,6 +622,10 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
   const clickBattlefield = (inst: CardInstance) => {
     if (mode.kind === "target") {
       chooseTarget({ kind: "card", iid: inst.iid });
+      return;
+    }
+    if (mode.kind === "tapPay" && canTapToPay(db, state, viewer, state.cards[mode.iid], inst)) {
+      payTap(inst);
       return;
     }
     if (mode.kind === "cost" && mode.zone === "battlefield") {
@@ -663,6 +708,10 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
     if (hoveredTargets.some((t) => t.kind === "card" && t.iid === inst.iid)) return "targeted";
     if (selection.includes(inst.iid)) return "selected";
     if (mode.kind === "cost" && mode.chosen.includes(inst.iid)) return "selected";
+    if (mode.kind === "tapPay") {
+      if (mode.tapped.includes(inst.iid)) return "selected";
+      if (canTapToPay(db, state, viewer, state.cards[mode.iid], inst)) return "target";
+    }
     if (pending?.kind === "choosePermanents" && pending.options.includes(inst.iid)) return "target";
     if (inst.iid in attacks) return "attacking";
     if (blocks.some((b) => b.blocker === inst.iid)) return "blocking";
@@ -675,6 +724,8 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
     }
     if ((actor === viewer || teamPriority) && !state.pending) {
       if (inst.zone === "hand" && (lands.has(inst.iid) || (canCastNow(db, state, viewer, inst) && autoManaForSpell(db, state, viewer, inst.iid) !== null))) return "playable";
+      // Convocation / improvisation : assez de permanents à engager en plus des sources de mana.
+      if (inst.zone === "hand" && canCastNow(db, state, viewer, inst) && tapToPayChoices(db, state, viewer, inst).length + sources.size >= (cardData(db, inst).cmc ?? 0)) return "playable";
       if (inst.zone === "command" && canCastNow(db, state, viewer, inst) && autoManaForSpell(db, state, viewer, inst.iid) !== null) return "playable";
       if ((inst.zone === "exile" || inst.zone === "graveyard") && (lands.has(inst.iid) || canCastNow(db, state, viewer, inst))) return "playable";
       if ((inst.zone === "hand" || inst.zone === "graveyard") && altModes(db, state, viewer, inst).some((a) => canCastNow(db, state, viewer, inst, a.key))) return "playable";
@@ -694,7 +745,7 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
     setNotice, guest, attacks, setAttacks, defaultTarget, setDefaultTarget, attackDetail, setAttackDetail, stackBatch, setStackBatch, blocks,
     setBlocks, selectedBlocker, setSelectedBlocker, selection, setSelection, hoverStack, setHoverStack, hoverCombat, setHoverCombat, zoneView,
     setZoneView, logRef, actor, stopsNext, latest, autoPassRef, passedRef, play, dispatch, aiCount, undo, lastSpace, tapAll, me, opponents,
-    teamPriority, attackChoices, attackKey, defaultAttack, attackLabel, lands, sources, pending, tryCast, startCast, costFits, confirmCost,
+    teamPriority, attackChoices, attackKey, defaultAttack, attackLabel, lands, sources, pending, tryCast, startCast, costFits, confirmCost, confirmPay, cancelPay,
     tryActivate, startActivate, hiddenAway, usesOf, chooseTarget, toggleSelect, clickHand, clickBattlefield, openManual, stackTargetable,
     hoveredTargets, allBlocks, combatLinked, highlightFor, contextFor,
   };

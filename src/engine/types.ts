@@ -598,7 +598,7 @@ export type Action =
   /** Outil manuel : créer un jeton connu (clé de knownTokens) sous le contrôle de `controller`. */
   | { type: "manualToken"; player: number; key: string; controller: number; count?: number }
   /** Outil manuel : créer un jeton copie d'une carte. */
-  | { type: "manualCopy"; player: number; iid: string; controller: number }
+  | { type: "manualCopy"; player: number; iid: string; controller: number; count?: number }
   /** Outil manuel : donner le contrôle d'un permanent à un joueur. */
   | { type: "manualControl"; player: number; iid: string; to: number }
   /** Outil manuel : retirer les blessures d'un permanent. */
