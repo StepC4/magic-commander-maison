@@ -30,7 +30,7 @@ function putOnBattlefield(db: CardDb, state: GameState, iid: string, controller?
 
 function isMountain(db: CardDb, state: GameState, inst: CardInstance): boolean {
   const c = cardData(db, inst);
-  return isLand(c) && (c.typeLine.includes("Mountain") || isMoonLand(db, state, inst));
+  return isLand(c) && (cardData(db, inst).typeLine.includes("Mountain") || isMoonLand(db, state, inst));
 }
 
 /** Le terrain a-t-il ce type de terrain de base (Blood Moon et Yavimaya compris) ? */

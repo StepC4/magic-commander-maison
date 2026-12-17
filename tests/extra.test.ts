@@ -25,6 +25,7 @@ const NAMES = [
   "Gaea's Cradle",
   "Reflecting Pool",
   "Urborg, Tomb of Yawgmoth",
+  "Cabal Coffers",
   "Cautery Sliver",
   "Lymph Sliver",
   "Coat of Arms",
@@ -199,6 +200,19 @@ describe("cartes supplémentaires", () => {
     expect(manaOptions(cards, s, s.cards[pool]).flatMap((a) => a.colors)).toContain("G");
     take(s, 0, "Urborg, Tomb of Yawgmoth", "battlefield");
     expect(manaOptions(cards, s, s.cards[forest]).flatMap((a) => a.colors)).toContain("B");
+  });
+
+  it("Cabal Coffers compte les terrains devenus Marais via Urborg", () => {
+    const s = ready();
+    const coffers = take(s, 0, "Cabal Coffers", "battlefield");
+    take(s, 0, "Swamp", "battlefield");
+    take(s, 0, "Forest", "battlefield");
+    take(s, 0, "Urborg, Tomb of Yawgmoth", "battlefield");
+    s.players[0].manaPool.C = 2;
+    s.priority = 0;
+    const s2 = resolveAll(act(s, { type: "activate", player: 0, iid: coffers, ability: 0, targets: [] }));
+    // Marais + Forêt + Urborg + Cabal Coffers = 4 Marais
+    expect(s2.players[0].manaPool.B).toBe(4);
   });
 
   it("Cautery Sliver prévient une blessure, Lymph Sliver en absorbe une", () => {

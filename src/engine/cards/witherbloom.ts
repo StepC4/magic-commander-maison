@@ -3,7 +3,7 @@
 // (Dance of the Tumbleweeds), mana d'une créature (Itlimoc, Brightcap Badger), Arachnogenesis (fogNonSpider), créatures mortes ce tour.
 import type { CardDb } from "../../shared/cards.ts";
 import { choiceHandler, defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
-import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isInstant, isLand, isPlaneswalker, isSorcery, power } from "../characteristics.ts";
+import { battlefieldOf, cardData, hasCreatureType, hasLandType, isArtifact, isCreature, isInstant, isLand, isPlaneswalker, isSorcery, power } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
 import { abilityByKey } from "../events.ts";
 import { addCounters, createToken, destroy, dealDamage, drawCards, gainLife, log, loseLife, moveCard, opponents, payLife, playerName, random, sacrifice, shuffle, tokenDef } from "../ops.ts";
@@ -916,7 +916,7 @@ defineCard("Cabal Coffers", {
       cost: { mana: "{2}", tap: true },
       isMana: true,
       resolve: ({ db, state, controller }) => {
-        const n = battlefieldOf(state, controller).filter((i) => cardData(db, i).typeLine.includes("Swamp")).length;
+        const n = battlefieldOf(state, controller).filter((i) => hasLandType(db, state, i, "Swamp")).length;
         state.players[controller].manaPool.B += n;
         log(state, `${playerName(state, controller)} ajoute ${n} {B}.`);
       },
