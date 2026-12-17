@@ -9,14 +9,14 @@ import { isTwoHeaded, teamName } from "../../../engine/teams.ts";
 import type { Board } from "./useBoard.tsx";
 
 import { EndDecks } from "./EndDecks.tsx";
-import { handTapAbility, reservedFor, tapToPayChoices } from "../../../engine/handTapPay.ts";
+import { handTapAbility, reservedFor, tapToPayChoices, stillToPay } from "../../../engine/handTapPay.ts";
 
 /** Rendu « actionBar » de la table de jeu. */
 export function makeActionBar(b: Board) {
   const {
     net, onQuit, onReplay, onRoom, state, mode, setMode, aiActs, viewer, attacks, setAttacks, setDefaultTarget, attackDetail, setAttackDetail, stackBatch,
     setStackBatch, blocks, selectedBlocker, selection, actor, dispatch, me, teamPriority, attackChoices, attackKey, defaultAttack, attackLabel,
-    pending, startCast, choosePhy, confirmCost, startActivate, confirmPay, cancelPay, autoMana,
+    pending, startCast, choosePhy, confirmCost, startActivate, confirmPay, cancelPay, payTapMany, autoMana,
   } = b;
   // ───── Bandeau d'action ─────
   const actionBar = () => {
@@ -88,6 +88,9 @@ export function makeActionBar(b: Board) {
       const what = ab?.label.startsWith("Improvisation") ? "tes artefacts dégagés (improvisation)" : "tes créatures dégagées (convocation)";
       const paid = reservedFor(state, viewer, mode.iid);
       const left = tapToPayChoices(db, state, viewer, spell).length;
+      const need = stillToPay(db, state, viewer, spell, mode.x);
+      const many = Math.min(left, Math.max(1, mode.count ?? Math.min(left, need)));
+      const canMany = left > 0 && need > 0;
       return (
         <div className="action-bar">
           <span>
@@ -95,7 +98,15 @@ export function makeActionBar(b: Board) {
             {mode.x ? ` (X = ${mode.x})` : ""} : clique sur {what} pour payer. {paid} mana payé{paid > 1 ? "s" : ""}
             {left ? "" : ", plus rien à engager"}.{autoMana ? " Le reste se paie avec ton mana au lancement." : ""}
           </span>
-          <button className="primary" onClick={confirmPay}>
+          {canMany && (
+            <>
+              <input type="number" min={1} max={left} value={many} style={{ width: 56 }} onChange={(e) => setMode({ ...mode, count: Math.max(1, Math.min(left, parseInt(e.target.value, 10) || 1)) })} />
+              <button className="primary" onClick={() => payTapMany(many)}>
+                Engager {many}
+              </button>
+            </>
+          )}
+          <button className={canMany ? "" : "primary"} onClick={confirmPay}>
             Lancer
           </button>
           <button onClick={cancelPay}>Annuler</button>

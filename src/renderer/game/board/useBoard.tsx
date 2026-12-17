@@ -7,7 +7,7 @@ import { decider, whoMustAct, applyAction, RuleError, planTapAll, playableLands,
 import { isPlaneswalker, cardData } from "../../../engine/characteristics.ts";
 import { scriptFor, costOf } from "../../../engine/cardScripts.ts";
 import { abilityOf } from "../../../engine/events.ts";
-import { handTapAbility, canTapToPay, tapToPayChoices } from "../../../engine/handTapPay.ts";
+import { handTapAbility, canTapToPay, tapToPayChoices, pickToPay } from "../../../engine/handTapPay.ts";
 import { isValidTarget } from "../../../engine/targets.ts";
 import { parseCost } from "../../../engine/mana.ts";
 import type { GameState, ManaColor, Attack, Block, Action, Target, CardInstance } from "../../../engine/types.ts";
@@ -244,7 +244,8 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
       net.state.on((s) => {
         latest.current = s;
         setHistory([s]);
-        setMode({ kind: "idle" });
+        // Convocation en cours : on garde le mode paiement tant que le sort est en main.
+        setMode((m) => (m.kind === "tapPay" && s.cards[m.iid]?.zone === "hand" ? m : { kind: "idle" }));
         setMenu(null);
       }),
       net.error.on(setError),
@@ -423,15 +424,23 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
   };
 
   /** Convocation / improvisation : engage ce permanent pour payer le sort en cours ; tout est payé → on lance. */
-  const payTap = (perm: CardInstance) => {
-    if (mode.kind !== "tapPay") return;
+  const payTap = (perms: string[]) => {
+    if (mode.kind !== "tapPay" || !perms.length) return;
     const ability = handTapAbility(db, latest.current, latest.current.cards[mode.iid]);
-    if (ability < 0 || !dispatch({ type: "activate", player: viewer, iid: mode.iid, ability, targets: [], x: 0, costChoices: [perm.iid] })) return;
-    const next = { ...mode, tapped: [...mode.tapped, perm.iid] };
-    setMode(next);
-    if (guest) return;
-    const plan = planAutoTap(db, latest.current, viewer, mode.iid, mode.x, mode.castMode, phyRef.current?.iid === mode.iid ? phyRef.current.n : 0);
-    if (plan && plan.length === 0) tryCast(mode.iid, mode.targets, mode.x, mode.castMode, mode.costChoices, true);
+    const taps: Action[] = perms.map((iid) => ({ type: "activate", player: viewer, iid: mode.iid, ability, targets: [], x: 0, costChoices: [iid] }));
+    if (ability < 0 || !dispatch(...taps)) return;
+    setMode({ ...mode, tapped: [...mode.tapped, ...perms] });
+    // Invité : l'hôte renvoie la partie, le lancement se fait à son retour (effet plus bas).
+    if (!guest) launchIfPaid(mode);
+  };
+  /** Tout est payé par la convocation (et le mana en réserve) : on lance tout de suite. */
+  const launchIfPaid = (m: Extract<Mode, { kind: "tapPay" }>) => {
+    const plan = planAutoTap(db, latest.current, viewer, m.iid, m.x, m.castMode, phyRef.current?.iid === m.iid ? phyRef.current.n : 0);
+    if (plan && plan.length === 0) tryCast(m.iid, m.targets, m.x, m.castMode, m.costChoices, true);
+  };
+  /** « Engager N » : engage d'un coup les N permanents les plus adaptés. */
+  const payTapMany = (n: number) => {
+    if (mode.kind === "tapPay") payTap(pickToPay(db, latest.current, viewer, latest.current.cards[mode.iid], n));
   };
   const confirmPay = () => {
     if (mode.kind === "tapPay") tryCast(mode.iid, mode.targets, mode.x, mode.castMode, mode.costChoices, true);
@@ -448,6 +457,7 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
   // Le sort a quitté la main (lancé, défaussé…) : fin du paiement.
   useEffect(() => {
     if (mode.kind === "tapPay" && state.cards[mode.iid]?.zone !== "hand") setMode({ kind: "idle" });
+    else if (mode.kind === "tapPay" && guest && mode.tapped.length && mode.tapped.every((i) => state.cards[i]?.tapped)) launchIfPaid(mode);
   }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Ce carte peut-elle servir de coût supplémentaire pour le mode « cost » en cours ? */
@@ -651,7 +661,7 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
       return;
     }
     if (mode.kind === "tapPay" && canTapToPay(db, state, viewer, state.cards[mode.iid], inst)) {
-      payTap(inst);
+      payTap([inst.iid]);
       return;
     }
     if (mode.kind === "cost" && mode.zone === "battlefield") {
@@ -771,7 +781,7 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
     setNotice, guest, attacks, setAttacks, defaultTarget, setDefaultTarget, attackDetail, setAttackDetail, stackBatch, setStackBatch, blocks,
     setBlocks, selectedBlocker, setSelectedBlocker, selection, setSelection, hoverStack, setHoverStack, hoverCombat, setHoverCombat, zoneView,
     setZoneView, logRef, actor, stopsNext, latest, autoPassRef, passedRef, play, dispatch, aiCount, undo, lastSpace, tapAll, me, opponents,
-    teamPriority, attackChoices, attackKey, defaultAttack, attackLabel, lands, sources, pending, tryCast, startCast, choosePhy, costFits, confirmCost, confirmPay, cancelPay,
+    teamPriority, attackChoices, attackKey, defaultAttack, attackLabel, lands, sources, pending, tryCast, startCast, choosePhy, costFits, confirmCost, confirmPay, cancelPay, payTapMany,
     tryActivate, startActivate, hiddenAway, usesOf, chooseTarget, toggleSelect, clickHand, clickBattlefield, openManual, stackTargetable,
     hoveredTargets, allBlocks, combatLinked, highlightFor, contextFor,
   };
