@@ -17,7 +17,7 @@ import { StackWindow } from "./board/StackWindow.tsx";
 import { useLook } from "../look.ts";
 import { useTableFx } from "./board/tableFx.ts";
 import { AiRecap } from "./board/AiRecap.tsx";
-import { makeSearchModal, makeShownCardModal, makeGraveTargetModal, makeChooseCardsModal, makeZoneModal, makeAssignDamageModal, makeOrderTriggersModal } from "./board/Modals.tsx";
+import { makeSearchModal, makeShownCardModal, makeGraveTargetModal, makeChooseCardsModal, makeZoneModal, makeAssignDamageModal, makeOrderTriggersModal, makeModalPickModal } from "./board/Modals.tsx";
 
 export function GameBoard(props: Props) {
   const board = useBoard(props);
@@ -53,6 +53,7 @@ export function GameBoard(props: Props) {
   const zoneModal = makeZoneModal(board);
   const assignDamageModal = makeAssignDamageModal(board);
   const orderTriggersModal = makeOrderTriggersModal(board);
+  const modalPickModal = makeModalPickModal(board);
 
   const topOpponents = opponents.length === 3 ? opponents.slice(0, 2) : opponents;
   const bottomOpponent = opponents.length === 3 ? opponents[2] : null;
@@ -264,6 +265,7 @@ export function GameBoard(props: Props) {
       {shownCardModal()}
       {assignDamageModal()}
       {orderTriggersModal()}
+      {modalPickModal()}
       {notice && <div className="net-banner">{notice}</div>}
       {curtainFor !== null && (
         <div className="curtain">

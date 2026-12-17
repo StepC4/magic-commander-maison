@@ -300,6 +300,7 @@ function kozilekCommand(): SpellScript {
     targets: specsOf(pairs[0]),
     summary: "Choisis deux modes : jetons Mélange d'Eldrazi ; regard X et pioche ; exil d'une créature de valeur de mana X ou moins ; exil de X cartes de cimetières.",
     resolve: run(pairs[0]),
+    modal: { modes: modes.map((m) => m.name), min: 2, max: 2, repeat: false, entries: pairs.map((combo, k) => ({ combo, key: k === 0 ? undefined : `modes${k}` })) },
     alt: pairs.slice(1).map((pair, k) => ({
       key: `modes${k + 1}`,
       label: `Modes : ${modes[pair[0]].name} + ${modes[pair[1]].name}`,

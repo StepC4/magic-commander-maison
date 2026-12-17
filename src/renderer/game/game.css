@@ -190,3 +190,8 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .setup-cmd { display: none; }
 /* Menus centrés : jamais plus hauts que la fenêtre (on fait défiler dedans). */
 .menu.centered { max-height: calc(100vh - 24px); overflow-y: auto; }
+
+.modal-modes { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.modal-modes li { display: flex; align-items: center; gap: 8px; }
+.modal-modes label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.modal-modes .count { min-width: 1.5em; text-align: center; }
