@@ -1,6 +1,6 @@
 // Table de jeu : barre d'actions (priorité, attaques, blocages, choix) et barre des boucles.
 import { db } from "../../db.ts";
-import { decider, canAttack } from "../../../engine/game.ts";
+import { decider, canAttack, activatedAbilities, spellManaCost } from "../../../engine/game.ts";
 import { cardData, power } from "../../../engine/characteristics.ts";
 import { scriptFor } from "../../../engine/cardScripts.ts";
 import { MAX_LOOP_REPEAT } from "../../../engine/loop.ts";
@@ -9,13 +9,14 @@ import { isTwoHeaded, teamName } from "../../../engine/teams.ts";
 import type { Board } from "./useBoard.tsx";
 
 import { EndDecks } from "./EndDecks.tsx";
+import { handTapAbility, reservedFor, tapToPayChoices } from "../../../engine/handTapPay.ts";
 
 /** Rendu « actionBar » de la table de jeu. */
 export function makeActionBar(b: Board) {
   const {
     net, onQuit, onReplay, state, mode, setMode, aiActs, viewer, attacks, setAttacks, setDefaultTarget, attackDetail, setAttackDetail, stackBatch,
     setStackBatch, blocks, selectedBlocker, selection, actor, dispatch, me, teamPriority, attackChoices, attackKey, defaultAttack, attackLabel,
-    pending, startCast, confirmCost, startActivate,
+    pending, startCast, confirmCost, startActivate, confirmPay, cancelPay, autoMana,
   } = b;
   // ───── Bandeau d'action ─────
   const actionBar = () => {
@@ -64,6 +65,26 @@ export function makeActionBar(b: Board) {
             {state.cards[mode.iid]?.name ?? "Capacité"} : {mode.specs[mode.chosen.length].label}
           </span>
           {mode.purpose.what !== "trigger" && <button onClick={() => setMode({ kind: "idle" })}>Annuler</button>}
+        </div>
+      );
+    }
+    if (mode.kind === "tapPay") {
+      const spell = state.cards[mode.iid];
+      const ab = spell && activatedAbilities(db, state, spell)[handTapAbility(db, state, spell)];
+      const what = ab?.label.startsWith("Improvisation") ? "tes artefacts dégagés (improvisation)" : "tes créatures dégagées (convocation)";
+      const paid = reservedFor(state, viewer, mode.iid);
+      const left = tapToPayChoices(db, state, viewer, spell).length;
+      return (
+        <div className="action-bar">
+          <span>
+            {spell?.name} {spell ? spellManaCost(db, spell, mode.castMode) : ""}
+            {mode.x ? ` (X = ${mode.x})` : ""} : clique sur {what} pour payer. {paid} mana payé{paid > 1 ? "s" : ""}
+            {left ? "" : ", plus rien à engager"}.{autoMana ? " Le reste se paie avec ton mana au lancement." : ""}
+          </span>
+          <button className="primary" onClick={confirmPay}>
+            Lancer
+          </button>
+          <button onClick={cancelPay}>Annuler</button>
         </div>
       );
     }
