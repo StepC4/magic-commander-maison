@@ -321,9 +321,11 @@ function manualAction(db: CardDb, state: GameState, action: Action): boolean {
       const card = structuredClone(cardData(db, { ...inst, animated: undefined }));
       // La copie est un jeton : sans coût de mana à payer, mais avec la même valeur de mana.
       const def = { ...card, layout: card.layout === "token" ? "token" : "copy" };
-      const [tok] = createToken(state, action.controller, def, 1, true);
-      if (tok && state.cards[tok]) state.cards[tok].sick = isCreature(cardData(db, state.cards[tok]));
-      log(state, `${p.name} crée un jeton copie de ${inst.name}${action.controller !== p.id ? ` pour ${playerName(state, action.controller)}` : ""}.`, true);
+      const n = Math.max(1, Math.min(20, action.count ?? 1));
+      for (const tok of createToken(state, action.controller, def, n, true)) {
+        if (state.cards[tok]) state.cards[tok].sick = isCreature(cardData(db, state.cards[tok]));
+      }
+      log(state, `${p.name} crée ${n > 1 ? `${n} jetons copies` : "un jeton copie"} de ${inst.name}${action.controller !== p.id ? ` pour ${playerName(state, action.controller)}` : ""}.`, true);
       return true;
     }
     case "manualControl": {
