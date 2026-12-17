@@ -4,7 +4,7 @@ import { FORMAT_LABELS, type Deck, type Format } from "../../shared/deckValidati
 import type { DeckInput, GameState, PlayerSetup } from "../../engine/types.ts";
 import type { NetSession } from "../net/session.ts";
 import type { LobbyPlayer } from "../net/protocol.ts";
-import { DeckChoice } from "./DeckChoice.tsx";
+import { DeckChoice, PlayerCommander } from "./DeckChoice.tsx";
 
 const toInput = (d: Deck): DeckInput => ({ name: d.name, commanders: d.commanders, cards: d.cards });
 
@@ -61,6 +61,7 @@ export function NetRoom({ net, decks, setups, format: initialFormat, onLaunch, o
             </DeckChoice>
           ) : (
             <div key={i} className="setup-player">
+              <PlayerCommander name={p.commander} />
               <b>
                 {p.ai && "🤖 "}
                 {p.name}

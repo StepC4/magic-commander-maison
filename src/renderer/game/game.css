@@ -196,3 +196,5 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .modal-modes label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .modal-modes .count { min-width: 1.5em; text-align: center; }
 .setup-players.single { grid-template-columns: minmax(0, 460px); }
+.player-cmd { height: 92px; border-radius: 5px; box-shadow: 0 0 0 1px var(--accent, #d9a441), 0 4px 10px rgba(0, 0, 0, 0.5); }
+.net-players li .player-cmd { margin-right: 6px; }

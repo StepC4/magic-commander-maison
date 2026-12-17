@@ -47,3 +47,9 @@ export function DeckChoice({ decks, deckId, onChange, disabled, children, after 
     </div>
   );
 }
+
+/** Petite carte du commandant, dans les listes de joueurs. */
+export function PlayerCommander({ name }: { name?: string }) {
+  const card = name ? lookupCard(db, name) : undefined;
+  return card?.image ? <img className="player-cmd" src={card.image} alt={card.name} title={card.name} draggable={false} /> : null;
+}
