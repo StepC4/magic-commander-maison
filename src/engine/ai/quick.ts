@@ -1,8 +1,10 @@
 // IA : choix rapides, sans simulation (mulligan, défausse, blocages simples…).
 import { isOpponent, sameTeam } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
-import { cardData, isLand, battlefieldOf, isCreature, power, hasKeyword, canBlock, toughness } from "../characteristics.ts";
-import { cantBeAttacked, attackTaxFor, attackBanned, canAttack, requiredDefenders, cantAttackOwner, stackItemSpecs, autoAssignDamage } from "../game.ts";
+import { cardData, isLand, battlefieldOf, isCreature, power, hasKeyword, canBlock, toughness, isLegendary, isArtifact } from "../characteristics.ts";
+import { cantBeAttacked, attackTaxFor, attackBanned, canAttack, requiredDefenders, cantAttackOwner, stackItemSpecs, autoAssignDamage, planManaPayment } from "../game.ts";
+import { canBeSacrificed } from "../ops.ts";
+import { wardCost, hasWard } from "../ward.ts";
 import { type TargetSpec, possibleTargets } from "../targets.ts";
 import { sliverTypeChoice } from "../aiSliver.ts";
 import { colorChoice } from "../aiColor.ts";
@@ -26,7 +28,45 @@ export function livingOpponents(s: GameState, me: number) {
 }
 
 /** Note rapide d'une cible : plus c'est haut, mieux c'est (selon que l'effet est nuisible ou bénéfique). */
-export function quickTargetScore(db: CardDb, s: GameState, me: number, t: Target, harmful: boolean): number {
+/**
+ * Ward : ce que coûte en plus le fait de cibler ce permanent adverse (0 sans ward),
+ * ou null si on ne peut pas payer : le sort ou la capacité serait contrecarré pour rien.
+ * `reserve` : mana encore à payer pour le sort lui-même (pas encore lancé), à garder de côté.
+ */
+export function wardTax(db: CardDb, s: GameState, me: number, inst: CardInstance, reserve = 0): number | null {
+  if (inst.zone !== "battlefield" || !isOpponent(s, me, inst.controller)) return 0;
+  const w = safe(() => wardCost(db, s, inst), null);
+  if (!w || !hasWard(w)) return 0;
+  const p = s.players[me];
+  let tax = 0;
+  if (w.mana) {
+    if (!safe(() => planManaPayment(db, s, me, `{${w.mana + reserve}}`, 0), null)) return null;
+    tax += 0.8 * w.mana;
+  }
+  if (w.life) {
+    if (p.protectedUntilNextTurn || p.life <= w.life) return null;
+    tax += 0.3 * w.life;
+  }
+  if (w.discard) {
+    if (p.hand.length <= (reserve > 0 ? 1 : 0)) return null;
+    tax += 2.5;
+  }
+  if (w.sacrifice) {
+    const fodder = battlefieldOf(s, me).filter((i) => canBeSacrificed(i) && safe(() => { const c = cardData(db, i); return isLegendary(c) && (isArtifact(c) || isCreature(c)); }, false));
+    if (!fodder.length) return null;
+    tax += Math.min(...fodder.map((i) => permanentValue(db, s, i)));
+  }
+  return tax;
+}
+
+/** Mana encore à payer pour une source pas encore lancée (sort en main, commandant…) : 0 si elle est déjà en jeu ou sur la pile. */
+export function pendingCost(db: CardDb, s: GameState, sourceIid: string | undefined): number {
+  const src = sourceIid ? s.cards[sourceIid] : undefined;
+  if (!src || src.zone === "battlefield" || src.zone === "stack") return 0;
+  return safe(() => cardData(db, src).cmc, 0);
+}
+
+export function quickTargetScore(db: CardDb, s: GameState, me: number, t: Target, harmful: boolean, reserve = 0): number {
   if (t.kind === "player") {
     // Troll à deux têtes : le coéquipier est traité comme soi-même.
     const mine = sameTeam(s, t.player, me);
@@ -39,7 +79,10 @@ export function quickTargetScore(db: CardDb, s: GameState, me: number, t: Target
   const value = inst.zone === "battlefield" ? permanentValue(db, s, inst) : cardValue(db, s, inst);
   if (inst.zone === "stack") return mine ? -50 : 10 + value;
   if (inst.zone === "graveyard") return mine ? value : value * 0.5; // la plupart des effets ciblant un cimetière profitent au lanceur
-  return harmful === mine ? -value : value;
+  const base = harmful === mine ? -value : value;
+  // Ward impossible à payer : il ne se passera rien (mieux que nuire à soi-même, moins bien qu'un vrai effet).
+  const tax = wardTax(db, s, me, inst, reserve);
+  return tax === null ? 0 : base - tax;
 }
 
 function quickTargets(db: CardDb, s: GameState, me: number, specs: TargetSpec[], sourceIid: string | undefined, harmful: boolean): Target[] | null {
@@ -50,8 +93,9 @@ function quickTargets(db: CardDb, s: GameState, me: number, specs: TargetSpec[],
     );
     const all = options.length ? options : safe(() => possibleTargets(s, db, spec, me, sourceIid), [] as Target[]);
     if (!all.length) return null;
-    all.sort((a, b) => quickTargetScore(db, s, me, b, harmful) - quickTargetScore(db, s, me, a, harmful));
-    out.push(all[0]);
+    const reserve = pendingCost(db, s, sourceIid);
+    const scored = all.map((t) => ({ t, v: quickTargetScore(db, s, me, t, harmful, reserve) })).sort((a, b) => b.v - a.v);
+    out.push(scored[0].t);
   }
   return out;
 }

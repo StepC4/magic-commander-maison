@@ -13,7 +13,7 @@ import { chainHold } from "../aiChain.ts";
 import type { Action, GameState, Target, ManaColor, CardInstance } from "../types.ts";
 import { safe, permanentValue } from "./evaluate.ts";
 import { hasComboPartner } from "./combos.ts";
-import { valueAnywhere, sourceText, HARMFUL, quickTargetScore } from "./quick.ts";
+import { valueAnywhere, sourceText, HARMFUL, quickTargetScore, pendingCost } from "./quick.ts";
 import { tryActions } from "./simulate.ts";
 
 // ───────────────────────── Coups candidats ─────────────────────────
@@ -55,8 +55,10 @@ export function targetOptions(db: CardDb, s: GameState, me: number, specs: Targe
   const perSpec = specs.map((spec) => {
     const all = safe(() => possibleTargets(s, db, spec, me, sourceIid), [] as Target[]);
     // On garde les meilleures dans les deux sens (nuisible / bénéfique) : la simulation tranchera.
-    const a = [...all].sort((x, y) => quickTargetScore(db, s, me, y, harmful) - quickTargetScore(db, s, me, x, harmful)).slice(0, 5);
-    const b = [...all].sort((x, y) => quickTargetScore(db, s, me, y, !harmful) - quickTargetScore(db, s, me, x, !harmful)).slice(0, 2);
+    const reserve = pendingCost(db, s, sourceIid);
+    const ranked = (dir: boolean) => all.map((t) => ({ t, v: quickTargetScore(db, s, me, t, dir, reserve) })).sort((x, y) => y.v - x.v).map((x) => x.t);
+    const a = ranked(harmful).slice(0, 5);
+    const b = ranked(!harmful).slice(0, 2);
     const seen = new Set<string>();
     return [...a, ...b].filter((t) => {
       const k = t.kind === "player" ? `p${t.player}` : t.iid;
