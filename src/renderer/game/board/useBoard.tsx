@@ -366,6 +366,16 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
   const pending = state.pending?.player === viewer ? state.pending : null;
 
   // ───── Lancer un sort ─────
+  /** Symboles phyrexians que le joueur a choisi de payer en PV pour le sort en cours. */
+  const phyRef = useRef<{ iid: string; n: number } | null>(null);
+  useEffect(() => {
+    if (mode.kind === "idle") phyRef.current = null;
+  }, [mode.kind]);
+  const choosePhy = (n: number) => {
+    if (mode.kind !== "phy") return;
+    phyRef.current = { iid: mode.iid, n };
+    startCast(state.cards[mode.iid], undefined, mode.castMode);
+  };
   const tryCast = (iid: string, targets: Target[] = [], x = 0, castMode?: string, costChoices?: string[], direct = false) => {
     const now = latest.current;
     const inst = now.cards[iid];
@@ -377,12 +387,20 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
       return;
     }
     // Paiement automatique : terrains et sources « {T} : ajouter », puis Signets et filtres s'il le faut.
-    const taps: Action[] = (autoMana ? autoManaForSpell(db, now, viewer, iid, x, castMode) : null) ?? [];
-    if (dispatch(...taps, { type: "cast", player: viewer, iid, x, targets, mode: castMode, costChoices })) setMode({ kind: "idle" });
+    const phyLife = phyRef.current?.iid === iid ? phyRef.current.n : 0;
+    const taps: Action[] = (autoMana ? autoManaForSpell(db, now, viewer, iid, x, castMode, phyLife) : null) ?? [];
+    if (dispatch(...taps, { type: "cast", player: viewer, iid, x, targets, mode: castMode, costChoices, phyLife })) setMode({ kind: "idle" });
   };
 
   const startCast = (inst: CardInstance, chosenX?: number, castMode?: string, costChoices?: string[]) => {
     const card = cardData(db, inst);
+    // Mana phyrexian : on propose toujours de payer des symboles en 2 PV, même avec assez de mana.
+    const phy = parseCost(spellManaCost(db, inst, castMode)).phyrexian.length;
+    const lifeNow = latest.current.players[viewer].life;
+    if (phy > 0 && phyRef.current?.iid !== inst.iid && lifeNow > 2) {
+      setMode({ kind: "phy", iid: inst.iid, n: Math.min(phy, Math.floor((lifeNow - 1) / 2)), castMode });
+      return;
+    }
     // Coût supplémentaire (sacrifier, exiler une carte de la main) : on le choisit d'abord.
     const extra = additionalCost(db, inst, castMode);
     if (extra && !costChoices) {
@@ -412,7 +430,7 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
     const next = { ...mode, tapped: [...mode.tapped, perm.iid] };
     setMode(next);
     if (guest) return;
-    const plan = planAutoTap(db, latest.current, viewer, mode.iid, mode.x, mode.castMode);
+    const plan = planAutoTap(db, latest.current, viewer, mode.iid, mode.x, mode.castMode, phyRef.current?.iid === mode.iid ? phyRef.current.n : 0);
     if (plan && plan.length === 0) tryCast(mode.iid, mode.targets, mode.x, mode.castMode, mode.costChoices, true);
   };
   const confirmPay = () => {
@@ -753,7 +771,7 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
     setNotice, guest, attacks, setAttacks, defaultTarget, setDefaultTarget, attackDetail, setAttackDetail, stackBatch, setStackBatch, blocks,
     setBlocks, selectedBlocker, setSelectedBlocker, selection, setSelection, hoverStack, setHoverStack, hoverCombat, setHoverCombat, zoneView,
     setZoneView, logRef, actor, stopsNext, latest, autoPassRef, passedRef, play, dispatch, aiCount, undo, lastSpace, tapAll, me, opponents,
-    teamPriority, attackChoices, attackKey, defaultAttack, attackLabel, lands, sources, pending, tryCast, startCast, costFits, confirmCost, confirmPay, cancelPay,
+    teamPriority, attackChoices, attackKey, defaultAttack, attackLabel, lands, sources, pending, tryCast, startCast, choosePhy, costFits, confirmCost, confirmPay, cancelPay,
     tryActivate, startActivate, hiddenAway, usesOf, chooseTarget, toggleSelect, clickHand, clickBattlefield, openManual, stackTargetable,
     hoveredTargets, allBlocks, combatLinked, highlightFor, contextFor,
   };

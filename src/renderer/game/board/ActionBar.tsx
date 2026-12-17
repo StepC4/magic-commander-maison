@@ -16,7 +16,7 @@ export function makeActionBar(b: Board) {
   const {
     net, onQuit, onReplay, onRoom, state, mode, setMode, aiActs, viewer, attacks, setAttacks, setDefaultTarget, attackDetail, setAttackDetail, stackBatch,
     setStackBatch, blocks, selectedBlocker, selection, actor, dispatch, me, teamPriority, attackChoices, attackKey, defaultAttack, attackLabel,
-    pending, startCast, confirmCost, startActivate, confirmPay, cancelPay, autoMana,
+    pending, startCast, choosePhy, confirmCost, startActivate, confirmPay, cancelPay, autoMana,
   } = b;
   // ───── Bandeau d'action ─────
   const actionBar = () => {
@@ -37,6 +37,19 @@ export function makeActionBar(b: Board) {
       return <div className="action-bar">{`${state.players[actor!].name} (ton coéquipier) a la priorité : tu peux jouer avec lui, ou attendre qu'il passe.`}</div>;
     if ((actor !== viewer && !teamPriority) || aiActs(state, actor))
       return <div className="action-bar">{aiActs(state, actor) ? `🤖 ${state.players[decider(state, actor!)].name} réfléchit…` : `En attente de ${state.players[actor!].name}…`}</div>;
+    if (mode.kind === "phy") {
+      return (
+        <div className="action-bar">
+          <span>{state.cards[mode.iid].name} : payer le mana phyrexian avec…</span>
+          {Array.from({ length: mode.n + 1 }, (_, k) => (
+            <button key={k} className={k === 0 ? "primary" : ""} onClick={() => choosePhy(k)}>
+              {k === 0 ? "du mana" : `${k} symbole${k > 1 ? "s" : ""} en ${2 * k} PV`}
+            </button>
+          ))}
+          <button onClick={() => setMode({ kind: "idle" })}>Annuler</button>
+        </div>
+      );
+    }
     if (mode.kind === "x") {
       return (
         <div className="action-bar">

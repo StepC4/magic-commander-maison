@@ -55,8 +55,8 @@ function withFilters(db: CardDb, s: GameState, player: number, plan: (t: GameSta
 }
 
 /** Actions de mana à jouer avant de lancer ce sort, ou null si on ne peut pas le payer. */
-export function autoManaForSpell(db: CardDb, s: GameState, player: number, iid: string, x = 0, mode?: string): Action[] | null {
-  return withFilters(db, s, player, (t) => planAutoTap(db, t, player, iid, x, mode));
+export function autoManaForSpell(db: CardDb, s: GameState, player: number, iid: string, x = 0, mode?: string, phyLife = 0): Action[] | null {
+  return withFilters(db, s, player, (t) => planAutoTap(db, t, player, iid, x, mode, phyLife));
 }
 
 /** Actions de mana pour payer un coût de capacité, ou null si on ne peut pas le payer. */

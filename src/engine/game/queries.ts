@@ -7,7 +7,7 @@ import { hasPriority } from "../teams.ts";
 import type { GameState, ManaColor } from "../types.ts";
 import { landFaces } from "./actions.ts";
 import { isSorcerySpeed, landLimit, landSourceOk, revoked, manaOptions, manaQualifies } from "./lands.ts";
-import { playableBy, type PayOpts, reducedCost, anyTypeForCreatures, spellManaCost, genericAdjustment, coloredReduction } from "./costs.ts";
+import { playableBy, type PayOpts, reducedCost, anyTypeForCreatures, spellManaCost, genericAdjustment, coloredReduction, takePhyLife } from "./costs.ts";
 
 // ───────────────────────── Aides pour l'interface ─────────────────────────
 
@@ -60,6 +60,8 @@ export function planManaPayment(
   const { cost, adjust } = reducedCost(manaCost, adjustIn, opts.colored);
   anyTypeForCreatures(db, state, player, cost, opts.spell);
   const p = state.players[player];
+  const forced = takePhyLife(cost, opts.phyLife);
+  if (forced && p.life <= 2 * forced) return null;
   // Sources utilisables : mana réservé seulement s'il sert à ce sort ; celles qui se sacrifient (Trésor, Lotus Bloom) puis celles qui coûtent des PV en dernier.
   const sources = battlefieldOf(state, player)
     .filter((inst) => !inst.tapped && !(isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")) && !revoked(db, state, inst))
@@ -115,7 +117,7 @@ export function planManaPayment(
     take(color);
     snow[color] = (snow[color] ?? 0) + (pool[color] - before);
   }
-  const enough = () => payCost(pool, cost, adjust, p.life, snow) !== null;
+  const enough = () => payCost(pool, cost, adjust, p.life - 2 * forced, snow) !== null;
   let guard = 0;
   while (!enough() && guard++ < 40) {
     const s = sources
@@ -127,11 +129,12 @@ export function planManaPayment(
   return enough() ? plan : null;
 }
 
-export function planAutoTap(db: CardDb, state: GameState, player: number, iid: string, x = 0, mode?: string): { iid: string; color: ManaColor }[] | null {
+export function planAutoTap(db: CardDb, state: GameState, player: number, iid: string, x = 0, mode?: string, phyLife = 0): { iid: string; color: ManaColor }[] | null {
   const inst = state.cards[iid];
   return planManaPayment(db, state, player, spellManaCost(db, inst, mode), genericAdjustment(db, state, player, inst, x, mode), {
     spell: inst,
     colored: coloredReduction(db, state, player, inst),
+    phyLife,
   });
 }
 

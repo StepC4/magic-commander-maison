@@ -579,7 +579,7 @@ export type Action =
   | { type: "pass"; player: number }
   | { type: "playLand"; player: number; iid: string; /** Carte modale double face : jouer la face arrière. */ back?: boolean }
   | { type: "tapForMana"; player: number; iid: string; color: ManaColor; mix?: Partial<Record<ManaColor, number>> }
-  | { type: "cast"; player: number; iid: string; x?: number; targets?: Target[]; mode?: string; costChoices?: string[] }
+  | { type: "cast"; player: number; iid: string; x?: number; targets?: Target[]; mode?: string; costChoices?: string[]; phyLife?: number }
   | { type: "activate"; player: number; iid: string; ability: number; x?: number; targets?: Target[]; costChoices?: string[]; color?: ManaColor }
   | { type: "choose"; player: number; iids?: string[]; yes?: boolean; mode?: number; targets?: Target[]; /** Ordre de résolution des déclenchements (ids). */ order?: string[] }
   | { type: "declareAttackers"; player: number; attacks: Attack[] }

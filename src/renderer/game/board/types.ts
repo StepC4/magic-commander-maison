@@ -26,6 +26,8 @@ export type Purpose = { what: "cast"; castMode?: string; costChoices?: string[] 
 
 export type Mode =
   | { kind: "idle" }
+  /** Mana phyrexian : combien de symboles payer en 2 PV. */
+  | { kind: "phy"; iid: string; n: number; castMode?: string }
   | { kind: "x"; iid: string; value: number; purpose: Purpose }
   | { kind: "cost"; iid: string; index: number; n: number; zone: "battlefield" | "hand"; label: string; chosen: string[]; castMode?: string; forCast?: boolean; minPower?: number }
   | { kind: "target"; iid: string; x: number; specs: TargetSpec[]; chosen: Target[]; purpose: Purpose }
