@@ -7,6 +7,7 @@ import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, grant
 import { moveCard } from "./ops.ts";
 import { log, nextPlayer, playerName } from "./ops.ts";
 import { possibleTargets } from "./targets.ts";
+import { wardCost } from "./ward.ts";
 import type { CardInstance, GameState, StackItem } from "./types.ts";
 
 export function emit(state: GameState, event: GameEvent) {
@@ -145,25 +146,17 @@ export function processEvents(db: CardDb, state: GameState) {
     // Ward : un adversaire cible ce permanent → contrecarré à moins qu'il paie.
     if (event.kind === "targeted" && event.iid && state.cards[event.iid]?.zone === "battlefield" && event.controller !== undefined) {
       const t = state.cards[event.iid];
-      const text = cardData(db, t).oracleText;
-      const own = /(?:^|, )[Ww]ard \{(\d+)\}/m.exec(text);
-      const ownLife = /^Ward—Pay (\d+) life\./m.exec(text);
-      const ownDiscard = /^Ward—Discard a card\./m.test(text);
-      const ownSacrifice = /^Ward—Sacrifice a legendary artifact or legendary creature\./m.test(text);
-      const lost = abilitiesLost(db, state, t);
-      const grants = grantsFor(db, state, t);
-      const ward = Math.max(lost || !own ? 0 : parseInt(own[1], 10), ...grants.map((g) => g.st.ward ?? 0));
-      const wardLife = Math.max(lost || !ownLife ? 0 : parseInt(ownLife[1], 10), ...grants.map((g) => g.st.wardLife ?? 0));
+      const { mana: ward, life: wardLife, discard: ownDiscard, sacrifice: ownSacrifice } = wardCost(db, state, t);
       if (ward > 0 && event.controller !== undefined && isOpponent(state, event.controller, t.controller)) {
         state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward {${ward}}`, event, t.iid), data: { event, ward } });
       }
       if (wardLife > 0 && event.controller !== undefined && isOpponent(state, event.controller, t.controller)) {
         state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward (payer ${wardLife} PV)`, event, t.iid), data: { event, wardLife } });
       }
-      if (!lost && ownDiscard && event.controller !== undefined && isOpponent(state, event.controller, t.controller)) {
+      if (ownDiscard && event.controller !== undefined && isOpponent(state, event.controller, t.controller)) {
         state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward (défausser une carte)`, event, t.iid), data: { event, wardDiscard: true } });
       }
-      if (!lost && ownSacrifice && event.controller !== undefined && isOpponent(state, event.controller, t.controller)) {
+      if (ownSacrifice && event.controller !== undefined && isOpponent(state, event.controller, t.controller)) {
         state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward (sacrifier un artefact ou une créature légendaire)`, event, t.iid), data: { event, wardSacrifice: true } });
       }
     }
