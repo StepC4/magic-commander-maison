@@ -205,10 +205,16 @@ export function makeMenuContent(b: Board) {
         <div className="menu-sub">Mana</div>
         <button onClick={() => (setManaQty(1), setMenu({ x: 0, y: 0, iid: `addmana:${viewer}`, centered: true }))}>Ajouter du mana à ma réserve…</button>
         <div className="menu-sub">Jetons</div>
-        <button onClick={() => (dispatch({ type: "manualCopy", player: viewer, iid: inst.iid, controller: viewer }), close())}>Créer un jeton copie de {inst.name}</button>
+        <div className="row">
+          <span>Quantité</span>
+          <button onClick={() => setTokenCount(Math.max(1, tokenCount - 1))}>−</button>
+          <input type="number" min={1} max={20} value={tokenCount} style={{ width: 50 }} onChange={(e) => setTokenCount(Math.max(1, Math.min(20, parseInt(e.target.value, 10) || 1)))} />
+          <button onClick={() => setTokenCount(Math.min(20, tokenCount + 1))}>+</button>
+        </div>
+        <button onClick={() => (dispatch({ type: "manualCopy", player: viewer, iid: inst.iid, controller: viewer, count: tokenCount }), close())}>Créer {tokenCount > 1 ? `${tokenCount} jetons copies` : "un jeton copie"} de {inst.name}</button>
         {related.map((t) => (
-          <button key={t.key} onClick={() => (dispatch({ type: "manualToken", player: viewer, key: t.key, controller: viewer }), close())}>
-            Créer un jeton {t.label}
+          <button key={t.key} onClick={() => (dispatch({ type: "manualToken", player: viewer, key: t.key, controller: viewer, count: tokenCount }), close())}>
+            Créer {tokenCount > 1 ? `${tokenCount} jetons` : "un jeton"} {t.label}
           </button>
         ))}
         <button onClick={() => (setTokenQuery(""), setTokenCount(1), setMenu({ x: 0, y: 0, iid: `tokens:${viewer}`, centered: true }))}>Autre jeton…</button>
