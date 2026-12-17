@@ -3,7 +3,7 @@
 import { isActive } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type TriggeredAbility } from "../cardScripts.ts";
-import { battlefieldOf, cardData, isArtifact, isCreature, isLand, isLegendary, isPlaneswalker, power, subtypes } from "../characteristics.ts";
+import { battlefieldOf, cardData, hasLandType, isArtifact, isCreature, isLand, isLegendary, isPlaneswalker, power, subtypes } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
 import { askYesNo, autoPay, offerNewTargets, planManaPayment } from "../game.ts";
 import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, mill, moveCard, opponents, playerName, random, shuffle, tokenDef } from "../ops.ts";
@@ -614,7 +614,7 @@ defineCard("Vedalken Shackles", {
         {
           kind: "creature",
           label: "Cible : une créature de force inférieure ou égale au nombre de tes Îles",
-          where: (state, db, iid) => power(db, state, state.cards[iid]) <= battlefieldOf(state, state.priority).filter((i) => subtypes(cardData(db, i)).includes("Island")).length,
+          where: (state, db, iid) => power(db, state, state.cards[iid]) <= battlefieldOf(state, state.priority).filter((i) => hasLandType(db, state, i, "Island")).length,
         },
       ],
       resolve: ({ state, controller, source, targets }) => {

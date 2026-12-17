@@ -246,6 +246,12 @@ export function addedLandTypes(db: CardDb, state: GameState | null, inst: CardIn
   return live("Urborg, Tomb of Yawgmoth") ? ["Swamp"] : [];
 }
 
+/** Le terrain a-t-il ce type de terrain, imprimé ou ajouté par un effet continu (Urborg, Prismatic Omen…) ? */
+export function hasLandType(db: CardDb, state: GameState | null, inst: CardInstance, type: string): boolean {
+  const card = cardData(db, inst);
+  return card.typeLine.includes("Land") && (card.typeLine.includes(type) || addedLandTypes(db, state, inst).includes(type));
+}
+
 /** Le joueur contrôle-t-il un Marais (Urborg et Prismatic Omen compris) ? */
 export function controlsSwamp(db: CardDb, state: GameState, player: number): boolean {
   return battlefieldOf(state, player).some((i) => cardData(db, i).typeLine.includes("Land") && (cardData(db, i).typeLine.includes("Swamp") || addedLandTypes(db, state, i).includes("Swamp")));

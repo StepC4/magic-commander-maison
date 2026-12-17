@@ -11,7 +11,7 @@ import { nextTurnNumberOf, isOpponent } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { lookupCard } from "../../shared/cards.ts";
 import { choiceHandler, defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type EffectCtx, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
-import { addedLandTypes, battlefieldOf, cardData, hasKeyword, isArtifact, isCreature, isInstant, isLand, isSorcery, power as powerOf } from "../characteristics.ts";
+import { addedLandTypes, hasLandType, battlefieldOf, cardData, hasKeyword, isArtifact, isCreature, isInstant, isLand, isSorcery, power as powerOf } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, pump, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo, autoPay, castWithoutPaying, copySpell, costReduction, landLimit, newInstance, offerNewTargets, planManaPayment, targetChoiceLabel } from "../game.ts";
 import { addCounters, canBeSacrificed, createToken, dealDamage, destroy, drawCards, log, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
@@ -45,7 +45,7 @@ function askColorMana(state: GameState, player: number, n: number, why: string) 
 }
 defineChoice("elColorMana", (_db, state, player, answer, data) => addMana(state, player, COLORS[answer.mode ?? 3], data.n as number, data.why as string));
 
-const isMountain = (db: CardDb, state: GameState, inst: CardInstance) => cardData(db, inst).typeLine.includes("Mountain") || addedLandTypes(db, state, inst).includes("Mountain");
+const isMountain = (db: CardDb, state: GameState, inst: CardInstance) => hasLandType(db, state, inst, "Mountain");
 /** Nombre de Montagnes que ce joueur contrôle. */
 export function mountainsOf(db: CardDb, state: GameState, player: number): number {
   return battlefieldOf(state, player).filter((i) => isLand(cardData(db, i)) && isMountain(db, state, i)).length;

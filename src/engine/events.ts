@@ -3,7 +3,7 @@ import { isActive, isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
 import { emblemAbility, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
-import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isLand, isLegendary, isPermanentCard, power, subtypes } from "./characteristics.ts";
+import { abilitiesLost, cardData, hasLandType, hasCreatureType, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isLand, isLegendary, isPermanentCard, power, subtypes } from "./characteristics.ts";
 import { moveCard } from "./ops.ts";
 import { log, nextPlayer, playerName } from "./ops.ts";
 import { possibleTargets } from "./targets.ts";
@@ -200,7 +200,7 @@ export function processEvents(db: CardDb, state: GameState) {
     if (event.kind === "etb" && event.iid && state.cards[event.iid]?.zone === "battlefield") {
       const land = state.cards[event.iid];
       const kothCount = state.players[land.controller]?.emblems?.filter((e) => e === "kothResistance").length ?? 0;
-      if (kothCount && cardData(db, land).typeLine.includes("Mountain")) {
+      if (kothCount && hasLandType(db, state, land, "Mountain")) {
         for (let k = 0; k < kothCount; k++) state.triggers.push(keywordTrigger(state, "kothEmblem", land.controller, "Emblème de Koth : 4 blessures à n'importe quelle cible", event));
       }
     }

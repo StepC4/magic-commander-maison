@@ -6,7 +6,7 @@
 import { isActive, isOpponent } from "../teams.ts";
 import { lookupCard, type Card, type CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, scriptFor, type ActivatedAbility, type AltCost, type SpellScript } from "../cardScripts.ts";
-import { battlefieldOf, cardData, isArtifact, isCreature, isEnchantment, isInstant, isLand, isSorcery } from "../characteristics.ts";
+import { battlefieldOf, cardData, hasLandType, isArtifact, isCreature, isEnchantment, isInstant, isLand, isSorcery } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
 import { applyEtbRules, autoPay, counterItem, cantBeCountered, finishPermanentSpell, newInstance, offerNewTargets, RuleError } from "../game.ts";
 export { offerNewTargets };
@@ -1080,7 +1080,7 @@ defineCard("Mystic Sanctuary", {
   etb: {
     tapped: true,
     // « à moins que vous ne contrôliez au moins trois autres Îles » (elle-même est une Île déjà sur le champ de bataille).
-    untappedIf: (db, state, ctrl) => battlefieldOf(state, ctrl).filter((i) => cardData(db, i).typeLine.includes("Island")).length - 1 >= 3,
+    untappedIf: (db, state, ctrl) => battlefieldOf(state, ctrl).filter((i) => hasLandType(db, state, i, "Island")).length - 1 >= 3,
   },
   triggered: [
     {
