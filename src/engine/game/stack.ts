@@ -16,19 +16,19 @@ import { askYesNo, isSorcerySpeed, applyEtbRules } from "./lands.ts";
 import { canCastNow, findAlt, additionalCost, commanderTax, payMana, spellManaCost, genericAdjustment, coloredReduction, barracudaLocked, trinisphere, autoPay } from "./costs.ts";
 import { planManaPayment } from "./queries.ts";
 
-export function castSpell(db: CardDb, state: GameState, player: number, iid: string, x: number, targets: Target[], mode?: string, costChoices: string[] = []) {
+export function castSpell(db: CardDb, state: GameState, player: number, iid: string, x: number, targets: Target[], mode?: string, costChoices: string[] = [], phyLife = 0) {
   // Aventure : la carte a les caractéristiques de l'aventure dès son lancement (coût, réductions, type du sort lancé).
   const inst = getCard(state, iid);
   const adventure = !!mode && canCastNow(db, state, player, inst, mode) && !!findAlt(db, cardData(db, inst), mode)?.adventure;
   if (adventure) inst.adventureCasting = true;
   try {
-    castSpellOf(db, state, player, iid, x, targets, mode, costChoices);
+    castSpellOf(db, state, player, iid, x, targets, mode, costChoices, phyLife);
   } finally {
     delete inst.adventureCasting;
   }
 }
 
-function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, x: number, targets: Target[], mode?: string, costChoices: string[] = []) {
+function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, x: number, targets: Target[], mode?: string, costChoices: string[] = [], phyLife = 0) {
   const inst = getCard(state, iid);
   const p = state.players[player];
   if (!canCastNow(db, state, player, inst, mode)) throw new RuleError(`Tu ne peux pas lancer ${inst.name} maintenant.`);
@@ -81,6 +81,7 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   const lifePaid = payMana(db, state, player, spellManaCost(db, inst, mode), baseAdjust - delveUsed, inst.name, {
     spell: inst,
     colored: coloredReduction(db, state, player, inst),
+    phyLife,
   });
   // Mana dépensé par couleur (Vibrance).
   const spent: Partial<Record<ManaColor, number>> = {};

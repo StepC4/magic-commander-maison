@@ -195,7 +195,7 @@ function applyCore(db: CardDb, prev: GameState, action: Action): GameState {
       settle(db, state);
       return state;
     case "cast":
-      castSpell(db, state, action.player, action.iid, action.x ?? 0, action.targets ?? [], action.mode, action.costChoices);
+      castSpell(db, state, action.player, action.iid, action.x ?? 0, action.targets ?? [], action.mode, action.costChoices, action.phyLife);
       break;
     case "activate":
       activateAbility(db, state, action);

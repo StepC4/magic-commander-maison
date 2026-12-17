@@ -290,6 +290,15 @@ export interface PayOpts {
   /** Le permanent dont on paie une capacité activée (mana de Castle Garenbrig). */
   abilitySource?: CardInstance;
   colored?: ManaColor[];
+  /** Nombre de symboles phyrexians payés en 2 PV (choix du joueur) au lieu de mana. */
+  phyLife?: number;
+}
+
+/** Retire n symboles phyrexians du coût (payés en PV) ; renvoie le nombre réellement retiré. */
+export function takePhyLife(cost: ParsedCost, n = 0): number {
+  const k = Math.max(0, Math.min(n, cost.phyrexian.length));
+  cost.phyrexian.splice(0, k);
+  return k;
 }
 
 /** Vizier of the Menagerie : le mana de n'importe quel type paie les sorts de créature. */
@@ -310,11 +319,13 @@ export function payMana(db: CardDb, state: GameState, player: number, manaCost: 
   const p = state.players[player];
   const { cost, adjust } = reducedCost(manaCost, adjustIn, opts.colored);
   anyTypeForCreatures(db, state, player, cost, opts.spell);
+  const forced = takePhyLife(cost, opts.phyLife);
+  if (forced && (p.life <= 2 * forced || lifeLocked(state, player))) throw new RuleError(`Tu ne peux pas payer ${2 * forced} PV.`);
   // Le mana réservé utilisable pour ce sort s'ajoute à la réserve ; il est dépensé en premier.
   const usable = p.restricted.filter((r) => manaQualifies(db, r.only, opts.spell, opts.abilitySource));
   const pool = { ...p.manaPool };
   for (const r of usable) pool[r.color] += r.n;
-  const payment = payCost(pool, cost, adjust, p.life, p.snowPool);
+  const payment = payCost(pool, cost, adjust, p.life - 2 * forced, p.snowPool);
   if (!payment) throw new RuleError(`Pas assez de mana pour ${what}.${cost.snow ? " Il faut du mana venu d'une source neige pour {S}." : ""} Engage tes terrains d'abord.`);
   if (payment.lifePaid && lifeLocked(state, player)) throw new RuleError("Ton total de points de vie ne peut pas changer.");
   const rest: RestrictedMana[] = p.restricted.filter((r) => !usable.includes(r));
@@ -333,8 +344,8 @@ export function payMana(db: CardDb, state: GameState, player: number, manaCost: 
   // Mana neige restant : on retire ce qui a payé les {S}, sans dépasser la réserve.
   if (p.snowPool)
     for (const c of Object.keys(p.snowPool) as ManaColor[]) p.snowPool[c] = Math.max(0, Math.min((p.snowPool[c] ?? 0) - (payment.snowUsed[c] ?? 0), p.manaPool[c]));
-  payLife(state, p.id, payment.lifePaid);
-  return payment.lifePaid;
+  payLife(state, p.id, payment.lifePaid + 2 * forced);
+  return payment.lifePaid + 2 * forced;
 }
 
 /** Engage automatiquement les sources nécessaires puis paie (pour « à moins que … paie {2} »). */
