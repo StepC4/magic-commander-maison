@@ -79,7 +79,7 @@ export class HostSession {
   setSeatDeck(seat: number, deck: DeckInput) {
     if (!this.seats[seat]) return;
     this.seats[seat] = { ...this.seats[seat], deck };
-    this.lobby.emit(this.players());
+    this.sendLobby();
   }
 
   /** Decks actuels de chaque place. */
@@ -133,7 +133,6 @@ export class HostSession {
   private sendLobby() {
     const players = this.players();
     this.lobby.emit(players);
-    if (this.started) return;
     this.seats.forEach((s, you) => s.clientId !== null && this.send(s.clientId, { t: "lobby", players, you }));
   }
 
@@ -211,6 +210,7 @@ export class GuestSession {
   /** La connexion s'est arrêtée (avec la raison à afficher). */
   readonly ended = new Emitter<string>();
   lastState: GameState | null = null;
+  lastLobby: LobbyPlayer[] | null = null;
   private ws: WebSocket | null = null;
   private endReason: string | null = null;
 
@@ -228,6 +228,7 @@ export class GuestSession {
       const msg = JSON.parse(m.data) as ToGuest;
       if (msg.t === "lobby") {
         this.seat = msg.you;
+        this.lastLobby = msg.players;
         this.lobby.emit(msg.players);
       } else if (msg.t === "state") {
         this.seat = msg.seat;

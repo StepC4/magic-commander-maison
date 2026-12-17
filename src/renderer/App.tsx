@@ -6,6 +6,7 @@ import { canonicalizeDeck, newDeckId, type Deck } from "../shared/deckValidation
 import { DeckEditor } from "./DeckEditor.tsx";
 import { ImportDialog } from "./ImportDialog.tsx";
 import { lookupCard } from "../shared/cards.ts";
+import { NetRoom } from "./game/NetRoom.tsx";
 import { GameSetup } from "./game/GameSetup.tsx";
 import { GameBoard } from "./game/GameBoard.tsx";
 import { createGame } from "../engine/game.ts";
@@ -32,7 +33,7 @@ export function App() {
   /** Deck choisi avec « Jouer ce deck » : proposé au joueur 1 dans Nouvelle partie. */
   const [playDeckId, setPlayDeckId] = useState<string | null>(null);
   const [deckFilter, setDeckFilter] = useState("");
-  const [game, setGame] = useState<{ state: GameState; net?: NetSession; replay?: { setups: PlayerSetup[]; format: Format } } | null>(null);
+  const [game, setGame] = useState<{ state: GameState; net?: NetSession; replay?: { setups: PlayerSetup[]; format: Format }; room?: boolean } | null>(null);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -116,7 +117,20 @@ export function App() {
       </header>
       {shownTab === "play" && (
         <div className="main">
-          {game ? (
+          {game?.room && game.net ? (
+            <NetRoom
+              net={game.net}
+              decks={decks}
+              setups={game.replay?.setups}
+              format={game.replay?.format}
+              onLaunch={(setups, format) => setGame({ net: game.net, state: createGame(db, setups, format), replay: { setups, format } })}
+              onGame={(state) => setGame({ net: game.net, state, replay: game.replay })}
+              onQuit={() => {
+                game.net?.close();
+                setGame(null);
+              }}
+            />
+          ) : game ? (
             <GameBoard
               key={game.state.seed}
               initial={game.state}
@@ -137,6 +151,7 @@ export function App() {
                     }
                   : undefined
               }
+              onRoom={game.net ? () => setGame({ ...game, room: true }) : undefined}
               onQuit={() => {
                 game.net?.close();
                 setGame(null);

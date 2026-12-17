@@ -11,6 +11,8 @@ export interface Props {
   onQuit(): void;
   /** Fin de partie : relance une partie avec les mêmes decks, joueurs et options (absent pour un invité). */
   onReplay?(decks?: (DeckInput | undefined)[]): void;
+  /** Partie en réseau terminée : retourner au salon pour rechoisir les decks. */
+  onRoom?(): void;
   /** Decks enregistrés, pour en changer entre deux parties. */
   decks?: Deck[];
   /** Nom du deck actuel de chaque joueur (local). */

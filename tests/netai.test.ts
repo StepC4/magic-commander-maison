@@ -145,3 +145,17 @@ describe("changer de deck entre deux parties", () => {
     expect(host.seatDecks()[1].name).toBe("The Ur-Dragon");
   });
 });
+
+describe("salon de fin de partie", () => {
+  it("un changement de deck après le lancement est renvoyé aux invités", async () => {
+    const net = fakeTransport();
+    const host = new HostSession("Stéphane", deck("Bristly Bill, Spine Sower"), net.transport);
+    await host.open();
+    net.join(7, "Paul");
+    host.start();
+    net.sent.length = 0;
+    net.say(7, { t: "deck", deck: deck("Animar, Soul of Elements") });
+    const lobby = net.sent.find((m) => m.id === 7 && m.msg.t === "lobby")?.msg;
+    expect(lobby && lobby.t === "lobby" && lobby.players[1].deckName).toBe("Animar, Soul of Elements");
+  });
+});

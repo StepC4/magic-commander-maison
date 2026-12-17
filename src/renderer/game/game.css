@@ -195,3 +195,4 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .modal-modes li { display: flex; align-items: center; gap: 8px; }
 .modal-modes label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .modal-modes .count { min-width: 1.5em; text-align: center; }
+.setup-players.single { grid-template-columns: minmax(0, 460px); }

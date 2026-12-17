@@ -5,12 +5,7 @@ import { validateDeck, FORMAT_LABELS, type Deck, type Format } from "../../share
 import type { GameState, PlayerSetup } from "../../engine/types.ts";
 import type { NetSession } from "../net/session.ts";
 import { NetHost, NetJoin } from "./NetLobby.tsx";
-import { lookupCard } from "../../shared/cards.ts";
-
-function SetupCommander({ deck }: { deck?: Deck }) {
-  const card = deck?.commanders[0] ? lookupCard(db, deck.commanders[0]) : undefined;
-  return card?.image ? <img className="setup-cmd" src={card.image} alt={card.name} draggable={false} /> : <div className="setup-cmd empty" />;
-}
+import { SetupCommander, randomDeckId } from "./DeckChoice.tsx";
 
 interface Props {
   decks: Deck[];
@@ -24,9 +19,7 @@ type SetupMode = "local" | "host" | "join";
 
 const DEFAULT_NAMES = ["Joueur 1", "Joueur 2", "Joueur 3", "Joueur 4"];
 
-export function randomDeckId(decks: Deck[]): string {
-  return decks[Math.floor(Math.random() * decks.length)]?.id ?? "";
-}
+export { randomDeckId };
 
 export function GameSetup({ decks, firstDeckId, onStart, onNetStart }: Props) {
   const playable = decks.filter((d) => d.commanders.length > 0);
