@@ -14,7 +14,7 @@ import { handTapAbility, reservedFor, tapToPayChoices } from "../../../engine/ha
 /** Rendu « actionBar » de la table de jeu. */
 export function makeActionBar(b: Board) {
   const {
-    net, onQuit, onReplay, state, mode, setMode, aiActs, viewer, attacks, setAttacks, setDefaultTarget, attackDetail, setAttackDetail, stackBatch,
+    net, onQuit, onReplay, onRoom, state, mode, setMode, aiActs, viewer, attacks, setAttacks, setDefaultTarget, attackDetail, setAttackDetail, stackBatch,
     setStackBatch, blocks, selectedBlocker, selection, actor, dispatch, me, teamPriority, attackChoices, attackKey, defaultAttack, attackLabel,
     pending, startCast, choosePhy, confirmCost, startActivate, confirmPay, cancelPay, autoMana,
   } = b;
@@ -25,6 +25,7 @@ export function makeActionBar(b: Board) {
         <div className="action-bar">
           <strong>{state.winner >= 0 ? (isTwoHeaded(state) ? `${teamName(state, state.winner)} gagnent la partie !` : `${state.players[state.winner].name} gagne la partie !`) : "Partie terminée."}</strong>
           <EndDecks state={state} net={net} decks={b.decks} deckNames={b.deckNames} aiSeats={b.aiSeats} onReplay={onReplay} />
+          {onRoom && <button onClick={onRoom} title="Retourner dans le salon pour rechoisir les decks, sans déconnecter personne">↩ Retour au salon</button>}
           {!onReplay && net?.role === "guest" && <span>L'hôte peut relancer une partie.</span>}
           <button className={onReplay ? "" : "primary"} onClick={onQuit}>
             Retour

@@ -2,8 +2,9 @@ import { isActive } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { cardData, isLand } from "./characteristics.ts";
 import { costOf } from "./cardScripts.ts";
-import { activatedAbilities, canCastNow, cannotActivate, manaOptions, planAutoTap, planManaPayment, playableExile } from "./game.ts";
+import { activatedAbilities, canCastNow, cannotActivate, manaOptions, playableExile } from "./game.ts";
 import type { Action, GameState } from "./types.ts";
+import { autoManaForSpell, autoManaForCost } from "./autoMana.ts";
 
 /** Le joueur qui a la priorité peut-il lancer un sort maintenant (mana compris) ? */
 export function hasPlayableSpell(db: CardDb, s: GameState, player: number, instantOnly: boolean): boolean {
@@ -13,7 +14,7 @@ export function hasPlayableSpell(db: CardDb, s: GameState, player: number, insta
     if (!canCastNow(db, s, player, inst)) return false;
     const card = cardData(db, inst);
     if (instantOnly && !(card.typeLine.includes("Instant") || card.keywords.includes("Flash"))) return false;
-    return planAutoTap(db, s, player, iid) !== null;
+    return autoManaForSpell(db, s, player, iid) !== null;
   }) || hasInstantAbility(db, s, player);
 }
 
@@ -42,7 +43,7 @@ function canCopyAbility(db: CardDb, s: GameState, player: number): boolean {
 function canPayAbility(db: CardDb, s: GameState, player: number, inst: GameState["cards"][string], ab: ReturnType<typeof activatedAbilities>[number]): boolean {
   try {
     const mana = costOf(db, s, ab, inst).mana;
-    return !mana || planManaPayment(db, s, player, mana, 0, { abilitySource: inst }) !== null;
+    return !mana || autoManaForCost(db, s, player, mana, 0, { abilitySource: inst }) !== null;
   } catch {
     return true;
   }

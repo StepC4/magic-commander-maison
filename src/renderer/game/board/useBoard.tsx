@@ -2,7 +2,8 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { db } from "../../db.ts";
 import type { Card } from "../../../shared/cards.ts";
-import { decider, whoMustAct, applyAction, RuleError, planTapAll, playableLands, manaSources, planAutoTap, additionalCost, spellManaCost, findAlt, activatedAbilities, hasAnyCounter, cannotActivate, planManaPayment, landFaces, landBack, canCastNow, altModes, manaOptions, canAttack, blockersFor, maxBlocks } from "../../../engine/game.ts";
+import { autoManaForSpell, autoManaForCost } from "../../../engine/autoMana.ts";
+import { decider, whoMustAct, applyAction, RuleError, planTapAll, playableLands, manaSources, planAutoTap, additionalCost, spellManaCost, findAlt, activatedAbilities, hasAnyCounter, cannotActivate, landFaces, landBack, canCastNow, altModes, manaOptions, canAttack, blockersFor, maxBlocks } from "../../../engine/game.ts";
 import { isPlaneswalker, cardData } from "../../../engine/characteristics.ts";
 import { scriptFor, costOf } from "../../../engine/cardScripts.ts";
 import { abilityOf } from "../../../engine/events.ts";
@@ -19,11 +20,13 @@ import { type Mode, type Menu, COLOR_LABEL, type Props } from "./types.ts";
 const ORDER_KEY = "mcm-order-triggers";
 
 /** État et gestionnaires de la table de jeu, partagés par les morceaux de son rendu. */
-export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: Props) {
+export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNames }: Props) {
   const [history, setHistory] = useState<GameState[]>([initial]);
   const state = history[history.length - 1];
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: "idle" });
+  /** Sort à modes en cours de lancement : modes cochés (indices, avec répétitions possibles). */
+  const [modalPick, setModalPick] = useState<{ iid: string; selected: number[] } | null>(null);
   const [preview, setPreview] = useState<Card | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
   /** Nombre d'activations d'affilée de la prochaine capacité (choisi dans le menu de la carte). */
@@ -383,9 +386,9 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
       setMode({ kind: "tapPay", iid, targets, x, castMode, costChoices, tapped: [], start: now });
       return;
     }
-    const plan = autoMana ? planAutoTap(db, now, viewer, iid, x, castMode, phyRef.current?.iid === iid ? phyRef.current.n : 0) : [];
-    const taps: Action[] = (plan ?? []).map((t) => ({ type: "tapForMana", player: viewer, iid: t.iid, color: t.color }));
+    // Paiement automatique : terrains et sources « {T} : ajouter », puis Signets et filtres s'il le faut.
     const phyLife = phyRef.current?.iid === iid ? phyRef.current.n : 0;
+    const taps: Action[] = (autoMana ? autoManaForSpell(db, now, viewer, iid, x, castMode, phyLife) : null) ?? [];
     if (dispatch(...taps, { type: "cast", player: viewer, iid, x, targets, mode: castMode, costChoices, phyLife })) setMode({ kind: "idle" });
   };
 
@@ -480,9 +483,9 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
       const ab = inst && activatedAbilities(db, sim, inst)[index];
       if (!ab || (k > 0 && (sim.pending || cannotActivate(db, sim, viewer, inst, index)))) break;
       const manaCost = costOf(db, sim, ab, inst).mana ?? "";
-      const plan = manaCost && autoMana ? planManaPayment(db, sim, viewer, manaCost, parseCost(manaCost).x * x, { abilitySource: inst }) : [];
+      const plan = manaCost && autoMana ? autoManaForCost(db, sim, viewer, manaCost, parseCost(manaCost).x * x, { abilitySource: inst }) : [];
       if (k > 0 && plan === null) break;
-      const taps: Action[] = (plan ?? []).map((t) => ({ type: "tapForMana", player: viewer, iid: t.iid, color: t.color }));
+      const taps: Action[] = plan ?? [];
       const batch: Action[] = [...taps, { type: "activate", player: viewer, iid, ability: index, targets, x, costChoices }];
       if (k === 0 && n === 1) {
         actions.push(...batch);
@@ -557,9 +560,15 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
       const full = cardData(db, inst);
       const split = full.layout === "split" && full.faces?.length === 2 ? full.faces : null;
       const half = split && inst.zone !== "graveyard" ? `${split[0].name}${split[0].manaCost ? ` ${split[0].manaCost}` : ""}` : "";
-      if (canCastNow(db, state, viewer, inst)) out.push({ label: inst.playable?.free ? "Lancer sans payer son coût" : half ? `Lancer ${half}` : "Lancer", run: () => startCast(inst) });
+      const modal = scriptFor(db, cardData(db, inst)).spell?.modal;
+      const modalKeys = new Set((modal?.entries ?? []).map((e) => e.key).filter(Boolean));
       const alts = altModes(db, state, viewer, inst);
-      for (const alt of alts) if (canCastNow(db, state, viewer, inst, alt.key)) out.push({ label: alt.label, run: () => startCast(inst, undefined, alt.key) });
+      const castable = (key?: string) => canCastNow(db, state, viewer, inst, key);
+      if (modal && modal.entries.some((e) => castable(e.key))) {
+        // Sort à modes : une seule entrée, puis une liste de modes à cocher.
+        out.push({ label: "Lancer (choisir les modes)…", run: () => setModalPick({ iid: inst.iid, selected: [] }) });
+      } else if (canCastNow(db, state, viewer, inst)) out.push({ label: inst.playable?.free ? "Lancer sans payer son coût" : half ? `Lancer ${half}` : "Lancer", run: () => startCast(inst) });
+      for (const alt of alts) if (!modalKeys.has(alt.key) && canCastNow(db, state, viewer, inst, alt.key)) out.push({ label: alt.label, run: () => startCast(inst, undefined, alt.key) });
       // Suite (aftermath) : en main, on montre quand même la seconde moitié pour expliquer pourquoi elle n'est pas lançable.
       if (split && inst.zone === "hand" && /Aftermath/i.test(split[1].oracleText) && !alts.length)
         out.push({ label: `${split[1].name} ${split[1].manaCost} — suite : seulement depuis le cimetière`, run: () => setError(`${split[1].name} est une suite (aftermath) : elle se lance seulement depuis le cimetière, après que ${split[0].name} y soit allée.`) });
@@ -740,10 +749,10 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
       if (isValidTarget(state, db, spec, { kind: "card", iid: inst.iid }, viewer, mode.iid || undefined)) return "target";
     }
     if ((actor === viewer || teamPriority) && !state.pending) {
-      if (inst.zone === "hand" && (lands.has(inst.iid) || (canCastNow(db, state, viewer, inst) && planAutoTap(db, state, viewer, inst.iid) !== null))) return "playable";
+      if (inst.zone === "hand" && (lands.has(inst.iid) || (canCastNow(db, state, viewer, inst) && autoManaForSpell(db, state, viewer, inst.iid) !== null))) return "playable";
       // Convocation / improvisation : assez de permanents à engager en plus des sources de mana.
       if (inst.zone === "hand" && canCastNow(db, state, viewer, inst) && tapToPayChoices(db, state, viewer, inst).length + sources.size >= (cardData(db, inst).cmc ?? 0)) return "playable";
-      if (inst.zone === "command" && canCastNow(db, state, viewer, inst) && planAutoTap(db, state, viewer, inst.iid) !== null) return "playable";
+      if (inst.zone === "command" && canCastNow(db, state, viewer, inst) && autoManaForSpell(db, state, viewer, inst.iid) !== null) return "playable";
       if ((inst.zone === "exile" || inst.zone === "graveyard") && (lands.has(inst.iid) || canCastNow(db, state, viewer, inst))) return "playable";
       if ((inst.zone === "hand" || inst.zone === "graveyard") && altModes(db, state, viewer, inst).some((a) => canCastNow(db, state, viewer, inst, a.key))) return "playable";
       // Permanent avec une capacité activable maintenant (hors mana) : encadré en vert.
@@ -755,7 +764,7 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
 
   const contextFor = (inst: CardInstance) => (e: React.MouseEvent) => setMenu({ x: e.clientX, y: e.clientY, iid: inst.iid });
   return {
-    initial, net, onQuit, onReplay, decks, deckNames, history, setHistory, state, error, setError, mode, setMode, preview, setPreview, menu, setMenu, repeat, setRepeat,
+    initial, net, onQuit, onReplay, onRoom, decks, deckNames, history, setHistory, state, error, setError, mode, setMode, modalPick, setModalPick, preview, setPreview, menu, setMenu, repeat, setRepeat,
     mix, setMix, tokenQuery, setTokenQuery, tokenCount, setTokenCount, openGroups, setOpenGroups, otherCounter, setOtherCounter, counterQty,
     setCounterQty, manaQty, setManaQty, loopTimes, setLoopTimes, loopDismissed, setLoopDismissed, curtainFor, setCurtainFor, useCurtain,
     setUseCurtain, autoPass, setAutoPass, autoMana, setAutoMana, setOrderTriggers, aiShown, aiSeats, isAi, aiActs, humans, seatView, setViewer, viewer, notice,

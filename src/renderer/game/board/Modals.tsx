@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from "react";
 import { db } from "../../db.ts";
 import { cardData } from "../../../engine/characteristics.ts";
+import { modalCastKey, scriptFor } from "../../../engine/cardScripts.ts";
 import { possibleTargets } from "../../../engine/targets.ts";
 import { autoAssignDamage, lethalFor, assignmentError } from "../../../engine/game.ts";
 import type { GameState } from "../../../engine/types.ts";
@@ -350,4 +351,76 @@ export function makeZoneModal(b: Board) {
     );
   };
   return zoneModal;
+}
+
+/** Sort à modes : liste de modes à cocher (nombre min/max, répétables si la carte le permet), puis « Lancer ». */
+function ModalPickBody({ b, iid }: { b: Board; iid: string }) {
+  const { state, modalPick, setModalPick, startCast } = b;
+  const inst = state.cards[iid];
+  const modal = inst ? scriptFor(db, cardData(db, inst)).spell?.modal : undefined;
+  if (!inst || !modal || !modalPick) return null;
+  const sel = modalPick.selected;
+  const count = (i: number) => sel.filter((x) => x === i).length;
+  const set = (i: number, n: number) => setModalPick({ iid, selected: [...sel.filter((x) => x !== i), ...Array(n).fill(i)] });
+  const full = sel.length >= modal.max;
+  const found = modalCastKey(modal, sel);
+  const wanted = modal.min === modal.max ? `Choisis ${modal.min} mode${modal.min > 1 ? "s" : ""}` : `Choisis de ${modal.min} à ${modal.max} modes`;
+  return (
+    <>
+      <h2>{inst.name} : choisis les modes</h2>
+      <p className="hint">
+        {wanted}
+        {modal.repeat ? " (un même mode peut être choisi plusieurs fois)" : ""} — {sel.length}/{modal.max}.
+      </p>
+      <ul className="modal-modes">
+        {modal.modes.map((name, i) => {
+          const n = count(i);
+          return (
+            <li key={i}>
+              {modal.repeat ? (
+                <>
+                  <button disabled={n === 0} onClick={() => set(i, n - 1)}>−</button>
+                  <span className="count">{n}</span>
+                  <button disabled={full} onClick={() => set(i, n + 1)}>+</button>
+                  <span className="label">{name}</span>
+                </>
+              ) : (
+                <label>
+                  <input type="checkbox" checked={n > 0} disabled={n === 0 && full} onChange={(e) => set(i, e.target.checked ? 1 : 0)} />
+                  <span className="label">{name}</span>
+                </label>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {sel.length >= modal.min && !found && <p className="hint">Cette combinaison n'est pas permise.</p>}
+      <div className="row">
+        <button
+          className="primary"
+          disabled={!found}
+          onClick={() => {
+            setModalPick(null);
+            startCast(inst, undefined, found!.key);
+          }}
+        >
+          Lancer
+        </button>
+        <button onClick={() => setModalPick(null)}>Annuler</button>
+      </div>
+    </>
+  );
+}
+
+/** Rendu « modalPickModal » de la table de jeu. */
+export function makeModalPickModal(b: Board) {
+  const modalPickModal = () => {
+    if (!b.modalPick || b.curtainFor !== null) return null;
+    return (
+      <ChoiceModal id={`modes:${b.modalPick.iid}`} title="Choisir les modes" className="">
+        <ModalPickBody b={b} iid={b.modalPick.iid} />
+      </ChoiceModal>
+    );
+  };
+  return modalPickModal;
 }
