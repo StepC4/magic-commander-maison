@@ -20,7 +20,7 @@ import { type Mode, type Menu, COLOR_LABEL, type Props } from "./types.ts";
 const ORDER_KEY = "mcm-order-triggers";
 
 /** État et gestionnaires de la table de jeu, partagés par les morceaux de son rendu. */
-export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: Props) {
+export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNames }: Props) {
   const [history, setHistory] = useState<GameState[]>([initial]);
   const state = history[history.length - 1];
   const [error, setError] = useState<string | null>(null);
@@ -746,7 +746,7 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
 
   const contextFor = (inst: CardInstance) => (e: React.MouseEvent) => setMenu({ x: e.clientX, y: e.clientY, iid: inst.iid });
   return {
-    initial, net, onQuit, onReplay, decks, deckNames, history, setHistory, state, error, setError, mode, setMode, modalPick, setModalPick, preview, setPreview, menu, setMenu, repeat, setRepeat,
+    initial, net, onQuit, onReplay, onRoom, decks, deckNames, history, setHistory, state, error, setError, mode, setMode, modalPick, setModalPick, preview, setPreview, menu, setMenu, repeat, setRepeat,
     mix, setMix, tokenQuery, setTokenQuery, tokenCount, setTokenCount, openGroups, setOpenGroups, otherCounter, setOtherCounter, counterQty,
     setCounterQty, manaQty, setManaQty, loopTimes, setLoopTimes, loopDismissed, setLoopDismissed, curtainFor, setCurtainFor, useCurtain,
     setUseCurtain, autoPass, setAutoPass, autoMana, setAutoMana, setOrderTriggers, aiShown, aiSeats, isAi, aiActs, humans, seatView, setViewer, viewer, notice,

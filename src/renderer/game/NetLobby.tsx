@@ -8,6 +8,7 @@ import { GuestSession, HostSession, type NetSession } from "../net/session.ts";
 import { freeAiNames } from "../../shared/aiNames.ts";
 import { DEFAULT_PORT, MAX_PLAYERS, type LobbyPlayer } from "../net/protocol.ts";
 import { canHost } from "../net/transport.ts";
+import { DeckChoice } from "./DeckChoice.tsx";
 
 interface Props {
   decks: Deck[];
@@ -125,23 +126,12 @@ export function NetHost({ decks, onStart }: Props) {
 
   return (
     <div className="net-panel">
-      <div className="row">
-        <label>
-          Ton nom <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} />
-        </label>
-        <label>
-          Ton deck{" "}
-          <select value={deckId} onChange={(e) => setDeckId(e.target.value)}>
-            {decks.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-          <button type="button" title="Deck au hasard" onClick={() => setDeckId(decks[Math.floor(Math.random() * decks.length)]?.id ?? deckId)}>
-            🎲
-          </button>
-        </label>
+      <div className="setup-players single">
+        <DeckChoice decks={decks} deckId={deckId} onChange={setDeckId}>
+          <label>
+            Ton nom <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} />
+          </label>
+        </DeckChoice>
       </div>
       {!session ? (
         <button className="primary big" disabled={!deck} onClick={open}>
@@ -169,29 +159,28 @@ export function NetHost({ decks, onStart }: Props) {
           <h3>Joueurs</h3>
           <PlayerList players={players} onKick={(i) => session.kick(i)} />
           {players.length < MAX_PLAYERS && (
-            <div className="row">
-              <select value={aiDeckId} onChange={(e) => setAiDeckId(e.target.value)}>
-                {decks.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-              <button type="button" title="Deck au hasard" onClick={() => setAiDeckId(decks[Math.floor(Math.random() * decks.length)]?.id ?? aiDeckId)}>
-                🎲
-              </button>
-              <select value={aiName} onChange={(e) => setAiName(e.target.value)} title="Nom de l'ordinateur">
-                <option value="">Nom au hasard</option>
-                {freeAiNames(players.map((p) => p.name)).map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-              <button disabled={!aiDeck} onClick={() => aiDeck && (setError(session.addAi(deckInput(aiDeck), aiName || undefined)), setAiName(""))}>
-                🤖 Ajouter un ordinateur
-              </button>
-              <span className="muted small-text">L'IA joue sur ton ordinateur : garde l'application ouverte pendant la partie.</span>
+            <div className="setup-players single">
+              <DeckChoice
+                decks={decks}
+                deckId={aiDeckId}
+                onChange={setAiDeckId}
+                after={
+                  <>
+                    <select value={aiName} onChange={(e) => setAiName(e.target.value)} title="Nom de l'ordinateur">
+                      <option value="">Nom au hasard</option>
+                      {freeAiNames(players.map((p) => p.name)).map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                    <button disabled={!aiDeck} onClick={() => aiDeck && (setError(session.addAi(deckInput(aiDeck), aiName || undefined)), setAiName(""))}>
+                      🤖 Ajouter un ordinateur
+                    </button>
+                    <span className="muted small-text">L'IA joue sur ton ordinateur : garde l'application ouverte pendant la partie.</span>
+                  </>
+                }
+              />
             </div>
           )}
           {notices.length > 0 && <div className="muted small-text">{notices[notices.length - 1]}</div>}
@@ -283,23 +272,12 @@ export function NetJoin({ decks, onStart }: Props) {
 
   return (
     <div className="net-panel">
-      <div className="row">
-        <label>
-          Ton nom <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} disabled={!!session} />
-        </label>
-        <label>
-          Ton deck{" "}
-          <select value={deckId} onChange={(e) => setDeckId(e.target.value)} disabled={!!session}>
-            {decks.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-          <button type="button" title="Deck au hasard" disabled={!!session} onClick={() => setDeckId(decks[Math.floor(Math.random() * decks.length)]?.id ?? deckId)}>
-            🎲
-          </button>
-        </label>
+      <div className="setup-players single">
+        <DeckChoice decks={decks} deckId={deckId} onChange={setDeckId} disabled={!!session}>
+          <label>
+            Ton nom <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} disabled={!!session} />
+          </label>
+        </DeckChoice>
       </div>
       <div className="row">
         <label>
