@@ -2,7 +2,8 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { db } from "../../db.ts";
 import type { Card } from "../../../shared/cards.ts";
-import { decider, whoMustAct, applyAction, RuleError, planTapAll, playableLands, manaSources, planAutoTap, additionalCost, spellManaCost, findAlt, activatedAbilities, hasAnyCounter, cannotActivate, planManaPayment, landFaces, landBack, canCastNow, altModes, manaOptions, canAttack, blockersFor, maxBlocks } from "../../../engine/game.ts";
+import { autoManaForSpell, autoManaForCost } from "../../../engine/autoMana.ts";
+import { decider, whoMustAct, applyAction, RuleError, planTapAll, playableLands, manaSources, planAutoTap, additionalCost, spellManaCost, findAlt, activatedAbilities, hasAnyCounter, cannotActivate, landFaces, landBack, canCastNow, altModes, manaOptions, canAttack, blockersFor, maxBlocks } from "../../../engine/game.ts";
 import { isPlaneswalker, cardData } from "../../../engine/characteristics.ts";
 import { scriptFor, costOf } from "../../../engine/cardScripts.ts";
 import { abilityOf } from "../../../engine/events.ts";
@@ -375,8 +376,8 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
       setMode({ kind: "tapPay", iid, targets, x, castMode, costChoices, tapped: [], start: now });
       return;
     }
-    const plan = autoMana ? planAutoTap(db, now, viewer, iid, x, castMode) : [];
-    const taps: Action[] = (plan ?? []).map((t) => ({ type: "tapForMana", player: viewer, iid: t.iid, color: t.color }));
+    // Paiement automatique : terrains et sources « {T} : ajouter », puis Signets et filtres s'il le faut.
+    const taps: Action[] = (autoMana ? autoManaForSpell(db, now, viewer, iid, x, castMode) : null) ?? [];
     if (dispatch(...taps, { type: "cast", player: viewer, iid, x, targets, mode: castMode, costChoices })) setMode({ kind: "idle" });
   };
 
@@ -464,9 +465,9 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
       const ab = inst && activatedAbilities(db, sim, inst)[index];
       if (!ab || (k > 0 && (sim.pending || cannotActivate(db, sim, viewer, inst, index)))) break;
       const manaCost = costOf(db, sim, ab, inst).mana ?? "";
-      const plan = manaCost && autoMana ? planManaPayment(db, sim, viewer, manaCost, parseCost(manaCost).x * x, { abilitySource: inst }) : [];
+      const plan = manaCost && autoMana ? autoManaForCost(db, sim, viewer, manaCost, parseCost(manaCost).x * x, { abilitySource: inst }) : [];
       if (k > 0 && plan === null) break;
-      const taps: Action[] = (plan ?? []).map((t) => ({ type: "tapForMana", player: viewer, iid: t.iid, color: t.color }));
+      const taps: Action[] = plan ?? [];
       const batch: Action[] = [...taps, { type: "activate", player: viewer, iid, ability: index, targets, x, costChoices }];
       if (k === 0 && n === 1) {
         actions.push(...batch);
@@ -730,10 +731,10 @@ export function useBoard({ initial, net, onQuit, onReplay, decks, deckNames }: P
       if (isValidTarget(state, db, spec, { kind: "card", iid: inst.iid }, viewer, mode.iid || undefined)) return "target";
     }
     if ((actor === viewer || teamPriority) && !state.pending) {
-      if (inst.zone === "hand" && (lands.has(inst.iid) || (canCastNow(db, state, viewer, inst) && planAutoTap(db, state, viewer, inst.iid) !== null))) return "playable";
+      if (inst.zone === "hand" && (lands.has(inst.iid) || (canCastNow(db, state, viewer, inst) && autoManaForSpell(db, state, viewer, inst.iid) !== null))) return "playable";
       // Convocation / improvisation : assez de permanents à engager en plus des sources de mana.
       if (inst.zone === "hand" && canCastNow(db, state, viewer, inst) && tapToPayChoices(db, state, viewer, inst).length + sources.size >= (cardData(db, inst).cmc ?? 0)) return "playable";
-      if (inst.zone === "command" && canCastNow(db, state, viewer, inst) && planAutoTap(db, state, viewer, inst.iid) !== null) return "playable";
+      if (inst.zone === "command" && canCastNow(db, state, viewer, inst) && autoManaForSpell(db, state, viewer, inst.iid) !== null) return "playable";
       if ((inst.zone === "exile" || inst.zone === "graveyard") && (lands.has(inst.iid) || canCastNow(db, state, viewer, inst))) return "playable";
       if ((inst.zone === "hand" || inst.zone === "graveyard") && altModes(db, state, viewer, inst).some((a) => canCastNow(db, state, viewer, inst, a.key))) return "playable";
       // Permanent avec une capacité activable maintenant (hors mana) : encadré en vert.

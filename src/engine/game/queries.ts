@@ -60,12 +60,12 @@ export function planManaPayment(
   const { cost, adjust } = reducedCost(manaCost, adjustIn, opts.colored);
   anyTypeForCreatures(db, state, player, cost, opts.spell);
   const p = state.players[player];
-  // Sources utilisables : mana réservé seulement s'il sert à ce sort ; celles qui coûtent des PV en dernier.
+  // Sources utilisables : mana réservé seulement s'il sert à ce sort ; celles qui se sacrifient (Trésor, Lotus Bloom) puis celles qui coûtent des PV en dernier.
   const sources = battlefieldOf(state, player)
     .filter((inst) => !inst.tapped && !(isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")) && !revoked(db, state, inst))
     .map((inst) => {
       const abilities = manaOptions(db, state, inst).filter((a) => (!a.only || manaQualifies(db, a.only, opts.spell, opts.abilitySource)) && !(a.life && lifeLocked(state, player)));
-      return { iid: inst.iid, abilities, colors: [...new Set(abilities.flatMap((a) => a.colors))], life: abilities.every((a) => a.life || a.pain) };
+      return { iid: inst.iid, abilities, colors: [...new Set(abilities.flatMap((a) => a.colors))], life: abilities.every((a) => a.life || a.pain), sac: abilities.every((a) => a.sacrifice) };
     })
     .filter((s) => s.colors.length > 0);
   const plan: { iid: string; color: ManaColor }[] = [];
@@ -83,7 +83,7 @@ export function planManaPayment(
     for (const m of mc.matchAll(/\{([WUBRG])\}/g)) demand[m[1] as ManaColor] = (demand[m[1] as ManaColor] ?? 0) + 1;
   }
   const kept = (s: (typeof sources)[number]) => Math.min(0.9, 0.01 * s.colors.reduce((n, c) => n + (demand[c] ?? 0), 0));
-  const rank = (s: (typeof sources)[number]) => s.colors.length + kept(s) + (s.life ? 10 : 0) + (s.iid === opts.abilitySource?.iid ? 100 : 0);
+  const rank = (s: (typeof sources)[number]) => s.colors.length + kept(s) + (s.life ? 10 : 0) + (s.sac ? 5 : 0) + (s.iid === opts.abilitySource?.iid ? 100 : 0);
   const take = (color: ManaColor): boolean => {
     const s = sources.filter((s) => !used.has(s.iid) && s.colors.includes(color)).sort((a, b) => rank(a) - rank(b))[0];
     if (!s) return false;
