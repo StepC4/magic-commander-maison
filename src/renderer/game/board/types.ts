@@ -32,7 +32,7 @@ export type Mode =
   | { kind: "cost"; iid: string; index: number; n: number; zone: "battlefield" | "hand"; label: string; chosen: string[]; castMode?: string; forCast?: boolean; minPower?: number }
   | { kind: "target"; iid: string; x: number; specs: TargetSpec[]; chosen: Target[]; purpose: Purpose }
   /** Convocation / improvisation : un clic sur un permanent dégagé l'engage pour payer le sort, puis « Lancer ». */
-  | { kind: "tapPay"; iid: string; targets: Target[]; x: number; castMode?: string; costChoices?: string[]; tapped: string[]; start: GameState };
+  | { kind: "tapPay"; iid: string; targets: Target[]; x: number; castMode?: string; costChoices?: string[]; tapped: string[]; start: GameState; count?: number };
 
 export interface Menu {
   x: number;

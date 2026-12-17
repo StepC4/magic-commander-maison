@@ -115,3 +115,19 @@ describe("Paiement au clic : convocation et improvisation", () => {
     expect(tapToPayChoices(cards, s, 0, s.cards[trawler])).toEqual([]);
   });
 });
+
+describe("Engager N d'un coup", () => {
+  it("prend d'abord les permanents qui ne produisent pas de mana", async () => {
+    const { pickToPay, stillToPay } = await import("../src/engine/handTapPay.ts");
+    const s = table(["Chief Engineer", "Ornithopter", "Memnite", "Scrap Trawler", "Llanowar Elves"]);
+    const elves = put(s, "Llanowar Elves", "battlefield");
+    put(s, "Chief Engineer", "battlefield");
+    put(s, "Ornithopter", "battlefield");
+    put(s, "Memnite", "battlefield");
+    const trawler = put(s, "Scrap Trawler", "hand");
+    expect(stillToPay(cards, s, 0, s.cards[trawler])).toBe(3);
+    const picked = pickToPay(cards, s, 0, s.cards[trawler], 3);
+    expect(picked).toHaveLength(3);
+    expect(picked).not.toContain(elves);
+  });
+});
