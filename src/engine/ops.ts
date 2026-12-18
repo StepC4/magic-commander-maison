@@ -151,6 +151,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.mutatedUnder;
   delete inst.mutatedTop;
   delete inst.mutatedNames;
+  delete inst.typeSwaps;
   delete inst.mergedInto;
   delete inst.enchantmentOnly;
   delete inst.doors;
@@ -319,6 +320,7 @@ export function createToken(state: GameState, controller: number, def: Card, n =
     state.events.push({ kind: "tokenCreated", iid, player: controller });
     ids.push(iid);
   }
+  if (ids.length) state.events.push({ kind: "tokensCreated", player: controller, iids: ids });
   return ids;
 }
 
@@ -749,6 +751,7 @@ export function gainLife(state: GameState, player: number, amount: number) {
   if (amount > 0) {
     const p = state.players[player];
     p.lifeGained = { turn: state.turn, n: (p.lifeGained?.turn === state.turn ? p.lifeGained.n : 0) + amount };
+    state.events.push({ kind: "lifeGained", player, amount });
   }
 }
 

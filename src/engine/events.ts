@@ -272,6 +272,14 @@ export function processEvents(db: CardDb, state: GameState) {
         const vocalists = state.battlefield.filter((i) => state.cards[i]?.name === "Starfield Vocalist" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length;
         for (let k = 0; k < vocalists; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
       }
+      // Fractured Realm : toute capacité déclenchée d'un permanent de son contrôleur se déclenche une fois de plus.
+      if (inst.zone === "battlefield") {
+        const realms = state.battlefield.filter((i) => {
+          const o = state.cards[i];
+          return !!o && o.controller === inst.controller && o.name === "Mirror Room // Fractured Realm" && !abilitiesLost(db, state, o) && (o.doors ? o.doors[1] : o.castMode === "gallery");
+        }).length;
+        for (let k = 0; k < realms; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
+      }
       // Panharmonicon : un artefact ou une créature qui arrive déclenche une fois de plus.
       if (event.kind === "etb" && event.iid && state.cards[event.iid]) {
         const entering = cardData(db, state.cards[event.iid]);

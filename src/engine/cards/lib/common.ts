@@ -2,7 +2,7 @@
 // arrivée en copie d'une créature (clones).
 import type { Card, CardDb } from "../../../shared/cards.ts";
 import { defineChoice, type AltCost, type EffectCtx, type SpellScript } from "../../cardScripts.ts";
-import { cardData, isCreature, power } from "../../characteristics.ts";
+import { cardData, isArtifact, isCreature, power } from "../../characteristics.ts";
 import { ask } from "../../effects.ts";
 import { dealDamage, log, playerName } from "../../ops.ts";
 import type { TargetSpec } from "../../targets.ts";
@@ -157,7 +157,7 @@ export function modalSpell(opts: {
  * le joueur choisit le modèle (aucun = la carte reste ce qu'elle est). `modify` adapte la copie (type en plus, mot-clé…).
  * Renvoie le script du sort ; les capacités « quand cette créature arrive » de la copie se déclenchent.
  */
-export function enterAsCopy(name: string, opts: { filter(db: CardDb, state: GameState, model: CardInstance, me: CardInstance): boolean; prompt: string; modify?(card: Card, me: CardInstance): void; summary: string }): SpellScript {
+export function enterAsCopy(name: string, opts: { includeArtifacts?: boolean; filter(db: CardDb, state: GameState, model: CardInstance, me: CardInstance): boolean; prompt: string; modify?(card: Card, me: CardInstance): void; summary: string }): SpellScript {
   const key = `libClone:${name}`;
   defineChoice(key, (db, state, player, answer, data) => {
     const inst = state.cards[data.iid as string];
@@ -178,7 +178,7 @@ export function enterAsCopy(name: string, opts: { filter(db: CardDb, state: Game
     resolve: ({ db, state, controller, item }) => {
       const inst = item.iid ? state.cards[item.iid] : undefined;
       if (inst?.zone !== "battlefield") return;
-      const options = state.battlefield.filter((i) => i !== inst.iid && isCreature(cardData(db, state.cards[i])) && opts.filter(db, state, state.cards[i], inst));
+      const options = state.battlefield.filter((i) => i !== inst.iid && (isCreature(cardData(db, state.cards[i])) || (!!opts.includeArtifacts && isArtifact(cardData(db, state.cards[i])))) && opts.filter(db, state, state.cards[i], inst));
       if (!options.length) return;
       inst.copyPending = true;
       choose(state, controller, opts.prompt, options, 0, 1, key, { iid: inst.iid });

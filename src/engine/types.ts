@@ -64,6 +64,8 @@ export interface CardInstance {
   boost: [number, number];
   /** Force et endurance de base fixées jusqu'à la fin du tour (Mirror Entity). */
   baseXY?: number;
+  /** Artificial Evolution : types de créature remplacés dans le texte et la ligne de types (ancien → nouveau). */
+  typeSwaps?: [string, string][];
   isCommander: boolean;
   isToken: boolean;
   /** Pour un jeton : ses caractéristiques (il n'existe pas dans la base de cartes). */

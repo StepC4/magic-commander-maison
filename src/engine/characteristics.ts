@@ -47,6 +47,17 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
     const others = [card, ...(inst.mutatedNames ?? []).map((n) => lookupCard(db, n)).filter((c): c is Card => !!c)];
     card = { ...top, keywords: [...new Set([...top.keywords, ...others.flatMap((c) => c.keywords)])] };
   }
+  // Artificial Evolution : un type de créature remplacé par un autre dans la ligne de types et le texte.
+  if (inst.typeSwaps?.length) {
+    let typeLine = card.typeLine;
+    let oracleText = card.oracleText;
+    for (const [from, to] of inst.typeSwaps) {
+      const re = new RegExp(`\\b${from}(s?)\\b`, "g");
+      typeLine = typeLine.replace(re, to);
+      oracleText = oracleText.replace(re, `${to}$1`);
+    }
+    card = { ...card, typeLine, oracleText };
+  }
   // Enduring Vitality revenue : un enchantement, pas une créature.
   if (inst.enchantmentOnly) card = { ...card, typeLine: card.typeLine.replace("Enchantment Creature — Elk ", "Enchantment — ").replace(" Creature", ""), power: undefined, toughness: undefined };
   // Liquimetal Torque : devient un artefact en plus de ses autres types.
@@ -163,7 +174,7 @@ export function hasCreatureType(db: CardDb, state: GameState | null, inst: CardI
   // Maskwood Nexus : les créatures de son contrôleur (et ses cartes de créature hors du champ de bataille) ont tous les types.
   if (state && isCreature(card) && state.battlefield.some((i) => state.cards[i]?.name === "Maskwood Nexus" && state.cards[i].controller === (inst.zone === "battlefield" ? inst.controller : inst.owner))) return true;
   if (inst.grants.includes(`type:${type}`) || inst.extraTypes?.includes(type)) return true;
-  if ((inst.name === "Metallic Mimic" || inst.name === "Roaming Throne") && inst.chosenType === type) return true;
+  if ((inst.name === "Metallic Mimic" || inst.name === "Roaming Throne" || inst.name === "Titan of Littjara") && inst.chosenType === type) return true;
   // Effets du type "tous les permanents sont des Slivers" ou Morophon : non gérés ici.
   void state;
   return false;

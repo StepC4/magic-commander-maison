@@ -51,7 +51,7 @@ defineChoice("connive", (db, state, player, answer, data) => {
 
 // ───────────────────────── Mutation ─────────────────────────
 
-function mutateAlt(cost: string): AltCost {
+export function mutateAlt(cost: string): AltCost {
   return {
     key: "mutate",
     label: `Mutation ${cost}`,

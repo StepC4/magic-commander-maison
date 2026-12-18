@@ -169,7 +169,13 @@ export type EventKind =
   /** Un joueur sacrifie un permanent (iid, snapshot, player = son contrôleur) : Mirkwood Bats. */
   | "sacrificed"
   /** Salle (Room) : une porte vient d'être déverrouillée (iid = la Salle, amount = 0 pour la première porte, 1 pour la seconde, player = qui la déverrouille). */
-  | "unlock";
+  | "unlock"
+  /** Un joueur crée un ou plusieurs jetons d'un coup (iids, player) : « un ou plusieurs jetons arrivent » (Mister Fantastic). */
+  | "tokensCreated"
+  /** Un permanent est engagé pour du mana (iid, player) : Forbidden Orchard. */
+  | "manaTapped"
+  /** Un joueur gagne des points de vie (player, amount) : South Wind Avatar. */
+  | "lifeGained";
 
 export interface GameEvent {
   kind: EventKind;

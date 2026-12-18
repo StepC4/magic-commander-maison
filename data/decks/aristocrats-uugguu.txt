@@ -15,7 +15,6 @@
 1 Mutable Explorer
 1 Chomping Changeling
 1 Graveshifter
-1 Inga and Esika
 1 Simic Growth Chamber
 1 Command Tower
 1 Exotic Orchard
@@ -98,6 +97,7 @@
 1 Disruptor of Currents
 1 Hoarding Broodlord
 1 Three Steps Ahead
+1 Poison-Tip Archer
 
 Commander
 1 Uugguu, the Omniplasm

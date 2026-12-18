@@ -32,3 +32,4 @@ import "./excava.ts";
 import "./kykar.ts";
 import "./marchesa.ts";
 import "./vraska.ts";
+import "./uugguu.ts";

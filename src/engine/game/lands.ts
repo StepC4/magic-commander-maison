@@ -259,6 +259,8 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       out.push({ colors: WUBRG, amount: 1, life: 1 });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a Sliver spell\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, only: "sliver" });
+    } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type\./.test(line) && inst.chosenType) {
+      out.push({ colors: WUBRG, amount: 1, only: `typeOrAbility:${inst.chosenType}` });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a creature spell of the chosen type/.test(line) && inst.chosenType) {
       out.push({ colors: WUBRG, amount: 1, only: `type:${inst.chosenType}` });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast an? (\w+) creature spell\./.test(line)) {
@@ -402,6 +404,11 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
     if (!spell) return !!abilitySource && cardData(db, abilitySource).typeLine.includes("Class");
     return isInstant(cardData(db, spell)) || isSorcery(cardData(db, spell));
   }
+  if (only.startsWith("typeOrAbility:")) {
+    const type = only.slice(14);
+    const src = spell ?? abilitySource;
+    return !!src && isCreature(cardData(db, src)) && cardHasType(cardData(db, src), type);
+  }
   if (!spell) return false;
   const card = cardData(db, spell);
   if (only === "sliver") return isSliverCard(card);
@@ -501,6 +508,7 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
   if (inst.name === "Path of Ancestry") p.ancestry = (p.ancestry ?? 0) + 1;
   if (card.name === "Barracks of the Thousand" || (card.faces && inst.transformed && card.faces[1]?.name === "Barracks of the Thousand")) p.barracksMana = (p.barracksMana ?? 0) + ability.amount;
   state.events.push({ kind: "tapped", iid, player });
+  state.events.push({ kind: "manaTapped", iid, player });
   // Mana supplémentaire : Wild Growth, Utopia Sprawl ; The Great Henge fait gagner 2 PV.
   for (const aura of state.battlefield.map((i) => state.cards[i]).filter((a) => a?.attachedTo === iid && !abilitiesLost(db, state, a))) {
     if (aura.name === "Wild Growth") p.manaPool.G++;
