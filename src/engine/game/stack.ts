@@ -74,6 +74,7 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   const fromTop = inst.zone === "library";
   const treasureBefore = p.treasureMana ?? 0;
   const barracksBefore = p.barracksMana ?? 0;
+  const creatureBefore = p.creatureMana ?? 0;
   const poolBefore = { ...p.manaPool };
   const restrictedBefore = p.restricted.map((r) => ({ ...r }));
   // Delve : chaque carte exilée paie {1} du coût générique.
@@ -97,6 +98,9 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   const usedTreasure = treasureBefore > (p.treasureMana ?? 0);
   p.barracksMana = Math.min(barracksBefore, poolTotal(p.manaPool));
   const usedBarracks = barracksBefore > (p.barracksMana ?? 0);
+  // Mana de créatures dépensé (Inga and Esika) : ce qui manque dans la réserve (mana restreint compris).
+  if (creatureBefore) p.creatureMana = Math.min(creatureBefore, poolTotal(p.manaPool) + p.restricted.reduce((n, r) => n + r.n, 0));
+  const creatureSpent = creatureBefore - (p.creatureMana ?? 0);
   if (lifeTax) {
     payLife(state, p.id, lifeTax);
     log(state, `${p.name} paie ${lifeTax} PV (Terror of the Peaks).`);
@@ -144,6 +148,7 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   if (costChoices.length && extra) item.data = { ...item.data, costChoices, costMv: costChoices.map((c) => (state.cards[c] ? cardData(db, state.cards[c]).cmc : 0)), costPower };
   if (usedTreasure) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.treasure = true;
   if (p.improviseTurn === state.turn) delete p.improviseTurn;
+  if (creatureSpent > 0) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.creatureMana = creatureSpent;
   if (usedBarracks) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.barracks = true;
   offerReplicate(db, state, player, inst);
   offerSplice(db, state, player, inst, item);

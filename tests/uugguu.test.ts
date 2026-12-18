@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { PLANS } from "../src/engine/aiPlan.ts";
-import { cardData, hasCreatureType, isCreature, power, toughness } from "../src/engine/characteristics.ts";
+import { cardData, hasCreatureType, hasKeyword, isCreature, power, toughness } from "../src/engine/characteristics.ts";
 import { activatedAbilities } from "../src/engine/game.ts";
 import { flushTriggers, processEvents } from "../src/engine/events.ts";
 import { destroy } from "../src/engine/ops.ts";
 import type { Action, GameState, Target } from "../src/engine/types.ts";
 import { ab, act, answer, cards, expectDeckCovered, harness, named, onBf, settle, untilChoice } from "./setup/deck-harness.ts";
 
-const { DECK, ready, take } = harness("aristocrats-uugguu.txt", "Uugguu, the Omniplasm", ["Island", "Swamp", "Forest"]);
+const { DECK, ready, take } = harness("aristocrats-uugguu.txt", "Uugguu, the Omniplasm", ["Island", "Swamp", "Forest", "Birthing Ritual", "Come Back Wrong", "Saw in Half", "Wight of the Reliquary"]);
 
 const cast = (s: GameState, iid: string, extra: Record<string, unknown> = {}) => act(s, { type: "cast", player: 0, iid, targets: [], ...extra } as Action);
 const addMana = (s: GameState, colors: Partial<Record<"W" | "U" | "B" | "R" | "G" | "C", number>>) => {
@@ -369,5 +369,63 @@ describe("tuteurs et récupération", () => {
     expect(zone(s, c)).toBe("battlefield");
     expect(zone(s, a)).toBe("library");
     expect(zone(s, m)).toBe("exile");
+  });
+});
+
+describe("ajouts du 2026-12-18 : Inga and Esika, Polymorphous Rush, Standardize, Trickery Charm", () => {
+  it("la liste de Stéphane est dans le deck", () => {
+    const names = DECK.main.map((c) => c.name);
+    for (const n of ["Inga and Esika", "Polymorphous Rush", "Standardize", "Trickery Charm"]) expect(names).toContain(n);
+  });
+
+  it("Inga and Esika : vigilance, mana de créature restreint, pioche avec trois manas de créatures", () => {
+    let s = ready();
+    take(s, 0, "Inga and Esika", "battlefield");
+    const a = take(s, 0, "Selfless Safewright", "battlefield");
+    const b = take(s, 0, "Jaspera Sentinel", "battlefield");
+    expect(hasKeyword(cards, s, s.cards[a], "Vigilance")).toBe(true);
+    const spellCreature = take(s, 0, "Stunt Double", "hand");
+    addMana(s, { U: 1 });
+    const hand0 = s.players[0].hand.length;
+    for (const iid of [a, b, named(s, 0, "Inga and Esika")[0].iid]) {
+      s.cards[iid].sick = false;
+      s = act(s, { type: "tapForMana", player: 0, iid, color: "U" } as Action);
+    }
+    expect(s.players[0].restricted.reduce((n, r) => n + r.n, 0)).toBeGreaterThanOrEqual(3);
+    s = settle(cast(s, spellCreature));
+    expect(s.players[0].hand.length).toBe(hand0 - 1 + 1);
+  });
+
+  it("Polymorphous Rush : une cible devient une copie jusqu'à la fin du tour", () => {
+    let s = ready();
+    const mine = take(s, 0, "Selfless Safewright", "battlefield");
+    const model = take(s, 1, "Wurmcoil Engine", "battlefield");
+    const rush = take(s, 0, "Polymorphous Rush", "hand");
+    addMana(s, { U: 1, C: 2 });
+    s = untilChoice(cast(s, rush, { targets: [card(mine)] }));
+    s = settle(answer(s, { iids: [model] }));
+    expect(power(cards, s, s.cards[mine])).toBe(6);
+  });
+
+  it("Standardize : toutes les créatures deviennent du type choisi jusqu'à la fin du tour", () => {
+    let s = ready();
+    const a = take(s, 0, "Glamer Gifter", "battlefield");
+    const st = take(s, 0, "Standardize", "hand");
+    addMana(s, { U: 2 });
+    s = untilChoice(cast(s, st));
+    expect(s.pending?.kind).toBe("chooseMode");
+    const types = (s.pending as { modes: string[] }).modes;
+    s = settle(answer(s, { mode: types.indexOf("Elf") }));
+    expect(hasCreatureType(cards, s, s.cards[a], "Elf")).toBe(true);
+    expect(hasCreatureType(cards, s, s.cards[a], "Faerie")).toBe(false);
+  });
+
+  it("Trickery Charm : le vol", () => {
+    let s = ready();
+    const a = take(s, 0, "Selfless Safewright", "battlefield");
+    const tc = take(s, 0, "Trickery Charm", "hand");
+    addMana(s, { U: 1 });
+    s = settle(cast(s, tc, { targets: [card(a)] }));
+    expect(hasKeyword(cards, s, s.cards[a], "Flying")).toBe(true);
   });
 });

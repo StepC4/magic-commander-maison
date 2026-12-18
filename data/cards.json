@@ -33672,6 +33672,28 @@
    "duel": true
   }
  },
+ "standardize": {
+  "id": "2d4e0e0f-7167-40a4-ad76-2d5b45223eaa",
+  "name": "Standardize",
+  "manaCost": "{U}{U}",
+  "cmc": 2,
+  "typeLine": "Instant",
+  "oracleText": "Choose a creature type other than Wall. Each creature becomes that type until end of turn.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/2/f2c79e64-91bf-4e87-a4fd-3136ea67c5bb.jpg?1783945076",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/2/f2c79e64-91bf-4e87-a4fd-3136ea67c5bb.jpg?1783945076",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "starfield vocalist": {
   "id": "4add809e-9caa-45ae-bb0d-4760a360b8e2",
   "name": "Starfield Vocalist",
@@ -38632,6 +38654,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/c/0/c0cdeaba-fc21-44e6-bf99-aa1ff379401b.jpg?1783916960",
   "imageSmall": "https://cards.scryfall.io/small/front/c/0/c0cdeaba-fc21-44e6-bf99-aa1ff379401b.jpg?1783916960",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "trickery charm": {
+  "id": "bb97f7c6-6a75-4f4e-b74e-c57ce98a08fc",
+  "name": "Trickery Charm",
+  "manaCost": "{U}",
+  "cmc": 1,
+  "typeLine": "Instant",
+  "oracleText": "Choose one —\n• Target creature gains flying until end of turn.\n• Target creature becomes the creature type of your choice until end of turn.\n• Look at the top four cards of your library, then put them back in any order.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/2/32a2ee45-7f1d-40a8-82b4-ab3b705417ea.jpg?1783945075",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/2/32a2ee45-7f1d-40a8-82b4-ab3b705417ea.jpg?1783945075",
   "layout": "normal",
   "legal": {
    "commander": true,

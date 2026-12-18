@@ -200,6 +200,8 @@ export interface GameEvent {
   treasure?: boolean;
   /** Du mana de Barracks of the Thousand a servi à lancer ce sort. */
   barracks?: boolean;
+  /** Nombre de manas produits par des créatures et dépensés pour lancer ce sort (Inga and Esika). */
+  creatureMana?: number;
   /** La capacité activée est une capacité de loyauté (événement activated). */
   loyalty?: boolean;
   /** Blessures de combat (événement damage). */
@@ -230,6 +232,8 @@ export interface StaticAbility {
   triggered?: TriggeredAbility[];
   /** Les permanents concernés ont « {T} : Ajoutez un mana de la couleur de votre choix ». */
   manaAny?: boolean;
+  /** Les permanents concernés ont « {T} : ajoutez un mana de la couleur de votre choix, à dépenser seulement pour lancer un sort de créature » (Inga and Esika). */
+  manaCreatureOnly?: boolean;
   /** Les permanents concernés ont « {T} : Ajoutez {G} » (Brightcap Badger : Champignons et Saprolings). */
   manaColor?: ManaColor;
   /** Les cartes concernées peuvent être lancées comme si elles avaient le flash. */

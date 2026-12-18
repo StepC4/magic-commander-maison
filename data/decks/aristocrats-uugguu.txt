@@ -1,8 +1,8 @@
 // NOM DU DECK : Organic Free-Range Aristocrats
-1 Birthing Ritual
-1 Come Back Wrong
-1 Saw in Half
-1 Wight of the Reliquary
+1 Inga and Esika
+1 Polymorphous Rush
+1 Standardize
+1 Trickery Charm
 1 Cytoshape
 1 Sink into Stupor // Soporific Springs
 1 Perplexing Test

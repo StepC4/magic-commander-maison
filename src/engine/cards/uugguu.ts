@@ -16,7 +16,7 @@ import { modalSpell, enterAsCopy } from "./lib/common.ts";
 import { connive, copyTokens } from "./lib/actions.ts";
 import { convoke, levelUp, classLevel, onCast } from "./lib/keywords.ts";
 import { filterMana } from "./lib/lands.ts";
-import { surveil } from "./lib/library.ts";
+import { orderCards, surveil } from "./lib/library.ts";
 import { doorOpen, roomEntersUnlocked, unlockDoor, whenUnlocked } from "./lib/rooms.ts";
 import { reanimate } from "./lib/zones.ts";
 
@@ -1419,4 +1419,120 @@ defineCard("Poison-Tip Archer", {
       },
     },
   ],
+});
+
+// ───────────────────────── Ajouts du 2026-12-18 (liste de Stéphane) ─────────────────────────
+
+defineCard("Inga and Esika", {
+  complete: true,
+  statics: [
+    {
+      label: "Tes créatures ont la vigilance et « {T} : ajoute un mana de la couleur de ton choix, à dépenser seulement pour lancer un sort de créature »",
+      appliesTo: (db, _s, me, o) => o.controller === me.controller && isCreature(cardData(db, o)),
+      keywords: ["Vigilance"],
+      manaCreatureOnly: true,
+    },
+  ],
+  triggered: [
+    {
+      label: "Tu lances un sort de créature : si au moins trois manas de créatures ont été dépensés, pioche une carte",
+      event: "cast",
+      condition: (db, state, me, e) => e.player === me.controller && !!e.iid && !!state.cards[e.iid] && isCreature(cardData(db, state.cards[e.iid])) && (e.creatureMana ?? 0) >= 3,
+      resolve: ({ state, controller }) => void drawCards(state, controller, 1),
+    },
+  ],
+});
+
+/** Polymorphous Rush : « strive » — {1}{U} de plus par cible au-delà de la première ; un mode de lancement par nombre de cibles. */
+const rushCost = (n: number) => `{${n + 1}}${"{U}".repeat(n)}`;
+const rushTargets = (n: number) => Array.from({ length: n }, () => ({ kind: "creatureYouControl" as const, label: "Cible : une créature que tu contrôles" }));
+const rushResolve = ({ db, state, controller, targets }: EffectCtx) => {
+  const options = state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i])));
+  const mine = targets.map((t) => targetCard(t)).filter((i): i is string => !!i);
+  if (!options.length) return;
+  choose(state, controller, "Polymorphous Rush : choisis une créature sur le champ de bataille, que les créatures ciblées deviennent.", options, 1, 1, "rushModel", { targets: mine });
+};
+defineCard("Polymorphous Rush", {
+  complete: true,
+  spell: {
+    targets: rushTargets(1),
+    summary: "Strive : coûte {1}{U} de plus par cible au-delà de la première. Choisis une créature sur le champ de bataille : n'importe quel nombre de créatures ciblées que tu contrôles en deviennent une copie jusqu'à la fin du tour.",
+    resolve: rushResolve,
+    alt: [0, 2, 3, 4, 5, 6].map((n) => ({
+      key: `targets${n}`,
+      label: `Strive : ${n} cible(s) pour ${n === 0 ? "{2}{U}" : rushCost(n)}`,
+      cost: n === 0 ? "{2}{U}" : rushCost(n),
+      targets: rushTargets(n),
+      instant: true,
+      resolve: rushResolve,
+    })),
+  },
+});
+defineChoice("rushModel", (db, state, _p, answer, data) => {
+  const model = alive(state, answer.iids?.[0]);
+  if (!model) return;
+  for (const iid of (data.targets as string[]) ?? []) {
+    const t = alive(state, iid);
+    if (t) becomeCopy(db, state, t, model, { untilEnd: true });
+  }
+});
+
+/** Choix d'un type de créature, appliqué à des créatures jusqu'à la fin du tour. */
+function chooseTypeForTurn(db: CardDb, state: GameState, player: number, prompt: string, iids: string[]) {
+  const types = creatureTypesFor(db, state, player).filter((x) => x !== "Wall");
+  ask(state, { kind: "chooseMode", player, prompt, modes: types, key: "typeForTurn", data: { iids, types } });
+}
+defineChoice("typeForTurn", (_db, state, player, answer, data) => {
+  const type = (data.types as string[])[answer.mode ?? 0];
+  if (!type) return;
+  for (const iid of (data.iids as string[]) ?? []) {
+    const t = alive(state, iid);
+    if (!t) continue;
+    t.grants = t.grants.filter((g) => !g.startsWith("TypeSet:"));
+    t.grants.push(`TypeSet:${type}`);
+  }
+  log(state, `${playerName(state, player)} : les créatures concernées deviennent des ${type} jusqu'à la fin du tour.`);
+});
+
+spell("Standardize", {
+  targets: [],
+  summary: "Choisis un type de créature autre que Mur. Chaque créature devient de ce type jusqu'à la fin du tour.",
+  resolve: ({ db, state, controller }) => chooseTypeForTurn(db, state, controller, "Standardize : choisis un type de créature (autre que Mur).", state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i])))),
+});
+
+defineCard("Trickery Charm", {
+  complete: true,
+  spell: modalSpell({
+    cost: "{U}",
+    pick: 1,
+    instant: true,
+    summary: "Choisis un mode : une créature gagne le vol jusqu'à la fin du tour ; une créature devient du type de créature de ton choix jusqu'à la fin du tour ; regarde les quatre cartes du dessus de ta bibliothèque, puis remets-les dans l'ordre de ton choix.",
+    modes: [
+      {
+        name: "une créature gagne le vol jusqu'à la fin du tour",
+        targets: [{ kind: "creature", label: "Cible : une créature" }],
+        run: ({ state }, targets) => {
+          const t = targetCard(targets[0]);
+          if (t && alive(state, t)) grantUntilEndOfTurn(state, t, "Flying");
+        },
+      },
+      {
+        name: "une créature devient du type de créature de ton choix jusqu'à la fin du tour",
+        targets: [{ kind: "creature", label: "Cible : une créature" }],
+        run: ({ db, state, controller }, targets) => {
+          const t = targetCard(targets[0]);
+          if (t && alive(state, t)) chooseTypeForTurn(db, state, controller, "Trickery Charm : choisis un type de créature.", [t]);
+        },
+      },
+      {
+        name: "regarde les quatre cartes du dessus de ta bibliothèque, puis remets-les dans l'ordre de ton choix",
+        targets: [],
+        run: ({ state, controller }) => {
+          const top = state.players[controller].library.slice(0, 4);
+          log(state, `${playerName(state, controller)} regarde ${top.map((i) => state.cards[i].name).join(", ") || "rien"}.`);
+          orderCards(state, controller, top, "top");
+        },
+      },
+    ],
+  }),
 });

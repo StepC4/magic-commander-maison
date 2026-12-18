@@ -287,3 +287,7 @@
 1 Traumatize
 1 Dimir Aqueduct
 1 Equal Treatment
+1 Birthing Ritual
+1 Come Back Wrong
+1 Saw in Half
+1 Wight of the Reliquary
