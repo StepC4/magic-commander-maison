@@ -49,7 +49,13 @@ export type TargetKind =
   /** Une carte d'artefact dans un cimetière ou un artefact sur le champ de bataille (Daretti, Ingenious Iconoclast). */
   | "artifactAnywhere"
   /** Un sort (n'importe lequel) ou un permanent (Venser, Shaper Savant). */
-  | "spellOrPermanent";
+  | "spellOrPermanent"
+  /** Un adversaire, une créature d'un adversaire ou un planeswalker d'un adversaire (Nicol Bolas, God-Pharaoh). */
+  | "opponentOrOpponentPermanent"
+  /** Une créature ou un joueur (Comet, Stellar Pup). */
+  | "creatureOrPlayer"
+  /** N'importe quel permanent qu'un adversaire contrôle. */
+  | "permanentOpponent";
 
 export interface TargetSpec {
   kind: TargetKind;
@@ -67,8 +73,8 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     if (p.hexproofTurn === state.turn && isOpponent(state, caster, t.player)) return false; // The Needs of the Many
     // Crystal Barricade : son contrôleur a la défense talismanique.
     if (isOpponent(state, caster, t.player) && state.battlefield.some((i) => state.cards[i]?.name === "Crystal Barricade" && state.cards[i].controller === t.player && !state.cards[i].suppressed)) return false;
-    if (spec.kind === "opponent" || spec.kind === "opponentOrPlaneswalker") return isOpponent(state, caster, t.player);
-    return spec.kind === "any" || spec.kind === "player" || spec.kind === "playerOrPlaneswalker";
+    if (spec.kind === "opponent" || spec.kind === "opponentOrPlaneswalker" || spec.kind === "opponentOrOpponentPermanent") return isOpponent(state, caster, t.player);
+    return spec.kind === "any" || spec.kind === "player" || spec.kind === "playerOrPlaneswalker" || spec.kind === "creatureOrPlayer";
   }
   const inst = state.cards[t.iid];
   if (!inst) return false;
@@ -111,7 +117,12 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     case "creatureOrPlaneswalker":
       return isCreature(card) || isPlaneswalker(card);
     case "creature":
+    case "creatureOrPlayer":
       return isCreature(card);
+    case "opponentOrOpponentPermanent":
+      return isOpponent(state, caster, inst.controller) && (isCreature(card) || isPlaneswalker(card));
+    case "permanentOpponent":
+      return isOpponent(state, caster, inst.controller);
     case "creatureOpponent":
       return isCreature(card) && isOpponent(state, caster, inst.controller);
     case "nonlandPermanentOpponent":

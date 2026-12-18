@@ -71,6 +71,12 @@ function beginPlayerTurn(state: GameState, pid: number) {
     if (inst.animated?.untilTurnOf === p.id) delete inst.animated;
   }
   for (const q of state.players) if (q.noncreatureLock === p.id) delete q.noncreatureLock;
+  // Teferi, Time Raveler / Tamiyo : les effets « jusqu'à votre prochain tour » prennent fin.
+  delete p.sorceryFlash;
+  if (state.sfEffects) {
+    state.sfEffects = state.sfEffects.filter((e) => e.until !== p.id);
+    if (!state.sfEffects.length) delete state.sfEffects;
+  }
   // Maximum Carnage : l'effet « jusqu'à votre prochain tour » prend fin.
   if (state.carnage?.includes(p.id)) {
     state.carnage = state.carnage.filter((x) => x !== p.id);
@@ -122,6 +128,7 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
     p.restricted = redRestricted;
     p.ancestry = 0;
     p.treasureMana = 0;
+    if (p.barracksMana !== undefined) p.barracksMana = 0;
     p.hasteMana = false;
   }
   const active = state.players[state.activePlayer];
@@ -329,7 +336,7 @@ export function cleanupDiscards(db: CardDb, state: GameState) {
       state.battlefield.some((iid) => state.cards[iid] && /^Players have no maximum hand size\.$/m.test(cardData(db, state.cards[iid]).oracleText) && !abilitiesLost(db, state, state.cards[iid]));
     // Twenty-Toed Toad : taille maximale de main de vingt cartes.
     const maxHand = battlefieldOf(state, active.id).some((i) => /^Your maximum hand size is twenty\.$/m.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i)) ? 20 : 7;
-    const excess = noMax ? 0 : active.hand.length - maxHand;
+    const excess = noMax || active.noMaxHand ? 0 : active.hand.length - maxHand;
     if (excess > 0) {
       state.pending = { kind: "discard", player: active.id, count: excess };
       return;

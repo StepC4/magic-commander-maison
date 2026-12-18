@@ -2,7 +2,7 @@
 import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { loyaltyGain } from "../ops.ts";
 import { type ActivatedAbility, scriptFor, emblemAbility, costOf, defineChoice } from "../cardScripts.ts";
-import { abilitiesLost, cardData, grantsFor, battlefieldOf, isCreature, hasKeyword, power, isLand } from "../characteristics.ts";
+import { abilitiesLost, cardData, grantsFor, battlefieldOf, isCreature, hasKeyword, power, isLand, isPlaneswalker } from "../characteristics.ts";
 import { emit } from "../events.ts";
 import { parseCost } from "../mana.ts";
 import { lifeLocked, canBeSacrificed, addCounters, log, playerName, payLife, moveSacrificed, moveCard, describeTarget } from "../ops.ts";
@@ -40,7 +40,22 @@ export function abilityList(db: CardDb, state: GameState, inst: CardInstance): {
   });
   // Face cachée : on peut la retourner face visible en payant son coût (action spéciale, définie dans cards/lib/facedown.ts).
   const faceUp = inst.zone === "battlefield" && inst.faceDown?.cost && emblemAbility("faceUp") ? [{ ab: emblemAbility("faceUp").ability, key: "@emblem:faceUp" }] : [];
-  return [...own, ...merged, ...granted, ...cauldronAbilities(db, state, inst), ...emblems, ...tempEmblems, ...marvinAbilities(db, state, inst), ...faceUp];
+  // Archway of Innovation : le prochain sort lancé ce tour-ci a l'improvisation.
+  const improviseNext = inst.zone === "hand" && state.players[inst.owner]?.improviseTurn === state.turn && emblemAbility("improviseNext") ? [{ ab: emblemAbility("improviseNext").ability, key: "@emblem:improviseNext" }] : [];
+  return [...own, ...merged, ...granted, ...dragonGodAbilities(db, state, inst), ...improviseNext, ...cauldronAbilities(db, state, inst), ...emblems, ...tempEmblems, ...marvinAbilities(db, state, inst), ...faceUp];
+}
+
+/** Nicol Bolas, Dragon-God : toutes les capacités de loyauté des autres planeswalkers sur le champ de bataille. */
+function dragonGodAbilities(db: CardDb, state: GameState, inst: CardInstance): { ab: ActivatedAbility; key: string }[] {
+  if (inst.zone !== "battlefield" || abilitiesLost(db, state, inst) || cardData(db, inst).name !== "Nicol Bolas, Dragon-God") return [];
+  const out: { ab: ActivatedAbility; key: string }[] = [];
+  for (const o of state.battlefield.map((i) => state.cards[i])) {
+    if (!o || o.iid === inst.iid || abilitiesLost(db, state, o) || !isPlaneswalker(cardData(db, o)) || cardData(db, o).name === "Nicol Bolas, Dragon-God") continue;
+    scriptFor(db, cardData(db, o)).activated.forEach((ab, i) => {
+      if (ab.cost.loyalty !== undefined || ab.costFor) out.push({ ab, key: `${o.name}#n${i}` });
+    });
+  }
+  return out;
 }
 
 /** Marvin, Murderous Mimic : toutes les capacités activées des créatures que son contrôleur contrôle et qui n'ont pas le même nom. */
@@ -100,9 +115,9 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
     if (isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste") && !elixir(state, inst.controller)) return `${inst.name} a le mal d'invocation.`;
   }
   if (c.loyalty !== undefined) {
-    if (!isSorcerySpeed(state, player)) return "Les capacités de loyauté s'activent pendant ta phase principale, pile vide.";
-    if (Object.keys(inst.activations).some((k) => k.startsWith("loyalty"))) return "Une seule capacité de loyauté par tour.";
-    if (c.loyalty < 0 && (inst.counters.loyalty ?? 0) < -c.loyalty) return "Pas assez de loyauté.";
+    if (!isSorcerySpeed(state, player) && !(ab.loyaltyInstant?.(db, state, inst))) return "Les capacités de loyauté s'activent pendant ta phase principale, pile vide.";
+    if (loyaltyUsed(inst) >= loyaltyAllowed(state, inst)) return "Une seule capacité de loyauté par tour.";
+    if (c.loyalty < 0 && (inst.counters.loyalty ?? 0) + carthExtra(db, state, player) < -c.loyalty) return "Pas assez de loyauté.";
   }
   if (ab.sorcery && !isSorcerySpeed(state, player)) return "Seulement pendant ta phase principale, pile vide.";
   // Birgi, God of Storytelling : les créatures peuvent se vanter (boast) deux fois par tour au lieu d'une.
@@ -206,8 +221,11 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   }
   if (c.life) payLife(state, player, c.life);
   if (c.loyalty !== undefined) {
-    inst.counters.loyalty = (inst.counters.loyalty ?? 0) + (c.loyalty > 0 ? loyaltyGain(state, player, c.loyalty) : c.loyalty);
-    inst.activations[`loyalty${action.ability}`] = 1;
+    // Carth the Lion : les capacités de loyauté coûtent un [+1] supplémentaire.
+    const extra = carthExtra(db, state, player);
+    inst.counters.loyalty = (inst.counters.loyalty ?? 0) + (extra ? loyaltyGain(state, player, extra) : 0) + (c.loyalty > 0 ? loyaltyGain(state, player, c.loyalty) : c.loyalty);
+    inst.activations[`loyalty${action.ability}`] = (inst.activations[`loyalty${action.ability}`] ?? 0) + 1;
+    state.players[player].loyaltyTurn = state.turn;
   }
   if (c.removeCounters) addCounters(state, inst.iid, c.removeCounters.kind, -c.removeCounters.n, true);
   if (c.putCounter) addCounters(state, inst.iid, c.putCounter.kind, c.putCounter.n);
@@ -263,5 +281,21 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   state.stack.push(item);
   log(state, `${playerName(state, player)} active ${item.label}${c.discardSelf ? " en se défaussant de la carte" : ""}.`);
   emitTargeted(state, item);
-  emit(state, { kind: "activated", iid: inst.iid, player, item: item.id });
+  emit(state, { kind: "activated", iid: inst.iid, player, item: item.id, ...(c.loyalty !== undefined ? { loyalty: true } : {}) });
+}
+
+/** Nombre de capacités de loyauté déjà activées ce tour par ce planeswalker. */
+export function loyaltyUsed(inst: CardInstance): number {
+  return Object.entries(inst.activations).reduce((n, [k, v]) => (k.startsWith("loyalty") ? n + v : n), 0);
+}
+
+/** Capacités de loyauté permises par tour : une, deux avec Oath of Teferi, plus celles données par Comet. */
+export function loyaltyAllowed(state: GameState, inst: CardInstance): number {
+  const oath = battlefieldOf(state, inst.controller).some((o) => o.name === "Oath of Teferi" && !o.suppressed);
+  return 1 + (oath ? 1 : 0) + (inst.activations.bonusLoyalty ?? 0);
+}
+
+/** Carth the Lion : chaque capacité de loyauté de son contrôleur coûte un [+1] de plus. */
+export function carthExtra(_db: CardDb, state: GameState, player: number): number {
+  return battlefieldOf(state, player).filter((o) => o.name === "Carth the Lion" && !o.suppressed).length;
 }

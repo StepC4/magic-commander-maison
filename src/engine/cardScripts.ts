@@ -70,6 +70,8 @@ export interface ActivatedAbility {
   targets?: TargetSpec[];
   /** Seulement quand on pourrait lancer un rituel. */
   sorcery?: boolean;
+  /** Capacité de loyauté activable aussi à la vitesse d'un éphémère (Teferi, Master of Time ; The Wandering Emperor). */
+  loyaltyInstant?(db: CardDb, state: GameState, inst: CardInstance): boolean;
   /** Zone d'où la capacité s'active (champ de bataille par défaut). */
   zone?: "battlefield" | "graveyard" | "hand" | "exile";
   oncePerTurn?: boolean;
@@ -169,7 +171,13 @@ export type EventKind =
   /** Un joueur sacrifie un permanent (iid, snapshot, player = son contrôleur) : Mirkwood Bats. */
   | "sacrificed"
   /** Salle (Room) : une porte vient d'être déverrouillée (iid = la Salle, amount = 0 pour la première porte, 1 pour la seconde, player = qui la déverrouille). */
-  | "unlock";
+  | "unlock"
+  /** Un joueur crée un ou plusieurs jetons d'un coup (iids, player) : « un ou plusieurs jetons arrivent » (Mister Fantastic). */
+  | "tokensCreated"
+  /** Un permanent est engagé pour du mana (iid, player) : Forbidden Orchard. */
+  | "manaTapped"
+  /** Un joueur gagne des points de vie (player, amount) : South Wind Avatar. */
+  | "lifeGained";
 
 export interface GameEvent {
   kind: EventKind;
@@ -190,6 +198,10 @@ export interface GameEvent {
   from?: string;
   /** Du mana de Trésor a servi à lancer ce sort. */
   treasure?: boolean;
+  /** Du mana de Barracks of the Thousand a servi à lancer ce sort. */
+  barracks?: boolean;
+  /** La capacité activée est une capacité de loyauté (événement activated). */
+  loyalty?: boolean;
   /** Blessures de combat (événement damage). */
   combat?: boolean;
 }
@@ -426,6 +438,38 @@ export function defineKeywordAbility(name: string, ability: TriggeredAbility) {
 
 export function keywordAbility(name: string): TriggeredAbility | undefined {
   return KEYWORD_ABILITIES[name];
+}
+
+/** Capacités déclenchées d'un emblème (« Whenever you cast a spell, draw a card ») : le moteur les met sur la pile pour chaque joueur qui a l'emblème. */
+export interface EmblemTrigger {
+  label: string;
+  event: EventKind;
+  condition(db: CardDb, state: GameState, player: number, event: GameEvent): boolean;
+  targets?: TargetSpec[];
+  resolve(ctx: EffectCtx & { event: GameEvent }): void;
+}
+const EMBLEM_TRIGGERS: Record<string, EmblemTrigger> = {};
+export function defineEmblemTrigger(name: string, def: EmblemTrigger) {
+  EMBLEM_TRIGGERS[name] = def;
+  KEYWORD_ABILITIES[`emblem_${name}`] = { label: def.label, event: def.event, condition: () => false, targets: def.targets, resolve: def.resolve };
+}
+export function emblemTriggers(): [string, EmblemTrigger][] {
+  return Object.entries(EMBLEM_TRIGGERS);
+}
+
+/** Effets continus d'un emblème sur les permanents de son propriétaire (Elspeth, Sun's Champion). */
+export interface EmblemStatic {
+  appliesTo(db: CardDb, state: GameState, player: number, other: CardInstance): boolean;
+  power?: number;
+  toughness?: number;
+  keywords?: string[];
+}
+const EMBLEM_STATICS: Record<string, EmblemStatic> = {};
+export function defineEmblemStatic(name: string, def: EmblemStatic) {
+  EMBLEM_STATICS[name] = def;
+}
+export function emblemStatic(name: string): EmblemStatic | undefined {
+  return EMBLEM_STATICS[name];
 }
 
 /** Capacités activées données par un emblème (Koth) aux permanents de son propriétaire, désignées par "@emblem:nom". */

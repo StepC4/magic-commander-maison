@@ -57,6 +57,7 @@ export function findAlt(db: CardDb, card: Card, mode: string | undefined): AltCo
   if (!mode) return undefined;
   if (mode === "foretell") return foretellAlt(db, card);
   if (mode === "aluren") return alurenAlt(db, card);
+  if (mode === "emblemFree") return emblemFreeAlt(db, card);
   if (mode === "defiler") return defilerAlt(db, card);
   if (mode === "citadel") return citadelAlt(db, card);
   if ((mode === "yardcast" || mode.startsWith("yardcast:")) && (isInstant(card) || isSorcery(card))) return yardcastAlts(db, card).find((a) => a.key === mode);
@@ -82,6 +83,11 @@ function defilerAlts(db: CardDb, state: GameState, player: number, inst: CardIns
 /** Aluren : lancer une créature de valeur de mana 3 ou moins sans payer son coût de mana, comme si elle avait le flash. */
 function alurenAlt(db: CardDb, card: Card): AltCost {
   return { key: "aluren", label: "Aluren : sans payer son coût de mana", cost: "", targets: scriptFor(db, card).spell?.targets ?? [], instant: true };
+}
+
+/** Emblème de Tamiyo, Field Researcher : lancer un sort de sa main sans payer son coût de mana. */
+function emblemFreeAlt(db: CardDb, card: Card): AltCost {
+  return { key: "emblemFree", label: "Emblème de Tamiyo : sans payer son coût de mana", cost: "", targets: scriptFor(db, card).spell?.targets ?? [], instant: isInstant(card) };
 }
 
 /** Coût de présage : celui écrit sur la carte, sinon son coût de mana réduit de {2} (Ethereal Valkyrie). */
@@ -190,7 +196,8 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
   );
   if (fromYard && graveyardCastAlt(db, state, player, inst)) own.push(...yardcastAlts(db, card));
   const aluren = !fromYard && isCreature(card) && card.cmc <= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Aluren" && !abilitiesLost(db, state, state.cards[i]));
-  return [...own, ...(aluren ? [alurenAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
+  const tamiyo = inst.zone === "hand" && !isLand(card) && !!state.players[player].emblems?.includes("tamiyoFree");
+  return [...own, ...(aluren ? [alurenAlt(db, card)] : []), ...(tamiyo ? [emblemFreeAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
 }
 
 /**
@@ -249,6 +256,9 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   // Rituel légendaire : seulement si l'on contrôle une créature ou un planeswalker légendaire.
   if (isLegendary(card) && isSorcery(card) && !battlefieldOf(state, player).some((i) => isLegendary(cardData(db, i)) && (isCreature(cardData(db, i)) || isPlaneswalker(cardData(db, i))))) return false;
   if (barracudaLocked(db, state, player)) return false;
+  // Teferi, Time Raveler : les adversaires ne lancent de sorts qu'à la vitesse d'un rituel.
+  const raveled = !isSorcerySpeed(state, player) && state.battlefield.some((i) => state.cards[i]?.name === "Teferi, Time Raveler" && !state.cards[i].suppressed && isOpponent(state, state.cards[i].controller, player));
+  if (raveled) return false;
   if (fromExile && inst.playable?.sorcery) return isSorcerySpeed(state, player);
   if (mode) {
     const alt = altModes(db, state, player, inst).find((a) => a.key === mode);
@@ -257,6 +267,7 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
     if (instant) return true;
   }
   if (aftermath) return isSorcerySpeed(state, player);
+  if (isSorcery(card) && state.players[player].sorceryFlash) return true; // Teferi, Time Raveler (+1)
   return isInstant(card) || hasFlash(db, state, inst) || state.players[player].flashTurn === state.turn || isSorcerySpeed(state, player) || anyPlayerFlash(db, state);
 }
 
@@ -307,8 +318,12 @@ export function anyTypeForCreatures(db: CardDb, state: GameState, player: number
   // Hostage Taker : du mana de n'importe quel type paie la carte exilée.
   const hostage = !!spell.playable?.anyMana;
   if (!hostage) {
-    if (!isCreature(cardData(db, spell))) return;
-    if (!battlefieldOf(state, player).some((i) => i.name === "Vizier of the Menagerie" && !abilitiesLost(db, state, i))) return;
+    // Oath of Nissa : le mana de n'importe quel type paie les sorts de planeswalker.
+    const nissa = isPlaneswalker(cardData(db, spell)) && battlefieldOf(state, player).some((i) => i.name === "Oath of Nissa" && !abilitiesLost(db, state, i));
+    if (!nissa) {
+      if (!isCreature(cardData(db, spell))) return;
+      if (!battlefieldOf(state, player).some((i) => i.name === "Vizier of the Menagerie" && !abilitiesLost(db, state, i))) return;
+    }
   }
   cost.generic += Object.values(cost.colored).reduce((a, b) => a + (b ?? 0), 0) + cost.hybrid.length;
   cost.colored = {};

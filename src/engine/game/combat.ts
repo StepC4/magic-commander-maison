@@ -57,6 +57,8 @@ export function attackTaxFor(db: CardDb, state: GameState, defender: number, pla
   let n = 0;
   for (const i of battlefieldOf(state, defender)) {
     if (abilitiesLost(db, state, i)) continue;
+    // Onakke Oathkeeper : {1} par créature qui attaque un planeswalker de son contrôleur.
+    if (planeswalker && i.name === "Onakke Oathkeeper") n += 1;
     const text = cardData(db, i).oracleText;
     if (!planeswalker && /^Creatures can't attack you unless their controller pays \{2\} for each creature they control that's attacking you\.$/m.test(text)) n += 2;
     if (/^Creatures can't attack you or planeswalkers you control unless their controller pays \{X\} for each of those creatures, where X is the number of enchantments you control\.$/m.test(text))
@@ -100,6 +102,8 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
       if (!pw || pw.zone !== "battlefield" || !isPlaneswalker(cardData(db, pw))) throw new RuleError("Planeswalker attaqué invalide.");
       if (!isOpponent(state, pw.controller, player)) throw new RuleError(`${inst.name} ne peut pas attaquer ton propre planeswalker ni celui de ton coéquipier.`);
       a.defender = pw.controller;
+      // Jace, Multiverse Architect : les créatures d'un joueur qui n'a pas payé {2} ne peuvent pas attaquer ses Jace.
+      if (cardData(db, pw).typeLine.includes("Jace") && state.jaceBans?.some((b) => b.turn === state.turn && b.attacker === player && b.owner === pw.controller)) throw new RuleError(`${inst.name} ne peut pas attaquer ${pw.name} (Jace, Multiverse Architect).`);
     } else delete a.planeswalker;
     if (seen.has(a.attacker)) throw new RuleError(`${inst.name} attaque déjà.`);
     seen.add(a.attacker);
@@ -120,6 +124,14 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
     if (inst.goadedBy === a.defender && others.length) {
       throw new RuleError(`${inst.name} est provoqué : il doit attaquer un autre joueur que ${def.name}.`);
     }
+  }
+  // The Eternal Wanderer, Tomik : une seule créature peut attaquer ce planeswalker.
+  for (const pwId of new Set(attacks.filter((a) => a.planeswalker).map((a) => a.planeswalker!))) {
+    const pw = state.cards[pwId];
+    if (!pw || attacks.filter((a) => a.planeswalker === pwId).length < 2) continue;
+    const wanderer = pw.name === "The Eternal Wanderer" && !abilitiesLost(db, state, pw);
+    const tomik = battlefieldOf(state, pw.controller).some((o) => o.name === "Tomik, Orzhov Lawmage" && !abilitiesLost(db, state, o));
+    if (wanderer || tomik) throw new RuleError(`Une seule créature peut attaquer ${pw.name} par combat.`);
   }
   // Créatures qui attaquent à chaque combat si elles le peuvent (provocation, Chaos Dragon…).
   for (const inst of battlefieldOf(state, player)) {

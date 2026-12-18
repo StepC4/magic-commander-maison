@@ -151,6 +151,8 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.mutatedUnder;
   delete inst.mutatedTop;
   delete inst.mutatedNames;
+  delete inst.typeSwaps;
+    delete inst.typeOverride;
   delete inst.mergedInto;
   delete inst.enchantmentOnly;
   delete inst.doors;
@@ -220,7 +222,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     // Un planeswalker arrive avec sa loyauté de départ, quelle que soit la façon dont il arrive.
     if (opsDb && isPlaneswalker(cardData(opsDb, inst))) {
       const start = parseInt(cardData(opsDb, inst).loyalty ?? "0", 10) || 0;
-      inst.counters.loyalty = loyaltyGain(state, inst.controller, start);
+      inst.counters.loyalty = entryLoyalty(state, inst.controller, start);
     }
     if (opsDb && isArtifact(cardData(opsDb, inst))) state.players[inst.controller].artifactTurn = state.turn;
     mimicBonus(state, inst);
@@ -262,6 +264,23 @@ function pulmonicSaves(state: GameState, inst: CardInstance): boolean {
 /** Crée un jeton sur le champ de bataille. */
 export function createToken(state: GameState, controller: number, def: Card, n = 1, raw = false, replaced = false): string[] {
   registerToken(def);
+  // Remplacements de création de jetons d'artefact (Draconic Visitor : Dragons ; Stridehangar Automaton : plus un Thopter) et de Trésors (Xorn).
+  if (!replaced && !inTokenReplacement && n > 0) {
+    const isArtifactToken = def.typeLine.includes("Artifact");
+    const isTreasure = isArtifactToken && /\bTreasure\b/.test(def.typeLine);
+    if (isArtifactToken && liveNamed(state, controller, "Draconic Visitor") > 0) return createToken(state, controller, DRAGON_TOKEN, n, raw, replaced);
+    if (isTreasure) n += liveNamed(state, controller, "Xorn");
+    const thopters = isArtifactToken ? liveNamed(state, controller, "Stridehangar Automaton") : 0;
+    if (thopters > 0) {
+      inTokenReplacement = true;
+      try {
+        const ids = createToken(state, controller, def, n, raw, replaced);
+        return [...ids, ...createToken(state, controller, THOPTER_TOKEN, thopters, raw, replaced)];
+      } finally {
+        inTokenReplacement = false;
+      }
+    }
+  }
   // Academy Manufactor : un Indice, une Nourriture ou un Trésor est remplacé par un de chaque (×3 par Manufactor de plus).
   const manufactors = !replaced && isClueFoodTreasure(def) ? academyManufactors(state, controller) : 0;
   if (manufactors > 0 && n > 0) {
@@ -302,6 +321,7 @@ export function createToken(state: GameState, controller: number, def: Card, n =
     state.events.push({ kind: "tokenCreated", iid, player: controller });
     ids.push(iid);
   }
+  if (ids.length) state.events.push({ kind: "tokensCreated", player: controller, iids: ids });
   return ids;
 }
 
@@ -428,6 +448,18 @@ function mimicBonus(state: GameState, inst: CardInstance) {
   }
 }
 
+let inTokenReplacement = false;
+const DRAGON_TOKEN = tokenDef("Dragon", "Token Creature — Dragon", 5, 5, ["R"], ["Flying"]);
+const THOPTER_TOKEN = tokenDef("Thopter", "Token Artifact Creature — Thopter", 1, 1, [], ["Flying"]);
+
+/** Nombre de permanents (actifs) de ce nom que ce joueur contrôle. */
+export function liveNamed(state: GameState, player: number, name: string): number {
+  return state.battlefield.filter((sid) => {
+    const s = state.cards[sid];
+    return !!s && s.controller === player && !s.suppressed && (opsDb ? cardData(opsDb, s).name : s.name) === name;
+  }).length;
+}
+
 /** Mondrak, Glory Dominus, Elspeth, Storm Slayer et Anointed Procession : deux fois plus de jetons (un facteur 2 par exemplaire). */
 export function tokenDoublers(state: GameState, player: number): number {
   return state.battlefield.filter((sid) => {
@@ -491,6 +523,12 @@ export function loyaltyGain(state: GameState, player: number, n: number): number
   n += laezels(state, player);
   n *= 2 ** doublingSeasons(state, player);
   return vorinclexScale(state, player, n);
+}
+
+/** Loyauté d'arrivée d'un planeswalker : la loyauté imprimée, plus un marqueur par Oath of Gideon que son contrôleur contrôle. */
+export function entryLoyalty(state: GameState, player: number, printed: number): number {
+  const oaths = state.battlefield.filter((i) => state.cards[i]?.name === "Oath of Gideon" && state.cards[i].controller === player && !state.cards[i].suppressed).length;
+  return loyaltyGain(state, player, printed + oaths);
 }
 
 export function vorinclexScale(state: GameState, who: number, n: number): number {
@@ -720,6 +758,7 @@ export function gainLife(state: GameState, player: number, amount: number) {
   if (amount > 0) {
     const p = state.players[player];
     p.lifeGained = { turn: state.turn, n: (p.lifeGained?.turn === state.turn ? p.lifeGained.n : 0) + amount };
+    state.events.push({ kind: "lifeGained", player, amount });
   }
 }
 

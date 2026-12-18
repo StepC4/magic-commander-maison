@@ -172,7 +172,7 @@ export function commanderIdentity(db: CardDb, state: GameState, player: number):
 /** Toutes les façons dont ce permanent peut produire du mana en s'engageant. */
 export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): ManaAbility[] {
   if (isMoonLand(db, state, inst)) return [{ colors: ["R"], amount: 1 }];
-  if (inst.suppressed) return [];
+  if (inst.suppressed && !inst.typeOverride) return [];
   const card = cardData(db, inst);
   const out: ManaAbility[] = [...manaAbilities(card)];
   // Elsewhere Flask : le terrain est du type de base choisi (il produit seulement ce mana).
@@ -259,6 +259,8 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       out.push({ colors: WUBRG, amount: 1, life: 1 });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a Sliver spell\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, only: "sliver" });
+    } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type\./.test(line) && inst.chosenType) {
+      out.push({ colors: WUBRG, amount: 1, only: `typeOrAbility:${inst.chosenType}` });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a creature spell of the chosen type/.test(line) && inst.chosenType) {
       out.push({ colors: WUBRG, amount: 1, only: `type:${inst.chosenType}` });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast an? (\w+) creature spell\./.test(line)) {
@@ -277,6 +279,10 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     } else if (/^\{T\}, Pay 1 life: Add \{([WUBRG])\} or \{([WUBRG])\}\.$/.test(line)) {
       const m = /\{([WUBRG])\} or \{([WUBRG])\}/.exec(line)!;
       out.push({ colors: [m[1] as ManaColor, m[2] as ManaColor], amount: 1, life: 1 });
+    } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a planeswalker spell\.$/.test(line)) {
+      out.push({ colors: WUBRG, amount: 1, only: "planeswalker" });
+    } else if (/^\{T\}: Add \{R\}\. Spend this mana only to cast a planeswalker spell\.$/.test(line)) {
+      out.push({ colors: ["R"], amount: 1, only: "planeswalker" });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a legendary spell/.test(line)) {
       out.push({ colors: WUBRG, amount: 1, only: "legendary" });
     } else if (/^Ferocious — \{T\}: Add \{G\}\{G\}\{G\}\{G\}\./.test(line)) {
@@ -402,10 +408,17 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
     if (!spell) return !!abilitySource && cardData(db, abilitySource).typeLine.includes("Class");
     return isInstant(cardData(db, spell)) || isSorcery(cardData(db, spell));
   }
+  if (only.startsWith("typeOrAbility:")) {
+    const type = only.slice(14);
+    const src = spell ?? abilitySource;
+    return !!src && isCreature(cardData(db, src)) && cardHasType(cardData(db, src), type);
+  }
   if (!spell) return false;
   const card = cardData(db, spell);
   if (only === "sliver") return isSliverCard(card);
   if (only === "legendary") return isLegendary(card);
+  if (only === "planeswalker") return isPlaneswalker(card);
+  if (only === "noncreature") return !isCreature(card);
   // Codsworth, Handy Helper : sorts d'Aura et/ou d'Équipement.
   if (only === "auraEquipment") return /\b(Aura|Equipment)\b/.test(card.typeLine);
   if (only === "creature") return isCreature(card);
@@ -499,7 +512,9 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
       if (d > 0) (p.snowPool ??= {})[c] = (p.snowPool[c] ?? 0) + d;
     }
   if (inst.name === "Path of Ancestry") p.ancestry = (p.ancestry ?? 0) + 1;
+  if (card.name === "Barracks of the Thousand" || (card.faces && inst.transformed && card.faces[1]?.name === "Barracks of the Thousand")) p.barracksMana = (p.barracksMana ?? 0) + ability.amount;
   state.events.push({ kind: "tapped", iid, player });
+  state.events.push({ kind: "manaTapped", iid, player });
   // Mana supplémentaire : Wild Growth, Utopia Sprawl ; The Great Henge fait gagner 2 PV.
   for (const aura of state.battlefield.map((i) => state.cards[i]).filter((a) => a?.attachedTo === iid && !abilitiesLost(db, state, a))) {
     if (aura.name === "Wild Growth") p.manaPool.G++;

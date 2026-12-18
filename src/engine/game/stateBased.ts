@@ -10,9 +10,26 @@ import { nextTurnPlayer, beginTurn, defendersToAsk } from "./turns.ts";
 
 // ───────────────────────── Actions basées sur l'état ─────────────────────────
 
+/** Sanctum Lurker : les planeswalkers de son contrôleur ne vont pas au cimetière avec zéro loyauté. */
+function keepsZeroLoyalty(db: CardDb, state: GameState, inst: CardInstance): boolean {
+  return state.battlefield.some((i) => {
+    const o = state.cards[i];
+    return !!o && o.controller === inst.controller && !o.suppressed && cardData(db, o).name === "Sanctum Lurker";
+  });
+}
+
 /** Morts des créatures, planeswalkers sans loyauté, sagas terminées… : vrai si quelque chose a changé. */
 function checkPermanents(db: CardDb, state: GameState): boolean {
   let changed = false;
+  // Ascension : un permanent avec l'ascension et dix permanents ou plus donnent le bénéfice de la cité pour toute la partie.
+  for (const p of state.players) {
+    if (p.citysBlessing || p.lost) continue;
+    const mine = state.battlefield.map((i) => state.cards[i]).filter((i) => i && i.controller === p.id);
+    if (mine.length >= 10 && mine.some((i) => cardData(db, i).keywords.includes("Ascend"))) {
+      p.citysBlessing = true;
+      log(state, `${p.name} obtient le bénéfice de la cité.`);
+    }
+  }
   for (const iid of [...state.battlefield]) {
     const inst = state.cards[iid];
     if (!inst || inst.copyPending) continue;
@@ -31,7 +48,7 @@ function checkPermanents(db: CardDb, state: GameState): boolean {
         continue;
       }
     }
-    if (isPlaneswalker(card) && (inst.counters.loyalty ?? 0) <= 0) {
+    if (isPlaneswalker(card) && (inst.counters.loyalty ?? 0) <= 0 && !keepsZeroLoyalty(db, state, inst)) {
       moveCard(state, iid, "graveyard");
       log(state, `${inst.name} n'a plus de loyauté.`);
       changed = true;
