@@ -136,6 +136,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer avec les Signets, poser des créatures qui font quelque chose en arrivant, les rejouer avec Panharmonicon, Conjurer's Closet et Thassa, sacrifier avec Viscera Seer et finir avec Gray Merchant ou les Titans",
     engine: ["Marchesa, the Black Rose", "Panharmonicon", "Conjurer's Closet", "Thassa, Deep-Dwelling", "Mikaeus, the Unhallowed", "Viscera Seer", "Carrion Feeder", "Necropolis Regent", "Flayer of the Hatebound", "The Ozolith"],
   },
+  "Vraska, Soul of Stone": {
+    style: "value",
+    summary: "accélérer, lancer des sorts non-créatures pour créer des Sculptures-Trésors avec Vraska, poser des artefacts et des jetons (Thopters, Gnomes) avec Thopter Spy Network, Wanderglyph et Stridehangar Automaton, puis frapper avec Salvation Engine et Craterclaw Colossus",
+    engine: ["Vraska, Soul of Stone", "Stridehangar Automaton", "Thopter Spy Network", "Illustrious Wanderglyph", "Salvation Engine", "Thousand Moons Smithy // Barracks of the Thousand", "Third Path Iconoclast", "Xorn", "Draconic Visitor", "Fateful Discovery"],
+  },
   "Witherbloom, the Balancer": {
     style: "value",
     summary: "accélérer, faire des jetons (Saprolings, Peste, Fées) et les sacrifier (Phyrexian Altar, Ashnod's Altar) pour drainer avec Zulaport Cutthroat et Ayara",

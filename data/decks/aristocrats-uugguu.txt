@@ -1,0 +1,103 @@
+// NOM DU DECK : Organic Free-Range Aristocrats
+1 Birthing Ritual
+1 Come Back Wrong
+1 Saw in Half
+1 Wight of the Reliquary
+1 Cytoshape
+1 Sink into Stupor // Soporific Springs
+1 Perplexing Test
+1 Glamer Gifter
+1 Acidic Slime
+1 Gelatinous Cube
+1 Mockingbird
+1 Copycrook
+1 Vizier of Many Faces
+1 Mutable Explorer
+1 Chomping Changeling
+1 Graveshifter
+1 Inga and Esika
+1 Simic Growth Chamber
+1 Command Tower
+1 Exotic Orchard
+1 Opulent Palace
+1 Watery Grave
+1 Golgari Rot Farm
+1 Dimir Aqueduct
+1 Path of Ancestry
+1 Shifting Woodland
+1 Flooded Grove
+1 Overflowing Basin
+1 Takenuma, Abandoned Mire
+1 Mortuary Mire
+1 Twilight Mire
+1 Bala Ged Recovery // Bala Ged Sanctuary
+1 Malakir Rebirth // Malakir Mire
+1 Pirated Copy
+1 Naga Fleshcrafter
+1 Evendo, Waking Haven
+1 Mutavault
+1 Glasspool Mimic // Glasspool Shore
+1 Ultimecia, Temporal Threat
+1 Unclaimed Territory
+1 Secluded Courtyard
+1 Selfless Safewright
+1 Undercover Skrull
+1 Island
+1 Harmonized Crescendo
+1 Titan of Littjara
+1 Kindred Discovery
+1 Swamp
+1 Umori, the Collector
+1 Cackling Counterpart
+1 See Double
+1 Waxen Shapethief
+1 Keruga, the Macrosage
+1 Corrupted Zendikon
+1 Cryptoplasm
+1 Mirror Room // Fractured Realm
+1 South Wind Avatar
+1 Ninja Teen
+1 Ohran Frostfang
+1 Season of Weaving
+1 Abundant Countryside
+1 Ancient Ziggurat
+1 Forbidden Orchard
+1 Thran Quarry
+1 City of Brass
+1 Jaspera Sentinel
+1 Wings of Velis Vel
+1 Mister Fantastic, Reed Richards
+1 Maraleaf Pixie
+1 Bugenhagen, Wise Elder
+1 Ornithopter of Paradise
+1 Badgermole Cub
+1 Breeding Pool
+1 Darkwater Catacombs
+1 Mosswort Bridge
+1 Transcendent Message
+1 Artificial Evolution
+1 Green Slime
+1 Stunt Double
+1 Firdoch Core
+1 Plaza of Heroes
+1 Soulstone Sanctuary
+1 Shore Leave Planet
+1 The Unicomplex
+1 Grave Venerations
+1 Nadier's Nightblade
+1 Funeral Room // Awakening Hall
+1 Lively Dirge
+1 Chord of Calling
+1 Ecological Appreciation
+1 Varragoth, Bloodsky Sire
+1 Mythos of Brokkos
+1 Waterlogged Teachings // Inundated Archive
+1 Omni-Changeling
+1 Parcelbeast
+1 Kindred Summons
+1 Disruptor of Currents
+1 Hoarding Broodlord
+1 Three Steps Ahead
+
+Commander
+1 Uugguu, the Omniplasm

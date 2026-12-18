@@ -40,7 +40,9 @@ export function abilityList(db: CardDb, state: GameState, inst: CardInstance): {
   });
   // Face cachée : on peut la retourner face visible en payant son coût (action spéciale, définie dans cards/lib/facedown.ts).
   const faceUp = inst.zone === "battlefield" && inst.faceDown?.cost && emblemAbility("faceUp") ? [{ ab: emblemAbility("faceUp").ability, key: "@emblem:faceUp" }] : [];
-  return [...own, ...merged, ...granted, ...cauldronAbilities(db, state, inst), ...emblems, ...tempEmblems, ...marvinAbilities(db, state, inst), ...faceUp];
+  // Archway of Innovation : le prochain sort lancé ce tour-ci a l'improvisation.
+  const improviseNext = inst.zone === "hand" && state.players[inst.owner]?.improviseTurn === state.turn && emblemAbility("improviseNext") ? [{ ab: emblemAbility("improviseNext").ability, key: "@emblem:improviseNext" }] : [];
+  return [...own, ...merged, ...granted, ...improviseNext, ...cauldronAbilities(db, state, inst), ...emblems, ...tempEmblems, ...marvinAbilities(db, state, inst), ...faceUp];
 }
 
 /** Marvin, Murderous Mimic : toutes les capacités activées des créatures que son contrôleur contrôle et qui n'ont pas le même nom. */

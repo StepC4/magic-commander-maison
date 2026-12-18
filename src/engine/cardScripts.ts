@@ -190,6 +190,8 @@ export interface GameEvent {
   from?: string;
   /** Du mana de Trésor a servi à lancer ce sort. */
   treasure?: boolean;
+  /** Du mana de Barracks of the Thousand a servi à lancer ce sort. */
+  barracks?: boolean;
   /** Blessures de combat (événement damage). */
   combat?: boolean;
 }

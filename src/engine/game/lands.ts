@@ -499,6 +499,7 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
       if (d > 0) (p.snowPool ??= {})[c] = (p.snowPool[c] ?? 0) + d;
     }
   if (inst.name === "Path of Ancestry") p.ancestry = (p.ancestry ?? 0) + 1;
+  if (card.name === "Barracks of the Thousand" || (card.faces && inst.transformed && card.faces[1]?.name === "Barracks of the Thousand")) p.barracksMana = (p.barracksMana ?? 0) + ability.amount;
   state.events.push({ kind: "tapped", iid, player });
   // Mana supplémentaire : Wild Growth, Utopia Sprawl ; The Great Henge fait gagner 2 PV.
   for (const aura of state.battlefield.map((i) => state.cards[i]).filter((a) => a?.attachedTo === iid && !abilitiesLost(db, state, a))) {

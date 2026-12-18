@@ -307,6 +307,12 @@ export interface Player {
   descended?: number;
   /** Mana de Trésor encore dans la réserve. */
   treasureMana?: number;
+  /** Mana de Barracks of the Thousand encore dans la réserve. */
+  barracksMana?: number;
+  /** Sea Gate Restoration : plus de taille maximale de main. */
+  noMaxHand?: boolean;
+  /** Archway of Innovation : tour où le prochain sort a l'improvisation (consommé au lancement). */
+  improviseTurn?: number;
   /** Alchemist's Refuge : tour pendant lequel ce joueur peut lancer ses sorts comme s'ils avaient le flash. */
   flashTurn?: number;
   /** Joueurs attaqués pendant son dernier tour (Weathered Sentinels). */
@@ -319,6 +325,8 @@ export interface Player {
   affinityTurn?: number;
   /** Emblème de Daretti : les artefacts mis au cimetière reviennent à l'étape de fin. */
   darettiEmblem?: boolean;
+  /** Le joueur a le bénéfice de la cité (Ascension : dix permanents ou plus ; pour le reste de la partie). */
+  citysBlessing?: boolean;
   /** Passe sa prochaine phase de combat (Stonehorn Dignitary). */
   skipCombat?: number;
   /** Salle actuelle dans un donjon (s'aventurer dans le donjon). */

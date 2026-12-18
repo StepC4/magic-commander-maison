@@ -262,6 +262,23 @@ function pulmonicSaves(state: GameState, inst: CardInstance): boolean {
 /** Crée un jeton sur le champ de bataille. */
 export function createToken(state: GameState, controller: number, def: Card, n = 1, raw = false, replaced = false): string[] {
   registerToken(def);
+  // Remplacements de création de jetons d'artefact (Draconic Visitor : Dragons ; Stridehangar Automaton : plus un Thopter) et de Trésors (Xorn).
+  if (!replaced && !inTokenReplacement && n > 0) {
+    const isArtifactToken = def.typeLine.includes("Artifact");
+    const isTreasure = isArtifactToken && /\bTreasure\b/.test(def.typeLine);
+    if (isArtifactToken && liveNamed(state, controller, "Draconic Visitor") > 0) return createToken(state, controller, DRAGON_TOKEN, n, raw, replaced);
+    if (isTreasure) n += liveNamed(state, controller, "Xorn");
+    const thopters = isArtifactToken ? liveNamed(state, controller, "Stridehangar Automaton") : 0;
+    if (thopters > 0) {
+      inTokenReplacement = true;
+      try {
+        const ids = createToken(state, controller, def, n, raw, replaced);
+        return [...ids, ...createToken(state, controller, THOPTER_TOKEN, thopters, raw, replaced)];
+      } finally {
+        inTokenReplacement = false;
+      }
+    }
+  }
   // Academy Manufactor : un Indice, une Nourriture ou un Trésor est remplacé par un de chaque (×3 par Manufactor de plus).
   const manufactors = !replaced && isClueFoodTreasure(def) ? academyManufactors(state, controller) : 0;
   if (manufactors > 0 && n > 0) {
@@ -426,6 +443,18 @@ function mimicBonus(state: GameState, inst: CardInstance) {
     (inst.extraTypes ??= []).push("Mutant");
     if (n > 0) addCounters(state, inst.iid, "+1/+1", n);
   }
+}
+
+let inTokenReplacement = false;
+const DRAGON_TOKEN = tokenDef("Dragon", "Token Creature — Dragon", 5, 5, ["R"], ["Flying"]);
+const THOPTER_TOKEN = tokenDef("Thopter", "Token Artifact Creature — Thopter", 1, 1, [], ["Flying"]);
+
+/** Nombre de permanents (actifs) de ce nom que ce joueur contrôle. */
+export function liveNamed(state: GameState, player: number, name: string): number {
+  return state.battlefield.filter((sid) => {
+    const s = state.cards[sid];
+    return !!s && s.controller === player && !s.suppressed && (opsDb ? cardData(opsDb, s).name : s.name) === name;
+  }).length;
 }
 
 /** Mondrak, Glory Dominus, Elspeth, Storm Slayer et Anointed Procession : deux fois plus de jetons (un facteur 2 par exemplaire). */

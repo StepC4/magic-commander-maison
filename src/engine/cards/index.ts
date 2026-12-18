@@ -31,3 +31,4 @@ import "./killian.ts";
 import "./excava.ts";
 import "./kykar.ts";
 import "./marchesa.ts";
+import "./vraska.ts";

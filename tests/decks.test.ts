@@ -23,7 +23,7 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 26 decks", () => {
+  it("contient les 29 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Anim Pakal, Thousandth Moon",
       "Animar, Soul of Elements",
@@ -40,10 +40,13 @@ describe("decks de départ", () => {
       "Killian, Decisive Mentor",
       "Kykar, Wind's Fury",
       "Marchesa, the Black Rose",
+      "Organic Free-Range Aristocrats",
       "Sai, Master Thopterist",
+      "Superfriends",
       "The First Sliver",
       "The Notary Hobbits",
       "The Ur-Dragon",
+      "Theory Vraska",
       "Urza, Lord High Artificer",
       "Voja, Jaws of the Conclave",
       "Vorel of the Hull Clade",
