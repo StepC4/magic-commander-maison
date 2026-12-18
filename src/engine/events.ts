@@ -2,7 +2,7 @@
 import { isActive, isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
-import { emblemAbility, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
+import { emblemAbility, emblemTriggers, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
 import { abilitiesLost, cardData, hasLandType, hasCreatureType, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isLand, isLegendary, isPermanentCard, power, subtypes } from "./characteristics.ts";
 import { moveCard } from "./ops.ts";
 import { log, nextPlayer, playerName } from "./ops.ts";
@@ -202,6 +202,31 @@ export function processEvents(db: CardDb, state: GameState) {
       const kothCount = state.players[land.controller]?.emblems?.filter((e) => e === "kothResistance").length ?? 0;
       if (kothCount && hasLandType(db, state, land, "Mountain")) {
         for (let k = 0; k < kothCount; k++) state.triggers.push(keywordTrigger(state, "kothEmblem", land.controller, "Emblème de Koth : 4 blessures à n'importe quelle cible", event));
+      }
+    }
+    // Tamiyo (Superfriends) : effets « jusqu'à ton prochain tour ».
+    for (const fx of state.sfEffects ?? []) {
+      if (fx.kind === "tamiyoDraw" && event.kind === "damage" && event.combat && event.iid && fx.iids?.includes(event.iid)) {
+        state.triggers.push(keywordTrigger(state, "tamiyoDraw", fx.owner, "Tamiyo, Field Researcher : tu pioches une carte", event));
+      }
+      if (fx.kind === "tamiyoShrink" && event.kind === "attacks" && event.iid) {
+        const pw = event.target ? state.cards[event.target] : undefined;
+        if (event.defender === fx.owner || (pw && pw.controller === fx.owner)) state.triggers.push(keywordTrigger(state, "tamiyoShrink", fx.owner, "Tamiyo, Seasoned Scholar : l'attaquant gagne −1/−0 jusqu'à la fin du tour", event));
+      }
+    }
+    // Emblèmes à capacité déclenchée (Chandra, Chill of Compliance ; Teferi, Hero of Dominaria).
+    for (const [name, def] of emblemTriggers()) {
+      if (def.event !== event.kind) continue;
+      for (const pl of state.players) {
+        const n = pl.emblems?.filter((e) => e === name).length ?? 0;
+        if (!n || pl.lost) continue;
+        let ok = false;
+        try {
+          ok = def.condition(db, state, pl.id, event);
+        } catch {
+          ok = false;
+        }
+        if (ok) for (let k = 0; k < n; k++) state.triggers.push(keywordTrigger(state, `emblem_${name}`, pl.id, def.label, event));
       }
     }
     if (event.kind === "cast" && event.player !== undefined && state.players[event.player].emblems?.includes("chandra")) {

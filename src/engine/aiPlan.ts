@@ -141,6 +141,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer, lancer des sorts non-créatures pour créer des Sculptures-Trésors avec Vraska, poser des artefacts et des jetons (Thopters, Gnomes) avec Thopter Spy Network, Wanderglyph et Stridehangar Automaton, puis frapper avec Salvation Engine et Craterclaw Colossus",
     engine: ["Vraska, Soul of Stone", "Stridehangar Automaton", "Thopter Spy Network", "Illustrious Wanderglyph", "Salvation Engine", "Thousand Moons Smithy // Barracks of the Thousand", "Third Path Iconoclast", "Xorn", "Draconic Visitor", "Fateful Discovery"],
   },
+  "Tam, the Possibility": {
+    style: "value",
+    summary: "accélérer avec les rochers et les Oath, poser des planeswalkers le plus tôt possible (Tam et Oath of Ajani réduisent leur coût), activer leurs capacités chaque tour (Oath of Teferi, Chain Veil), les protéger avec Onakke Oathkeeper et Jace, puis finir avec Kasmina qui donne ses capacités aux autres, Elspeth, Teferi ou Chandra",
+    engine: ["Tam, the Possibility", "Kasmina, Enigma Sage", "Oath of Teferi", "Oath of Ajani", "The Chain Veil", "Carth the Lion", "Sanctum Lurker", "Way of the Pyromancer", "Brokers Ascendancy", "Atraxa, Praetors' Voice", "Commodore Guff", "Nicol Bolas, Dragon-God"],
+  },
   "Uugguu, the Omniplasm": {
     style: "value",
     summary: "accélérer, poser des Oozes et des clones (Copycrook, Stunt Double, Pirated Copy…), sacrifier ou détruire ses propres créatures pour que Uugguu en crée deux copies 2/2, et finir avec Poison-Tip Archer, South Wind Avatar et les drains",

@@ -172,7 +172,7 @@ export function commanderIdentity(db: CardDb, state: GameState, player: number):
 /** Toutes les façons dont ce permanent peut produire du mana en s'engageant. */
 export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): ManaAbility[] {
   if (isMoonLand(db, state, inst)) return [{ colors: ["R"], amount: 1 }];
-  if (inst.suppressed) return [];
+  if (inst.suppressed && !inst.typeOverride) return [];
   const card = cardData(db, inst);
   const out: ManaAbility[] = [...manaAbilities(card)];
   // Elsewhere Flask : le terrain est du type de base choisi (il produit seulement ce mana).
@@ -279,6 +279,10 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     } else if (/^\{T\}, Pay 1 life: Add \{([WUBRG])\} or \{([WUBRG])\}\.$/.test(line)) {
       const m = /\{([WUBRG])\} or \{([WUBRG])\}/.exec(line)!;
       out.push({ colors: [m[1] as ManaColor, m[2] as ManaColor], amount: 1, life: 1 });
+    } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a planeswalker spell\.$/.test(line)) {
+      out.push({ colors: WUBRG, amount: 1, only: "planeswalker" });
+    } else if (/^\{T\}: Add \{R\}\. Spend this mana only to cast a planeswalker spell\.$/.test(line)) {
+      out.push({ colors: ["R"], amount: 1, only: "planeswalker" });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a legendary spell/.test(line)) {
       out.push({ colors: WUBRG, amount: 1, only: "legendary" });
     } else if (/^Ferocious — \{T\}: Add \{G\}\{G\}\{G\}\{G\}\./.test(line)) {
@@ -413,6 +417,8 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
   const card = cardData(db, spell);
   if (only === "sliver") return isSliverCard(card);
   if (only === "legendary") return isLegendary(card);
+  if (only === "planeswalker") return isPlaneswalker(card);
+  if (only === "noncreature") return !isCreature(card);
   // Codsworth, Handy Helper : sorts d'Aura et/ou d'Équipement.
   if (only === "auraEquipment") return /\b(Aura|Equipment)\b/.test(card.typeLine);
   if (only === "creature") return isCreature(card);

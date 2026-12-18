@@ -1,6 +1,6 @@
 // Moteur : lancement des sorts, copies, pile et résolution.
 import { type CardDb, lookupCard } from "../../shared/cards.ts";
-import { loyaltyGain } from "../ops.ts";
+import { entryLoyalty } from "../ops.ts";
 import { scriptFor, defineChoice, type EffectCtx, type TriggeredAbility } from "../cardScripts.ts";
 import { ask } from "../effects.ts";
 import { power, cardData, hasCreatureType, abilitiesLost, isCreature, grantsFor, subtypes, cardHasType, isInstant, isSorcery, isLand, isSliverCard, battlefieldOf, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
@@ -140,6 +140,7 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   putOnStack(db, state, player, inst, x, targets, mode, `${tax ? ` (taxe de commandant : ${tax})` : ""}${lifePaid ? ` en payant ${lifePaid} PV` : ""}`);
   const item = state.stack[state.stack.length - 1];
   if (haste) item.data = { ...item.data, haste: true };
+  if (lifePaid) item.data = { ...item.data, phyLife: lifePaid };
   if (costChoices.length && extra) item.data = { ...item.data, costChoices, costMv: costChoices.map((c) => (state.cards[c] ? cardData(db, state.cards[c]).cmc : 0)), costPower };
   if (usedTreasure) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.treasure = true;
   if (p.improviseTurn === state.turn) delete p.improviseTurn;
@@ -469,7 +470,9 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
     inst.counters.finality = 1;
     inst.extraTypes = [...new Set([...(inst.extraTypes ?? []), "Vampire"])];
   }
-  if (isPlaneswalker(card)) inst.counters.loyalty = loyaltyGain(state, inst.controller, parseInt(card.loyalty ?? "0", 10) || 0);
+  if (isPlaneswalker(card)) inst.counters.loyalty = entryLoyalty(state, inst.controller, parseInt(card.loyalty ?? "0", 10) || 0);
+  // Compleated (Vraska, Betrayal's Sting) : si l'on a payé des PV pour un symbole phyrexian, elle arrive avec deux marqueurs de moins.
+  if (isPlaneswalker(card) && item.data?.phyLife && /Compleated/.test(card.oracleText)) inst.counters.loyalty = Math.max(0, (inst.counters.loyalty ?? 0) - 2);
   applyEtbRules(db, state, inst.iid, item.x);
   // Torgal, A Fine Hound : le Humain arrive avec un marqueur +1/+1 de plus par Chien et/ou Loup que l'on contrôle.
   if (item.data?.torgal) {

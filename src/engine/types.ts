@@ -66,6 +66,8 @@ export interface CardInstance {
   baseXY?: number;
   /** Artificial Evolution : types de créature remplacés dans le texte et la ligne de types (ancien → nouveau). */
   typeSwaps?: [string, string][];
+  /** Vraska, Betrayal's Sting : le permanent devient un artefact Trésor (il perd ses autres types et capacités). */
+  typeOverride?: string;
   isCommander: boolean;
   isToken: boolean;
   /** Pour un jeton : ses caractéristiques (il n'existe pas dans la base de cartes). */
@@ -329,6 +331,10 @@ export interface Player {
   darettiEmblem?: boolean;
   /** Le joueur a le bénéfice de la cité (Ascension : dix permanents ou plus ; pour le reste de la partie). */
   citysBlessing?: boolean;
+  /** Dernier tour où ce joueur a activé une capacité de loyauté (The Chain Veil). */
+  loyaltyTurn?: number;
+  /** Teferi, Time Raveler : ses rituels se lancent comme avec le flash jusqu'à son prochain tour. */
+  sorceryFlash?: boolean;
   /** Passe sa prochaine phase de combat (Stonehorn Dignitary). */
   skipCombat?: number;
   /** Salle actuelle dans un donjon (s'aventurer dans le donjon). */
@@ -556,6 +562,10 @@ export interface GameState {
   monarch?: number;
   /** Tours supplémentaires à jouer (joueurs, dans l'ordre). */
   extraTurns?: number[];
+  /** Effets « jusqu'à votre prochain tour » du deck Superfriends (Tamiyo) : prennent fin au début du tour de `until`. */
+  sfEffects?: { kind: string; until: number; owner: number; iids?: string[] }[];
+  /** Jace, Multiverse Architect : joueurs qui n'ont pas payé {2} ce tour-ci (leurs créatures ne peuvent pas attaquer les Jace de `owner`). */
+  jaceBans?: { turn: number; attacker: number; owner: number }[];
   /** Mindslaver : `by` contrôle `target` pendant le prochain tour de `target` (turn = ce tour, une fois commencé). */
   mindslaver?: { by: number; target: number; turn?: number };
   /** Mana Drain : mana incolore ajouté au début de la prochaine phase principale de ce joueur. */

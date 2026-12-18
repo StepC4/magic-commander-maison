@@ -152,6 +152,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.mutatedTop;
   delete inst.mutatedNames;
   delete inst.typeSwaps;
+    delete inst.typeOverride;
   delete inst.mergedInto;
   delete inst.enchantmentOnly;
   delete inst.doors;
@@ -221,7 +222,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     // Un planeswalker arrive avec sa loyauté de départ, quelle que soit la façon dont il arrive.
     if (opsDb && isPlaneswalker(cardData(opsDb, inst))) {
       const start = parseInt(cardData(opsDb, inst).loyalty ?? "0", 10) || 0;
-      inst.counters.loyalty = loyaltyGain(state, inst.controller, start);
+      inst.counters.loyalty = entryLoyalty(state, inst.controller, start);
     }
     if (opsDb && isArtifact(cardData(opsDb, inst))) state.players[inst.controller].artifactTurn = state.turn;
     mimicBonus(state, inst);
@@ -522,6 +523,12 @@ export function loyaltyGain(state: GameState, player: number, n: number): number
   n += laezels(state, player);
   n *= 2 ** doublingSeasons(state, player);
   return vorinclexScale(state, player, n);
+}
+
+/** Loyauté d'arrivée d'un planeswalker : la loyauté imprimée, plus un marqueur par Oath of Gideon que son contrôleur contrôle. */
+export function entryLoyalty(state: GameState, player: number, printed: number): number {
+  const oaths = state.battlefield.filter((i) => state.cards[i]?.name === "Oath of Gideon" && state.cards[i].controller === player && !state.cards[i].suppressed).length;
+  return loyaltyGain(state, player, printed + oaths);
 }
 
 export function vorinclexScale(state: GameState, who: number, n: number): number {
