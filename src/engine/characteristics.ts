@@ -58,6 +58,9 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
     }
     card = { ...card, typeLine, oracleText };
   }
+  // Standardize, Trickery Charm : le permanent devient du type de créature choisi jusqu'à la fin du tour.
+  const typeSet = inst.grants?.find((g) => g.startsWith("TypeSet:"));
+  if (typeSet && isCreature(card)) card = { ...card, typeLine: `${card.typeLine.split(" — ")[0]} — ${typeSet.slice(8)}` };
   // Enduring Vitality revenue : un enchantement, pas une créature.
   if (inst.enchantmentOnly) card = { ...card, typeLine: card.typeLine.replace("Enchantment Creature — Elk ", "Enchantment — ").replace(" Creature", ""), power: undefined, toughness: undefined };
   // Liquimetal Torque : devient un artefact en plus de ses autres types.

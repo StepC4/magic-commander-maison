@@ -333,6 +333,8 @@ export interface Player {
   citysBlessing?: boolean;
   /** Dernier tour où ce joueur a activé une capacité de loyauté (The Chain Veil). */
   loyaltyTurn?: number;
+  /** Manas produits par des créatures et encore dans la réserve (Inga and Esika). */
+  creatureMana?: number;
   /** Teferi, Time Raveler : ses rituels se lancent comme avec le flash jusqu'à son prochain tour. */
   sorceryFlash?: boolean;
   /** Passe sa prochaine phase de combat (Stonehorn Dignitary). */

@@ -298,6 +298,7 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     }
   }
   if (inst.zone === "battlefield" && grantsFor(db, state, inst).some((g) => g.st.manaAny)) out.push({ colors: WUBRG, amount: 1 });
+  if (inst.zone === "battlefield" && grantsFor(db, state, inst).some((g) => g.st.manaCreatureOnly)) out.push({ colors: WUBRG, amount: 1, only: "creature" });
   // Brightcap Badger : les Champignons et les Saprolings ont « {T} : Ajoutez {G} ».
   const grantedColor = inst.zone === "battlefield" ? grantsFor(db, state, inst).find((g) => g.st.manaColor)?.st.manaColor : undefined;
   if (grantedColor) out.push({ colors: [grantedColor], amount: 1 });
@@ -511,6 +512,7 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
       const d = p.manaPool[c] - beforeTap[c];
       if (d > 0) (p.snowPool ??= {})[c] = (p.snowPool[c] ?? 0) + d;
     }
+  if (isCreature(card)) p.creatureMana = (p.creatureMana ?? 0) + ability.amount;
   if (inst.name === "Path of Ancestry") p.ancestry = (p.ancestry ?? 0) + 1;
   if (card.name === "Barracks of the Thousand" || (card.faces && inst.transformed && card.faces[1]?.name === "Barracks of the Thousand")) p.barracksMana = (p.barracksMana ?? 0) + ability.amount;
   state.events.push({ kind: "tapped", iid, player });
