@@ -22,7 +22,7 @@ interface ArchidektDeck {
 /**
  * Convertit la réponse de l'API en liste texte de l'app : une ligne par carte, les commandants
  * (catégorie « Commander », y compris partenaire / Arrière-plan) sous « Commander ».
- * Les catégories hors deck (Maybeboard, Sideboard…) sont ignorées.
+ * Les cartes dont toutes les catégories sont hors deck (Maybeboard, Sideboard…) sont ignorées.
  */
 export function archidektToText(json: unknown): { name: string; text: string } {
   const d = json as ArchidektDeck;
@@ -37,7 +37,8 @@ export function archidektToText(json: unknown): { name: string; text: string } {
     const name = e.card?.oracleCard?.name;
     if (!name) continue;
     const cats = e.categories ?? [];
-    if (cats.some(isOut)) continue;
+    // Une carte n'est écartée que si TOUTES ses catégories sont hors deck (une carte peut être à la fois dans « Ramp » et « Maybeboard »).
+    if (cats.length > 0 && cats.every(isOut)) continue;
     const line = `${e.quantity ?? 1} ${name}`;
     (cats.some((c) => /^commander/i.test(c)) ? cmd : main).push(line);
   }

@@ -22,13 +22,15 @@ describe("import Archidekt", () => {
         card("Mana Drain", 1, ["Counter"]),
         card("Phenax, God of Deception", 1, ["Maybeboard"]),
         card("Truc", 1, ["Autre"]),
+        card("Sol Ring", 1, ["Ramp", "Maybeboard"]),
+        card("Cut mixte", 1, ["Autre", "Maybeboard"]),
       ],
     };
     const { name, text } = archidektToText(json);
     expect(name).toBe("Zellix");
     const p = parseDeckList(text);
     expect(p.commanders.map((c) => c.name)).toEqual(["Zellix, Sanity Flayer", "Scion of Halaster"]);
-    expect(p.main.map((c) => c.name)).toEqual(["Island", "Mana Drain"]);
+    expect(p.main.map((c) => c.name)).toEqual(["Island", "Mana Drain", "Sol Ring"]);
     expect(p.main[0].count).toBe(9);
   });
   it("lit un vrai deck (Zellix, 2 commandants)", () => {
