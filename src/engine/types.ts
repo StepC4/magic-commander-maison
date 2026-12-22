@@ -74,6 +74,8 @@ export interface CardInstance {
   token?: Card;
   /** Équipement ou aura : le permanent auquel il est attaché. */
   attachedTo?: string;
+  /** Écho : joueur dont le coût d'écho a déjà été traité pour ce permanent. */
+  echoPaid?: number;
   /** Mots-clés gagnés jusqu'à la fin du tour. */
   grants: string[];
   /** Nombre de fois qu'une capacité a été activée ce tour (par clé). */

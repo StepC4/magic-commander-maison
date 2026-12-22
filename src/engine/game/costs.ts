@@ -160,11 +160,13 @@ export function castableFromTop(db: CardDb, state: GameState, player: number, in
 
 /** Peut-on regarder le dessus de sa bibliothèque à tout moment (Realmwalker) ? */
 export function canSeeTop(db: CardDb, state: GameState, player: number): boolean {
-  return battlefieldOf(state, player).some((i) => /You may look at the top card of your library any time/.test(cardData(db, i).oracleText));
+  return battlefieldOf(state, player).some((i) => /You may look at the top card of your library any time|Play with the top card of your library revealed/.test(cardData(db, i).oracleText));
 }
 
 /** La carte (en exil…) peut-elle être jouée par ce joueur grâce à un effet ? */
 export function playableBy(state: GameState, player: number, inst: CardInstance): boolean {
+  // Squee, the Immortal : « Vous pouvez lancer cette carte depuis votre cimetière ou depuis l'exil. »
+  if (inst.name === "Squee, the Immortal" && inst.owner === player && (inst.zone === "graveyard" || inst.zone === "exile")) return true;
   const pl = inst.playable;
   if (!pl || pl.player !== player) return false;
   if (pl.fromTurn !== undefined && state.turn < pl.fromTurn) return false;

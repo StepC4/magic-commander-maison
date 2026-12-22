@@ -267,6 +267,16 @@ export function makeOppArea(b: Board) {
                 />
               ))
             : o.hand.map((iid) => <div key={iid} className="mini-back" />)}
+          {/* Conspicuous Snoop : le dessus de sa bibliothèque est révélé à tous. */}
+          {o.library[0] && state.battlefield.some((i) => state.cards[i]?.controller === o.id && /Play with the top card of your library revealed/.test(cardData(db, state.cards[i]).oracleText)) && (
+            <img
+              className="mini-card"
+              src={cardData(db, state.cards[o.library[0]]).imageSmall ?? cardData(db, state.cards[o.library[0]]).image}
+              alt={state.cards[o.library[0]].name}
+              title={`Dessus de sa bibliothèque : ${state.cards[o.library[0]].name}`}
+              onMouseEnter={() => setPreview(cardData(db, state.cards[o.library[0]]))}
+            />
+          )}
         </div>
         {battlefield(o.id, false)}
       </div>

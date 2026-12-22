@@ -23,7 +23,7 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 29 decks", () => {
+  it("contient les 30 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Anim Pakal, Thousandth Moon",
       "Animar, Soul of Elements",
@@ -41,6 +41,7 @@ describe("decks de départ", () => {
       "Kykar, Wind's Fury",
       "Marchesa, the Black Rose",
       "Organic Free-Range Aristocrats",
+      "Pashalik Mons Goblins",
       "Sai, Master Thopterist",
       "Superfriends",
       "The First Sliver",

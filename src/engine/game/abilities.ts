@@ -2,7 +2,7 @@
 import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { loyaltyGain } from "../ops.ts";
 import { type ActivatedAbility, scriptFor, emblemAbility, costOf, defineChoice } from "../cardScripts.ts";
-import { abilitiesLost, cardData, grantsFor, battlefieldOf, isCreature, hasKeyword, power, isLand, isPlaneswalker } from "../characteristics.ts";
+import { abilitiesLost, hasCreatureType, cardData, grantsFor, battlefieldOf, isCreature, hasKeyword, power, isLand, isPlaneswalker } from "../characteristics.ts";
 import { emit } from "../events.ts";
 import { parseCost } from "../mana.ts";
 import { lifeLocked, canBeSacrificed, addCounters, log, playerName, payLife, moveSacrificed, moveCard, describeTarget } from "../ops.ts";
@@ -42,7 +42,7 @@ export function abilityList(db: CardDb, state: GameState, inst: CardInstance): {
   const faceUp = inst.zone === "battlefield" && inst.faceDown?.cost && emblemAbility("faceUp") ? [{ ab: emblemAbility("faceUp").ability, key: "@emblem:faceUp" }] : [];
   // Archway of Innovation : le prochain sort lancé ce tour-ci a l'improvisation.
   const improviseNext = inst.zone === "hand" && state.players[inst.owner]?.improviseTurn === state.turn && emblemAbility("improviseNext") ? [{ ab: emblemAbility("improviseNext").ability, key: "@emblem:improviseNext" }] : [];
-  return [...own, ...merged, ...granted, ...dragonGodAbilities(db, state, inst), ...improviseNext, ...cauldronAbilities(db, state, inst), ...emblems, ...tempEmblems, ...marvinAbilities(db, state, inst), ...faceUp];
+  return [...own, ...merged, ...granted, ...dragonGodAbilities(db, state, inst), ...improviseNext, ...cauldronAbilities(db, state, inst), ...emblems, ...tempEmblems, ...marvinAbilities(db, state, inst), ...snoopAbilities(db, state, inst), ...faceUp];
 }
 
 /** Nicol Bolas, Dragon-God : toutes les capacités de loyauté des autres planeswalkers sur le champ de bataille. */
@@ -71,6 +71,15 @@ function marvinAbilities(db: CardDb, state: GameState, inst: CardInstance): { ab
     });
   }
   return out;
+}
+
+/** Conspicuous Snoop : tant que la carte du dessus est un Gobelin, elle a toutes ses capacités activées. */
+function snoopAbilities(db: CardDb, state: GameState, inst: CardInstance): { ab: ActivatedAbility; key: string }[] {
+  if (inst.zone !== "battlefield" || abilitiesLost(db, state, inst) || cardData(db, inst).name !== "Conspicuous Snoop") return [];
+  const top = state.cards[state.players[inst.controller].library[0]];
+  if (!top || !hasCreatureType(db, state, top, "Goblin")) return [];
+  const card = cardData(db, top);
+  return scriptFor(db, card).activated.map((ab, i) => ({ ab, key: `${card.name}#n${i}` })).filter((x) => (x.ab.zone ?? "battlefield") === "battlefield");
 }
 
 /** Agatha's Soul Cauldron : vos créatures avec un marqueur +1/+1 ont les capacités des créatures exilées avec lui. */

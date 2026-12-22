@@ -115,6 +115,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   inst.sick = true;
   inst.controller = inst.owner;
   delete inst.attachedTo;
+  delete inst.echoPaid;
   delete inst.chosenType;
   delete inst.exiledBy;
   delete inst.sacrificeAtEnd;
@@ -932,6 +933,8 @@ function modifyDamage(state: GameState, db: CardDb, source: CardInstance | null,
     const p = state.cards[iid];
     if (!p || p.suppressed || abilitiesLost(db, state, p)) continue;
     const name = cardData(db, p).name;
+    // Torbran : les sources rouges de son contrôleur infligent 2 blessures de plus aux adversaires et à leurs permanents.
+    if (name === "Torbran, Thane of Red Fell" && source && ctrl === p.controller && victim !== undefined && isOpponent(state, p.controller, victim) && cardData(db, source).colors.includes("R" as never)) add += 2;
     const toOpponent = !combat && ctrl === p.controller && victim !== undefined && victim !== p.controller;
     if (name === "Dictate of the Twin Gods") mult *= 2;
     else if (name === "Fiery Emancipation" && ctrl === p.controller) mult *= 3;

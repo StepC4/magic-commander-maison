@@ -136,6 +136,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer avec les Signets, poser des créatures qui font quelque chose en arrivant, les rejouer avec Panharmonicon, Conjurer's Closet et Thassa, sacrifier avec Viscera Seer et finir avec Gray Merchant ou les Titans",
     engine: ["Marchesa, the Black Rose", "Panharmonicon", "Conjurer's Closet", "Thassa, Deep-Dwelling", "Mikaeus, the Unhallowed", "Viscera Seer", "Carrion Feeder", "Necropolis Regent", "Flayer of the Hatebound", "The Ozolith"],
   },
+  "Pashalik Mons": {
+    style: "aggro",
+    summary: "poser beaucoup de Gobelins, les renforcer avec les seigneurs, puis attaquer en masse ou les sacrifier pour blesser (Pashalik, Goblin Bombardment)",
+    engine: ["Pashalik Mons", "Krenko, Mob Boss", "Goblin King", "Goblin Trashmaster", "Goblin Chieftain", "Goblin Warchief", "Goblin Bombardment", "Goblin Sharpshooter", "Goblin Rabblemaster", "Rundvelt Hordemaster", "Torbran, Thane of Red Fell"],
+  },
   "Vraska, Soul of Stone": {
     style: "value",
     summary: "accélérer, lancer des sorts non-créatures pour créer des Sculptures-Trésors avec Vraska, poser des artefacts et des jetons (Thopters, Gnomes) avec Thopter Spy Network, Wanderglyph et Stridehangar Automaton, puis frapper avec Salvation Engine et Craterclaw Colossus",

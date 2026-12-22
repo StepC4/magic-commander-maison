@@ -373,6 +373,8 @@ export function keywords(db: CardDb, state: GameState | null, inst: CardInstance
   // Emblème de Nissa, Who Shakes the World : les terrains de son propriétaire sont indestructibles.
   if (inst.zone === "battlefield" && state?.players[inst.controller]?.emblems?.includes("nissa") && card.typeLine.includes("Land")) all.push("Indestructible");
   // Thrun : indestructible pendant le tour de son contrôleur.
+  // Anger : depuis un cimetière, si son propriétaire contrôle une Montagne, ses créatures ont la célérité.
+  if (state && inst.zone === "battlefield" && state.players[inst.controller]?.graveyard.some((i) => state.cards[i]?.name === "Anger") && battlefieldOf(state, inst.controller).some((o) => cardData(db, o).typeLine.includes("Mountain")) && isCreature(card)) all.push("Haste");
   if (inst.name === "Thrun, Breaker of Silence" && state && isActive(state, inst.controller) && !inst.suppressed) all.push("Indestructible");
   return all;
 }
@@ -414,6 +416,8 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (!isCreature(cardData(db, blocker))) return false;
   // « Ce jeton ne peut pas bloquer » (Mite de Mirrex).
   if (/^(?:This (?:token|creature)|Skrelv) can't block(?: and can't be blocked)?\.$/m.test(cardData(db, blocker).oracleText) && !blocker.suppressed) return false;
+  // Traversée (Mountainwalk…) : imblocable si le défenseur contrôle un terrain du type voulu.
+  if (state) for (const [walk, type] of [["Plainswalk", "Plains"], ["Islandwalk", "Island"], ["Swampwalk", "Swamp"], ["Mountainwalk", "Mountain"], ["Forestwalk", "Forest"]] as const) if (hasKeyword(db, state, attacker, walk) && battlefieldOf(state, blocker.controller).some((o) => cardData(db, o).typeLine.includes(type))) return false;
   // Ombre : une créature avec l'ombre ne peut bloquer que des créatures avec l'ombre.
   if (hasKeyword(db, state, blocker, "Shadow") && !hasKeyword(db, state, attacker, "Shadow")) return false;
   if (hasKeyword(db, state, attacker, "Flying") && !hasKeyword(db, state, blocker, "Flying") && !hasKeyword(db, state, blocker, "Reach")) return false;
