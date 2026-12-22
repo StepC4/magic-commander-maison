@@ -11,7 +11,7 @@ import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
-const BUDGET = 30;
+const BUDGET = 150; // Windows compte le temps processeur par pas de 15 ms : un budget de 30 ms y était instable
 
 const foe = { name: "B", commanders: ["Bristly Bill, Spine Sower"], cards: [{ name: "Forest", count: 60 }] };
 
