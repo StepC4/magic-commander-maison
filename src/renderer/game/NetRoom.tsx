@@ -48,7 +48,7 @@ export function NetRoom({ net, decks, setups, format: initialFormat, onLaunch, o
     <div className="setup">
       <h2>Salon — choisis ton deck</h2>
       <p className="hint">
-        {host ? "Les joueurs restent connectés. Chacun choisit son deck pour la prochaine partie, puis lance quand tout le monde est prêt." : "Choisis ton deck pour la prochaine partie : l'hôte la lancera quand tout le monde est prêt."}
+        {net.role === "guest" && net.spectator ? "Tu regardes la partie : la suivante démarrera quand l'hôte la lancera." : host ? "Les joueurs restent connectés. Chacun choisit son deck pour la prochaine partie, puis lance quand tout le monde est prêt." : "Choisis ton deck pour la prochaine partie : l'hôte la lancera quand tout le monde est prêt."}
       </p>
       <div className="setup-players">
         {players.map((p, i) =>

@@ -56,7 +56,7 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
   const aiActs = (st: GameState, p: number | null) => p !== null && isAi(decider(st, p));
   const humans = initial.players.filter((p) => !aiShown.includes(p.id)).map((p) => p.id);
   const [seatView, setViewer] = useState<number>(() => {
-    if (net) return net.seat;
+    if (net) return net.role === "guest" && net.spectator ? 0 : net.seat;
     const first = whoMustAct(initial) ?? 0;
     return isAi(first) ? (humans[0] ?? first) : first;
   });
@@ -64,6 +64,8 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
   const viewer = net && state.mindslaver?.turn === state.turn && state.mindslaver.by === seatView ? state.mindslaver.target : seatView;
   const [notice, setNotice] = useState<string | null>(null);
   const guest = net?.role === "guest";
+  /** Spectateur : il regarde la table sans jouer ni voir de main. */
+  const spectator = net?.role === "guest" && net.spectator;
   const [attacks, setAttacks] = useState<Record<string, Attack>>({});
   // Cible d'attaque par défaut (clé « p:joueur » ou « pw:planeswalker »), appliquée aux nouveaux attaquants.
   const [defaultTarget, setDefaultTarget] = useState<string | null>(null);
@@ -153,6 +155,10 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
   };
 
   const dispatch = (...actions: Action[]): boolean => {
+    if (spectator) {
+      setError("Tu regardes la partie : tu ne peux pas jouer.");
+      return false;
+    }
     if (net && actions.some((a) => decider(latest.current, a.player) !== net.seat)) {
       setError("Ce joueur est contrôlé par un autre joueur ce tour-ci (Mindslaver).");
       return false;
@@ -186,7 +192,7 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
       /* stockage indisponible */
     }
     const seat = net ? net.seat : humans.length === 1 ? humans[0] : null;
-    if (!saved || seat === null || isAi(seat) || latest.current.orderTriggers?.includes(seat)) return;
+    if (!saved || seat === null || spectator || seat < 0 || isAi(seat) || latest.current.orderTriggers?.includes(seat)) return;
     dispatch({ type: "orderTriggersOption", player: seat, on: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -777,7 +783,7 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
     initial, net, onQuit, onReplay, onRoom, decks, deckNames, history, setHistory, state, error, setError, mode, setMode, modalPick, setModalPick, preview, setPreview, menu, setMenu, repeat, setRepeat,
     mix, setMix, tokenQuery, setTokenQuery, tokenCount, setTokenCount, openGroups, setOpenGroups, otherCounter, setOtherCounter, counterQty,
     setCounterQty, manaQty, setManaQty, loopTimes, setLoopTimes, loopDismissed, setLoopDismissed, curtainFor, setCurtainFor, useCurtain,
-    setUseCurtain, autoPass, setAutoPass, autoMana, setAutoMana, setOrderTriggers, aiShown, aiSeats, isAi, aiActs, humans, seatView, setViewer, viewer, notice,
+    setUseCurtain, autoPass, setAutoPass, autoMana, setAutoMana, setOrderTriggers, aiShown, aiSeats, isAi, aiActs, humans, seatView, setViewer, viewer, notice, spectator,
     setNotice, guest, attacks, setAttacks, defaultTarget, setDefaultTarget, attackDetail, setAttackDetail, stackBatch, setStackBatch, blocks,
     setBlocks, selectedBlocker, setSelectedBlocker, selection, setSelection, hoverStack, setHoverStack, hoverCombat, setHoverCombat, zoneView,
     setZoneView, logRef, actor, stopsNext, latest, autoPassRef, passedRef, play, dispatch, aiCount, undo, lastSpace, tapAll, me, opponents,

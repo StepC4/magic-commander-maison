@@ -37,7 +37,7 @@ export function GameBoard(props: Props) {
   });
   const {
     net, onQuit, history, state, error, setError, preview, setPreview, menu, setMenu, curtainFor, setCurtainFor, useCurtain, setUseCurtain,
-    autoPass, setAutoPass, autoMana, setAutoMana, setOrderTriggers, isAi, humans, seatView, setViewer, viewer, notice, guest, setHoverStack, logRef, actor,
+    autoPass, setAutoPass, autoMana, setAutoMana, setOrderTriggers, isAi, humans, seatView, setViewer, viewer, notice, guest, spectator, setHoverStack, logRef, actor,
     stopsNext, dispatch, undo, me, opponents, chooseTarget, clickHand, stackTargetable, highlightFor, contextFor,
   } = board;
   const battlefield = makeBattlefield(board);
@@ -106,7 +106,7 @@ export function GameBoard(props: Props) {
                   onHover={() => setPreview(cardData(db, state.cards[iid]))}
                 />
               ))}
-              {me.hand.map((iid) => (
+              {!spectator && me.hand.map((iid) => (
                 <CardView
                 state={state}
                   key={iid}
@@ -181,7 +181,7 @@ export function GameBoard(props: Props) {
           ))}
         </div>
         <div className="side-actions">
-          {!net && humans.length === 0 && state.players.length > 1 && (
+          {((!net && humans.length === 0) || spectator) && state.players.length > 1 && (
             <label title="Choisis de quel ordinateur tu vois le plateau et la main ; tu peux changer à tout moment">
               👁 Point de vue :{" "}
               <select value={seatView} onChange={(e) => setViewer(Number(e.target.value))}>
@@ -202,7 +202,7 @@ export function GameBoard(props: Props) {
               ↶ Revenir en arrière (Ctrl+Z)
             </button>
           )}
-          {state.winner === null && !isAi(seatView) && !state.players[seatView]?.lost && actor !== seatView && (
+          {state.winner === null && !isAi(seatView) && !spectator && !state.players[seatView]?.lost && actor !== seatView && (
             <button
               className={stopsNext ? "primary" : undefined}
               onClick={() => dispatch({ type: "stopAtNext", player: seatView, on: !stopsNext })}
@@ -215,7 +215,7 @@ export function GameBoard(props: Props) {
               {stopsNext ? "✋ Tu auras la main à ta prochaine priorité" : "✋ Répondre à la prochaine occasion"}
             </button>
           )}
-          {state.winner === null && !isAi(seatView) && !state.players[seatView]?.lost && (
+          {state.winner === null && !isAi(seatView) && !spectator && !state.players[seatView]?.lost && (
             <button
               className={passesUntilTurn(state, seatView) ? "primary" : undefined}
               onClick={() => dispatch({ type: "passUntilMyTurn", player: seatView, on: !passesUntilTurn(state, seatView) })}
@@ -228,7 +228,7 @@ export function GameBoard(props: Props) {
               {passesUntilTurn(state, seatView) ? "✋ Reprendre la main" : "⏭ Passer jusqu'à mon prochain tour"}
             </button>
           )}
-          {state.winner === null && !isAi(seatView) && !state.players[seatView]?.lost && (
+          {state.winner === null && !isAi(seatView) && !spectator && !state.players[seatView]?.lost && (
             <label className="check" title="Règle 603.3b : quand plusieurs de tes capacités se déclenchent en même temps, tu choisis dans quel ordre elles vont sur la pile. Décoché : le logiciel les range lui-même.">
               <input type="checkbox" checked={!!state.orderTriggers?.includes(seatView)} onChange={(e) => setOrderTriggers(e.target.checked)} /> Choisir l'ordre de mes déclenchements
             </label>
@@ -246,7 +246,7 @@ export function GameBoard(props: Props) {
               <input type="checkbox" checked={useCurtain} onChange={(e) => setUseCurtain(e.target.checked)} /> Rideau entre joueurs
             </label>
           )}
-          {net && <div className="muted small-text">{guest ? "Partie en réseau (invité)" : "Partie en réseau : tu héberges"}</div>}
+          {net && <div className="muted small-text">{guest ? (spectator ? "Partie en réseau (spectateur)" : "Partie en réseau (invité)") : "Partie en réseau : tu héberges"}</div>}
           <button
             onClick={() => {
               if (net?.role === "host" && state.winner === null && !confirm("Quitter fermera la partie pour tous les joueurs. Continuer ?")) return;
