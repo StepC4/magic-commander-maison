@@ -2,7 +2,7 @@
 // leurs actions et reçoivent l'état de la partie à chaque changement.
 import { pickAiName } from "../../shared/aiNames.ts";
 import type { Action, DeckInput, GameState } from "../../engine/types.ts";
-import { APP_VERSION, DEFAULT_PORT, MAX_PLAYERS, type LobbyPlayer, type ToGuest, type ToHost } from "./protocol.ts";
+import { APP_VERSION, CHAT_MAX, DEFAULT_PORT, MAX_PLAYERS, type ChatMessage, type LobbyPlayer, type ToGuest, type ToHost } from "./protocol.ts";
 import { hostTransport, type HostInfo, type HostTransport } from "./transport.ts";
 
 class Emitter<T> {
@@ -35,6 +35,8 @@ export class HostSession {
   started = false;
   readonly lobby = new Emitter<LobbyPlayer[]>();
   readonly notice = new Emitter<string>();
+  readonly chat = new Emitter<ChatMessage>();
+  chatLog: ChatMessage[] = [];
   private transport: HostTransport;
   private game: GameState | null = null;
   private handler: ActionHandler | null = null;
@@ -67,6 +69,18 @@ export class HostSession {
     this.notice.emit(`${name} (${deck.name}) a rejoint la partie.`);
     this.sendLobby();
     return null;
+  }
+
+  /** Écrit dans le chat (l'hôte ou, avec `seat`, un invité) : tout le monde le reçoit. */
+  sendChat(text: string, seat = 0) {
+    const clean = String(text ?? "").trim().slice(0, CHAT_MAX);
+    const s = this.seats[seat];
+    if (!clean || !s) return;
+    const msg: ChatMessage = { seat, name: s.name, text: clean };
+    this.chatLog = [...this.chatLog.slice(-99), msg];
+    this.chat.emit(msg);
+    const json = JSON.stringify({ t: "chat", ...msg } satisfies ToGuest);
+    this.seats.forEach((o) => o.clientId !== null && this.transport.send(o.clientId, json));
   }
 
   /** L'hôte change son propre deck ou son nom dans le salon. */
@@ -180,6 +194,9 @@ export class HostSession {
       this.seats.push({ name, deck: msg.deck, clientId: id });
       this.notice.emit(`${name} a rejoint la partie.`);
       this.sendLobby();
+    } else if (msg.t === "chat") {
+      const seat = this.seatOf(id);
+      if (seat !== null) this.sendChat(msg.text, seat);
     } else if (msg.t === "deck") {
       const seat = this.seatOf(id);
       if (seat === null || !msg.deck || !Array.isArray(msg.deck.cards) || !Array.isArray(msg.deck.commanders)) return;
@@ -217,6 +234,8 @@ export class GuestSession {
   readonly state = new Emitter<GameState>();
   readonly error = new Emitter<string>();
   readonly notice = new Emitter<string>();
+  readonly chat = new Emitter<ChatMessage>();
+  chatLog: ChatMessage[] = [];
   /** La connexion s'est arrêtée (avec la raison à afficher). */
   readonly ended = new Emitter<string>();
   lastState: GameState | null = null;
@@ -246,6 +265,11 @@ export class GuestSession {
         this.state.emit(msg.state);
       } else if (msg.t === "error") this.error.emit(msg.message);
       else if (msg.t === "notice") this.notice.emit(msg.message);
+      else if (msg.t === "chat") {
+        const c: ChatMessage = { seat: msg.seat, name: msg.name, text: msg.text };
+        this.chatLog = [...this.chatLog.slice(-99), c];
+        this.chat.emit(c);
+      }
       else if (msg.t === "refused") this.endReason = msg.message;
       else if (msg.t === "closed") this.endReason = "L'hôte a fermé la partie.";
     };
@@ -263,6 +287,11 @@ export class GuestSession {
   sendActions(actions: Action[]) {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "actions", actions } satisfies ToHost));
     else this.error.emit("Pas de connexion avec l'hôte.");
+  }
+
+  sendChat(text: string) {
+    const clean = text.trim().slice(0, CHAT_MAX);
+    if (clean && this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "chat", text: clean } satisfies ToHost));
   }
 
   /** Choisit son deck pour la partie suivante (l'hôte le prend en compte au « Rejouer »). */
