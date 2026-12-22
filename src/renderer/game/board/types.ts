@@ -17,6 +17,8 @@ export interface Props {
   decks?: Deck[];
   /** Nom du deck actuel de chaque joueur (local). */
   deckNames?: string[];
+  /** Appelé une fois, quand la partie se termine (statistiques). */
+  onFinished?(state: GameState, startedAt: number): void;
 }
 
 /** Donjons : nom et nombre de salles. */

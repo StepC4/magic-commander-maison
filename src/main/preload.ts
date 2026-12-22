@@ -3,6 +3,8 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 contextBridge.exposeInMainWorld("api", {
   loadDecks: () => ipcRenderer.invoke("decks:load"),
   saveDecks: (decks: unknown) => ipcRenderer.invoke("decks:save", decks),
+  loadStats: () => ipcRenderer.invoke("stats:load"),
+  saveStats: (records: unknown) => ipcRenderer.invoke("stats:save", records),
   fetchArchidekt: (id: string) => ipcRenderer.invoke("archidekt:fetch", id),
   net: {
     host: (port: number) => ipcRenderer.invoke("net:host", port),

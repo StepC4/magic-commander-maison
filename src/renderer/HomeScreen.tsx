@@ -8,13 +8,14 @@ interface Props {
   decks: Deck[];
   onPlay(): void;
   onDecks(): void;
+  onStats(): void;
   onOptions(): void;
 }
 
 const MOTE_COLORS = ["#F3E9C6", "#4A90DB", "#8E7AA3", "#E0603F", "#4CAE6E"];
 const MOTES = [[60, 78], [67, 91], [72, 71], [78, 84], [83, 97], [89, 66], [93, 80], [62, 58], [70, 99], [82, 60], [90, 92], [75, 95], [65, 69], [86, 75]];
 
-export function HomeScreen({ decks, onPlay, onDecks, onOptions }: Props) {
+export function HomeScreen({ decks, onPlay, onDecks, onStats, onOptions }: Props) {
   // Trois commandants à l'affiche : ceux des decks les plus récemment modifiés.
   const shown = [...decks]
     .filter((d) => d.commanders.length)
@@ -60,6 +61,9 @@ export function HomeScreen({ decks, onPlay, onDecks, onOptions }: Props) {
           </button>
           <button className="home-btn" onClick={onDecks}>
             Mes decks<span>Importer, éditer</span>
+          </button>
+          <button className="home-btn" onClick={onStats}>
+            Statistiques<span>Victoires, durées</span>
           </button>
           <button className="home-btn" onClick={onOptions}>
             Options<span>Look, animations</span>
