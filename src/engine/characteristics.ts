@@ -219,6 +219,21 @@ export function withStaticScope<T>(state: GameState, fn: () => T): T {
     scope = prev;
   }
 }
+/**
+ * Pendant `fn`, qui ne fait que LIRE la partie (note d'une position, choix des blocages…), les bonus continus de chaque
+ * permanent ne sont calculés qu'une fois : sans ça, chaque mot-clé demandé reparcourt tout le champ de bataille.
+ */
+let frozen: { state: GameState; mods: Map<CardInstance, Mods> } | null = null;
+export function withFrozenState<T>(state: GameState, fn: () => T): T {
+  if (frozen?.state === state) return fn();
+  const prev = frozen;
+  frozen = { state, mods: new Map() };
+  try {
+    return withStaticScope(state, fn);
+  } finally {
+    frozen = prev;
+  }
+}
 export function staticSources(db: CardDb, state: GameState): StaticSources {
   if (scope && scope.state === state && scope.len === state.battlefield.length) return scope.list;
   const list: StaticSources = [];
@@ -297,6 +312,16 @@ export function cardHasType(card: Card, type: string): boolean {
 
 /** Bonus apportés à `inst` par les effets continus des permanents en jeu. */
 export function staticMods(db: CardDb, state: GameState | null, inst: CardInstance): Mods {
+  if (!frozen || frozen.state !== state) return computeStaticMods(db, state, inst);
+  let mods = frozen.mods.get(inst);
+  if (!mods) {
+    mods = computeStaticMods(db, state, inst);
+    frozen.mods.set(inst, mods);
+  }
+  return mods;
+}
+
+function computeStaticMods(db: CardDb, state: GameState | null, inst: CardInstance): Mods {
   const mods: Mods = { power: 0, toughness: 0, keywords: [] };
   if (!state || inst.zone !== "battlefield") return mods;
   for (const { inst: source, statics } of staticSources(db, state)) {

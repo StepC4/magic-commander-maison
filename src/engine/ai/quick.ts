@@ -1,7 +1,7 @@
 // IA : choix rapides, sans simulation (mulligan, défausse, blocages simples…).
 import { isOpponent, sameTeam } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
-import { cardData, isLand, battlefieldOf, isCreature, power, hasKeyword, canBlock, toughness, isLegendary, isArtifact } from "../characteristics.ts";
+import { withFrozenState, cardData, isLand, battlefieldOf, isCreature, power, hasKeyword, canBlock, toughness, isLegendary, isArtifact } from "../characteristics.ts";
 import { cantBeAttacked, attackTaxFor, attackBanned, canAttack, requiredDefenders, cantAttackOwner, stackItemSpecs, autoAssignDamage, planManaPayment } from "../game.ts";
 import { canBeSacrificed } from "../ops.ts";
 import { wardCost, hasWard } from "../ward.ts";
@@ -85,6 +85,29 @@ export function quickTargetScore(db: CardDb, s: GameState, me: number, t: Target
   return tax === null ? 0 : base - tax;
 }
 
+/**
+ * Un sort de blessures ne tue pas une créature trop endurante, et ni lui ni une destruction ne tuent une indestructible :
+ * la cible ne vaut alors presque rien, quelle que soit la valeur de la carte.
+ */
+export function removalFactor(db: CardDb, s: GameState, me: number, text: string, t: Target): number {
+  if (t.kind !== "card") return 1;
+  const inst = s.cards[t.iid];
+  if (!inst || inst.zone !== "battlefield" || sameTeam(s, inst.controller, me)) return 1;
+  if (/\b(exile|return|gain control|loses? all abilities|gets? -)/i.test(text)) return 1;
+  const card = safe(() => cardData(db, inst), undefined as Card | undefined);
+  if (!card || !isCreature(card)) return 1;
+  const dmg = /deals (\d+) damage to (?:any target|target|up to one target)/i.exec(text);
+  if (!dmg && !/destroy (up to one )?target/i.test(text)) return 1;
+  if (safe(() => hasKeyword(db, s, inst, "Indestructible"), false)) return 0.1;
+  if (dmg && !/destroy/i.test(text) && safe(() => toughness(db, s, inst), 0) - inst.damage > Number(dmg[1])) return 0.15;
+  return 1;
+}
+
+/** « Target creature you control fights / deals damage equal to its power » : c'est sa plus forte créature qu'il faut choisir. */
+export function biteSource(spec: TargetSpec, text: string): boolean {
+  return /YouControl$/.test(spec.kind) && /\bfights?\b|damage equal to (its|their) power/i.test(text);
+}
+
 function quickTargets(db: CardDb, s: GameState, me: number, specs: TargetSpec[], sourceIid: string | undefined, harmful: boolean): Target[] | null {
   const out: Target[] = [];
   for (const spec of specs) {
@@ -94,7 +117,9 @@ function quickTargets(db: CardDb, s: GameState, me: number, specs: TargetSpec[],
     const all = options.length ? options : safe(() => possibleTargets(s, db, spec, me, sourceIid), [] as Target[]);
     if (!all.length) return null;
     const reserve = pendingCost(db, s, sourceIid);
-    const scored = all.map((t) => ({ t, v: quickTargetScore(db, s, me, t, harmful, reserve) })).sort((a, b) => b.v - a.v);
+    const text = harmful ? sourceText(db, s, sourceIid) : "";
+    const bite = harmful && biteSource(spec, text);
+    const scored = all.map((t) => ({ t, v: bite && t.kind === "card" ? safe(() => power(db, s, s.cards[t.iid]), 0) : quickTargetScore(db, s, me, t, harmful, reserve) * (harmful ? removalFactor(db, s, me, text, t) : 1) })).sort((a, b) => b.v - a.v);
     out.push(scored[0].t);
   }
   return out;
@@ -246,6 +271,10 @@ function worstCards(db: CardDb, s: GameState, me: number, iids: string[], count:
 }
 
 export function quickBlocks(db: CardDb, s: GameState, me: number): Block[] {
+  return withFrozenState(s, () => quickBlocksFrozen(db, s, me));
+}
+
+function quickBlocksFrozen(db: CardDb, s: GameState, me: number): Block[] {
   const combat = s.combat;
   if (!combat) return [];
   // Les attaques sur nos planeswalkers se bloquent aussi (bon blocage ou échange), sans compter dans les dégâts au joueur.
@@ -273,6 +302,36 @@ export function quickBlocks(db: CardDb, s: GameState, me: number): Block[] {
     if (pick) {
       used.add(pick.iid);
       blocks.push({ blocker: pick.iid, attacker: a.attacker });
+    }
+  }
+  // Un attaquant précieux que personne n'arrête seul : deux ou trois petites créatures libres le tuent ensemble.
+  // Sert surtout à prévoir la réponse adverse : sans ça, l'IA envoyait son commandant 3/5 face à trois jetons 2/2.
+  for (const a of sorted) {
+    const att = s.cards[a.attacker];
+    if (!att || blocks.some((b) => b.attacker === a.attacker)) continue;
+    const has = (k: string) => safe(() => hasKeyword(db, s, att, k), false);
+    if (has("Indestructible") || has("First strike") || has("Double strike") || has("Deathtouch")) continue;
+    const left = safe(() => toughness(db, s, att), 1) - att.damage;
+    const team: CardInstance[] = [];
+    const able = blockers.filter((b) => !used.has(b.iid) && pw(b) > 0 && safe(() => canBlock(db, s, b, att), false)).sort((x, y) => pw(y) - pw(x) || permanentValue(db, s, x) - permanentValue(db, s, y));
+    for (const b of able.slice(0, 3)) {
+      team.push(b);
+      if (team.length > 1 && team.reduce((n, x) => n + pw(x), 0) >= left) break;
+    }
+    if (team.length < 2 || team.reduce((n, x) => n + pw(x), 0) < left) continue;
+    // Pertes au pire : l'attaquant tue d'abord les plus précieuses qu'il peut.
+    let force = pw(att);
+    let loss = 0;
+    for (const b of [...team].sort((x, y) => permanentValue(db, s, y) - permanentValue(db, s, x))) {
+      const tough = safe(() => toughness(db, s, b), 1) - b.damage;
+      if (tough > force || safe(() => hasKeyword(db, s, b, "Indestructible"), false)) continue;
+      force -= tough;
+      loss += permanentValue(db, s, b);
+    }
+    if (loss >= permanentValue(db, s, att)) continue;
+    for (const b of team) {
+      used.add(b.iid);
+      blocks.push({ blocker: b.iid, attacker: a.attacker });
     }
   }
   // Attaque mortelle (points de vie OU blessures de commandant, piétinement compris) : on ajoute les bloqueurs
@@ -349,6 +408,10 @@ export function fightOutcome(db: CardDb, s: GameState, att: CardInstance, blk: C
 
 /** Attaque rapide (pour les simulations) : les créatures qui ne risquent rien, vers l'adversaire le plus faible. */
 export function quickAttacks(db: CardDb, s: GameState, me: number): Attack[] {
+  return withFrozenState(s, () => quickAttacksFrozen(db, s, me));
+}
+
+function quickAttacksFrozen(db: CardDb, s: GameState, me: number): Attack[] {
   // Blazing Archon, Ghostly Prison, Sphere of Safety : l'attaque rapide évite les joueurs protégés.
   const foes = livingOpponents(s, me).filter((q) => !safe(() => cantBeAttacked(db, s, q.id), false) && safe(() => attackTaxFor(db, s, q.id), 0) === 0 && !attackBanned(s, me, q.id));
   if (!foes.length) return [];

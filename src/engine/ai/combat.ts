@@ -2,11 +2,11 @@
 import { weightsFor } from "./weights.ts";
 import { sameTeam } from "../teams.ts";
 import type { CardDb } from "../../shared/cards.ts";
-import { battlefieldOf, isCreature, cardData, abilitiesLost, hasKeyword, power, isLand, isPlaneswalker, canBlock } from "../characteristics.ts";
+import { withFrozenState, toughness, battlefieldOf, isCreature, cardData, abilitiesLost, hasKeyword, power, isLand, isPlaneswalker, canBlock } from "../characteristics.ts";
 import { cantBeAttacked, attackTaxFor, attackBanned, canAttack } from "../game.ts";
 import type { GameState, Attack, CardInstance, Block } from "../types.ts";
 import { now, ABILITY_MIN_GAIN } from "./settings.ts";
-import { safe, evaluate } from "./evaluate.ts";
+import { safe, evaluate, permanentValue } from "./evaluate.ts";
 import { isGroupHug, hugAttackPenalty } from "./groupHug.ts";
 import { livingOpponents, forcedDefender, quickAttacks, quickBlocks } from "./quick.ts";
 import { tryActions, simCopy, rollout, pastStep, settledAt } from "./simulate.ts";
@@ -20,13 +20,20 @@ import { simulateCandidate } from "./priority.ts";
  * Chaque adversaire attaque pendant son propre tour : nos créatures dégagées peuvent bloquer à chaque fois.
  * En multijoueur, on compte surtout l'adversaire le plus dangereux (les autres ne nous visent pas forcément).
  */
-export function crackBack(db: CardDb, s: GameState, me: number): number {
-  const guards = battlefieldOf(s, me).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false)).length;
+export function crackBack(db: CardDb, s: GameState, me: number, skip?: number): number {
+  return withFrozenState(s, () => crackBackFrozen(db, s, me, skip));
+}
+
+function crackBackFrozen(db: CardDb, s: GameState, me: number, skip?: number): number {
+  const guards = battlefieldOf(s, me)
+    .filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false))
+    .map((i) => ({ inst: i, tough: Math.max(0, safe(() => toughness(db, s, i), 0)) }))
+    .sort((a, b) => a.tough - b.tough);
   // Blazing Archon : personne ne peut nous attaquer.
   if (safe(() => cantBeAttacked(db, s, me), false)) return 0;
   const tax = safe(() => attackTaxFor(db, s, me), 0);
   const bridges = s.battlefield.map((i) => s.cards[i]).filter((b) => b?.name === "Ensnaring Bridge" && !safe(() => abilitiesLost(db, s, b), false));
-  const threats = livingOpponents(s, me).map((q) => {
+  const threats = livingOpponents(s, me).filter((q) => q.id !== skip).map((q) => {
     // Orzhov Advokist : ce joueur ne peut pas nous attaquer jusqu'à notre prochain tour.
     if (attackBanned(s, q.id, me)) return 0;
     let attackers = battlefieldOf(s, q.id)
@@ -37,8 +44,30 @@ export function crackBack(db: CardDb, s: GameState, me: number): number {
       .sort((a, b) => b.pw - a.pw);
     // Ghostly Prison, Propaganda, Sphere of Safety : il faut payer chaque attaquant avec ses terrains.
     if (tax > 0) attackers = attackers.slice(0, Math.floor(battlefieldOf(s, q.id).filter((i) => safe(() => isLand(cardData(db, i)), false)).length / tax));
-    // Chaque bloqueur arrête une attaque (la plus grosse).
-    const through = attackers.slice(guards);
+    // Chaque bloqueur arrête une attaque (la plus grosse qu'il peut bloquer : une créature au sol n'arrête pas un volant).
+    const free = [...guards];
+    const through: { inst: CardInstance; pw: number }[] = [];
+    for (const [k, a] of attackers.entries()) {
+      if (!free.length || a.pw <= 0) {
+        through.push(a);
+        continue;
+      }
+      // Les petites créatures d'une grande armée : on ne vérifie plus une à une qui peut les bloquer.
+      const exact = k < 12;
+      const kw = (w: string) => safe(() => hasKeyword(db, s, a.inst, w), false);
+      const stoppers = exact ? free.filter((g) => safe(() => canBlock(db, s, g.inst, a.inst), false)) : free;
+      const need = exact && kw("Menace") ? 2 : 1;
+      if (stoppers.length < need) {
+        through.push(a);
+        continue;
+      }
+      // Contre un piétineur, le plus endurant ; sinon le plus petit suffit.
+      const trample = exact && kw("Trample");
+      const used = trample ? stoppers.slice(-need) : stoppers.slice(0, need);
+      for (const g of used) free.splice(free.indexOf(g), 1);
+      const over = trample ? a.pw - used.reduce((n, g) => n + (kw("Deathtouch") ? 1 : g.tough), 0) : 0;
+      if (over > 0) through.push({ inst: a.inst, pw: over });
+    }
     // Un commandant non bloqué qui atteindrait 21 blessures de commandant tue quels que soient nos points de vie.
     const cmd = s.players[me].commanderDamage;
     if (through.some(({ inst, pw }) => inst.isCommander && pw > 0 && (cmd[inst.iid] ?? 0) + pw >= 21)) return s.players[me].life;
@@ -123,7 +152,10 @@ export function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: nu
   const qm = new Map(plan);
   for (const a of quick) qm.set(a.attacker, `p${a.defender}`);
   starts.push(qm);
-  for (const target of [...foes.map((q) => `p${q.id}`), ...walkers.map((w) => `w${w.iid}`)]) {
+  const force = attackers.reduce((n, i) => n + Math.max(0, safe(() => power(db, s, i), 0)), 0);
+  // Les adversaires qu'une attaque générale peut tuer passent en premier : si le temps manque, c'est le plan à avoir essayé.
+  const targets = [...foes].sort((a, b) => Number(force >= b.life) - Number(force >= a.life) || a.life - b.life);
+  for (const target of [...targets.map((q) => `p${q.id}`), ...walkers.map((w) => `w${w.iid}`)]) {
     const all = new Map(plan);
     for (const inst of attackers) if (options(inst).includes(target)) all.set(inst.iid, target);
     starts.push(all);
@@ -144,10 +176,25 @@ export function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: nu
     }
     starts.push(pwPlan);
   }
+  // Créatures identiques (armée de jetons) : deux plans qui n'échangent que des jumelles sont le même plan.
+  const kinds = new Map(attackers.map((i) => [i.iid, twinKey(db, s, i)]));
+  const seen = new Set<string>();
+  const isNew = (m: Map<string, string | null>) => {
+    const key = [...m].map(([iid, t]) => `${kinds.get(iid)}>${t}`).sort().join(";");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  };
   let best = plan;
   let bestScore = -Infinity;
+  let tries = 0;
   for (const st of starts) {
-    if (now() >= deadline && bestScore > -Infinity) break;
+    // « Personne », l'attaque rapide et l'attaque générale mortelle sont toujours comparées, même sans temps :
+    // sinon l'IA restait à la maison devant un adversaire sans défense.
+    const must = tries < 2 || (tries === 2 && force >= targets[0].life);
+    if (!must && now() >= deadline && bestScore > -Infinity) break;
+    tries++;
+    if (!isNew(st)) continue;
     const sc = simulateAttack(db, s, me, toAttacks(st), reserve);
     if (sc !== null && sc > bestScore) {
       bestScore = sc;
@@ -159,12 +206,15 @@ export function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: nu
   let rounds = 0;
   while (improved && rounds++ < 3 && now() < deadline) {
     improved = false;
-    for (const inst of attackers) {
+    // D'abord toutes les jumelles ensemble (dix jetons changent de cible d'un coup), puis une créature à la fois.
+    const packs = [...new Set(kinds.values())].map((k) => attackers.filter((i) => kinds.get(i.iid) === k)).filter((p) => p.length > 1);
+    for (const group of [...packs, ...attackers.map((i) => [i])]) {
       if (now() >= deadline) break;
-      for (const d of options(inst)) {
-        if (best.get(inst.iid) === d) continue;
+      for (const d of options(group[0])) {
+        if (now() >= deadline) break;
         const trial = new Map(best);
-        trial.set(inst.iid, d);
+        for (const inst of group) trial.set(inst.iid, d);
+        if (!isNew(trial)) continue;
         const sc = simulateAttack(db, s, me, toAttacks(trial), reserve);
         if (sc !== null && sc > bestScore + 0.01) {
           bestScore = sc;
@@ -177,11 +227,49 @@ export function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: nu
   return bestScore === -Infinity ? quick : toAttacks(best);
 }
 
+/** Deux créatures de même clé sont interchangeables pour le combat (même carte, mêmes force, marqueurs et contraintes). */
+function twinKey(db: CardDb, s: GameState, i: CardInstance): string {
+  return [i.name, i.copied?.name, safe(() => power(db, s, i), 0), safe(() => toughness(db, s, i), 0) - i.damage, JSON.stringify(i.counters), i.goadedBy, i.mustAttack, i.cantAttack?.join(), i.grants.join(), i.isCommander, s.battlefield.some((o) => s.cards[o]?.attachedTo === i.iid) ? i.iid : ""].join("|");
+}
+
 function simulateBlocks(db: CardDb, s: GameState, me: number, blocks: Block[]): number | null {
   const next = tryActions(db, simCopy(s), [{ type: "declareBlockers", player: me, blocks }]);
   if (!next) return null;
   const end = rollout(db, next, pastStep({ ...next, step: "declareBlockers" }), 200);
-  return evaluate(db, end, me);
+  const v = evaluate(db, end, me);
+  const q = end.players[me];
+  // Mort dans tous les cas essayés jusqu'ici : on préfère quand même le blocage qui en laisse passer le moins. La recherche peut
+  // alors avancer blocage par blocage jusqu'à la survie (avant, tous se valaient et l'IA finissait par ne plus bloquer du tout).
+  if (q.lost) return v + Math.max(-5000, Math.min(0, q.life)) - Math.max(0, ...Object.values(q.commanderDamage).map((d) => d - 20));
+  if (end.winner !== null) return v;
+  // Les adversaires qui jouent encore avant nous peuvent finir le travail : garder de quoi survivre à leur attaque.
+  const danger = crackBack(db, end, me, s.activePlayer);
+  return danger >= q.life ? v - 40 - Math.min(40, danger - q.life) : v - danger * 0.35;
+}
+
+/**
+ * Blocages à plusieurs : pour chacun des trois plus gros attaquants, les deux ou trois créatures les moins précieuses
+ * qui le tuent ensemble (ou qui arrêtent une créature avec la menace). La simulation dit si ça vaut le coup.
+ */
+function gangBlocks(db: CardDb, s: GameState, attackers: (CardInstance | undefined)[], blockers: CardInstance[], can: Map<string, string[]>): Block[][] {
+  if (blockers.length < 2) return [];
+  return withFrozenState(s, () => {
+    const pw = (i: CardInstance) => Math.max(0, safe(() => power(db, s, i), 0));
+    const out: Block[][] = [];
+    const big = attackers.filter((i): i is CardInstance => !!i).sort((a, b) => permanentValue(db, s, b) - permanentValue(db, s, a)).slice(0, 3);
+    for (const att of big) {
+      const left = safe(() => toughness(db, s, att), 0) - att.damage;
+      const able = blockers.filter((b) => pw(b) > 0 && can.get(b.iid)?.includes(att.iid)).sort((a, b) => permanentValue(db, s, a) - permanentValue(db, s, b));
+      const pick = able.slice(0, 2);
+      if (pick.length < 2) continue;
+      // Pas assez de force : on ajoute une troisième créature, ou on remplace les plus faibles par les plus fortes.
+      const total = (l: CardInstance[]) => l.reduce((n, b) => n + pw(b), 0);
+      const strong = [...able].sort((a, b) => pw(b) - pw(a));
+      const team = [pick, able.slice(0, 3), strong.slice(0, 2), strong.slice(0, 3)].find((l) => total(l) >= left || l.some((b) => safe(() => hasKeyword(db, s, b, "Deathtouch"), false)));
+      if (team) out.push(team.map((b) => ({ blocker: b.iid, attacker: att.iid })));
+    }
+    return out;
+  });
 }
 
 /** Blocages : plan rapide puis améliorations (ajouter, changer ou retirer un bloqueur), en simulant les dégâts. */
@@ -195,7 +283,10 @@ export function chooseBlocks(db: CardDb, s: GameState, me: number, deadline: num
   for (const b of blockers) can.set(b.iid, incoming.filter((a) => safe(() => canBlock(db, s, b, s.cards[a.attacker]), false)).map((a) => a.attacker));
   let best: Block[] = [];
   let bestScore = -Infinity;
-  for (const start of [[], quickBlocks(db, s, me)]) {
+  const starts = [[], quickBlocks(db, s, me), ...gangBlocks(db, s, incoming.map((a) => s.cards[a.attacker]), blockers, can)];
+  for (const [k, start] of starts.entries()) {
+    // Ne pas bloquer et le plan rapide sont toujours comparés, même sans temps.
+    if (k >= 2 && now() >= deadline) break;
     const sc = simulateBlocks(db, s, me, start);
     if (sc !== null && sc > bestScore) {
       bestScore = sc;

@@ -1,7 +1,7 @@
 // IA : évaluation d'une position (valeur des permanents, des joueurs, menaces, adversaire visé).
 import { isOpponent, isTwoHeaded, nextTurnNumberOf, sameTeam, teammateOf } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
-import { cardData, isLand, isCreature, power, toughness, hasKeyword, isPlaneswalker, abilitiesLost, isArtifact, battlefieldOf } from "../characteristics.ts";
+import { withFrozenState, cardData, isLand, isCreature, power, toughness, hasKeyword, isPlaneswalker, abilitiesLost, isArtifact, battlefieldOf } from "../characteristics.ts";
 import { manaOptions, abilityList, keepsRedMana } from "../game.ts";
 import { costOf } from "../cardScripts.ts";
 import { nextPlayer } from "../ops.ts";
@@ -366,6 +366,10 @@ export function opponentWeights(s: GameState, me: number, db?: CardDb): Record<n
  * Une partie gagnée vaut énormément, une partie perdue l'inverse.
  */
 export function evaluate(db: CardDb, s: GameState, me: number): number {
+  return withFrozenState(s, () => evaluateFrozen(db, s, me));
+}
+
+function evaluateFrozen(db: CardDb, s: GameState, me: number): number {
   // Tour contrôlé (Mindslaver, Cruel Entertainment) : on joue pour le joueur visé, mais c'est le contrôleur qui juge.
   if (judging && me === judging.acting) me = judging.judge;
   if (s.players[me].lost) return -100000;

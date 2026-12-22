@@ -1,4 +1,5 @@
 // Moteur : application des actions des joueurs (applyAction ne modifie jamais l'état reçu : il renvoie un nouvel état).
+import { clonePlain } from "../clone.ts";
 import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { rememberDb } from "../cards/urdragon.ts";
 import { setOpsDb, setResolver } from "../ops.ts";
@@ -137,7 +138,7 @@ function repeatLoop(db: CardDb, prev: GameState, player: number, times: number):
 }
 
 function applyCore(db: CardDb, prev: GameState, action: Action): GameState {
-  const state: GameState = structuredClone(prev);
+  const state: GameState = clonePlain(prev);
   rememberDb(db);
   setOpsDb(db);
   setCopyDb(db);
