@@ -2,7 +2,7 @@
 import { weightsFor } from "./weights.ts";
 import { sameTeam } from "../teams.ts";
 import type { CardDb } from "../../shared/cards.ts";
-import { battlefieldOf, isCreature, cardData, abilitiesLost, hasKeyword, power, isLand, isPlaneswalker, canBlock } from "../characteristics.ts";
+import { withFrozenState, battlefieldOf, isCreature, cardData, abilitiesLost, hasKeyword, power, isLand, isPlaneswalker, canBlock } from "../characteristics.ts";
 import { cantBeAttacked, attackTaxFor, attackBanned, canAttack } from "../game.ts";
 import type { GameState, Attack, CardInstance, Block } from "../types.ts";
 import { now, ABILITY_MIN_GAIN } from "./settings.ts";
@@ -21,6 +21,10 @@ import { simulateCandidate } from "./priority.ts";
  * En multijoueur, on compte surtout l'adversaire le plus dangereux (les autres ne nous visent pas forcément).
  */
 export function crackBack(db: CardDb, s: GameState, me: number): number {
+  return withFrozenState(s, () => crackBackFrozen(db, s, me));
+}
+
+function crackBackFrozen(db: CardDb, s: GameState, me: number): number {
   const guards = battlefieldOf(s, me).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false)).length;
   // Blazing Archon : personne ne peut nous attaquer.
   if (safe(() => cantBeAttacked(db, s, me), false)) return 0;

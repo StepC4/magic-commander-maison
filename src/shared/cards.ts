@@ -65,12 +65,20 @@ export const BASIC_LANDS = new Set([
 
 /** Clé de recherche insensible à la casse et aux accents. */
 export function nameKey(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .trim();
+  let key = nameKeys.get(name);
+  if (key === undefined) {
+    key = name
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .trim();
+    // Le moteur demande les mêmes noms des millions de fois ; la limite évite de garder toutes les saisies de recherche.
+    if (nameKeys.size > 50000) nameKeys.clear();
+    nameKeys.set(name, key);
+  }
+  return key;
 }
+const nameKeys = new Map<string, string>();
 
 /** Noms localisés (français, allemand…) vers le nom Oracle anglais, clés passées par nameKey. */
 let localizedNames: Record<string, string> = {};

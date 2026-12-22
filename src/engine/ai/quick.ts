@@ -1,7 +1,7 @@
 // IA : choix rapides, sans simulation (mulligan, défausse, blocages simples…).
 import { isOpponent, sameTeam } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
-import { cardData, isLand, battlefieldOf, isCreature, power, hasKeyword, canBlock, toughness, isLegendary, isArtifact } from "../characteristics.ts";
+import { withFrozenState, cardData, isLand, battlefieldOf, isCreature, power, hasKeyword, canBlock, toughness, isLegendary, isArtifact } from "../characteristics.ts";
 import { cantBeAttacked, attackTaxFor, attackBanned, canAttack, requiredDefenders, cantAttackOwner, stackItemSpecs, autoAssignDamage, planManaPayment } from "../game.ts";
 import { canBeSacrificed } from "../ops.ts";
 import { wardCost, hasWard } from "../ward.ts";
@@ -246,6 +246,10 @@ function worstCards(db: CardDb, s: GameState, me: number, iids: string[], count:
 }
 
 export function quickBlocks(db: CardDb, s: GameState, me: number): Block[] {
+  return withFrozenState(s, () => quickBlocksFrozen(db, s, me));
+}
+
+function quickBlocksFrozen(db: CardDb, s: GameState, me: number): Block[] {
   const combat = s.combat;
   if (!combat) return [];
   // Les attaques sur nos planeswalkers se bloquent aussi (bon blocage ou échange), sans compter dans les dégâts au joueur.
@@ -349,6 +353,10 @@ export function fightOutcome(db: CardDb, s: GameState, att: CardInstance, blk: C
 
 /** Attaque rapide (pour les simulations) : les créatures qui ne risquent rien, vers l'adversaire le plus faible. */
 export function quickAttacks(db: CardDb, s: GameState, me: number): Attack[] {
+  return withFrozenState(s, () => quickAttacksFrozen(db, s, me));
+}
+
+function quickAttacksFrozen(db: CardDb, s: GameState, me: number): Attack[] {
   // Blazing Archon, Ghostly Prison, Sphere of Safety : l'attaque rapide évite les joueurs protégés.
   const foes = livingOpponents(s, me).filter((q) => !safe(() => cantBeAttacked(db, s, q.id), false) && safe(() => attackTaxFor(db, s, q.id), 0) === 0 && !attackBanned(s, me, q.id));
   if (!foes.length) return [];

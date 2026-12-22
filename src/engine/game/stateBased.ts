@@ -123,9 +123,10 @@ export function checkStateBased(db: CardDb, state: GameState) {
     }
     trackUntaps(state);
     // Nim Deathmantle : la créature équipée est un Zombie noir tant qu'elle reste équipée.
+    const deathmantle = state.battlefield.some((o) => state.cards[o]?.name === "Nim Deathmantle");
     for (const iid of state.battlefield) {
       const inst = state.cards[iid];
-      if (!inst) continue;
+      if (!inst || (!deathmantle && !inst.nimZombie)) continue;
       const equipped = state.battlefield.some((o) => state.cards[o]?.attachedTo === iid && state.cards[o].name === "Nim Deathmantle" && !state.cards[o].suppressed);
       if (equipped && !inst.nimZombie) inst.nimZombie = true;
       else if (!equipped && inst.nimZombie) delete inst.nimZombie;
@@ -268,17 +269,27 @@ export function afterPlayerLeft(db: CardDb, state: GameState, player: number) {
 
 /** Auras qui donnent un effet durable à la créature enchantée (provocation, devient une créature, perd ses capacités). */
 function syncHostEffects(db: CardDb, state: GameState) {
+  // Un seul passage pour savoir ce qui est attaché à quoi (ces liens ne changent pas pendant la boucle).
+  const attached = new Map<string, CardInstance[]>();
+  const mockers: CardInstance[] = [];
+  let eriette = false;
+  for (const o of state.battlefield) {
+    const c = state.cards[o];
+    if (!c) continue;
+    if (c.attachedTo) attached.set(c.attachedTo, [...(attached.get(c.attachedTo) ?? []), c]);
+    if (c.copied?.oracleText.includes("Other creatures with the same name as this creature are goaded.")) mockers.push(c);
+    if (c.name === "Eriette of the Charmed Apple") eriette = true;
+  }
   for (const iid of state.battlefield) {
     const host = state.cards[iid];
     if (!host) continue;
-    const effects = state.battlefield
-      .map((o) => state.cards[o])
-      .filter((o): o is CardInstance => !!o && o.attachedTo === iid && !o.suppressed)
+    const effects = (attached.get(iid) ?? [])
+      .filter((o) => !o.suppressed)
       .map((o) => ({ aura: o, fx: scriptFor(db, cardData(db, o)).hostEffect }))
       .filter((e) => !!e.fx);
     const duty = host.dutyBy !== undefined && (host.counters.duty ?? 0) > 0 ? host.dutyBy : undefined;
     // Mocking Doppelganger : « les autres créatures du même nom sont provoquées ».
-    const mocker = state.battlefield.map((o) => state.cards[o]).find((o) => !!o && o.iid !== iid && !o.suppressed && o.copied?.oracleText.includes("Other creatures with the same name as this creature are goaded.") && o.controller !== host.controller && cardData(db, o).name === cardData(db, host).name);
+    const mocker = mockers.find((o) => o.iid !== iid && !o.suppressed && o.controller !== host.controller && cardData(db, o).name === cardData(db, host).name);
     const goad = effects.find((e) => e.fx!.goad) ?? (mocker ? { aura: mocker, fx: { goad: true } } : undefined) ?? (duty !== undefined ? { aura: { controller: duty } as CardInstance, fx: { goad: true } } : undefined);
     if (goad) {
       if (host.goadedBy === undefined || host.auraGoad) {
@@ -309,7 +320,7 @@ function syncHostEffects(db: CardDb, state: GameState) {
     // Eriette of the Charmed Apple : la créature enchantée par une Aura d'un joueur qui la contrôle ne peut pas l'attaquer.
     if (host.auraBan) host.cantAttack = (host.cantAttack ?? []).filter((p) => !host.auraBan!.includes(p));
     delete host.auraBan;
-    if (isCreature(cardData(db, host))) {
+    if (eriette && isCreature(cardData(db, host))) {
       const ban = state.players
         .map((p) => p.id)
         .filter(
