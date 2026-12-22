@@ -1,7 +1,7 @@
 // Processus principal Electron : ouvre la fenêtre et enregistre les decks sur le disque.
 import { app, BrowserWindow, dialog, ipcMain, net, shell } from "electron";
 import { autoUpdater } from "electron-updater";
-import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { startRelay, localAddresses, type Relay } from "./netServer.ts";
 
@@ -44,6 +44,45 @@ ipcMain.handle("decks:save", async (_event, decks: unknown) => {
   const tmp = decksFile() + ".tmp";
   await writeFile(tmp, JSON.stringify(decks, null, 1));
   await rename(tmp, decksFile());
+  return true;
+});
+
+const statsFile = () => join(app.getPath("userData"), "stats.json");
+
+ipcMain.handle("stats:load", async () => {
+  try {
+    return JSON.parse(await readFile(statsFile(), "utf8"));
+  } catch {
+    return [];
+  }
+});
+
+ipcMain.handle("stats:save", async (_event, records: unknown) => {
+  await mkdir(app.getPath("userData"), { recursive: true });
+  const tmp = statsFile() + ".tmp";
+  await writeFile(tmp, JSON.stringify(records));
+  await rename(tmp, statsFile());
+  return true;
+});
+
+// Partie interrompue : un seul instantané, réécrit pendant la partie, effacé à la fin.
+const savedGameFile = () => join(app.getPath("userData"), "saved-game.json");
+ipcMain.handle("game:load", async () => {
+  try {
+    return JSON.parse(await readFile(savedGameFile(), "utf8"));
+  } catch {
+    return null;
+  }
+});
+ipcMain.handle("game:save", async (_event, save: unknown) => {
+  await mkdir(app.getPath("userData"), { recursive: true });
+  const tmp = savedGameFile() + ".tmp";
+  await writeFile(tmp, JSON.stringify(save));
+  await rename(tmp, savedGameFile());
+  return true;
+});
+ipcMain.handle("game:clear", async () => {
+  await rm(savedGameFile(), { force: true });
   return true;
 });
 

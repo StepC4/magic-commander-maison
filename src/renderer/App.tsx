@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { db } from "./db.ts";
-import { loadDecks, saveDecks } from "./storage.ts";
+import { loadDecks, saveDecks, loadSavedGame, saveSavedGame, clearSavedGame } from "./storage.ts";
+import type { SavedGame } from "../shared/savedGame.ts";
+import { APP_VERSION } from "./net/protocol.ts";
 import { starterDecks } from "../shared/starterDecks.ts";
 import { canonicalizeDeck, newDeckId, type Deck } from "../shared/deckValidation.ts";
 import { DeckEditor } from "./DeckEditor.tsx";
@@ -15,6 +17,9 @@ import type { Format } from "../shared/deckValidation.ts";
 import type { NetSession } from "./net/session.ts";
 import { useLook } from "./look.ts";
 import { HomeScreen } from "./HomeScreen.tsx";
+import { StatsScreen } from "./StatsScreen.tsx";
+import { recordGame } from "./storage.ts";
+import { buildRecord } from "../shared/stats.ts";
 import { OptionsDialog } from "./OptionsDialog.tsx";
 import { DeckOverview } from "./DeckOverview.tsx";
 import { ColorPips } from "./Mana.tsx";
@@ -26,7 +31,7 @@ export function App() {
   const [importing, setImporting] = useState(false);
   const { isNewLook } = useLook();
   // Nouveau look : on arrive sur l'écran d'accueil (« home »). Look classique : directement sur Mes decks.
-  const [tab, setTab] = useState<"home" | "decks" | "play">(() => (isNewLook ? "home" : "decks"));
+  const [tab, setTab] = useState<"home" | "decks" | "play" | "stats">(() => (isNewLook ? "home" : "decks"));
   const [options, setOptions] = useState(false);
   /** Nouveau look : fiche du deck d'abord, l'éditeur seulement après « Éditer la liste ». */
   const [editing, setEditing] = useState(false);
@@ -35,6 +40,32 @@ export function App() {
   const [deckFilter, setDeckFilter] = useState("");
   const [game, setGame] = useState<{ state: GameState; net?: NetSession; replay?: { setups: PlayerSetup[]; format: Format }; room?: boolean } | null>(null);
   const loaded = useRef(false);
+  // Partie interrompue : dernier instantané enregistré, proposé dans « Jouer ».
+  const [saved, setSaved] = useState<SavedGame | null>(null);
+  useEffect(() => void loadSavedGame().then(setSaved), []);
+  const gameRef = useRef(game);
+  gameRef.current = game;
+  const pendingSave = useRef<{ timer: ReturnType<typeof setTimeout> | null; state: GameState | null }>({ timer: null, state: null });
+  /** Enregistre la partie au plus toutes les 1,5 s ; l'efface quand elle est terminée. */
+  const onProgress = (state: GameState) => {
+    const p = pendingSave.current;
+    if (state.winner !== null || state.step === "gameOver") {
+      if (p.timer) clearTimeout(p.timer);
+      p.timer = null;
+      p.state = null;
+      setSaved(null);
+      void clearSavedGame();
+      return;
+    }
+    p.state = state;
+    if (p.timer) return;
+    p.timer = setTimeout(() => {
+      p.timer = null;
+      const g = gameRef.current;
+      if (!g?.replay || !p.state || g.net?.role === "guest") return;
+      void saveSavedGame({ v: 1, savedAt: new Date().toISOString(), appVersion: APP_VERSION, net: !!g.net, format: g.replay.format, setups: g.replay.setups, state: p.state });
+    }, 1500);
+  };
 
   useEffect(() => {
     loadDecks().then((saved) => {
@@ -92,7 +123,7 @@ export function App() {
   if (shownTab === "home")
     return (
       <div className="app">
-        <HomeScreen decks={decks} onPlay={() => setTab("play")} onDecks={() => setTab("decks")} onOptions={() => setOptions(true)} />
+        <HomeScreen decks={decks} onPlay={() => setTab("play")} onDecks={() => setTab("decks")} onStats={() => setTab("stats")} onOptions={() => setOptions(true)} />
         {optionsDialog}
       </div>
     );
@@ -110,11 +141,19 @@ export function App() {
           <button className={`tab ${shownTab === "play" ? "active" : ""}`} onClick={() => setTab("play")}>
             Jouer
           </button>
+          <button className={`tab ${shownTab === "stats" ? "active" : ""}`} onClick={() => setTab("stats")}>
+            Statistiques
+          </button>
         </nav>
         <button className="topbar-options" onClick={() => setOptions(true)} title="Look, animations">
           ⚙ Options
         </button>
       </header>
+      {shownTab === "stats" && (
+        <div className="main">
+          <StatsScreen />
+        </div>
+      )}
       {shownTab === "play" && (
         <div className="main">
           {game?.room && game.net ? (
@@ -135,8 +174,18 @@ export function App() {
               key={game.state.seed}
               initial={game.state}
               net={game.net}
+              onProgress={game.net?.role === "guest" ? undefined : onProgress}
               decks={decks}
               deckNames={game.replay?.setups.map((s) => s.deck.name)}
+              onFinished={
+                game.net?.role === "guest" || !game.replay
+                  ? undefined
+                  : (state, startedAt) => {
+                      const host = game.net?.role === "host" ? game.net : null;
+                      const names = game.replay!.setups.map((s, i) => (host ? host.seatDecks()[i]?.name : undefined) ?? s.deck.name);
+                      recordGame(buildRecord(state, names, startedAt));
+                    }
+              }
               onReplay={
                 game.replay && game.net?.role !== "guest"
                   ? (picks) => {
@@ -161,6 +210,9 @@ export function App() {
             <GameSetup
               decks={decks}
               firstDeckId={playDeckId}
+              saved={saved}
+              onDiscardSaved={() => (setSaved(null), void clearSavedGame())}
+              onResume={(save, net) => setGame({ state: save.state, net, replay: { setups: save.setups, format: save.format } })}
               onStart={(setups, format) => setGame({ state: createGame(db, setups, format), replay: { setups, format } })}
               onNetStart={(state, net, replay) => setGame({ state, net, replay })}
             />

@@ -198,3 +198,34 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .setup-players.single { grid-template-columns: minmax(0, 460px); }
 .player-cmd { height: 92px; border-radius: 5px; box-shadow: 0 0 0 1px var(--accent, #d9a441), 0 4px 10px rgba(0, 0, 0, 0.5); }
 .net-players li .player-cmd { margin-right: 6px; }
+
+/* Joueur dont on attend une action : le panneau clignote doucement (coupé avec les animations). */
+@keyframes waiting-blink { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 202, 40, 0); } 50% { box-shadow: 0 0 14px 3px rgba(255, 202, 40, 0.75); } }
+.player-panel.waiting { border-color: #ffca28; animation: waiting-blink 1.2s ease-in-out infinite; }
+.no-anim .player-panel.waiting { animation: none; box-shadow: 0 0 10px 2px rgba(255, 202, 40, 0.7); }
+@media (prefers-reduced-motion: reduce) { .player-panel.waiting { animation: none; box-shadow: 0 0 10px 2px rgba(255, 202, 40, 0.7); } }
+
+/* Tapis de la table et dos des cartes (Options → Confort). */
+:root { --card-back: linear-gradient(135deg, #5a3a1a, #8a5a2a); }
+:root[data-back="bleu"] { --card-back: linear-gradient(135deg, #1b3a6b, #3f78c4); }
+:root[data-back="rouge"] { --card-back: linear-gradient(135deg, #5e1414, #b83a3a); }
+:root[data-back="noir"] { --card-back: repeating-linear-gradient(45deg, #15120c 0 6px, #2a2412 6px 12px); }
+:root[data-back="vert"] { --card-back: linear-gradient(135deg, #1c4a2a, #3f8f55); }
+.mini-back, .card-back, .look-new .board-new .mini-back { background: var(--card-back); }
+:root[data-mat="vert"] .board-main { background: radial-gradient(ellipse at center, #1f5a35 0%, #123a22 100%); }
+:root[data-mat="bleu"] .board-main { background: radial-gradient(ellipse at center, #1d3566 0%, #0d1a38 100%); }
+:root[data-mat="rouge"] .board-main { background: radial-gradient(ellipse at center, #5a1c26 0%, #30101a 100%); }
+:root[data-mat="violet"] .board-main { background: radial-gradient(ellipse at center, #44285f 0%, #22123a 100%); }
+:root[data-mat="bois"] .board-main { background: repeating-linear-gradient(90deg, #4a3220 0 38px, #3f2a1a 38px 76px); }
+
+/* Chat en jeu */
+.chat-toggle { position: fixed; left: 10px; bottom: 10px; z-index: 35; background: var(--panel-2); border: 1px solid var(--accent); border-radius: 18px; padding: 6px 12px; }
+.chat-badge { margin-left: 6px; background: #d33; color: #fff; border-radius: 10px; padding: 0 6px; font-size: 12px; }
+.chat-box { position: fixed; left: 10px; bottom: 10px; z-index: 35; width: 320px; max-width: calc(100vw - 20px); background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+.chat-head { display: flex; justify-content: space-between; align-items: center; }
+.chat-log { height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.chat-line.mine { color: var(--accent); }
+.chat-quick { display: flex; flex-wrap: wrap; gap: 4px; }
+.chat-quick button { font-size: 12px; padding: 2px 8px; }
+.chat-form { display: flex; gap: 4px; }
+.chat-form input { flex: 1; min-width: 0; }

@@ -235,6 +235,7 @@ export function NetJoin({ decks, onStart }: Props) {
   const [name, setName] = useState(() => remember("name", "Joueur 2"));
   const [address, setAddress] = useState(() => remember("address", ""));
   const [deckId, setDeckId] = useState(decks[0]?.id ?? "");
+  const [spectate, setSpectate] = useState(false);
   const [session, setSession] = useState<GuestSession | null>(null);
   const [players, setPlayers] = useState<LobbyPlayer[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -244,7 +245,7 @@ export function NetJoin({ decks, onStart }: Props) {
   useEffect(() => () => void (!started.current && session?.close()), [session]);
 
   const connect = () => {
-    if (!deck || !address.trim()) return;
+    if ((!deck && !spectate) || !address.trim()) return;
     store("name", name);
     store("address", address.trim());
     const s = new GuestSession();
@@ -260,7 +261,7 @@ export function NetJoin({ decks, onStart }: Props) {
       setSession(null);
       setPlayers(null);
     });
-    s.connect(address, name.trim() || "Invité", deckInput(deck));
+    s.connect(address, name.trim() || "Invité", spectate || !deck ? null : deckInput(deck), spectate);
     setSession(s);
     setError(null);
   };
@@ -274,12 +275,21 @@ export function NetJoin({ decks, onStart }: Props) {
   return (
     <div className="net-panel">
       <div className="setup-players single">
-        <DeckChoice decks={decks} deckId={deckId} onChange={setDeckId} disabled={!!session}>
+        {spectate ? (
           <label>
             Ton nom <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} disabled={!!session} />
           </label>
-        </DeckChoice>
+        ) : (
+          <DeckChoice decks={decks} deckId={deckId} onChange={setDeckId} disabled={!!session}>
+            <label>
+              Ton nom <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} disabled={!!session} />
+            </label>
+          </DeckChoice>
+        )}
       </div>
+      <label className="check" title="Tu suis la partie sans jouer : tu ne vois ni les mains ni les bibliothèques. Tu peux rejoindre en cours de partie.">
+        <input type="checkbox" checked={spectate} onChange={(e) => setSpectate(e.target.checked)} disabled={!!session} /> 👁 Regarder seulement (spectateur)
+      </label>
       <div className="row">
         <label>
           Adresse de l'hôte{" "}
@@ -292,7 +302,7 @@ export function NetJoin({ decks, onStart }: Props) {
           />
         </label>
         {!session ? (
-          <button className="primary" disabled={!deck || !address.trim()} onClick={connect}>
+          <button className="primary" disabled={(!deck && !spectate) || !address.trim()} onClick={connect}>
             Se connecter
           </button>
         ) : (

@@ -9,6 +9,8 @@ import "./styles.css";
 import "./game/game.css";
 import "./look-new.css";
 import { applyLook } from "./look.ts";
+import { applyComfort } from "./comfort.ts";
 
 applyLook();
+applyComfort();
 createRoot(document.getElementById("root")!).render(<App />);

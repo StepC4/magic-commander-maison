@@ -159,3 +159,27 @@ describe("salon de fin de partie", () => {
     expect(lobby && lobby.t === "lobby" && lobby.players[1].deckName).toBe("Animar, Soul of Elements");
   });
 });
+
+describe("chat en jeu", () => {
+  it("un message d'invité est relayé à tous avec son nom ; celui de l'hôte aussi", async () => {
+    const net = fakeTransport();
+    const host = new HostSession("Stéphane", deck("Bristly Bill, Spine Sower"), net.transport);
+    await host.open();
+    net.join(1, "Paul");
+    net.join(2, "Léa");
+    const seen: string[] = [];
+    host.chat.on((m) => seen.push(`${m.name}:${m.text}`));
+    net.sent.length = 0;
+    net.say(1, { t: "chat", text: "  Attends, je réponds  " });
+    host.sendChat("OK");
+    net.say(9, { t: "chat", text: "inconnu" });
+    net.say(1, { t: "chat", text: "   " });
+    expect(seen).toEqual(["Paul:Attends, je réponds", "Stéphane:OK"]);
+    const toLea = net.sent.filter((s) => s.id === 2 && s.msg.t === "chat").map((s) => s.msg);
+    expect(toLea).toEqual([
+      { t: "chat", seat: 1, name: "Paul", text: "Attends, je réponds" },
+      { t: "chat", seat: 0, name: "Stéphane", text: "OK" },
+    ]);
+    expect(host.chatLog).toHaveLength(2);
+  });
+});

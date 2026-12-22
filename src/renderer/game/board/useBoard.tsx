@@ -14,13 +14,14 @@ import type { GameState, ManaColor, Attack, Block, Action, Target, CardInstance 
 import { passKey, autoAction } from "../../../engine/autoPass.ts";
 import { askAi } from "../aiClient.ts";
 import { aiPauseMs } from "../../look.ts";
+import { playTurnChime } from "../../comfort.ts";
 import { sameTeam, isTwoHeaded, isOpponent } from "../../../engine/teams.ts";
 import { type Mode, type Menu, COLOR_LABEL, type Props } from "./types.ts";
 
 const ORDER_KEY = "mcm-order-triggers";
 
 /** État et gestionnaires de la table de jeu, partagés par les morceaux de son rendu. */
-export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNames }: Props) {
+export function useBoard({ initial, net, onQuit, onProgress, onReplay, onRoom, decks, deckNames }: Props) {
   const [history, setHistory] = useState<GameState[]>([initial]);
   const state = history[history.length - 1];
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +57,7 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
   const aiActs = (st: GameState, p: number | null) => p !== null && isAi(decider(st, p));
   const humans = initial.players.filter((p) => !aiShown.includes(p.id)).map((p) => p.id);
   const [seatView, setViewer] = useState<number>(() => {
-    if (net) return net.seat;
+    if (net) return net.role === "guest" && net.spectator ? 0 : net.seat;
     const first = whoMustAct(initial) ?? 0;
     return isAi(first) ? (humans[0] ?? first) : first;
   });
@@ -64,6 +65,8 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
   const viewer = net && state.mindslaver?.turn === state.turn && state.mindslaver.by === seatView ? state.mindslaver.target : seatView;
   const [notice, setNotice] = useState<string | null>(null);
   const guest = net?.role === "guest";
+  /** Spectateur : il regarde la table sans jouer ni voir de main. */
+  const spectator = net?.role === "guest" && net.spectator;
   const [attacks, setAttacks] = useState<Record<string, Attack>>({});
   // Cible d'attaque par défaut (clé « p:joueur » ou « pw:planeswalker »), appliquée aux nouveaux attaquants.
   const [defaultTarget, setDefaultTarget] = useState<string | null>(null);
@@ -78,10 +81,24 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
   const [hoverCombat, setHoverCombat] = useState<string | null>(null);
   const [zoneView, setZoneView] = useState<{ player: number; zone: "graveyard" | "exile" | "library" } | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const lastChime = useRef(0);
 
   const actor = whoMustAct(state);
   /** Le joueur affiché a demandé la main à sa prochaine priorité (bouton « Répondre à la prochaine occasion »). */
   const stopsNext = !!state.stopNext?.includes(seatView);
+
+  // Son « c'est à toi » : quand on attend ma réponse (pas en partage d'écran à plusieurs humains), s'il dure un instant
+  // (une priorité passée automatiquement tout de suite, par exemple dans une grosse pile, ne sonne pas).
+  useEffect(() => {
+    if (actor === null || actor !== viewer || aiActs(state, viewer) || (!net && humans.length > 1)) return;
+    const t = setTimeout(() => {
+      if (Date.now() - lastChime.current > 4000) {
+        lastChime.current = Date.now();
+        playTurnChime();
+      }
+    }, 450);
+    return () => clearTimeout(t);
+  }, [actor, viewer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Changement de joueur : on affiche le rideau pour cacher la main.
   useEffect(() => {
@@ -153,6 +170,10 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
   };
 
   const dispatch = (...actions: Action[]): boolean => {
+    if (spectator) {
+      setError("Tu regardes la partie : tu ne peux pas jouer.");
+      return false;
+    }
     if (net && actions.some((a) => decider(latest.current, a.player) !== net.seat)) {
       setError("Ce joueur est contrôlé par un autre joueur ce tour-ci (Mindslaver).");
       return false;
@@ -186,7 +207,7 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
       /* stockage indisponible */
     }
     const seat = net ? net.seat : humans.length === 1 ? humans[0] : null;
-    if (!saved || seat === null || isAi(seat) || latest.current.orderTriggers?.includes(seat)) return;
+    if (!saved || seat === null || spectator || seat < 0 || isAi(seat) || latest.current.orderTriggers?.includes(seat)) return;
     dispatch({ type: "orderTriggersOption", player: seat, on: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -235,6 +256,9 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
   useEffect(() => {
     if (net?.role === "host") net.publish(state);
   }, [state, net]);
+  useEffect(() => {
+    if (net?.role !== "guest") onProgress?.(state);
+  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Réseau, côté invité : on affiche ce que l'hôte envoie.
   useEffect(() => {
@@ -774,10 +798,10 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
 
   const contextFor = (inst: CardInstance) => (e: React.MouseEvent) => setMenu({ x: e.clientX, y: e.clientY, iid: inst.iid });
   return {
-    initial, net, onQuit, onReplay, onRoom, decks, deckNames, history, setHistory, state, error, setError, mode, setMode, modalPick, setModalPick, preview, setPreview, menu, setMenu, repeat, setRepeat,
+    initial, net, onQuit, onProgress, onReplay, onRoom, decks, deckNames, history, setHistory, state, error, setError, mode, setMode, modalPick, setModalPick, preview, setPreview, menu, setMenu, repeat, setRepeat,
     mix, setMix, tokenQuery, setTokenQuery, tokenCount, setTokenCount, openGroups, setOpenGroups, otherCounter, setOtherCounter, counterQty,
     setCounterQty, manaQty, setManaQty, loopTimes, setLoopTimes, loopDismissed, setLoopDismissed, curtainFor, setCurtainFor, useCurtain,
-    setUseCurtain, autoPass, setAutoPass, autoMana, setAutoMana, setOrderTriggers, aiShown, aiSeats, isAi, aiActs, humans, seatView, setViewer, viewer, notice,
+    setUseCurtain, autoPass, setAutoPass, autoMana, setAutoMana, setOrderTriggers, aiShown, aiSeats, isAi, aiActs, humans, seatView, setViewer, viewer, notice, spectator,
     setNotice, guest, attacks, setAttacks, defaultTarget, setDefaultTarget, attackDetail, setAttackDetail, stackBatch, setStackBatch, blocks,
     setBlocks, selectedBlocker, setSelectedBlocker, selection, setSelection, hoverStack, setHoverStack, hoverCombat, setHoverCombat, zoneView,
     setZoneView, logRef, actor, stopsNext, latest, autoPassRef, passedRef, play, dispatch, aiCount, undo, lastSpace, tapAll, me, opponents,
