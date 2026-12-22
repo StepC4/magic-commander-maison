@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
+import { canBlock } from "../src/engine/characteristics.ts";
 import { applyAction, createGame, isSorcerySpeed } from "../src/engine/game.ts";
 import { dealDamage, gainLife, opponents } from "../src/engine/ops.ts";
 import { isActive, teamOf } from "../src/engine/teams.ts";
@@ -161,5 +162,17 @@ describe("Troll à deux têtes", () => {
     t.players[3].commanderDamage[cmd] = 21;
     t = act(t, { type: "manualLife", player: 0, target: 0, delta: 0 });
     expect(t.players[1].lost && t.players[3].lost).toBe(true);
+  });
+  it("traversée : si un défenseur contrôle le terrain, son coéquipier ne peut pas bloquer non plus (810.7d)", () => {
+    const s = started();
+    const att = put(s, 0, "Llanowar Elves");
+    s.cards[att].grants.push("Mountainwalk");
+    const blocker = put(s, 3, "Bonecrusher Giant");
+    expect(canBlock(cards, s, s.cards[blocker], s.cards[att])).toBe(true);
+    put(s, 1, "Mountain");
+    expect(canBlock(cards, s, s.cards[blocker], s.cards[att])).toBe(false);
+    // Sans équipes, un joueur sans montagne peut toujours bloquer.
+    s.teams = undefined;
+    expect(canBlock(cards, s, s.cards[blocker], s.cards[att])).toBe(true);
   });
 });
