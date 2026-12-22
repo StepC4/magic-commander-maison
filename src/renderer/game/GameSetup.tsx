@@ -4,6 +4,8 @@ import { db } from "../db.ts";
 import { validateDeck, FORMAT_LABELS, type Deck, type Format } from "../../shared/deckValidation.ts";
 import type { GameState, PlayerSetup } from "../../engine/types.ts";
 import type { NetSession } from "../net/session.ts";
+import type { SavedGame } from "../../shared/savedGame.ts";
+import { ResumeGame } from "./ResumeGame.tsx";
 import { NetHost, NetJoin } from "./NetLobby.tsx";
 import { SetupCommander, randomDeckId } from "./DeckChoice.tsx";
 
@@ -12,6 +14,10 @@ interface Props {
   /** Deck choisi avec « Jouer ce deck » (nouveau look) : donné au joueur 1. */
   firstDeckId?: string | null;
   onStart(setups: PlayerSetup[], format: Format): void;
+  /** Partie interrompue à reprendre (proposée en haut de l'écran). */
+  saved?: SavedGame | null;
+  onDiscardSaved?(): void;
+  onResume?(save: SavedGame, net?: NetSession): void;
   onNetStart(state: GameState, session: NetSession, replay?: { setups: PlayerSetup[]; format: Format }): void;
 }
 
@@ -21,7 +27,7 @@ const DEFAULT_NAMES = ["Joueur 1", "Joueur 2", "Joueur 3", "Joueur 4"];
 
 export { randomDeckId };
 
-export function GameSetup({ decks, firstDeckId, onStart, onNetStart }: Props) {
+export function GameSetup({ decks, firstDeckId, saved, onDiscardSaved, onResume, onStart, onNetStart }: Props) {
   const playable = decks.filter((d) => d.commanders.length > 0);
   const [setupMode, setSetupMode] = useState<SetupMode>("local");
   const [count, setCount] = useState(2);
@@ -67,6 +73,7 @@ export function GameSetup({ decks, firstDeckId, onStart, onNetStart }: Props) {
 
   return (
     <div className="setup">
+      {saved && onResume && onDiscardSaved && <ResumeGame saved={saved} onResume={onResume} onDiscard={onDiscardSaved} />}
       <h2>Nouvelle partie</h2>
       <div className="setup-modes">
         {(
