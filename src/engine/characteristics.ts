@@ -1,6 +1,6 @@
 // Caractéristiques d'un exemplaire en jeu : force, endurance, types, mots-clés.
 // Elles tiennent compte des effets continus des autres permanents (seigneurs, équipements…).
-import { isActive } from "./teams.ts";
+import { isActive, teamOf } from "./teams.ts";
 import { lookupCard, type Card, type CardDb } from "../shared/cards.ts";
 import { emblemStatic, scriptFor, type StaticAbility } from "./cardScripts.ts";
 import type { CardInstance, GameState } from "./types.ts";
@@ -444,8 +444,8 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (!isCreature(cardData(db, blocker))) return false;
   // « Ce jeton ne peut pas bloquer » (Mite de Mirrex).
   if (/^(?:This (?:token|creature)|Skrelv) can't block(?: and can't be blocked)?\.$/m.test(cardData(db, blocker).oracleText) && !blocker.suppressed) return false;
-  // Traversée (Mountainwalk…) : imblocable si le défenseur contrôle un terrain du type voulu.
-  if (state) for (const [walk, type] of [["Plainswalk", "Plains"], ["Islandwalk", "Island"], ["Swampwalk", "Swamp"], ["Mountainwalk", "Mountain"], ["Forestwalk", "Forest"]] as const) if (hasKeyword(db, state, attacker, walk) && battlefieldOf(state, blocker.controller).some((o) => cardData(db, o).typeLine.includes(type))) return false;
+  // Traversée (Mountainwalk…) : imblocable si le défenseur contrôle un terrain du type voulu (810.7d : en Troll à deux têtes, toute l'équipe qui défend).
+  if (state) for (const [walk, type] of [["Plainswalk", "Plains"], ["Islandwalk", "Island"], ["Swampwalk", "Swamp"], ["Mountainwalk", "Mountain"], ["Forestwalk", "Forest"]] as const) if (hasKeyword(db, state, attacker, walk) && teamOf(state, blocker.controller).some((p) => battlefieldOf(state, p).some((o) => cardData(db, o).typeLine.includes(type)))) return false;
   // Brazen Borrower : ne peut bloquer que des créatures avec le vol.
   if (/can block only creatures with flying/.test(cardData(db, blocker).oracleText) && !blocker.suppressed && !hasKeyword(db, state, attacker, "Flying")) return false;
   // Ombre : une créature avec l'ombre ne peut bloquer que des créatures avec l'ombre.
