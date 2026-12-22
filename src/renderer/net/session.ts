@@ -104,6 +104,14 @@ export class HostSession {
     return this.seats.map((s) => ({ name: s.name, deck: s.deck, ...(s.ai ? { ai: true } : {}) }));
   }
 
+  /** Reprise d'une partie interrompue : mêmes places, personne n'est encore là ; les invités reviennent avec leur nom. */
+  resume(setups: { name: string; deck: DeckInput; ai?: boolean }[], state: GameState) {
+    this.seats = setups.map((s, i) => ({ name: s.name, deck: s.deck, clientId: null, ...(s.ai && i > 0 ? { ai: true } : {}) }));
+    this.started = true;
+    this.game = state;
+    this.lobby.emit(this.players());
+  }
+
   /** Ce siège peut-il agir pour ce joueur (Mindslaver) ? */
   actsFor: ((seat: number, player: number) => boolean) | null = null;
 
@@ -163,6 +171,7 @@ export class HostSession {
         if (seat < 0) return this.refuse(id, "La partie a déjà commencé. Pour revenir après une coupure, reprends exactement le même nom.");
         this.seats[seat].clientId = id;
         this.notice.emit(`${this.seats[seat].name} est revenu dans la partie.`);
+        this.lobby.emit(this.players());
         if (this.game) this.publish(this.game);
         return;
       }
@@ -192,6 +201,7 @@ export class HostSession {
     if (this.started) {
       this.seats[seat].clientId = null;
       this.notice.emit(`${name} s'est déconnecté. Il peut revenir avec « Rejoindre une partie » et le même nom.`);
+      this.lobby.emit(this.players());
     } else {
       this.seats.splice(seat, 1);
       this.notice.emit(`${name} a quitté le salon.`);
