@@ -6,7 +6,7 @@ import { ab, act, cards, harness, missingCards, named, settle } from "./setup/de
 import { parseDeckList } from "../src/shared/deckParser.ts";
 
 const extra = readFileSync(new URL("../data/extra-cards.txt", import.meta.url), "utf8");
-const NAMES = parseDeckList(extra.split("sideboard de la liste Ashling de Stéphane.\n")[1]).main.map((c) => c.name);
+const NAMES = parseDeckList(extra.split(/sideboard de la liste Ashling de Stéphane\.\r?\n/)[1]).main.map((c) => c.name);
 // Le harnais ajoute aux terrains les cartes du sideboard testées.
 const { ready, take } = harness("ashling-the-limitless.txt", "Ashling, the Limitless", ["Mountain", "Forest", "Aethersnipe", "Lord of Extinction", "Jegantha, the Wellspring", "Fling", "Ingot Chewer"]);
 
