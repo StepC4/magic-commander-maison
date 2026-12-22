@@ -85,6 +85,29 @@ export function quickTargetScore(db: CardDb, s: GameState, me: number, t: Target
   return tax === null ? 0 : base - tax;
 }
 
+/**
+ * Un sort de blessures ne tue pas une créature trop endurante, et ni lui ni une destruction ne tuent une indestructible :
+ * la cible ne vaut alors presque rien, quelle que soit la valeur de la carte.
+ */
+export function removalFactor(db: CardDb, s: GameState, me: number, text: string, t: Target): number {
+  if (t.kind !== "card") return 1;
+  const inst = s.cards[t.iid];
+  if (!inst || inst.zone !== "battlefield" || sameTeam(s, inst.controller, me)) return 1;
+  if (/\b(exile|return|gain control|loses? all abilities|gets? -)/i.test(text)) return 1;
+  const card = safe(() => cardData(db, inst), undefined as Card | undefined);
+  if (!card || !isCreature(card)) return 1;
+  const dmg = /deals (\d+) damage to (?:any target|target|up to one target)/i.exec(text);
+  if (!dmg && !/destroy (up to one )?target/i.test(text)) return 1;
+  if (safe(() => hasKeyword(db, s, inst, "Indestructible"), false)) return 0.1;
+  if (dmg && !/destroy/i.test(text) && safe(() => toughness(db, s, inst), 0) - inst.damage > Number(dmg[1])) return 0.15;
+  return 1;
+}
+
+/** « Target creature you control fights / deals damage equal to its power » : c'est sa plus forte créature qu'il faut choisir. */
+export function biteSource(spec: TargetSpec, text: string): boolean {
+  return /YouControl$/.test(spec.kind) && /\bfights?\b|damage equal to (its|their) power/i.test(text);
+}
+
 function quickTargets(db: CardDb, s: GameState, me: number, specs: TargetSpec[], sourceIid: string | undefined, harmful: boolean): Target[] | null {
   const out: Target[] = [];
   for (const spec of specs) {
@@ -94,7 +117,9 @@ function quickTargets(db: CardDb, s: GameState, me: number, specs: TargetSpec[],
     const all = options.length ? options : safe(() => possibleTargets(s, db, spec, me, sourceIid), [] as Target[]);
     if (!all.length) return null;
     const reserve = pendingCost(db, s, sourceIid);
-    const scored = all.map((t) => ({ t, v: quickTargetScore(db, s, me, t, harmful, reserve) })).sort((a, b) => b.v - a.v);
+    const text = harmful ? sourceText(db, s, sourceIid) : "";
+    const bite = harmful && biteSource(spec, text);
+    const scored = all.map((t) => ({ t, v: bite && t.kind === "card" ? safe(() => power(db, s, s.cards[t.iid]), 0) : quickTargetScore(db, s, me, t, harmful, reserve) * (harmful ? removalFactor(db, s, me, text, t) : 1) })).sort((a, b) => b.v - a.v);
     out.push(scored[0].t);
   }
   return out;

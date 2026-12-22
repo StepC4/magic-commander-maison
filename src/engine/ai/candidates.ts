@@ -13,7 +13,7 @@ import { chainHold } from "../aiChain.ts";
 import type { Action, GameState, Target, ManaColor, CardInstance } from "../types.ts";
 import { safe, permanentValue } from "./evaluate.ts";
 import { hasComboPartner } from "./combos.ts";
-import { valueAnywhere, sourceText, HARMFUL, quickTargetScore, pendingCost } from "./quick.ts";
+import { valueAnywhere, biteSource, removalFactor, sourceText, HARMFUL, quickTargetScore, pendingCost } from "./quick.ts";
 import { tryActions } from "./simulate.ts";
 
 // ───────────────────────── Coups candidats ─────────────────────────
@@ -56,7 +56,8 @@ export function targetOptions(db: CardDb, s: GameState, me: number, specs: Targe
     const all = safe(() => possibleTargets(s, db, spec, me, sourceIid), [] as Target[]);
     // On garde les meilleures dans les deux sens (nuisible / bénéfique) : la simulation tranchera.
     const reserve = pendingCost(db, s, sourceIid);
-    const ranked = (dir: boolean) => all.map((t) => ({ t, v: quickTargetScore(db, s, me, t, dir, reserve) })).sort((x, y) => y.v - x.v).map((x) => x.t);
+    const bite = biteSource(spec, text);
+    const ranked = (dir: boolean) => all.map((t) => ({ t, v: bite && dir && t.kind === "card" ? safe(() => power(db, s, s.cards[t.iid]), 0) : quickTargetScore(db, s, me, t, dir, reserve) * (dir ? removalFactor(db, s, me, text, t) : 1) })).sort((x, y) => y.v - x.v).map((x) => x.t);
     const a = ranked(harmful).slice(0, 5);
     const b = ranked(!harmful).slice(0, 2);
     const seen = new Set<string>();
@@ -68,6 +69,13 @@ export function targetOptions(db: CardDb, s: GameState, me: number, specs: Targe
     });
   });
   if (perSpec.some((o) => !o.length)) return [];
+  // Deux cibles : les meilleures paires d'abord. Sinon la limite s'arrêtait à la première créature, avec chaque cible adverse.
+  if (perSpec.length === 2) {
+    const id = (t: Target) => (t.kind === "player" ? `p${t.player}` : t.iid);
+    const pairs = perSpec[0].flatMap((a, i) => perSpec[1].map((b, j) => ({ a, b, rank: i + j })));
+    const distinct = pairs.filter((p) => id(p.a) !== id(p.b));
+    return (distinct.length ? distinct : pairs).sort((x, y) => x.rank - y.rank).slice(0, limit).map((p) => [p.a, p.b]);
+  }
   // Produit cartésien limité, sans cibler deux fois la même chose.
   let combos: Target[][] = [[]];
   for (const opts of perSpec) {
