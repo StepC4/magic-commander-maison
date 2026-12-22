@@ -2,7 +2,7 @@
 import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { loyaltyGain } from "../ops.ts";
 import { type ActivatedAbility, scriptFor, emblemAbility, costOf, defineChoice } from "../cardScripts.ts";
-import { abilitiesLost, hasCreatureType, cardData, grantsFor, battlefieldOf, isCreature, hasKeyword, power, isLand, isPlaneswalker } from "../characteristics.ts";
+import { subtypes, abilitiesLost, hasCreatureType, cardData, grantsFor, battlefieldOf, isCreature, hasKeyword, power, isLand, isPlaneswalker } from "../characteristics.ts";
 import { emit } from "../events.ts";
 import { parseCost } from "../mana.ts";
 import { lifeLocked, canBeSacrificed, addCounters, log, playerName, payLife, moveSacrificed, moveCard, describeTarget } from "../ops.ts";
@@ -42,7 +42,7 @@ export function abilityList(db: CardDb, state: GameState, inst: CardInstance): {
   const faceUp = inst.zone === "battlefield" && inst.faceDown?.cost && emblemAbility("faceUp") ? [{ ab: emblemAbility("faceUp").ability, key: "@emblem:faceUp" }] : [];
   // Archway of Innovation : le prochain sort lancé ce tour-ci a l'improvisation.
   const improviseNext = inst.zone === "hand" && state.players[inst.owner]?.improviseTurn === state.turn && emblemAbility("improviseNext") ? [{ ab: emblemAbility("improviseNext").ability, key: "@emblem:improviseNext" }] : [];
-  return [...own, ...merged, ...granted, ...dragonGodAbilities(db, state, inst), ...improviseNext, ...cauldronAbilities(db, state, inst), ...emblems, ...tempEmblems, ...marvinAbilities(db, state, inst), ...snoopAbilities(db, state, inst), ...faceUp];
+  return [...own, ...merged, ...granted, ...dragonGodAbilities(db, state, inst), ...improviseNext, ...cauldronAbilities(db, state, inst), ...emblems, ...tempEmblems, ...marvinAbilities(db, state, inst), ...(inst.zone === "battlefield" && inst.copied?.oracleText.includes("except it has flying and this ability") ? [{ ab: scriptFor(db, lookupCard(db, "Likeness Looter")!).activated[1], key: "Likeness Looter#a1" }] : []), ...snoopAbilities(db, state, inst), ...faceUp];
 }
 
 /** Nicol Bolas, Dragon-God : toutes les capacités de loyauté des autres planeswalkers sur le champ de bataille. */
@@ -143,13 +143,18 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
   if (c.discard && state.players[player].hand.filter((i) => i !== inst.iid && (!c.discardFilter || c.discardFilter(db, state, state.cards[i]))).length < c.discard) return "Pas assez de cartes à défausser.";
   if (c.tapCreatures) {
     const avail = battlefieldOf(state, player).filter((i) => !i.tapped && i.iid !== (c.tap ? inst.iid : "") && c.tapCreatures!.filter(db, state, i, inst));
-    const short = c.tapCreatures.minPower !== undefined ? avail.reduce((n, i) => n + power(db, state, i), 0) < c.tapCreatures.minPower : avail.length < c.tapCreatures.n;
+    const short = c.tapCreatures.minPower !== undefined ? avail.reduce((n, i) => n + crewPower(db, state, i), 0) < c.tapCreatures.minPower : avail.length < c.tapCreatures.n;
     if (short) return `Il faut engager ${c.tapCreatures.label}.`;
   }
   if (revoked(db, state, inst, !!ab.isMana)) return `Les capacités de ${inst.name} ne peuvent pas être activées (Phyrexian Revoker ou Pithing Needle).`;
-  if (c.exileFromGraveyard && state.players[player].graveyard.filter((i) => i !== inst.iid).length < c.exileFromGraveyard) return `Il faut ${c.exileFromGraveyard} cartes dans ton cimetière.`;
+  if (c.exileFromGraveyard && state.players[player].graveyard.filter((i) => i !== inst.iid && (!c.exileFromGraveyardFilter || c.exileFromGraveyardFilter(db, state, state.cards[i]))).length < c.exileFromGraveyard) return `Il faut ${c.exileFromGraveyard} cartes dans ton cimetière.`;
   if (ab.restriction) return ab.restriction(db, state, inst);
   return null;
+}
+
+/** Force comptée pour piloter ou seller (les jetons Pilote comptent pour 2 de plus). */
+function crewPower(db: CardDb, state: GameState, inst: CardInstance): number {
+  return power(db, state, inst) + (/as though its power were 2 greater/.test(cardData(db, inst).oracleText) ? 2 : 0);
 }
 
 /** Retire un marqueur d'un permanent : la sorte est demandée si le permanent en porte plusieurs. */
@@ -210,7 +215,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
     const minPower = c.tapCreatures.minPower;
     const ok =
       (minPower !== undefined
-        ? choices.length > 0 && choices.reduce((n, i) => n + (state.cards[i] ? power(db, state, state.cards[i]) : 0), 0) >= minPower
+        ? choices.length > 0 && choices.reduce((n, i) => n + (state.cards[i] ? crewPower(db, state, state.cards[i]) : 0), 0) >= minPower
         : choices.length === c.tapCreatures.n) &&
       new Set(choices).size === choices.length &&
       choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && !state.cards[i].tapped && !(c.tap && i === inst.iid) && c.tapCreatures!.filter(db, state, state.cards[i], inst));
@@ -219,6 +224,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   const costMv = choices.map((i) => (state.cards[i] ? cardData(db, state.cards[i]).cmc : 0));
   // Force des permanents sacrifiés, relevée avant le sacrifice (Altar of Dementia).
   const costPower = choices.map((i) => (state.cards[i] && state.cards[i].zone === "battlefield" && isCreature(cardData(db, state.cards[i])) ? power(db, state, state.cards[i]) : 0));
+  const costTypes = choices.map((i) => (state.cards[i] ? (cardData(db, state.cards[i]).keywords.includes("Changeling") ? ["*"] : subtypes(cardData(db, state.cards[i]))) : []));
   const costProblem = ab.checkCost?.(db, state, inst, targets, costMv);
   if (costProblem) throw new RuleError(costProblem);
   const poolBefore = { ...state.players[player].manaPool };
@@ -253,7 +259,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
     if (hand.length) log(state, `${playerName(state, player)} se défausse de sa main (${hand.length} carte(s)).`);
   }
   if (c.exileFromGraveyard) {
-    const gone = state.players[player].graveyard.filter((i) => i !== inst.iid).slice(0, c.exileFromGraveyard);
+    const gone = state.players[player].graveyard.filter((i) => i !== inst.iid && (!c.exileFromGraveyardFilter || c.exileFromGraveyardFilter(db, state, state.cards[i]))).slice(0, c.exileFromGraveyard);
     for (const i of gone) moveCard(state, i, "exile");
     log(state, `${playerName(state, player)} exile ${gone.map((i) => state.cards[i]?.name).join(", ")} de son cimetière.`);
   }
@@ -268,7 +274,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
     label: `${inst.name} : ${ab.label}${targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""}`,
     ability: entry.key,
     source: inst.iid,
-    data: { ...(action.color ? { color: action.color } : {}), ...(choices.length ? { costChoices: choices, costMv, costPower } : {}), spentColors },
+    data: { ...(action.color ? { color: action.color } : {}), ...(choices.length ? { costChoices: choices, costMv, costPower, costTypes } : {}), spentColors },
   };
   // Badgermole Cub : une créature engagée pour du mana donne {G} de plus.
   if (ab.isMana && c.tap && isCreature(cardData(db, inst))) badgermole(db, state, player);

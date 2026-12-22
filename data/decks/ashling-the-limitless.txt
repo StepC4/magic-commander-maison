@@ -1,0 +1,93 @@
+// NOM DU DECK : Ashling Elementals
+1 Evolving Wilds
+1 Escape Tunnel
+1 Terramorphic Expanse
+1 Lightning Greaves
+1 Chandra's Embercat
+1 Unclaimed Territory
+7 Forest
+5 Mountain
+1 Semblance Anvil
+1 Graveshifter
+1 Nevermaker
+1 Birds of Paradise
+1 Cavalier of Dawn
+1 Smokebraider
+1 Omnath, Locus of the Roil
+1 Brighthearth Banneret
+1 Flamekin Village
+1 Lightning Skelemental
+1 Foundation Breaker
+1 Thunderkin Awakener
+1 Frontier Bivouac
+1 Spitebellows
+1 Mulldrifter
+1 Champion of the Path
+1 Flamebraider
+1 Flamekin Harbinger
+1 Eclipsed Realms
+1 Primal Beyond
+1 Animar, Soul of Elements
+1 Command Tower
+1 Path of Ancestry
+1 Leafkin Druid
+1 Island
+1 Swamp
+1 Herald's Horn
+1 Omnath, Locus of Rage
+1 Selvala, Heart of the Wilds
+1 Jubilation
+1 Elemental Bond
+1 Shinestriker
+1 Leafkin Avenger
+1 Shroudstomper
+1 Bramble Familiar // Fetch Quest
+1 Tyrant of Discord
+1 Catalyst Elemental
+1 Shriekmaw
+1 Undying Malice
+1 Not Dead After All
+1 Feign Death
+1 Llanowar Wastes
+1 Blooming Marsh
+1 Savage Lands
+1 Nova Chaser
+1 Neurok Stealthsuit
+1 Maelstrom Wanderer
+1 Secluded Courtyard
+1 Sunderflock
+1 Twinflame Travelers
+1 Yarok, the Desecrated
+1 Vernal Sovereign
+1 Greenwarden of Murasa
+1 Lamentation
+1 Subterfuge
+1 Risen Reef
+1 Ancient Ziggurat
+1 Supernatural Stamina
+1 Aspect of Mongoose
+1 Evolutionary Leap
+1 Garruk's Uprising
+1 Up the Beanstalk
+1 Blackcleave Cliffs
+1 Vibrant Cityscape
+1 Sol Ring
+1 Sulfurous Springs
+1 Tangled Florahedron // Tangled Vale
+1 Arcane Signet
+1 Swiftfoot Boots
+1 Incandescent Soulstoke
+1 Cavalier of Gales
+1 Generator Servant
+1 Mournwhelk
+1 Liege of the Tangle
+1 Titan of Industry
+1 Sakura-Tribe Elder
+1 Underground River
+1 Pyre of Heroes
+1 Greater Good
+1 Gathering Stone
+1 Temur Battlecrier
+
+Commander
+1 Ashling, the Limitless

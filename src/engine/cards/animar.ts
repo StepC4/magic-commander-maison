@@ -6,7 +6,7 @@ import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, 
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isEnchantment, isInstant, isLand, isLegendary, isPlaneswalker, isSorcery, power } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
 import { askYesNo, autoPay, counterItem, stackItemSpecs } from "../game.ts";
-import { addCounters, createToken, dealDamage, drawCards, gainLife, log, moveCard, payLife, playerName, tokenDef } from "../ops.ts";
+import { sacrifice, addCounters, createToken, dealDamage, drawCards, gainLife, log, moveCard, payLife, playerName, tokenDef } from "../ops.ts";
 import { isValidTarget } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor, StackItem, Target } from "../types.ts";
 import { earthbend } from "./lib/actions.ts";
@@ -46,8 +46,8 @@ export const evokeSacrifice: TriggeredAbility = {
   condition: (_db, _s, me, e) => e.iid === me.iid && me.castMode === "evoke",
   resolve: ({ state, source }) => {
     if (source?.zone !== "battlefield") return;
-    moveCard(state, source.iid, "graveyard");
     log(state, `${source.name} (évoquée) est sacrifiée.`);
+    sacrifice(state, source.iid);
   },
 };
 

@@ -141,6 +141,21 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "poser beaucoup de Gobelins, les renforcer avec les seigneurs, puis attaquer en masse ou les sacrifier pour blesser (Pashalik, Goblin Bombardment)",
     engine: ["Pashalik Mons", "Krenko, Mob Boss", "Goblin King", "Goblin Trashmaster", "Goblin Chieftain", "Goblin Warchief", "Goblin Bombardment", "Goblin Sharpshooter", "Goblin Rabblemaster", "Rundvelt Hordemaster", "Torbran, Thane of Red Fell"],
   },
+  "Doran, Besieged by Time": {
+    style: "aggro",
+    summary: "accélérer, poser des Sylvins à grosse endurance, puis attaquer avec Doran et drainer avec Jaws of Defeat",
+    engine: ["Doran, Besieged by Time", "Doran, the Siege Tower", "Jaws of Defeat", "Timber Protector", "Orchard Warden", "Colfenor, the Last Yew", "Quickbeam, Upstart Ent", "Bosk Banneret", "Primal Rage", "Elemental Bond"],
+  },
+  "Ashling, the Limitless": {
+    style: "value",
+    summary: "accélérer, évoquer les Élémentaux à effet d'arrivée pour que Ashling en garde une copie, doubler les déclenchements puis submerger la table",
+    engine: ["Ashling, the Limitless", "Yarok, the Desecrated", "Twinflame Travelers", "Risen Reef", "Incandescent Soulstoke", "Omnath, Locus of Rage", "Champion of the Path", "Smokebraider", "Flamebraider"],
+  },
+  "Alela, Cunning Conqueror": {
+    style: "value",
+    summary: "jouer au moment des adversaires (éphémères, éclair) pour créer des Fées, les renforcer, puis attaquer dans les airs en contrant",
+    engine: ["Alela, Cunning Conqueror", "Scion of Oona", "Tegwyll, Duke of Splendor", "Obyra, Dreaming Duelist", "Bitterblossom", "Faerie Tauntings", "Bident of Thassa", "Anowon, the Ruin Thief", "Talion, the Kindly Lord"],
+  },
   "Vraska, Soul of Stone": {
     style: "value",
     summary: "accélérer, lancer des sorts non-créatures pour créer des Sculptures-Trésors avec Vraska, poser des artefacts et des jetons (Thopters, Gnomes) avec Thopter Spy Network, Wanderglyph et Stridehangar Automaton, puis frapper avec Salvation Engine et Craterclaw Colossus",

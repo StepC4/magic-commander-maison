@@ -9,7 +9,7 @@ import { isActive, isOpponent } from "../teams.ts";
 import type { GameState, Pending, CardInstance, ManaColor } from "../types.ts";
 import { RuleError } from "./setup.ts";
 import { getCard, landFaces, landBack } from "./actions.ts";
-import { playableBy } from "./costs.ts";
+import { playableBy, muldrothaType, useMuldrotha } from "./costs.ts";
 
 // ───────────────────────── Terrains et mana ─────────────────────────
 
@@ -107,6 +107,7 @@ export function landLimit(db: CardDb, state: GameState, player: number): number 
     const text = cardData(db, i).oracleText;
     if (/You may play an additional land on each of your turns/.test(text)) extra += 1;
     if (/You may play two additional lands on each of your turns/.test(text)) extra += 2;
+    if (/You may play any number of lands on each of your turns/.test(text)) extra += 99; // Fastbond
   }
   // Rites of Flourishing : chaque joueur peut jouer un terrain supplémentaire pendant chacun de ses tours.
   for (const iid of state.battlefield) {
@@ -122,7 +123,7 @@ export function landSourceOk(db: CardDb, state: GameState, player: number, inst:
   if (inst.zone === "exile") return playableBy(state, player, inst);
   const grants = grantsFor(db, state, inst).filter((g) => g.grantor.controller === player);
   if (inst.zone === "library") return inst.owner === player && state.players[player].library[0] === inst.iid && grants.some((g) => g.st.landFromTop);
-  if (inst.zone === "graveyard") return inst.owner === player && grants.some((g) => g.st.landFromGraveyard);
+  if (inst.zone === "graveyard") return inst.owner === player && (grants.some((g) => g.st.landFromGraveyard) || !!muldrothaType(db, state, player, inst));
   return false;
 }
 
@@ -137,6 +138,7 @@ export function playLand(db: CardDb, state: GameState, player: number, iid: stri
   if (!faces.includes(back)) throw new RuleError(back ? "La face arrière de cette carte n'est pas un terrain." : "La face avant de cette carte n'est pas un terrain.");
   if (!isSorcerySpeed(state, player)) throw new RuleError("Un terrain se joue pendant ta phase principale, pile vide.");
   if (p.landsPlayed >= landLimit(db, state, player)) throw new RuleError("Tu as déjà joué tous tes terrains ce tour-ci.");
+  if (inst.zone === "graveyard" && !grantsFor(db, state, inst).some((g) => g.grantor.controller === player && g.st.landFromGraveyard)) useMuldrotha(db, state, player, inst);
   moveCard(state, iid, "battlefield");
   state.cards[iid].sick = false;
   state.cards[iid].controller = player;
@@ -255,8 +257,18 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     } else if (/^\{T\}: Add two mana in any combination of colors\. Spend this mana only to cast creature spells or activate abilities of creature sources\./.test(line)) {
       // Gwenna, Eyes of Gaea : deux mana répartis comme on veut, pour des sorts de créature ou des capacités de créatures.
       out.push({ colors: WUBRG, amount: 2, combo: true, only: "creatureOrAbility" });
+    } else if (/^\{T\}: Add two mana in any combination of colors\. Spend this mana only to cast Elemental spells or activate abilities of Elemental/.test(line)) {
+      // Smokebraider, Flamebraider.
+      out.push({ colors: WUBRG, amount: 2, combo: true, only: "elemental" });
+    } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast an Elemental spell or activate an ability of an Elemental\./.test(line)) {
+      out.push({ colors: WUBRG, amount: 1, only: "elemental" });
+    } else if (/^\{T\}: Add \{G\} for each creature with power 4 or greater you control\./.test(line)) {
+      const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && power(db, state, i) >= 4).length;
+      if (n > 0) out.push({ colors: ["G"], amount: n });
     } else if (/^\{T\}, Pay 1 life: Add one mana of any color\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, life: 1 });
+    } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a spell of the chosen type or activate an ability of a source of the chosen type\./.test(line) && inst.chosenType) {
+      out.push({ colors: WUBRG, amount: 1, only: `kin:${inst.chosenType}` });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a Sliver spell\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, only: "sliver" });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type\./.test(line) && inst.chosenType) {
@@ -409,10 +421,22 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
     if (!spell) return !!abilitySource && cardData(db, abilitySource).typeLine.includes("Class");
     return isInstant(cardData(db, spell)) || isSorcery(cardData(db, spell));
   }
+  // Eclipsed Realms : un sort ou la capacité d'une source du type choisi (créature ou non).
+  // Jegantha : la restriction (pas de générique) est appliquée au paiement.
+  if (only === "nogeneric") return true;
+  if (only.startsWith("kin:")) {
+    const src = spell ?? abilitySource;
+    return !!src && cardHasType(cardData(db, src), only.slice(4));
+  }
   if (only.startsWith("typeOrAbility:")) {
     const type = only.slice(14);
     const src = spell ?? abilitySource;
     return !!src && isCreature(cardData(db, src)) && cardHasType(cardData(db, src), type);
+  }
+  // Smokebraider, Primal Beyond : sorts d'Élémental et capacités d'Élémentaux.
+  if (only === "elemental") {
+    const src = spell ?? abilitySource;
+    return !!src && /\bElemental\b|Changeling/.test(`${cardData(db, src).typeLine} ${cardData(db, src).keywords.join(" ")}`);
   }
   if (!spell) return false;
   const card = cardData(db, spell);

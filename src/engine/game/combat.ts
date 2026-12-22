@@ -208,7 +208,9 @@ export function maxBlocks(db: CardDb, state: GameState, inst: CardInstance): num
   const text = cardData(db, inst).oracleText;
   if (/can block any number of creatures/i.test(text)) return Infinity;
   const m = /can block (an|one|two|three|four|five) additional creatures? each combat/i.exec(text);
-  const extra = (m ? NUMBER_WORDS[m[1].toLowerCase()] : 0) + inst.grants.filter((g) => g === "BlockAdditional").length;
+  // Brave the Sands : chaque créature de son contrôleur bloque une créature de plus.
+  const sands = state.battlefield.filter((i) => state.cards[i]?.name === "Brave the Sands" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length;
+  const extra = sands + (m ? NUMBER_WORDS[m[1].toLowerCase()] : 0) + inst.grants.filter((g) => g === "BlockAdditional").length;
   return 1 + extra;
 }
 
@@ -232,7 +234,9 @@ export function declareBlockers(db: CardDb, state: GameState, player: number, bl
   const teammateLater = defendersToAsk(state).some((d) => d !== player && sameTeam(state, d, player));
   for (const a of combat.attacks) {
     const n = blocks.filter((b) => b.attacker === a.attacker).length + combat.blocks.filter((b) => b.attacker === a.attacker).length;
-    if (n !== 1 || teammateLater || !hasKeyword(db, state, state.cards[a.attacker], "Menace")) continue;
+    // Alpha Authority : pas plus d'un bloqueur.
+    if (n > 1 && hasKeyword(db, state, state.cards[a.attacker], "CantBeDoubleBlocked")) throw new RuleError(`${state.cards[a.attacker].name} ne peut pas être bloqué par plus d'une créature.`);
+    if (n !== 1|| teammateLater || !hasKeyword(db, state, state.cards[a.attacker], "Menace")) continue;
     const earlier = combat.blocks.find((b) => b.attacker === a.attacker);
     if (!earlier) throw new RuleError(`${state.cards[a.attacker].name} a la menace : il faut au moins deux bloqueurs.`);
     // Le coéquipier a bloqué seul une créature avec la menace et personne ne l'a rejoint : ce blocage n'est pas permis.
@@ -399,7 +403,7 @@ export function combatDamage(db: CardDb, state: GameState, firstStrikeStep: bool
     if (inst?.zone === "battlefield") asks.push({ source: inst, recipients: attackersBlockedBy(state, blocker), blocking: true });
   }
   for (const { source, recipients, blocking } of asks) {
-    if (combat.assigned?.[source.iid] || recipients.length < 2) continue;
+    if (combat.assigned?.[source.iid] || recipients.length < 2 || source.grants.includes("AsUnblocked")) continue;
     if (state.ai?.includes(source.controller) || !strikesNow(db, state, source, firstStrikeStep, combat.struckFirst)) continue;
     const amount = combatAmount(db, state, source);
     const deathtouch = hasKeyword(db, state, source, "Deathtouch");
@@ -468,7 +472,8 @@ export function combatDamage(db: CardDb, state: GameState, firstStrikeStep: bool
       } else if (!overPw) rest = 0;
       if (rest > 0 && overPw) events.push(() => dealDamage(state, db, attacker, { kind: "player", player: attack.defender }, rest, true));
     };
-    if (!wasBlocked) {
+    // Tornado Elemental : blessures assignées comme s'il n'était pas bloqué (choisi au blocage).
+    if (!wasBlocked || attacker.grants.includes("AsUnblocked")) {
       hitDefender(dmg);
       continue;
     }

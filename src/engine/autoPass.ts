@@ -9,7 +9,7 @@ import { autoManaForSpell, autoManaForCost } from "./autoMana.ts";
 /** Le joueur qui a la priorité peut-il lancer un sort maintenant (mana compris) ? */
 export function hasPlayableSpell(db: CardDb, s: GameState, player: number, instantOnly: boolean): boolean {
   const p = s.players[player];
-  return [...p.hand, ...p.command, ...playableExile(s, player)].some((iid) => {
+  return [...p.hand, ...p.command, ...playableExile(s, player, db)].some((iid) => {
     const inst = s.cards[iid];
     if (!canCastNow(db, s, player, inst)) return false;
     const card = cardData(db, inst);

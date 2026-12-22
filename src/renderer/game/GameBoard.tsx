@@ -94,7 +94,7 @@ export function GameBoard(props: Props) {
                   />
                 </div>
               )}
-              {playableExile(state, viewer).map((iid) => (
+              {playableExile(state, viewer, db).map((iid) => (
                 <CardView
                   state={state}
                   key={iid}

@@ -1,0 +1,89 @@
+// NOM DU DECK : Alela's Pesky Faeries
+1 An Offer You Can't Refuse
+1 Wail of the Nim
+1 Underground River
+1 Kindred Discovery
+1 Arcane Denial
+1 Opt
+1 Peek
+1 Peppersmoke
+1 Sapphire Charm
+1 Silundi Vision // Silundi Isle
+1 Thought Scour
+1 Anowon, the Ruin Thief
+1 Archmage of Echoes
+1 Blightwing Bandit
+1 Brazen Borrower // Petty Theft
+1 Likeness Looter
+1 Mocking Doppelganger
+1 Nettling Nuisance
+1 Obyra, Dreaming Duelist
+1 Oona's Blackguard
+1 Rankle, Master of Pranks
+1 Scion of Oona
+1 Spellstutter Sprite
+1 Talion, the Kindly Lord
+1 Tegwyll, Duke of Splendor
+1 Wavebreak Hippocamp
+1 Clearwater Pathway // Murkwater Pathway
+1 Command Tower
+1 Darkslick Shores
+1 Dimir Aqueduct
+1 Drowned Catacomb
+1 Fabled Passage
+1 Path of Ancestry
+1 Polluted Delta
+1 Reliquary Tower
+1 Secluded Glen
+1 Shipwreck Marsh
+1 Sunken Hollow
+1 Tainted Isle
+1 Temple of Deceit
+1 Faerie Tauntings
+1 Dimir Signet
+1 Midnight Clock
+1 Misleading Signpost
+1 Talisman of Dominance
+1 Sol Ring
+1 Cling to Dust
+1 Curse of the Swine
+1 Eaten by Piranhas
+1 Force of Despair
+1 Mystic Reflection
+1 Pongify
+1 Rapid Hybridization
+1 You Are Already Dead
+1 Raise the Palisade
+1 Snap
+1 Bitterblossom
+1 Notorious Throng
+1 Theoretical Duplication
+1 Glasspool Mimic // Glasspool Shore
+1 Beyeen Veil // Beyeen Coast
+1 Hagra Mauling // Hagra Broodpit
+1 Darkwater Catacombs
+8 Island
+8 Swamp
+1 Leadership Vacuum
+1 Jwari Disruption // Jwari Ruins
+1 Sower of Temptation
+1 Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time
+1 March of Swirling Mist
+1 Harmonized Crescendo
+1 Soul Shatter
+1 Cyclonic Rift
+1 Reins of Power
+1 Arcane Signet
+1 Snuff Out
+1 Brainstorm
+1 Consider
+1 Mind Stone
+1 Thought Vessel
+1 Bident of Thassa
+1 Forbid
+1 Flatline
+1 Illusionist's Gambit
+1 Decoy Gambit
+
+Commander
+1 Alela, Cunning Conqueror

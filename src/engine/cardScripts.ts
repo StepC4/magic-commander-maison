@@ -40,6 +40,8 @@ export interface AbilityCost {
   removeCounterFrom?: { label: string };
   /** Exiler des cartes de son cimetière (les plus anciennes). */
   exileFromGraveyard?: number;
+  /** Les cartes exilées du cimetière doivent remplir cette condition (« exilez une carte Sylvin »). */
+  exileFromGraveyardFilter?(db: CardDb, state: GameState, inst: CardInstance): boolean;
   /** Engager des permanents dégagés que l'on contrôle : créatures (Supportive Parents, convocation) ou artefacts (Urza, improvisation). */
   tapCreatures?: {
     n: number;
@@ -58,6 +60,8 @@ export interface AdditionalCost {
   zone: "battlefield" | "hand";
   /** Cartes de la main défaussées (au cimetière) au lieu d'être exilées. */
   discard?: boolean;
+  /** Permanent exilé au lieu d'être sacrifié (« apercevoir et exiler » : Champion of the Path). */
+  exile?: boolean;
   /** Nombre de cartes à choisir (1 par défaut). */
   count?: number;
   /** Sacrifier (champ de bataille) ou exiler (main). */
@@ -270,6 +274,8 @@ export interface AltCost {
   resolve?(ctx: EffectCtx): void;
   /** Ce mode se lance à la vitesse d'un éphémère. */
   instant?: boolean | ((db: CardDb, state: GameState, player: number) => boolean);
+  /** Évasion : nombre d'autres cartes de son cimetière à exiler (choisies au lancement). */
+  escape?: number;
   /** Aventure : la carte part en exil et la créature pourra être lancée de là. */
   adventure?: boolean;
   /** Le mode est-il possible (main seulement, « descendu »…) ? */
@@ -309,6 +315,10 @@ export interface SpellScript {
   lifeX?: boolean;
   /** Coût de mana du sort lancé normalement, s'il diffère du coût imprimé (sorts à options payantes : Spree). */
   baseCost?: string;
+  /** Exil facultatif de cartes de la main au lancement : chacune réduit le coût (March of Swirling Mist). */
+  exileHand?: { each: number; label: string; filter(db: CardDb, state: GameState, inst: CardInstance): boolean };
+  /** Restriction de lancement (« ne lancez ce sort que pendant… »). */
+  castable?(db: CardDb, state: GameState, player: number): boolean;
   /** Delve : chaque carte exilée de son cimetière paie {1} (le joueur choisit les cartes au lancement). */
   delve?: boolean;
   /** Valeur maximale de X (Open the Way : le nombre de joueurs). */

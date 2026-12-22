@@ -40,13 +40,15 @@ export function keywordTrigger(state: GameState, name: string, controller: numbe
 function throneExtras(db: CardDb, state: GameState, inst: CardInstance, event: GameEvent): number {
   // Windcrag Siege (Mardu) vaut pour tous les permanents, pas seulement les créatures.
   const mardu = event.kind === "attacks" ? state.battlefield.filter((i) => state.cards[i]?.name === "Windcrag Siege" && state.cards[i].controller === inst.controller && state.cards[i].chosenType === "Mardu" && !abilitiesLost(db, state, state.cards[i])).length : 0;
-  if (!isCreature(cardData(db, inst))) return mardu;
+  // Twinflame Travelers : la capacité déclenchée d'un autre Élémental que l'on contrôle se déclenche une fois de plus.
+  const twins = hasCreatureType(db, state, inst, "Elemental") ? state.battlefield.filter((i) => i !== inst.iid && state.cards[i]?.name === "Twinflame Travelers" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length : 0;
+  if (!isCreature(cardData(db, inst))) return mardu + twins;
   // Annie Joins Up : une capacité déclenchée d'une créature légendaire que l'on contrôle se déclenche une fois de plus.
   const annies = isLegendary(cardData(db, inst)) ? state.battlefield.filter((i) => state.cards[i]?.name === "Annie Joins Up" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length : 0;
   // Delney, Streetwise Lookout : une capacité déclenchée d'une créature de force 2 ou moins que l'on contrôle se déclenche une fois de plus.
   const delneys = power(db, state, inst) <= 2 ? state.battlefield.filter((i) => state.cards[i]?.name === "Delney, Streetwise Lookout" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length : 0;
   // Windcrag Siege (Mardu) : une capacité déclenchée d'un permanent que l'on contrôle, provoquée par une créature qui attaque, se déclenche une fois de plus.
-  return mardu + annies + delneys + state.battlefield.filter((i) => {
+  return mardu + twins + annies + delneys + state.battlefield.filter((i) => {
     const t = state.cards[i];
     return !!t && t.name === "Roaming Throne" && t.iid !== inst.iid && t.controller === inst.controller && !!t.chosenType && !abilitiesLost(db, state, t) && hasCreatureType(db, state, inst, t.chosenType);
   }).length;
@@ -64,6 +66,7 @@ export function processEvents(db: CardDb, state: GameState) {
   // et voient les autres mourir (Scrap Trawler qui meurt avec d'autres artefacts).
   const diedTogether = new Map<string, CardInstance>();
   for (const e of state.events) if (e.kind === "dies" && e.snapshot && e.iid) diedTogether.set(e.iid, e.snapshot);
+  if (state.reflection && (state.reflection.used || state.reflection.turn !== state.turn)) delete state.reflection;
   while (state.events.length) {
     const event = state.events.shift()!;
     if (event.kind === "dies" && event.snapshot && event.iid) diedTogether.set(event.iid, event.snapshot);
@@ -72,6 +75,18 @@ export function processEvents(db: CardDb, state: GameState) {
       state.events.unshift({ kind: "landfall", iid: event.iid, player: state.cards[event.iid].controller });
     }
     const seen = new Set<string>();
+    // Theoretical Duplication : une créature non-jeton adverse arrive ce tour-ci.
+    if (event.kind === "etb" && event.iid && state.dupWatch?.length) {
+      const c = state.cards[event.iid];
+      for (const w of state.dupWatch) {
+        if (w.turn === state.turn && c && !c.isToken && isCreature(cardData(db, c)) && isOpponent(state, w.controller, c.controller)) state.triggers.push(keywordTrigger(state, "alDuplicate", w.controller, `Theoretical Duplication : copier ${c.name}`, event));
+      }
+    }
+    // Rebond : à son prochain entretien, le joueur peut relancer la carte depuis l'exil.
+    if (event.kind === "upkeep" && event.player !== undefined)
+      for (const c of Object.values(state.cards)) {
+        if (c.zone === "exile" && c.rebound === event.player) state.triggers.push(keywordTrigger(state, "alRebound", event.player, `${c.name} : rebond`, event, c.iid));
+      }
     // Règles générales liées à l'événement : « descendre », créatures mortes, initiative, emblèmes.
     if (event.kind === "toGraveyard" && event.iid && state.cards[event.iid] && event.player !== undefined) {
       if (isPermanentCard(cardData(db, state.cards[event.iid]))) state.players[event.player].descended = state.turn;
@@ -99,9 +114,27 @@ export function processEvents(db: CardDb, state: GameState) {
     if (event.kind === "dies" && event.iid && event.snapshot && !event.snapshot.isToken && isCreature(cardData(db, event.snapshot)) && (event.snapshot.counters["+1/+1"] ?? 0) <= 0 && hasKeyword(db, state, { ...event.snapshot, zone: "battlefield" } as CardInstance, "Undying")) {
       state.triggers.push(keywordTrigger(state, "undying", event.snapshot.owner, `${event.snapshot.name} meurt : elle revient avec un marqueur +1/+1 (persistance)`, event, event.iid));
     }
+    // Not Dead After All : revient engagée avec un Rôle Méchant.
+    if (event.kind === "dies" && event.iid && event.snapshot && !event.snapshot.isToken && event.snapshot.grants.includes("ReturnOnDeathWicked")) {
+      state.triggers.push(keywordTrigger(state, "returnOnDeathWicked", event.snapshot.owner, `${event.snapshot.name} meurt : elle revient avec un Rôle Méchant`, event, event.iid));
+    }
+    // Ashling : un sort d'Élémental évoqué grâce à elle est sacrifié en arrivant.
+    if (event.kind === "etb" && event.iid && state.cards[event.iid]?.castMode === "ashlingEvoke" && state.cards[event.iid].zone === "battlefield") {
+      const c = state.cards[event.iid];
+      state.triggers.push(keywordTrigger(state, "evokeGiven", c.controller, `${c.name} (évoquée) est sacrifiée`, event, c.iid));
+    }
+    // Subterfuge : « quand cette créature inflige des blessures de combat à un joueur, piochez autant de cartes ».
+    if (event.kind === "combatDamagePlayer" && event.iid && state.cards[event.iid]?.grants.includes("DrawOnCombatDamage")) {
+      const c = state.cards[event.iid];
+      state.triggers.push(keywordTrigger(state, "drawOnCombatDamage", c.controller, `${c.name} : piocher ${event.amount ?? 0} carte(s)`, event, c.iid));
+    }
     // Undying Malice : « Quand cette créature meurt, renvoie-la engagée sous le contrôle de son propriétaire avec un marqueur +1/+1 ».
     if (event.kind === "dies" && event.iid && event.snapshot && !event.snapshot.isToken && event.snapshot.grants.includes("ReturnOnDeathCounter")) {
       state.triggers.push(keywordTrigger(state, "returnOnDeathCounter", event.snapshot.owner, `${event.snapshot.name} meurt : elle revient engagée avec un marqueur +1/+1`, event, event.iid));
+    }
+    // Persistance donnée (Isilu, Cauldron of Souls) : sans marqueur -1/-1, elle revient avec un.
+    if (event.kind === "dies" && event.iid && event.snapshot && !event.snapshot.isToken && !((event.snapshot.counters["-1/-1"] ?? 0) > 0) && hasKeyword(db, state, { ...event.snapshot, zone: "battlefield" } as CardInstance, "PersistGranted")) {
+      state.triggers.push(keywordTrigger(state, "maybePersist", event.snapshot.owner, `${event.snapshot.name} meurt : persistance`, event, event.iid));
     }
     // Une créature (jeton compris) est morte ce tour-ci (Barad-dûr).
     if (event.kind === "dies" && event.snapshot && isCreature(cardData(db, event.snapshot))) state.creatureDiedTurn = state.turn;
@@ -305,6 +338,11 @@ export function processEvents(db: CardDb, state: GameState) {
         }).length;
         for (let k = 0; k < realms; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
       }
+      // Yarok : un permanent qui arrive déclenche une fois de plus les capacités des permanents de son contrôleur.
+      if ((event.kind === "etb" || event.kind === "landfall") && event.iid && inst.zone === "battlefield") {
+        const yaroks = state.battlefield.filter((i) => state.cards[i]?.name === "Yarok, the Desecrated" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length;
+        for (let k = 0; k < yaroks; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
+      }
       // Panharmonicon : un artefact ou une créature qui arrive déclenche une fois de plus.
       if (event.kind === "etb" && event.iid && state.cards[event.iid]) {
         const entering = cardData(db, state.cards[event.iid]);
@@ -346,17 +384,19 @@ export function processEvents(db: CardDb, state: GameState) {
     };
     for (const iid of [...state.battlefield]) if (state.cards[iid]) check(state.cards[iid]);
     // « Au début de votre entretien » depuis le cimetière (Squee, Goblin Nabob).
-    if (event.kind === "upkeep" && event.player !== undefined)
+    if ((event.kind === "upkeep" || event.kind === "landfall") && event.player !== undefined)
       for (const iid of [...state.players[event.player].graveyard]) {
         const card = state.cards[iid];
         scriptFor(db, cardData(db, card)).triggered.forEach((ab, i) => {
-          if (ab.event === "upkeep" && ab.fromGraveyard && ab.condition(db, state, card, event)) state.triggers.push(triggerItem(state, card, ab, `${card.name}#t${i}`, event));
+          if (ab.event === event.kind && ab.fromGraveyard && ab.condition(db, state, card, event)) state.triggers.push(triggerItem(state, card, ab, `${card.name}#t${i}`, event));
         });
       }
     // Cascade d'un sort qui a ce mot-clé lui-même.
     if (event.kind === "cast" && event.iid && state.cards[event.iid]) {
       const spell = state.cards[event.iid];
       if (cardData(db, spell).keywords.includes("Cascade")) {
+        // Maelstrom Wanderer : « Cascade, cascade » = deux cascades.
+        if (/^Cascade, cascade/m.test(cardData(db, spell).oracleText)) state.triggers.push({ id: `s${state.nextId++}`, name: spell.name, controller: spell.controller, targets: [], x: 0, label: `${spell.name} : seconde cascade`, ability: "@cascade", source: spell.iid, data: { event } });
         state.triggers.push({
           id: `s${state.nextId++}`,
           name: spell.name,

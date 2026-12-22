@@ -366,3 +366,46 @@
 1 Vigor
 1 Voice of Resurgence
 1 War Room
+
+// Ajout du 2026-12-22 : sideboard de la liste Ashling de Stéphane.
+1 Aethersnipe
+1 Ashling the Pilgrim
+1 Blossoming Defense
+1 Cloudkin Seer
+1 Command Beacon
+1 Creeping Trailblazer
+1 Crystal Shard
+1 Descendants' Path
+1 Doomgape
+1 Eclipsed Flamekin
+1 Enraged Flamecaster
+1 Explosive Prodigy
+1 Fertilid
+1 Fling
+1 Forgotten Ancient
+1 Goblin Anarchomancer
+1 Horde of Notions
+1 Ingot Chewer
+1 Interdisciplinary Mascot
+1 Jegantha, the Wellspring
+1 Lord of Extinction
+1 Night Incarnate
+1 Phytotitan
+1 Pillar of Origins
+1 Realmwalker
+1 Redoubled Stormsinger
+1 Rimekin Recluse
+1 Riveteers Ascendancy
+1 Robe of Mirrors
+1 Rumbleweed
+1 Silverglade Elemental
+1 Smelt-Ward Ignus
+1 Snakeskin Veil
+1 Soul of the Harvest
+1 Soulbright Seeker
+1 Supreme Exemplar
+1 Temple of Abandon
+1 Thicket Crasher
+1 Tornado Elemental
+1 Vesperlark
+1 Yargle and Multani

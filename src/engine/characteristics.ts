@@ -104,6 +104,9 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
     card = { ...card, typeLine: inst.typeOverride, power: undefined, toughness: undefined, keywords: [], faces: undefined, oracleText: "{T}, Sacrifice this artifact: Add one mana of any color." };
     return card;
   }
+  // Liege of the Tangle : un terrain avec un marqueur d'éveil est aussi une créature Élémental verte 8/8.
+  if (inst.zone === "battlefield" && (inst.counters.awakening ?? 0) > 0 && card.typeLine.includes("Land") && !inst.animated)
+    return { ...card, typeLine: `${card.typeLine.split(" // ")[0].split(" — ")[0]} Creature — Elemental`, power: "8", toughness: "8", colors: ["G"] };
   if (!inst.animated) return card;
   // Permanent devenu créature jusqu'à la fin du tour.
   const a = inst.animated;
@@ -324,7 +327,7 @@ export function basePower(card: Card): number {
 export function power(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
   const m = staticMods(db, state, inst);
-  return (inst.baseXY ?? (slimed(db, state, inst) ? 2 : basePower(card))) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[0] + (inst.lasting?.boost?.[0] ?? 0) + m.power;
+  return (inst.basePT?.[0] ?? inst.baseXY ?? (slimed(db, state, inst) ? 2 : basePower(card))) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[0] + (inst.lasting?.boost?.[0] ?? 0) + m.power;
 }
 
 /** Maha, Its Feathers Night : les créatures de ses adversaires ont une endurance de base de 1. */
@@ -343,7 +346,7 @@ export function isRingBearer(state: GameState | null, inst: CardInstance): boole
 
 export function toughness(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
-  const printed = inst.baseXY ?? (slimed(db, state, inst) ? 2 : num(card.faces ? card.faces[0].toughness : card.toughness));
+  const printed = inst.basePT?.[1] ?? inst.baseXY ?? inst.baseToughness ?? (slimed(db, state, inst) ? 2 : num(card.faces ? card.faces[0].toughness : card.toughness));
   const base = (isCreature(card) && mahaBase(db, state, inst) ? 1 : printed) - (inst.counters["-0/-1"] ?? 0);
   const m = staticMods(db, state, inst);
   return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[1] + (inst.lasting?.boost?.[1] ?? 0) + m.toughness;
@@ -418,6 +421,8 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (/^(?:This (?:token|creature)|Skrelv) can't block(?: and can't be blocked)?\.$/m.test(cardData(db, blocker).oracleText) && !blocker.suppressed) return false;
   // Traversée (Mountainwalk…) : imblocable si le défenseur contrôle un terrain du type voulu.
   if (state) for (const [walk, type] of [["Plainswalk", "Plains"], ["Islandwalk", "Island"], ["Swampwalk", "Swamp"], ["Mountainwalk", "Mountain"], ["Forestwalk", "Forest"]] as const) if (hasKeyword(db, state, attacker, walk) && battlefieldOf(state, blocker.controller).some((o) => cardData(db, o).typeLine.includes(type))) return false;
+  // Brazen Borrower : ne peut bloquer que des créatures avec le vol.
+  if (/can block only creatures with flying/.test(cardData(db, blocker).oracleText) && !blocker.suppressed && !hasKeyword(db, state, attacker, "Flying")) return false;
   // Ombre : une créature avec l'ombre ne peut bloquer que des créatures avec l'ombre.
   if (hasKeyword(db, state, blocker, "Shadow") && !hasKeyword(db, state, attacker, "Shadow")) return false;
   if (hasKeyword(db, state, attacker, "Flying") && !hasKeyword(db, state, blocker, "Flying") && !hasKeyword(db, state, blocker, "Reach")) return false;
@@ -469,6 +474,8 @@ export function hasDefender(db: CardDb, inst: CardInstance): boolean {
 /** La créature inflige-t-elle ses blessures de combat égales à son endurance plutôt qu'à sa force ? */
 export function assignsToughness(db: CardDb, state: GameState, inst: CardInstance): boolean {
   if (inst.grants.includes("AssignsToughness")) return true;
+  // Doran, the Siege Tower : toutes les créatures, des deux côtés.
+  if (state.battlefield.some((i) => state.cards[i]?.name === "Doran, the Siege Tower" && !state.cards[i].suppressed)) return true;
   const p = inst.controller;
   if (controlsNamed(state, p, "Assault Formation") || controlsNamed(state, p, "High Alert")) return true;
   if (controlsNamed(state, p, "Arcades, the Strategist") && hasDefender(db, inst)) return true;

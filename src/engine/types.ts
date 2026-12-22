@@ -64,6 +64,8 @@ export interface CardInstance {
   boost: [number, number];
   /** Force et endurance de base fixées jusqu'à la fin du tour (Mirror Entity). */
   baseXY?: number;
+  /** Endurance de base fixée durablement (Tree of Perdition). */
+  baseToughness?: number;
   /** Artificial Evolution : types de créature remplacés dans le texte et la ligne de types (ancien → nouveau). */
   typeSwaps?: [string, string][];
   /** Vraska, Betrayal's Sting : le permanent devient un artefact Trésor (il perd ses autres types et capacités). */
@@ -74,6 +76,12 @@ export interface CardInstance {
   token?: Card;
   /** Équipement ou aura : le permanent auquel il est attaché. */
   attachedTo?: string;
+  /** Talion : nombre choisi à l'arrivée. */
+  chosenNumber?: number;
+  /** Force et endurance de base fixées jusqu'à la fin du tour (Flatline). */
+  basePT?: [number, number];
+  /** Rebond : joueur qui pourra relancer la carte à son prochain entretien (Ojer Pakpatiq). */
+  rebound?: number;
   /** Écho : joueur dont le coût d'écho a déjà été traité pour ce permanent. */
   echoPaid?: number;
   /** Mots-clés gagnés jusqu'à la fin du tour. */
@@ -279,8 +287,14 @@ export interface Player {
   landsPlayed: number;
   /** Terrains supplémentaires autorisés ce tour. */
   extraLands: number;
+  /** Muldrotha : types de permanents déjà joués depuis le cimetière ce tour-ci. */
+  muldrotha?: { turn: number; types: string[] };
+  /** Blessures hors combat infligées par ses sources rouges ce tour-ci (Temple of Power). */
+  redNoncombat?: { turn: number; n: number };
   /** Sorts lancés ce tour. */
   spellsCast: number;
+  /** Tour où un de ses Gredins a infligé des blessures de combat à un joueur (rôde). */
+  rogueHit?: number;
   /** Mana réservé à certains sorts. */
   restricted: RestrictedMana[];
   /** Mana de Path of Ancestry en réserve (regard 1 si dépensé pour une créature du type du commandant). */
@@ -375,6 +389,8 @@ export interface Player {
   combatMana?: number;
   /** Mana rouge de Birgi, God of Storytelling : il reste dans la réserve jusqu'à la fin du tour indiqué. */
   keptRed?: { turn: number; n: number };
+  /** La prochaine pioche ne propose pas le dragage (The Necrobloom). */
+  dredgeSkip?: boolean;
   /** Blessures reçues ce tour-ci (Spinerock Knoll). */
   damageTaken?: { turn: number; n: number };
   /** Sorts d'éphémère et de rituel lancés ce tour-ci (Urabrask). */
@@ -560,6 +576,10 @@ export interface GameState {
   fogNonSpider?: number;
   /** Phases de combat supplémentaires à jouer après la phase de combat en cours (Fear of Missing Out). */
   extraCombat?: number;
+  /** Mystic Reflection : les prochaines créatures arrivant ce tour-ci sont des copies. */
+  reflection?: { turn: number; card: import("../shared/cards.ts").Card; used?: boolean };
+  /** Theoretical Duplication : joueurs qui copient les créatures adverses arrivant ce tour-ci. */
+  dupWatch?: { turn: number; controller: number }[];
   /** Sundering Eruption : tour pendant lequel les créatures sans le vol ne peuvent pas bloquer. */
   noBlockGround?: number;
   /** Joueur qui est le monarque. */

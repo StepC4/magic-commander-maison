@@ -1,0 +1,89 @@
+// NOM DU DECK : Treefolk Doran
+1 Nightshade Dryad
+1 Mind's Eye
+1 Trostani, Three Whispers
+1 Magnigoth Treefolk
+1 Treebeard, Gracious Host
+1 Yavimaya Dryad
+1 Kodama's Reach
+1 Fangorn, Tree Shepherd
+1 Seedguide Ash
+1 Canopy Vista
+1 Ezzaroot Channeler
+1 Tower Defense
+1 Treefolk Harbinger
+1 Bushwhack
+1 Wickerbough Elder
+1 Khalni Garden
+1 Isolated Chapel
+1 Sunpetal Grove
+1 Fortified Village
+1 Indomitable Ancients
+1 Farseek
+1 Ent's Fury
+1 Grim Backwoods
+1 Sol Ring
+1 Woodland Cemetery
+1 Wrap in Vigor
+1 Dig Up
+1 Brave the Sands
+1 Sandsteppe Citadel
+1 Rogue's Passage
+5 Plains
+1 Doran, the Siege Tower
+1 Black Poplar Shaman
+4 Swamp
+1 Tree of Perdition
+1 Eerie Ultimatum
+1 Vault of the Archangel
+1 Jaws of Defeat
+1 Faeburrow Elder
+1 Great Forest Druid
+1 Arboreal Grazer
+1 Shadowspear
+1 Arcane Signet
+1 Path to Exile
+1 Orchard Warden
+1 Heartwood Storyteller
+1 Colfenor, the Last Yew
+1 Slagwurm Armor
+1 Leaf-Crowned Elder
+1 Sapling of Colfenor
+1 Weatherseed Treefolk
+1 Bosk Banneret
+1 Timber Protector
+1 Quickbeam, Upstart Ent
+1 Everbark Shaman
+1 Fruit of the First Tree
+1 Verdeloth the Ancient
+1 Stoneskin
+1 Entish Restoration
+1 Primal Rage
+1 Elemental Bond
+1 Assemble the Entmoot
+1 Wild Growth
+1 Utopia Sprawl
+1 Reach of Branches
+1 Cultivate
+1 Shared Roots
+1 Witch's Cottage
+1 Path of Ancestry
+1 Oran-Rief, the Vastwood
+1 Bojuka Bog
+1 Command Tower
+1 Gingerbread Cabin
+1 Scattered Groves
+1 Myriad Landscape
+8 Forest
+1 Last March of the Ents
+1 Weatherseed Totem
+1 Eclipsed Realms
+1 Tend the Sprigs
+1 Rampant Growth
+1 Utopia Tree
+1 The Necrobloom
+1 Ilysian Caryatid
+1 Murmuring Bosk
+
+Commander
+1 Doran, Besieged by Time
