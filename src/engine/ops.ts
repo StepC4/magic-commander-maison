@@ -110,6 +110,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   inst.counters = {};
   inst.boost = [0, 0];
   delete inst.baseXY;
+  delete inst.baseToughness;
   inst.grants = [];
   inst.activations = {};
   inst.sick = true;
@@ -117,6 +118,9 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.attachedTo;
   delete inst.echoPaid;
   delete inst.chosenType;
+  delete inst.chosenNumber;
+  delete inst.basePT;
+  if (to !== "exile") delete inst.rebound;
   delete inst.exiledBy;
   delete inst.sacrificeAtEnd;
   delete inst.mustAttack;
@@ -427,8 +431,18 @@ export function setOpsDb(db: CardDb) {
 /** Metallic Mimic : les autres créatures du type choisi arrivent avec un marqueur +1/+1 de plus. */
 function mimicBonus(state: GameState, inst: CardInstance) {
   if (!opsDb) return;
+  // Mystic Reflection : la créature (ou le planeswalker) qui arrive est une copie de la créature choisie.
+  if (state.reflection?.turn === state.turn && (isCreature(cardData(opsDb, inst)) || isPlaneswalker(cardData(opsDb, inst)))) {
+    inst.copied = structuredClone(state.reflection.card);
+    state.reflection.used = true;
+  }
   const card = cardData(opsDb, inst);
   if (!isCreature(card)) return;
+  // Oona's Blackguard : les autres Gredins arrivent avec un marqueur +1/+1 de plus.
+  for (const sid of state.battlefield) {
+    const m = state.cards[sid];
+    if (m && m.iid !== inst.iid && !m.suppressed && m.controller === inst.controller && m.name === "Oona's Blackguard" && hasCreatureType(opsDb, state, inst, "Rogue")) addCounters(state, inst.iid, "+1/+1", 1);
+  }
   for (const sid of state.battlefield) {
     const m = state.cards[sid];
     if (!m || m.iid === inst.iid || m.name !== "Metallic Mimic" || m.suppressed || m.controller !== inst.controller || !m.chosenType) continue;
@@ -649,6 +663,17 @@ export function drawCards(state: GameState, player: number, n = 1, then?: { key:
       continue;
     }
     const top = p.library[0];
+    // The Necrobloom : les cartes de terrain du cimetière ont le dragage 2 (on peut en reprendre une au lieu de piocher).
+    if (p.dredgeSkip) p.dredgeSkip = false;
+    else if (opsDb && p.library.length >= 2 && state.battlefield.some((b) => state.cards[b]?.name === "The Necrobloom" && state.cards[b].controller === player && !state.cards[b].suppressed)) {
+      const lands = p.graveyard.filter((g) => isLand(cardData(opsDb!, state.cards[g])));
+      if (lands.length) {
+        const ask = { kind: "choosePermanents" as const, player, prompt: "The Necrobloom : draguer un terrain (meuler 2) au lieu de piocher ? (aucun = piocher)", options: lands, min: 0, max: 1, key: "doDredge", data: { rest: n - i - 1, then: then ?? null } };
+        if (state.pending) state.queue.push(ask);
+        else state.pending = ask;
+        return true;
+      }
+    }
     // Scion of Halaster : la première pioche de chaque tour d'un commandant-créature devient « regarder les deux cartes du dessus ».
     const scion = top ? scionHost(state, player) : undefined;
     if (scion) {
@@ -873,6 +898,25 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
   if (!unpreventable && damagePrevented(state, db, source, target, combat)) return;
   if (!unpreventable) amount = preventSome(db, state, target, amount);
   if (amount <= 0) return;
+  // Vigor : les blessures aux autres créatures de son contrôleur deviennent des marqueurs +1/+1.
+  if (!unpreventable && target.kind === "card") {
+    const hurt = state.cards[target.iid];
+    if (hurt?.zone === "battlefield" && isCreature(cardData(db, hurt)) && state.battlefield.some((i) => i !== hurt.iid && state.cards[i]?.controller === hurt.controller && cardData(db, state.cards[i]).name === "Vigor" && !abilitiesLost(db, state, state.cards[i]))) {
+      addCounters(state, hurt.iid, "+1/+1", amount);
+      return;
+    }
+  }
+  // Temple of Power : blessures hors combat de sources rouges ce tour-ci.
+  if (!combat && source && cardData(db, source).colors.includes("R" as never)) {
+    const who = state.players[source.controller];
+    if (who) who.redNoncombat = { turn: state.turn, n: (who.redNoncombat?.turn === state.turn ? who.redNoncombat.n : 0) + amount };
+  }
+  // Marqueur bouclier : les blessures sont prévenues et un marqueur est retiré.
+  if (target.kind === "card" && (state.cards[target.iid]?.counters.shield ?? 0) > 0 && !unpreventable) {
+    state.cards[target.iid].counters.shield--;
+    log(state, `${state.cards[target.iid].name} : blessures prévenues (marqueur bouclier).`);
+    return;
+  }
   const lifelink = source ? hasKeyword(db, state, source, "Lifelink") : false;
   const deathtouch = source ? hasKeyword(db, state, source, "Deathtouch") : false;
   const infect = source ? hasKeyword(db, state, source, "Infect") : false;
@@ -892,6 +936,7 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
     if (combat && source) state.events.push({ kind: "combatDamagePlayer", iid: source.iid, player: target.player, amount });
     // Joueurs blessés en combat par cette créature ce tour-ci (Steel Hellkite).
     if (combat && source && state.cards[source.iid]) state.cards[source.iid].activations[`hit${target.player}`] = 1;
+    if (combat && source && hasCreatureType(db, state, source, "Rogue")) state.players[source.controller].rogueHit = state.turn;
     if (combat && source && hasKeyword(db, state, source, "Toxic")) addPoison(state, target.player, source.controller, 1);
   } else {
     const inst = state.cards[target.iid];
@@ -941,7 +986,15 @@ function modifyDamage(state: GameState, db: CardDb, source: CardInstance | null,
     else if (name === "Solphim, Mayhem Dominus" && toOpponent) mult *= 2;
     else if (name === "Artist's Talent" && (p.classLevel ?? 1) >= 3 && toOpponent) add += 2;
   }
-  const total = amount * mult + add;
+  let total = amount * mult + add;
+  // Ojer Axonil : ses sources rouges infligent au moins sa force (hors combat, aux adversaires).
+  if (!combat && target.kind === "player" && source && cardData(db, source).colors.includes("R" as never)) {
+    for (const i of state.battlefield) {
+      const o = state.cards[i];
+      if (!o || o.controller !== ctrl || o.controller === victim || abilitiesLost(db, state, o) || cardData(db, o).name !== "Ojer Axonil, Deepest Might // Temple of Power") continue;
+      total = Math.max(total, powerOf(db, state, o));
+    }
+  }
   // Equal Treatment : toute blessure d'au moins 1 devient 2 (le joueur concerné applique cet effet en dernier : le total le plus faible).
   if (state.equalTreatment === state.turn && total >= 1) return 2;
   return total;
@@ -1009,6 +1062,12 @@ export function destroy(state: GameState, db: CardDb, iid: string, noRegen = fal
   const inst = state.cards[iid];
   if (!inst || inst.zone !== "battlefield") return false;
   if (hasKeyword(db, state, inst, "Indestructible")) return false;
+  // Marqueur bouclier : il est retiré à la place de la destruction.
+  if ((inst.counters.shield ?? 0) > 0) {
+    inst.counters.shield--;
+    log(state, `${inst.name} perd un marqueur bouclier au lieu d'être détruit.`);
+    return false;
+  }
   if (!noRegen && regenerate(state, inst)) return false;
   moveCard(state, iid, "graveyard");
   return true;

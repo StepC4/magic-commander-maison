@@ -3,7 +3,7 @@ import type { CardDb } from "../../shared/cards.ts";
 import { choiceHandler, scriptFor, defineChoice } from "../cardScripts.ts";
 import { cardData, abilitiesLost, battlefieldOf, isCreature, isLand, power, isArtifact, hasKeyword } from "../characteristics.ts";
 import { emptyPool } from "../mana.ts";
-import { log, drawCards, addCounters, canBeSacrificed, playerName, moveCard, sacrifice, nextPlayer } from "../ops.ts";
+import { moveSacrificed, log, drawCards, addCounters, canBeSacrificed, playerName, moveCard, sacrifice, nextPlayer } from "../ops.ts";
 import { isActive, activeTeam, isTwoHeaded, teamName, sameTeam, teamOf } from "../teams.ts";
 import type { GameState, CardInstance, Step, Pending } from "../types.ts";
 import { STEP_ORDER, RuleError } from "./setup.ts";
@@ -122,8 +122,11 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
     const redRestricted = keepRed ? p.restricted.filter((r) => r.color === "R") : [];
     if (!inCombat) p.combatMana = 0;
     else p.combatMana = Math.min(p.combatMana ?? 0, red);
+    // Fangorn, Tree Shepherd : le mana vert non dépensé reste dans la réserve.
+    const green = state.battlefield.some((i) => state.cards[i]?.name === "Fangorn, Tree Shepherd" && state.cards[i].controller === p.id && !state.cards[i].suppressed) ? p.manaPool.G : 0;
     p.manaPool = emptyPool();
     p.manaPool.R = red;
+    p.manaPool.G = green;
     p.snowPool = {};
     p.restricted = redRestricted;
     p.ancestry = 0;
@@ -310,7 +313,7 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       for (const inst of state.battlefield.map((i) => state.cards[i])) {
         if (inst?.sacrificeAtEnd) {
           log(state, `${inst.name} est sacrifié à la fin du tour.`);
-          moveCard(state, inst.iid, "graveyard");
+          moveSacrificed(state, inst.iid);
         }
       }
       // Effets retardés « au début de la prochaine étape de fin ».
@@ -361,6 +364,7 @@ function finishCleanup(db: CardDb, state: GameState) {
     inst.deathtouched = false;
     inst.boost = [0, 0];
     delete inst.baseXY;
+    delete inst.basePT;
     // Hall of Echoes, Shifting Woodland : la copie prend fin (avant d'effacer les effets du tour).
     if (inst.grants.includes("CopyUntilEndOfTurn")) delete inst.copied;
     inst.grants = [];

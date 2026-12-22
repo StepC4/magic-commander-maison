@@ -13,7 +13,7 @@ import type { GameState, Target, ManaColor, RestrictedMana, CardInstance, StackI
 import { RuleError } from "./setup.ts";
 import { getCard } from "./actions.ts";
 import { askYesNo, isSorcerySpeed, applyEtbRules } from "./lands.ts";
-import { canCastNow, findAlt, additionalCost, commanderTax, payMana, spellManaCost, genericAdjustment, coloredReduction, barracudaLocked, trinisphere, autoPay } from "./costs.ts";
+import { canCastNow, findAlt, additionalCost, commanderTax, payMana, spellManaCost, genericAdjustment, coloredReduction, barracudaLocked, trinisphere, autoPay, useMuldrotha } from "./costs.ts";
 import { planManaPayment } from "./queries.ts";
 
 export function castSpell(db: CardDb, state: GameState, player: number, iid: string, x: number, targets: Target[], mode?: string, costChoices: string[] = [], phyLife = 0) {
@@ -46,6 +46,15 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
     ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : choisis les cartes de ton cimetière à exiler (chacune paie {1}).`, options: p.graveyard.filter((c) => c !== iid), min: 0, max: p.graveyard.length, key: "delve", data: { iid, x, targets } });
     return;
   }
+  // Évasion (exiler N cartes de son cimetière) et exil facultatif de cartes de la main : choisis avant de payer.
+  const exileHand = !mode ? spell?.exileHand : undefined;
+  const pool = alt?.escape ? p.graveyard.filter((c) => c !== iid) : exileHand ? p.hand.filter((c) => c !== iid && exileHand.filter(db, state, state.cards[c])) : [];
+  const exiledToCast = alt?.escape || exileHand ? costChoices.filter((c) => pool.includes(c)) : [];
+  if ((alt?.escape || (exileHand && pool.length)) && state.delveAsked !== iid) {
+    ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : choisis les ${alt?.escape ? "cartes de ton cimetière à exiler (évasion)" : exileHand!.label}.`, options: pool, min: alt?.escape ?? 0, max: alt?.escape ?? pool.length, key: "delve", data: { iid, x, targets, mode } });
+    return;
+  }
+  if (alt?.escape && exiledToCast.length !== alt.escape) throw new RuleError(`Il faut exiler ${alt.escape} autres cartes de ton cimetière.`);
   specs.forEach((spec, i) => {
     if (!isValidTarget(state, db, spec, targets[i], player, iid)) throw new RuleError(`Cible invalide : ${spec.label}`);
   });
@@ -80,7 +89,7 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   // Delve : chaque carte exilée paie {1} du coût générique.
   const baseAdjust = genericAdjustment(db, state, player, inst, x, mode);
   const delveUsed = Math.min(delveCards.length, Math.max(0, parseCost(spellManaCost(db, inst, mode)).generic + baseAdjust));
-  const lifePaid = payMana(db, state, player, spellManaCost(db, inst, mode), baseAdjust - delveUsed, inst.name, {
+  const lifePaid = payMana(db, state, player, spellManaCost(db, inst, mode), baseAdjust - delveUsed - (exileHand ? exiledToCast.length * exileHand.each : 0), inst.name, {
     spell: inst,
     colored: coloredReduction(db, state, player, inst),
     phyLife,
@@ -116,11 +125,15 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
     for (const c of gone) moveCard(state, c, "exile");
     log(state, `${p.name} exile ${gone.map((c) => state.cards[c]?.name).join(", ")} de son cimetière (delve).`);
   }
+  if (exiledToCast.length) {
+    log(state, `${p.name} exile ${exiledToCast.map((c) => state.cards[c]?.name).join(", ")} (coût de ${inst.name}).`);
+    for (const c of exiledToCast) moveCard(state, c, "exile");
+  }
   if (extra) {
     for (const id of costChoices) {
       const c = state.cards[id];
-      log(state, `${p.name} ${extra.zone === "battlefield" ? "sacrifie" : extra.discard ? "défausse" : "exile"} ${c.name} (coût supplémentaire).`);
-      moveCard(state, c.iid, extra.zone === "battlefield" || extra.discard ? "graveyard" : "exile");
+      log(state, `${p.name} ${extra.zone === "battlefield" && !extra.exile ? "sacrifie" : extra.discard ? "défausse" : "exile"} ${c.name} (coût supplémentaire).`);
+      moveCard(state, c.iid, (extra.zone === "battlefield" && !extra.exile) || extra.discard ? "graveyard" : "exile");
     }
   }
   // Célérité donnée au lancement : Thundermane Dragon (depuis le dessus), Arena of Glory.
@@ -156,10 +169,10 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
 
 defineChoice("delve", (db, state, player, answer, data) => {
   const iid = data.iid as string;
-  if (state.cards[iid]?.zone !== "hand" && state.cards[iid]?.zone !== "command") return;
+  if (!["hand", "command", "graveyard"].includes(state.cards[iid]?.zone ?? "")) return;
   state.delveAsked = iid;
   try {
-    castSpell(db, state, player, iid, data.x as number, data.targets as Target[], undefined, answer.iids ?? []);
+    castSpell(db, state, player, iid, data.x as number, data.targets as Target[], data.mode as string | undefined, answer.iids ?? []);
   } finally {
     delete state.delveAsked;
   }
@@ -180,6 +193,7 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
   (p.castNames ??= {})[inst.name] = (p.castNames[inst.name] ?? 0) + 1;
   const i = from.indexOf(inst.iid);
   if (i >= 0) from.splice(i, 1);
+  if (inst.zone === "graveyard") useMuldrotha(db, state, player, inst);
   inst.castFrom = inst.zone;
   inst.zone = "stack";
   inst.castMode = mode;

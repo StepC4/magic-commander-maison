@@ -1,7 +1,7 @@
 // Moteur : coûts des sorts (taxe du commandant, réductions, coûts alternatifs) et paiement du mana.
 import type { CardDb, Card } from "../../shared/cards.ts";
 import { scriptFor, type AltCost } from "../cardScripts.ts";
-import { abilitiesLost, cardData, battlefieldOf, isArtifact, isInstant, isSorcery, isLand, isPermanentCard, grantsFor, isCreature, isLegendary, isPlaneswalker, hasFlash } from "../characteristics.ts";
+import { hasCreatureType, abilitiesLost, cardData, battlefieldOf, isArtifact, isInstant, isSorcery, isLand, isPermanentCard, grantsFor, isCreature, isLegendary, isPlaneswalker, hasFlash } from "../characteristics.ts";
 import { parseCost, type ParsedCost, payCost } from "../mana.ts";
 import { log, lifeLocked, payLife } from "../ops.ts";
 import { hasPriority, isOpponent, activeTeam } from "../teams.ts";
@@ -11,6 +11,22 @@ import { isSorcerySpeed, manaQualifies, tapForMana } from "./lands.ts";
 import { planManaPayment } from "./queries.ts";
 
 // ───────────────────────── Sorts et pile ─────────────────────────
+
+/** Muldrotha : type sous lequel cette carte de permanent peut être jouée depuis le cimetière ce tour-ci, ou null. */
+export function muldrothaType(db: CardDb, state: GameState, player: number, inst: CardInstance): string | null {
+  if (inst.zone !== "graveyard" || inst.owner !== player || state.activePlayer !== player) return null;
+  if (!battlefieldOf(state, player).some((i) => i.name === "Muldrotha, the Gravetide" && !abilitiesLost(db, state, i))) return null;
+  const used = state.players[player].muldrotha;
+  const types = cardData(db, inst).typeLine.split("—")[0];
+  return ["Land", "Creature", "Artifact", "Enchantment", "Planeswalker", "Battle"].find((t) => types.includes(t) && !(used?.turn === state.turn && used.types.includes(t))) ?? null;
+}
+
+export function useMuldrotha(db: CardDb, state: GameState, player: number, inst: CardInstance) {
+  const type = muldrothaType(db, state, player, inst);
+  if (!type) return;
+  const p = state.players[player];
+  p.muldrotha = { turn: state.turn, types: [...(p.muldrotha?.turn === state.turn ? p.muldrotha.types : []), type] };
+}
 
 export function commanderTax(state: GameState, inst: CardInstance): number {
   return inst.zone === "command" ? 2 * (state.players[inst.owner].commanderCasts[inst.iid] ?? 0) : 0;
@@ -60,6 +76,7 @@ export function findAlt(db: CardDb, card: Card, mode: string | undefined): AltCo
   if (mode === "emblemFree") return emblemFreeAlt(db, card);
   if (mode === "defiler") return defilerAlt(db, card);
   if (mode === "citadel") return citadelAlt(db, card);
+  if (mode === "ashlingEvoke") return ashlingEvoke(db, card);
   if ((mode === "yardcast" || mode.startsWith("yardcast:")) && (isInstant(card) || isSorcery(card))) return yardcastAlts(db, card).find((a) => a.key === mode);
   return scriptFor(db, card).spell?.alt?.find((a) => a.key === mode);
 }
@@ -78,6 +95,10 @@ function defilerAlts(db: CardDb, state: GameState, player: number, inst: CardIns
   if (isLand(card) || !isPermanentCard(card) || !card.colors.includes("G") || !card.manaCost.split(" // ")[0].includes("{G}")) return [];
   const defiler = battlefieldOf(state, player).some((i) => cardData(db, i).name === "Defiler of Vigor" && !abilitiesLost(db, state, i));
   return defiler ? [defilerAlt(db, card)] : [];
+}
+
+function ashlingEvoke(db: CardDb, card: Card): AltCost {
+  return { key: "ashlingEvoke", label: "Évocation {4} (Ashling)", cost: "{4}", targets: scriptFor(db, card).spell?.targets ?? [] };
 }
 
 /** Aluren : lancer une créature de valeur de mana 3 ou moins sans payer son coût de mana, comme si elle avait le flash. */
@@ -199,7 +220,9 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
   if (fromYard && graveyardCastAlt(db, state, player, inst)) own.push(...yardcastAlts(db, card));
   const aluren = !fromYard && isCreature(card) && card.cmc <= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Aluren" && !abilitiesLost(db, state, state.cards[i]));
   const tamiyo = inst.zone === "hand" && !isLand(card) && !!state.players[player].emblems?.includes("tamiyoFree");
-  return [...own, ...(aluren ? [alurenAlt(db, card)] : []), ...(tamiyo ? [emblemFreeAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
+  // Ashling, the Limitless : les sorts de permanent Élémental lancés de la main ont l'évocation {4}.
+  const ashling = inst.zone === "hand" && !isLand(card) && isPermanentCard(card) && hasCreatureType(db, state, inst, "Elemental") && battlefieldOf(state, player).some((i) => cardData(db, i).name === "Ashling, the Limitless" && !abilitiesLost(db, state, i));
+  return [...(ashling ? [ashlingEvoke(db, card)] : []), ...own, ...(aluren ? [alurenAlt(db, card)] : []), ...(tamiyo ? [emblemFreeAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
 }
 
 /**
@@ -249,7 +272,7 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   const aftermath = inst.zone === "graveyard" && !!mode && (inst.owner === player || yardcast) && altModes(db, state, player, inst).some((a) => a.key === mode);
   const foretold = inst.zone === "exile" && inst.foretoldTurn !== undefined;
   if (foretold && mode !== "foretell") return false;
-  const fromExile = ((inst.zone === "exile" || inst.zone === "graveyard") && playableBy(state, player, inst)) || aftermath || (foretold && altModes(db, state, player, inst).length > 0);
+  const fromExile = ((inst.zone === "exile" || inst.zone === "graveyard") && playableBy(state, player, inst)) || (!mode && !!muldrothaType(db, state, player, inst)) || aftermath || (foretold && altModes(db, state, player, inst).length > 0);
   if (!fromExile && (!(inst.zone === "hand" || (inst.zone === "command" && inst.isCommander) || fromTop) || inst.owner !== player)) return false;
   const card = cardData(db, inst);
   // Terrain avec une aventure (Zanarkand // Lasting Fayth) : seule l'aventure se lance.
@@ -258,6 +281,9 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   // Rituel légendaire : seulement si l'on contrôle une créature ou un planeswalker légendaire.
   if (isLegendary(card) && isSorcery(card) && !battlefieldOf(state, player).some((i) => isLegendary(cardData(db, i)) && (isCreature(cardData(db, i)) || isPlaneswalker(cardData(db, i))))) return false;
   if (barracudaLocked(db, state, player)) return false;
+  // « Ne lancez ce sort que pendant… » (Illusionist's Gambit).
+  const castable = scriptFor(db, card).spell?.castable;
+  if (castable && !castable(db, state, player)) return false;
   // Teferi, Time Raveler : les adversaires ne lancent de sorts qu'à la vitesse d'un rituel.
   const raveled = !isSorcerySpeed(state, player) && state.battlefield.some((i) => state.cards[i]?.name === "Teferi, Time Raveler" && !state.cards[i].suppressed && isOpponent(state, state.cards[i].controller, player));
   if (raveled) return false;
@@ -341,11 +367,23 @@ export function payMana(db: CardDb, state: GameState, player: number, manaCost: 
   // Le mana réservé utilisable pour ce sort s'ajoute à la réserve ; il est dépensé en premier.
   const usable = p.restricted.filter((r) => manaQualifies(db, r.only, opts.spell, opts.abilitySource));
   const pool = { ...p.manaPool };
+  // Jegantha : ce mana ne paie pas le générique, on n'en ajoute pas plus qu'il n'y a de symboles de sa couleur.
+  const pips: Partial<Record<ManaColor, number>> = {};
+  for (const [c, n] of Object.entries(cost.colored) as [ManaColor, number][]) pips[c] = (pips[c] ?? 0) + n;
+  for (const c of [...cost.phyrexian, ...cost.hybrid.flat()]) if (/^[WUBRG]$/.test(c)) pips[c as ManaColor] = (pips[c as ManaColor] ?? 0) + 1;
+  const held: RestrictedMana[] = [];
+  for (const [k, r] of [...usable.entries()]) {
+    if (r.only !== "nogeneric") continue;
+    const n = Math.min(r.n, pips[r.color] ?? 0);
+    pips[r.color] = (pips[r.color] ?? 0) - n;
+    if (r.n > n) held.push({ ...r, n: r.n - n });
+    usable[k] = { ...r, n };
+  }
   for (const r of usable) pool[r.color] += r.n;
   const payment = payCost(pool, cost, adjust, p.life - 2 * forced, p.snowPool);
   if (!payment) throw new RuleError(`Pas assez de mana pour ${what}.${cost.snow ? " Il faut du mana venu d'une source neige pour {S}." : ""} Engage tes terrains d'abord.`);
   if (payment.lifePaid && lifeLocked(state, player)) throw new RuleError("Ton total de points de vie ne peut pas changer.");
-  const rest: RestrictedMana[] = p.restricted.filter((r) => !usable.includes(r));
+  const rest: RestrictedMana[] = [...p.restricted.filter((r) => !manaQualifies(db, r.only, opts.spell, opts.abilitySource)), ...held];
   for (const c of Object.keys(pool) as ManaColor[]) {
     const left = payment.pool[c];
     const free = Math.min(left, p.manaPool[c]);

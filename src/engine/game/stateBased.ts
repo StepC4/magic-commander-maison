@@ -277,7 +277,9 @@ function syncHostEffects(db: CardDb, state: GameState) {
       .map((o) => ({ aura: o, fx: scriptFor(db, cardData(db, o)).hostEffect }))
       .filter((e) => !!e.fx);
     const duty = host.dutyBy !== undefined && (host.counters.duty ?? 0) > 0 ? host.dutyBy : undefined;
-    const goad = effects.find((e) => e.fx!.goad) ?? (duty !== undefined ? { aura: { controller: duty } as CardInstance, fx: { goad: true } } : undefined);
+    // Mocking Doppelganger : « les autres créatures du même nom sont provoquées ».
+    const mocker = state.battlefield.map((o) => state.cards[o]).find((o) => !!o && o.iid !== iid && !o.suppressed && o.copied?.oracleText.includes("Other creatures with the same name as this creature are goaded.") && o.controller !== host.controller && cardData(db, o).name === cardData(db, host).name);
+    const goad = effects.find((e) => e.fx!.goad) ?? (mocker ? { aura: mocker, fx: { goad: true } } : undefined) ?? (duty !== undefined ? { aura: { controller: duty } as CardInstance, fx: { goad: true } } : undefined);
     if (goad) {
       if (host.goadedBy === undefined || host.auraGoad) {
         host.goadedBy = goad.aura.controller;

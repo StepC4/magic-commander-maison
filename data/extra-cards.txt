@@ -291,3 +291,121 @@
 1 Come Back Wrong
 1 Saw in Half
 1 Wight of the Reliquary
+
+// Ajout du 2026-12-22 : maybeboards des listes Pashalik Mons et Ashling de Stéphane.
+1 Abundant Countryside
+1 Akki Scrapchomper
+1 Alpha Authority
+1 Big Score
+1 Birthing Pod
+1 Bitterthorn, Nissa's Animus
+1 Boggart Shenanigans
+1 Cauldron of Souls
+1 Cavalier of Flame
+1 Cavalier of Night
+1 Cavern of Souls
+1 Cloud Key
+1 Cloudshift
+1 Commune with the Gods
+1 Dawn-Blessed Pennant
+1 Deathcap Glade
+1 Defend the Rider
+1 Eirdu, Carrier of Dawn // Isilu, Carrier of Twilight
+1 Energy Tap
+1 Ephemerate
+1 Evercoat Ursine
+1 Faces of the Past
+1 Fastbond
+1 Feldon of the Third Path
+1 Fervor
+1 Fulminator Mage
+1 Gamble
+1 Gather the Pack
+1 Gauntlet of Power
+1 Ghostway
+1 Glarewielder
+1 Goro-Goro, Disciple of Ryusei
+1 Grave Sifter
+1 Havoc Eater
+1 Hazoret's Monument
+1 Industrial Advancement
+1 Jeska's Will
+1 Life Finds a Way
+1 Life's Legacy
+1 Lifeline
+1 Luminous Broodmoth
+1 Malevolent Rumble
+1 Metamorphosis
+1 Molten Echoes
+1 Morselhoarder
+1 Muldrotha, the Gravetide
+1 Nyx Lotus
+1 Ojer Axonil, Deepest Might // Temple of Power
+1 Paleoloth
+1 Panharmonicon
+1 Prismatic Vista
+1 Regal Force
+1 Relic of Legends
+1 Renewed Solidarity
+1 Roil Elemental
+1 Rotisserie Elemental
+1 Rottenmouth Viper
+1 Ruby Medallion
+1 Scavenger Grounds
+1 Siege-Gang Lieutenant
+1 Sneak Attack
+1 Steely Resolve
+1 Strionic Resonator
+1 Sundial of the Infinite
+1 Temple of Malady
+1 Temple of Malice
+1 The Autonomous Furnace
+1 Urza's Incubator
+1 Vanquisher's Banner
+1 Vibrance
+1 Vigor
+1 Voice of Resurgence
+1 War Room
+
+// Ajout du 2026-12-22 : sideboard de la liste Ashling de Stéphane.
+1 Aethersnipe
+1 Ashling the Pilgrim
+1 Blossoming Defense
+1 Cloudkin Seer
+1 Command Beacon
+1 Creeping Trailblazer
+1 Crystal Shard
+1 Descendants' Path
+1 Doomgape
+1 Eclipsed Flamekin
+1 Enraged Flamecaster
+1 Explosive Prodigy
+1 Fertilid
+1 Fling
+1 Forgotten Ancient
+1 Goblin Anarchomancer
+1 Horde of Notions
+1 Ingot Chewer
+1 Interdisciplinary Mascot
+1 Jegantha, the Wellspring
+1 Lord of Extinction
+1 Night Incarnate
+1 Phytotitan
+1 Pillar of Origins
+1 Realmwalker
+1 Redoubled Stormsinger
+1 Rimekin Recluse
+1 Riveteers Ascendancy
+1 Robe of Mirrors
+1 Rumbleweed
+1 Silverglade Elemental
+1 Smelt-Ward Ignus
+1 Snakeskin Veil
+1 Soul of the Harvest
+1 Soulbright Seeker
+1 Supreme Exemplar
+1 Temple of Abandon
+1 Thicket Crasher
+1 Tornado Elemental
+1 Vesperlark
+1 Yargle and Multani

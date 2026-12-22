@@ -23,11 +23,13 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 30 decks", () => {
+  it("contient les 33 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
+      "Alela's Pesky Faeries",
       "Anim Pakal, Thousandth Moon",
       "Animar, Soul of Elements",
       "Arcades, the Strategist",
+      "Ashling Elementals",
       "Brago, King Eternal",
       "Bristly Bill, Spine Sower",
       "Daretti, Scrap Savant",
@@ -48,6 +50,7 @@ describe("decks de départ", () => {
       "The Notary Hobbits",
       "The Ur-Dragon",
       "Theory Vraska",
+      "Treefolk Doran",
       "Urza, Lord High Artificer",
       "Voja, Jaws of the Conclave",
       "Vorel of the Hull Clade",
