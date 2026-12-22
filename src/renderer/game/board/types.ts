@@ -9,6 +9,8 @@ export interface Props {
   /** Partie en réseau : chaque ordinateur ne montre que son joueur. */
   net?: NetSession;
   onQuit(): void;
+  /** Appelé à chaque nouvel état de la partie (hôte ou solo) : sert à sauvegarder la partie. */
+  onProgress?(state: GameState): void;
   /** Fin de partie : relance une partie avec les mêmes decks, joueurs et options (absent pour un invité). */
   onReplay?(decks?: (DeckInput | undefined)[]): void;
   /** Partie en réseau terminée : retourner au salon pour rechoisir les decks. */

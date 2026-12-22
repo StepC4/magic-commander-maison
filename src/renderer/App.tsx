@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { db } from "./db.ts";
-import { loadDecks, saveDecks } from "./storage.ts";
+import { loadDecks, saveDecks, loadSavedGame, saveSavedGame, clearSavedGame } from "./storage.ts";
+import type { SavedGame } from "../shared/savedGame.ts";
+import { APP_VERSION } from "./net/protocol.ts";
 import { starterDecks } from "../shared/starterDecks.ts";
 import { canonicalizeDeck, newDeckId, type Deck } from "../shared/deckValidation.ts";
 import { DeckEditor } from "./DeckEditor.tsx";
@@ -38,6 +40,32 @@ export function App() {
   const [deckFilter, setDeckFilter] = useState("");
   const [game, setGame] = useState<{ state: GameState; net?: NetSession; replay?: { setups: PlayerSetup[]; format: Format }; room?: boolean } | null>(null);
   const loaded = useRef(false);
+  // Partie interrompue : dernier instantané enregistré, proposé dans « Jouer ».
+  const [saved, setSaved] = useState<SavedGame | null>(null);
+  useEffect(() => void loadSavedGame().then(setSaved), []);
+  const gameRef = useRef(game);
+  gameRef.current = game;
+  const pendingSave = useRef<{ timer: ReturnType<typeof setTimeout> | null; state: GameState | null }>({ timer: null, state: null });
+  /** Enregistre la partie au plus toutes les 1,5 s ; l'efface quand elle est terminée. */
+  const onProgress = (state: GameState) => {
+    const p = pendingSave.current;
+    if (state.winner !== null || state.step === "gameOver") {
+      if (p.timer) clearTimeout(p.timer);
+      p.timer = null;
+      p.state = null;
+      setSaved(null);
+      void clearSavedGame();
+      return;
+    }
+    p.state = state;
+    if (p.timer) return;
+    p.timer = setTimeout(() => {
+      p.timer = null;
+      const g = gameRef.current;
+      if (!g?.replay || !p.state || g.net?.role === "guest") return;
+      void saveSavedGame({ v: 1, savedAt: new Date().toISOString(), appVersion: APP_VERSION, net: !!g.net, format: g.replay.format, setups: g.replay.setups, state: p.state });
+    }, 1500);
+  };
 
   useEffect(() => {
     loadDecks().then((saved) => {
@@ -146,6 +174,7 @@ export function App() {
               key={game.state.seed}
               initial={game.state}
               net={game.net}
+              onProgress={game.net?.role === "guest" ? undefined : onProgress}
               decks={decks}
               deckNames={game.replay?.setups.map((s) => s.deck.name)}
               onFinished={
@@ -181,6 +210,9 @@ export function App() {
             <GameSetup
               decks={decks}
               firstDeckId={playDeckId}
+              saved={saved}
+              onDiscardSaved={() => (setSaved(null), void clearSavedGame())}
+              onResume={(save, net) => setGame({ state: save.state, net, replay: { setups: save.setups, format: save.format } })}
               onStart={(setups, format) => setGame({ state: createGame(db, setups, format), replay: { setups, format } })}
               onNetStart={(state, net, replay) => setGame({ state, net, replay })}
             />

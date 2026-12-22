@@ -5,6 +5,9 @@ contextBridge.exposeInMainWorld("api", {
   saveDecks: (decks: unknown) => ipcRenderer.invoke("decks:save", decks),
   loadStats: () => ipcRenderer.invoke("stats:load"),
   saveStats: (records: unknown) => ipcRenderer.invoke("stats:save", records),
+  loadGame: () => ipcRenderer.invoke("game:load"),
+  saveGame: (save: unknown) => ipcRenderer.invoke("game:save", save),
+  clearGame: () => ipcRenderer.invoke("game:clear"),
   fetchArchidekt: (id: string) => ipcRenderer.invoke("archidekt:fetch", id),
   net: {
     host: (port: number) => ipcRenderer.invoke("net:host", port),
