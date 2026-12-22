@@ -55,6 +55,14 @@ describe("IA : attaques", () => {
     expect(attacks.filter((a) => a.defender === 2 && mine.includes(a.attacker))).toHaveLength(3);
   });
 
+  it("n'envoie pas une créature précieuse que trois jetons tueraient ensemble", () => {
+    let s = table();
+    const [hero] = token(s, 0, 3, 5);
+    for (const p of [1, 2]) token(s, p, 2, 2, [], 3);
+    s = until(s, "declareAttackers");
+    expect(chooseAttacks(cards, s, 0, performance.now() + 1000).map((a) => a.attacker)).not.toContain(hero);
+  });
+
   it("la contre-attaque compte les volants qu'une créature au sol ne peut pas bloquer", () => {
     const s = table();
     token(s, 0, 2, 2, [], 2);
