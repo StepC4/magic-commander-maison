@@ -17,6 +17,9 @@ import type { Format } from "../shared/deckValidation.ts";
 import type { NetSession } from "./net/session.ts";
 import { useLook } from "./look.ts";
 import { HomeScreen } from "./HomeScreen.tsx";
+import { StatsScreen } from "./StatsScreen.tsx";
+import { recordGame } from "./storage.ts";
+import { buildRecord } from "../shared/stats.ts";
 import { OptionsDialog } from "./OptionsDialog.tsx";
 import { DeckOverview } from "./DeckOverview.tsx";
 import { ColorPips } from "./Mana.tsx";
@@ -28,7 +31,7 @@ export function App() {
   const [importing, setImporting] = useState(false);
   const { isNewLook } = useLook();
   // Nouveau look : on arrive sur l'écran d'accueil (« home »). Look classique : directement sur Mes decks.
-  const [tab, setTab] = useState<"home" | "decks" | "play">(() => (isNewLook ? "home" : "decks"));
+  const [tab, setTab] = useState<"home" | "decks" | "play" | "stats">(() => (isNewLook ? "home" : "decks"));
   const [options, setOptions] = useState(false);
   /** Nouveau look : fiche du deck d'abord, l'éditeur seulement après « Éditer la liste ». */
   const [editing, setEditing] = useState(false);
@@ -120,7 +123,7 @@ export function App() {
   if (shownTab === "home")
     return (
       <div className="app">
-        <HomeScreen decks={decks} onPlay={() => setTab("play")} onDecks={() => setTab("decks")} onOptions={() => setOptions(true)} />
+        <HomeScreen decks={decks} onPlay={() => setTab("play")} onDecks={() => setTab("decks")} onStats={() => setTab("stats")} onOptions={() => setOptions(true)} />
         {optionsDialog}
       </div>
     );
@@ -138,11 +141,19 @@ export function App() {
           <button className={`tab ${shownTab === "play" ? "active" : ""}`} onClick={() => setTab("play")}>
             Jouer
           </button>
+          <button className={`tab ${shownTab === "stats" ? "active" : ""}`} onClick={() => setTab("stats")}>
+            Statistiques
+          </button>
         </nav>
         <button className="topbar-options" onClick={() => setOptions(true)} title="Look, animations">
           ⚙ Options
         </button>
       </header>
+      {shownTab === "stats" && (
+        <div className="main">
+          <StatsScreen />
+        </div>
+      )}
       {shownTab === "play" && (
         <div className="main">
           {game?.room && game.net ? (
@@ -166,6 +177,15 @@ export function App() {
               onProgress={game.net?.role === "guest" ? undefined : onProgress}
               decks={decks}
               deckNames={game.replay?.setups.map((s) => s.deck.name)}
+              onFinished={
+                game.net?.role === "guest" || !game.replay
+                  ? undefined
+                  : (state, startedAt) => {
+                      const host = game.net?.role === "host" ? game.net : null;
+                      const names = game.replay!.setups.map((s, i) => (host ? host.seatDecks()[i]?.name : undefined) ?? s.deck.name);
+                      recordGame(buildRecord(state, names, startedAt));
+                    }
+              }
               onReplay={
                 game.replay && game.net?.role !== "guest"
                   ? (picks) => {

@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { db } from "../db.ts";
 import { lookupCard } from "../../shared/cards.ts";
 import { canSeeTop, castableFromTop, canCastNow, playableExile } from "../../engine/game.ts";
@@ -23,6 +23,16 @@ import { makeSearchModal, makeShownCardModal, makeGraveTargetModal, makeChooseCa
 
 export function GameBoard(props: Props) {
   const board = useBoard(props);
+  // Statistiques : une seule fois par partie, à l'apparition du gagnant.
+  const startedAt = useRef(Date.now());
+  const reported = useRef(false);
+  const finished = board.state.winner !== null;
+  useEffect(() => {
+    if (finished && !reported.current) {
+      reported.current = true;
+      props.onFinished?.(board.state, startedAt.current);
+    }
+  }, [finished]);
   // Nouveau look : table en zones, pile dans une fenêtre posée sur la table (au lieu de la colonne de droite).
   const { isNewLook } = useLook();
   useTableFx(board.state, isNewLook);

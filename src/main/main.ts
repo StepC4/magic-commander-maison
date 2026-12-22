@@ -47,6 +47,24 @@ ipcMain.handle("decks:save", async (_event, decks: unknown) => {
   return true;
 });
 
+const statsFile = () => join(app.getPath("userData"), "stats.json");
+
+ipcMain.handle("stats:load", async () => {
+  try {
+    return JSON.parse(await readFile(statsFile(), "utf8"));
+  } catch {
+    return [];
+  }
+});
+
+ipcMain.handle("stats:save", async (_event, records: unknown) => {
+  await mkdir(app.getPath("userData"), { recursive: true });
+  const tmp = statsFile() + ".tmp";
+  await writeFile(tmp, JSON.stringify(records));
+  await rename(tmp, statsFile());
+  return true;
+});
+
 // Partie interrompue : un seul instantané, réécrit pendant la partie, effacé à la fin.
 const savedGameFile = () => join(app.getPath("userData"), "saved-game.json");
 ipcMain.handle("game:load", async () => {
