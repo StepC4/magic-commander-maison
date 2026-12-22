@@ -3,7 +3,7 @@
 import { pickAiName } from "../../shared/aiNames.ts";
 import type { Action, DeckInput, GameState } from "../../engine/types.ts";
 import { redactForSpectator } from "./spectator.ts";
-import { APP_VERSION, DEFAULT_PORT, MAX_PLAYERS, MAX_SPECTATORS, type LobbyPlayer, type ToGuest, type ToHost } from "./protocol.ts";
+import { APP_VERSION, CHAT_MAX, DEFAULT_PORT, MAX_PLAYERS, MAX_SPECTATORS, type ChatMessage, type LobbyPlayer, type ToGuest, type ToHost } from "./protocol.ts";
 import { hostTransport, type HostInfo, type HostTransport } from "./transport.ts";
 
 class Emitter<T> {
@@ -38,6 +38,8 @@ export class HostSession {
   readonly notice = new Emitter<string>();
   /** Spectateurs connectés (clientId → nom) : ils reçoivent l'état sans les mains ni les bibliothèques. */
   private spectators = new Map<number, string>();
+  readonly chat = new Emitter<ChatMessage>();
+  chatLog: ChatMessage[] = [];
   private transport: HostTransport;
   private game: GameState | null = null;
   private handler: ActionHandler | null = null;
@@ -76,6 +78,18 @@ export class HostSession {
     return null;
   }
 
+  /** Écrit dans le chat (l'hôte ou, avec `seat`, un invité) : tout le monde le reçoit. */
+  sendChat(text: string, seat = 0) {
+    const clean = String(text ?? "").trim().slice(0, CHAT_MAX);
+    const s = this.seats[seat];
+    if (!clean || !s) return;
+    const msg: ChatMessage = { seat, name: s.name, text: clean };
+    this.chatLog = [...this.chatLog.slice(-99), msg];
+    this.chat.emit(msg);
+    const json = JSON.stringify({ t: "chat", ...msg } satisfies ToGuest);
+    this.seats.forEach((o) => o.clientId !== null && this.transport.send(o.clientId, json));
+  }
+
   /** L'hôte change son propre deck ou son nom dans le salon. */
   updateHost(name: string, deck: DeckInput) {
     this.seats[0] = { ...this.seats[0], name, deck };
@@ -109,6 +123,14 @@ export class HostSession {
   start() {
     this.started = true;
     return this.seats.map((s) => ({ name: s.name, deck: s.deck, ...(s.ai ? { ai: true } : {}) }));
+  }
+
+  /** Reprise d'une partie interrompue : mêmes places, personne n'est encore là ; les invités reviennent avec leur nom. */
+  resume(setups: { name: string; deck: DeckInput; ai?: boolean }[], state: GameState) {
+    this.seats = setups.map((s, i) => ({ name: s.name, deck: s.deck, clientId: null, ...(s.ai && i > 0 ? { ai: true } : {}) }));
+    this.started = true;
+    this.game = state;
+    this.lobby.emit(this.players());
   }
 
   /** Ce siège peut-il agir pour ce joueur (Mindslaver) ? */
@@ -187,6 +209,7 @@ export class HostSession {
         if (seat < 0) return this.refuse(id, "La partie a déjà commencé. Pour revenir après une coupure, reprends exactement le même nom.");
         this.seats[seat].clientId = id;
         this.notice.emit(`${this.seats[seat].name} est revenu dans la partie.`);
+        this.lobby.emit(this.players());
         if (this.game) this.publish(this.game);
         return;
       }
@@ -195,6 +218,9 @@ export class HostSession {
       this.seats.push({ name, deck: msg.deck, clientId: id });
       this.notice.emit(`${name} a rejoint la partie.`);
       this.sendLobby();
+    } else if (msg.t === "chat") {
+      const seat = this.seatOf(id);
+      if (seat !== null) this.sendChat(msg.text, seat);
     } else if (msg.t === "deck") {
       const seat = this.seatOf(id);
       if (seat === null || !msg.deck || !Array.isArray(msg.deck.cards) || !Array.isArray(msg.deck.commanders)) return;
@@ -222,6 +248,7 @@ export class HostSession {
     if (this.started) {
       this.seats[seat].clientId = null;
       this.notice.emit(`${name} s'est déconnecté. Il peut revenir avec « Rejoindre une partie » et le même nom.`);
+      this.lobby.emit(this.players());
     } else {
       this.seats.splice(seat, 1);
       this.notice.emit(`${name} a quitté le salon.`);
@@ -239,6 +266,8 @@ export class GuestSession {
   readonly state = new Emitter<GameState>();
   readonly error = new Emitter<string>();
   readonly notice = new Emitter<string>();
+  readonly chat = new Emitter<ChatMessage>();
+  chatLog: ChatMessage[] = [];
   /** La connexion s'est arrêtée (avec la raison à afficher). */
   readonly ended = new Emitter<string>();
   lastState: GameState | null = null;
@@ -269,6 +298,11 @@ export class GuestSession {
         this.state.emit(msg.state);
       } else if (msg.t === "error") this.error.emit(msg.message);
       else if (msg.t === "notice") this.notice.emit(msg.message);
+      else if (msg.t === "chat") {
+        const c: ChatMessage = { seat: msg.seat, name: msg.name, text: msg.text };
+        this.chatLog = [...this.chatLog.slice(-99), c];
+        this.chat.emit(c);
+      }
       else if (msg.t === "refused") this.endReason = msg.message;
       else if (msg.t === "closed") this.endReason = "L'hôte a fermé la partie.";
     };
@@ -287,6 +321,11 @@ export class GuestSession {
     if (this.spectator) this.error.emit("Tu regardes la partie : tu ne peux pas jouer.");
     else if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "actions", actions } satisfies ToHost));
     else this.error.emit("Pas de connexion avec l'hôte.");
+  }
+
+  sendChat(text: string) {
+    const clean = text.trim().slice(0, CHAT_MAX);
+    if (clean && this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "chat", text: clean } satisfies ToHost));
   }
 
   /** Choisit son deck pour la partie suivante (l'hôte le prend en compte au « Rejouer »). */
