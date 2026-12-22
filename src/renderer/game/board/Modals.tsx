@@ -38,7 +38,7 @@ function ChoiceModal({ id, title, className, children }: { id: string; title: st
 export function makeSearchModal(b: Board) {
   const { state, setPreview, curtainFor, viewer, selection, dispatch, pending, toggleSelect } = b;
   const searchModal = () => {
-    if (pending?.kind !== "search" || pending.player !== viewer || curtainFor !== null) return null;
+    if (pending?.kind !== "search" || pending.player !== viewer || (curtainFor !== null || b.spectator)) return null;
     return (
       <ChoiceModal id={`search:${pending.prompt}:${pending.options.join()}`} title={pending.prompt} className="wide">
         <h2>{pending.prompt}</h2>
@@ -73,7 +73,7 @@ export function makeShownCardModal(b: Board) {
   const { state, setPreview, curtainFor, viewer, dispatch, pending } = b;
   /** Choix oui/non sur une carte qu'on ne voit pas sur la table (cascade, regard…) : on la montre en grand. */
   const shownCardModal = () => {
-    if (pending?.kind !== "yesNo" || curtainFor !== null) return null;
+    if (pending?.kind !== "yesNo" || (curtainFor !== null || b.spectator)) return null;
     const iid = pending.data.iid as string | undefined;
     const inst = iid ? state.cards[iid] : undefined;
     if (!inst || inst.zone === "battlefield") return null;
@@ -112,7 +112,7 @@ export function makeGraveTargetModal(b: Board) {
   const { state, mode, setMode, setPreview, curtainFor, viewer, chooseTarget } = b;
   /** Cible dans un cimetière : on montre les cartes possibles. */
   const graveTargetModal = () => {
-    if (mode.kind !== "target" || curtainFor !== null) return null;
+    if (mode.kind !== "target" || (curtainFor !== null || b.spectator)) return null;
     const spec = mode.specs[mode.chosen.length];
     if (spec?.kind !== "graveyardCard" && spec?.kind !== "yourGraveyardCard" && spec?.kind !== "yourGraveyardOrExileCard") return null;
     const options = possibleTargets(state, db, spec, viewer, mode.iid || undefined).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
@@ -137,7 +137,7 @@ export function makeChooseCardsModal(b: Board) {
   const { state, setPreview, curtainFor, viewer, selection, dispatch, pending, toggleSelect } = b;
   /** Choix de cartes qui ne sont pas sur la table (main adverse, bibliothèque, cimetières). */
   const chooseCardsModal = () => {
-    if (pending?.kind !== "choosePermanents" || curtainFor !== null) return null;
+    if (pending?.kind !== "choosePermanents" || (curtainFor !== null || b.spectator)) return null;
     const offTable = pending.options.filter((i) => state.cards[i] && state.cards[i].zone !== "battlefield" && !(state.cards[i].zone === "hand" && state.cards[i].owner === viewer));
     if (!offTable.length) return null;
     return (
@@ -235,7 +235,7 @@ function AssignDamageBody({ b, pending }: { b: Board; pending: AssignPending }) 
 export function makeAssignDamageModal(b: Board) {
   const { curtainFor, viewer, pending } = b;
   const assignDamageModal = () => {
-    if (pending?.kind !== "assignDamage" || pending.player !== viewer || curtainFor !== null) return null;
+    if (pending?.kind !== "assignDamage" || pending.player !== viewer || (curtainFor !== null || b.spectator)) return null;
     const id = `assign:${pending.source}:${pending.firstStrike}:${pending.recipients.join()}`;
     return (
       <ChoiceModal id={id} title={`Blessures de ${b.state.cards[pending.source]?.name ?? "la créature"}`} className="wide">
@@ -295,7 +295,7 @@ function OrderTriggersBody({ b, pending }: { b: Board; pending: OrderPending }) 
 export function makeOrderTriggersModal(b: Board) {
   const { curtainFor, viewer, pending } = b;
   const orderTriggersModal = () => {
-    if (pending?.kind !== "orderTriggers" || pending.player !== viewer || curtainFor !== null) return null;
+    if (pending?.kind !== "orderTriggers" || pending.player !== viewer || (curtainFor !== null || b.spectator)) return null;
     const id = `order:${pending.items.map((t) => t.id).join()}`;
     return (
       <ChoiceModal id={id} title="Ordre de tes déclenchements" className="wide">
@@ -415,7 +415,7 @@ function ModalPickBody({ b, iid }: { b: Board; iid: string }) {
 /** Rendu « modalPickModal » de la table de jeu. */
 export function makeModalPickModal(b: Board) {
   const modalPickModal = () => {
-    if (!b.modalPick || b.curtainFor !== null) return null;
+    if (!b.modalPick || (b.curtainFor !== null || b.spectator)) return null;
     return (
       <ChoiceModal id={`modes:${b.modalPick.iid}`} title="Choisir les modes" className="">
         <ModalPickBody b={b} iid={b.modalPick.iid} />

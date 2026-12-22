@@ -5,6 +5,7 @@ import pkg from "../../../package.json";
 export const APP_VERSION: string = pkg.version;
 export const DEFAULT_PORT = 47800;
 export const MAX_PLAYERS = 4;
+export const MAX_SPECTATORS = 8;
 
 export interface LobbyPlayer {
   name: string;
@@ -28,14 +29,14 @@ export const QUICK_CHAT = ["Attends, je réponds", "Je réfléchis…", "OK, con
 
 export type ToHost =
   | { t: "chat"; text: string }
-  | { t: "join"; name: string; deck: DeckInput; version: string }
+  | { t: "join"; name: string; deck?: DeckInput; version: string; /** Regarde seulement : ni deck, ni place, ni information cachée. */ spectator?: boolean }
   | { t: "actions"; actions: Action[] }
   /** Un invité change son deck pour la partie suivante. */
   | { t: "deck"; deck: DeckInput };
 
 export type ToGuest =
-  | { t: "lobby"; players: LobbyPlayer[]; you: number }
-  | { t: "state"; state: GameState; seat: number }
+  | { t: "lobby"; players: LobbyPlayer[]; you: number; spectator?: boolean }
+  | { t: "state"; state: GameState; seat: number; spectator?: boolean }
   | { t: "error"; message: string }
   | { t: "notice"; message: string }
   | ({ t: "chat" } & ChatMessage)

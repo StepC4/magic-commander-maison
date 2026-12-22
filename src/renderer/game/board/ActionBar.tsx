@@ -33,6 +33,12 @@ export function makeActionBar(b: Board) {
         </div>
       );
     }
+    if (b.spectator)
+      return (
+        <div className="action-bar">
+          {aiActs(state, actor) ? `🤖 ${state.players[decider(state, actor!)].name} réfléchit…` : actor !== null ? `👁 Tu regardes la partie. En attente de ${state.players[actor].name}…` : "👁 Tu regardes la partie."}
+        </div>
+      );
     if (teamPriority && mode.kind === "idle")
       return <div className="action-bar">{`${state.players[actor!].name} (ton coéquipier) a la priorité : tu peux jouer avec lui, ou attendre qu'il passe.`}</div>;
     if ((actor !== viewer && !teamPriority) || aiActs(state, actor))
@@ -338,7 +344,7 @@ export function makeLoopBar(b: Board) {
   // ───── Boucle détectée : proposer de la répéter ─────
   const loopBar = () => {
     const offer = state.loopOffer;
-    if (!offer || offer.player !== viewer || curtainFor !== null) return null;
+    if (!offer || offer.player !== viewer || curtainFor !== null || b.spectator) return null;
     const key = `${state.turn}:${offer.startId}:${offer.actions.length}`;
     if (loopDismissed === key) return null;
     const run = () => dispatch({ type: "repeatLoop", player: viewer, times: loopTimes });
