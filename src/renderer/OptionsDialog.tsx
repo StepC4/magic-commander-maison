@@ -1,8 +1,10 @@
 // Options générales : look (nouveau / classique) et animations.
+import { BACKS, MATS, playTurnChime, setCardBack, setMat, setTurnSound, useComfort, type BackId, type MatId } from "./comfort.ts";
 import { AI_PACE_LABELS, setAiPace, setAnimations, setLook, useLook, type AiPace } from "./look.ts";
 
 export function OptionsDialog({ onClose }: { onClose(): void }) {
   const { look, animations, aiPace } = useLook();
+  const { sound, mat, back } = useComfort();
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal options-modal" onClick={(e) => e.stopPropagation()}>
@@ -37,6 +39,36 @@ export function OptionsDialog({ onClose }: { onClose(): void }) {
         <p className="hint">
           Pause avant chaque coup de l'ordinateur, pour suivre ce qu'il fait. Quand il passe simplement (piles de déclenchements), il ne s'arrête jamais.
         </p>
+        <fieldset className="options-choice">
+          <legend>Confort</legend>
+          <label className="check">
+            <input type="checkbox" checked={sound} onChange={(e) => setTurnSound(e.target.checked)} />
+            Son quand c'est à toi de jouer
+            <button type="button" onClick={(e) => (e.preventDefault(), playTurnChime(true))}>
+              Écouter
+            </button>
+          </label>
+          <label className="options-pace">
+            Tapis de la table :
+            <select value={mat} onChange={(e) => setMat(e.target.value as MatId)}>
+              {(Object.keys(MATS) as MatId[]).map((k) => (
+                <option key={k} value={k}>
+                  {MATS[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="options-pace">
+            Dos des cartes (mains cachées) :
+            <select value={back} onChange={(e) => setCardBack(e.target.value as BackId)}>
+              {(Object.keys(BACKS) as BackId[]).map((k) => (
+                <option key={k} value={k}>
+                  {BACKS[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </fieldset>
         <p className="hint">Le choix est gardé sur cet ordinateur. Il ne change rien pour les autres joueurs d'une partie en réseau.</p>
         <div className="row" style={{ justifyContent: "flex-end" }}>
           <button className="primary" onClick={onClose}>
