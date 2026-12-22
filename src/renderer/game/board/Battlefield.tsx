@@ -148,7 +148,9 @@ export function makeBattlefield(b: Board) {
 
 /** Rendu « playerPanel » de la table de jeu. */
 export function makePlayerPanel(b: Board) {
-  const { state, mode, setPreview, setMenu, viewer, setZoneView, tapAll, startCast, chooseTarget, hoveredTargets, highlightFor, contextFor } = b;
+  const { state, mode, setPreview, setMenu, viewer, setZoneView, tapAll, startCast, chooseTarget, hoveredTargets, highlightFor, contextFor, actor } = b;
+  /** Joueur humain dont on attend une action : son panneau clignote. */
+  const waitingOn = actor !== null && !b.isAi(actor) ? actor : null;
   const playerPanel = (pid: number) => {
     const p = state.players[pid];
     const targetable = mode.kind === "target" && isValidTarget(state, db, mode.specs[mode.chosen.length], { kind: "player", player: pid }, viewer, mode.iid || undefined);
@@ -156,7 +158,7 @@ export function makePlayerPanel(b: Board) {
     return (
       <div
         data-pid={pid}
-        className={`player-panel ${targetable ? "hl-target clickable" : ""} ${hoveredTargets.some((t) => t.kind === "player" && t.player === pid) ? "hl-targeted" : ""} ${isActive(state, pid) ? "active" : ""} ${p.lost ? "lost" : ""}`}
+        className={`player-panel ${targetable ? "hl-target clickable" : ""} ${hoveredTargets.some((t) => t.kind === "player" && t.player === pid) ? "hl-targeted" : ""} ${isActive(state, pid) ? "active" : ""} ${state.winner === null && !p.lost && waitingOn === pid ? "waiting" : ""} ${p.lost ? "lost" : ""}`}
         onClick={() => targetable && chooseTarget({ kind: "player", player: pid })}
         onContextMenu={(e) => {
           e.preventDefault();

@@ -14,6 +14,7 @@ import type { GameState, ManaColor, Attack, Block, Action, Target, CardInstance 
 import { passKey, autoAction } from "../../../engine/autoPass.ts";
 import { askAi } from "../aiClient.ts";
 import { aiPauseMs } from "../../look.ts";
+import { playTurnChime } from "../../comfort.ts";
 import { sameTeam, isTwoHeaded, isOpponent } from "../../../engine/teams.ts";
 import { type Mode, type Menu, COLOR_LABEL, type Props } from "./types.ts";
 
@@ -78,10 +79,24 @@ export function useBoard({ initial, net, onQuit, onReplay, onRoom, decks, deckNa
   const [hoverCombat, setHoverCombat] = useState<string | null>(null);
   const [zoneView, setZoneView] = useState<{ player: number; zone: "graveyard" | "exile" | "library" } | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const lastChime = useRef(0);
 
   const actor = whoMustAct(state);
   /** Le joueur affiché a demandé la main à sa prochaine priorité (bouton « Répondre à la prochaine occasion »). */
   const stopsNext = !!state.stopNext?.includes(seatView);
+
+  // Son « c'est à toi » : quand on attend ma réponse (pas en partage d'écran à plusieurs humains), s'il dure un instant
+  // (une priorité passée automatiquement tout de suite, par exemple dans une grosse pile, ne sonne pas).
+  useEffect(() => {
+    if (actor === null || actor !== viewer || aiActs(state, viewer) || (!net && humans.length > 1)) return;
+    const t = setTimeout(() => {
+      if (Date.now() - lastChime.current > 4000) {
+        lastChime.current = Date.now();
+        playTurnChime();
+      }
+    }, 450);
+    return () => clearTimeout(t);
+  }, [actor, viewer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Changement de joueur : on affiche le rideau pour cacher la main.
   useEffect(() => {
