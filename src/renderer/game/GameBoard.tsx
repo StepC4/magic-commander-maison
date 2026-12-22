@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { db } from "../db.ts";
 import { lookupCard } from "../../shared/cards.ts";
 import { canSeeTop, castableFromTop, canCastNow, playableExile } from "../../engine/game.ts";
@@ -16,12 +16,23 @@ import { makeMenuContent } from "./board/CardMenu.tsx";
 import { StackWindow } from "./board/StackWindow.tsx";
 import { useLook } from "../look.ts";
 import { useTableFx } from "./board/tableFx.ts";
+import { BugReportButton } from "./board/BugReport.tsx";
 import { Chat } from "./board/Chat.tsx";
 import { AiRecap } from "./board/AiRecap.tsx";
 import { makeSearchModal, makeShownCardModal, makeGraveTargetModal, makeChooseCardsModal, makeZoneModal, makeAssignDamageModal, makeOrderTriggersModal, makeModalPickModal } from "./board/Modals.tsx";
 
 export function GameBoard(props: Props) {
   const board = useBoard(props);
+  // Statistiques : une seule fois par partie, à l'apparition du gagnant.
+  const startedAt = useRef(Date.now());
+  const reported = useRef(false);
+  const finished = board.state.winner !== null;
+  useEffect(() => {
+    if (finished && !reported.current) {
+      reported.current = true;
+      props.onFinished?.(board.state, startedAt.current);
+    }
+  }, [finished]);
   // Nouveau look : table en zones, pile dans une fenêtre posée sur la table (au lieu de la colonne de droite).
   const { isNewLook } = useLook();
   useTableFx(board.state, isNewLook);
@@ -248,6 +259,7 @@ export function GameBoard(props: Props) {
             </label>
           )}
           {net && <div className="muted small-text">{guest ? (spectator ? "Partie en réseau (spectateur)" : "Partie en réseau (invité)") : "Partie en réseau : tu héberges"}</div>}
+          <BugReportButton state={state} history={history} net={net?.role} />
           <button
             onClick={() => {
               if (net?.role === "host" && state.winner === null && !confirm("Quitter fermera la partie pour tous les joueurs. Continuer ?")) return;
