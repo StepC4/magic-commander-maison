@@ -1,0 +1,80 @@
+// NOM DU DECK : Pashalik Mons Goblins
+1 Smoldering Crater
+1 Heraldic Banner
+1 Herald's Horn
+1 Sol Ring
+1 Fire Diamond
+1 Torbran, Thane of Red Fell
+1 Abrade
+1 Wild Magic Surge
+1 Illusionist's Bracers
+1 Chaos Warp
+1 Thrill of Possibility
+1 Wrenn's Resolve
+1 Unexpected Windfall
+1 Tormenting Voice
+1 Wild Guess
+1 Rob the Archives
+1 Destructive Digger
+1 Ashnod's Altar
+1 Skirk Prospector
+1 Mogg War Marshal
+1 Goblin Matron
+1 Goblin Trashmaster
+1 Goblin Chieftain
+1 Rundvelt Hordemaster
+1 Goblin Lackey
+1 Goblin Bushwhacker
+1 Goblin Sharpshooter
+1 Grenzo, Havoc Raiser
+1 Legion Warboss
+1 Squee, the Immortal
+1 Squee, Goblin Nabob
+1 Krenko, Tin Street Kingpin
+1 Purphoros, God of the Forge
+1 Conspicuous Snoop
+1 Dark-Dweller Oracle
+1 Warren Instigator
+1 Siege-Gang Commander
+1 Skullclamp
+1 Muxus, Goblin Grandee
+1 Krenko, Mob Boss
+1 Goblin King
+1 High Market
+1 Anger
+1 Beetleback Chief
+1 Agate Instigator
+1 Faithless Looting
+1 Dragon Fodder
+1 Gempalm Incinerator
+1 Glittering Stockpile
+1 Goblin Instigator
+1 Goblin Ringleader
+1 Goblin Bombardment
+1 Goblin Warchief
+1 Hordeling Outburst
+1 Impact Tremors
+1 Reckless Impulse
+1 Commander's Sphere
+1 Arcane Signet
+1 Mind Stone
+1 Sword of the Animist
+24 Mountain
+1 Forgotten Cave
+1 Path of Ancestry
+1 Goblin Piledriver
+1 Brash Taunter
+1 Goblin Rabblemaster
+1 Hanweir Battlements
+1 Castle Embereth
+1 Ghost Quarter
+1 Desert of the Fervent
+1 Blasphemous Act
+1 Goblin Guide
+1 Foundry Street Denizen
+1 Volley Veteran
+1 Basilisk Collar
+1 Gorgon's Head
+
+Commander
+1 Pashalik Mons

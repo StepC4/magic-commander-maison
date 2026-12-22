@@ -345,6 +345,14 @@ export function processEvents(db: CardDb, state: GameState) {
       for (const g of grantsFor(db, state, inst, sources)) g.st.triggered?.forEach((ab, j) => fire(inst, ab, `${g.grantor.name}#gT${g.si}.${j}`));
     };
     for (const iid of [...state.battlefield]) if (state.cards[iid]) check(state.cards[iid]);
+    // « Au début de votre entretien » depuis le cimetière (Squee, Goblin Nabob).
+    if (event.kind === "upkeep" && event.player !== undefined)
+      for (const iid of [...state.players[event.player].graveyard]) {
+        const card = state.cards[iid];
+        scriptFor(db, cardData(db, card)).triggered.forEach((ab, i) => {
+          if (ab.event === "upkeep" && ab.fromGraveyard && ab.condition(db, state, card, event)) state.triggers.push(triggerItem(state, card, ab, `${card.name}#t${i}`, event));
+        });
+      }
     // Cascade d'un sort qui a ce mot-clé lui-même.
     if (event.kind === "cast" && event.iid && state.cards[event.iid]) {
       const spell = state.cards[event.iid];

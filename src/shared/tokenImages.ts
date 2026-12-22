@@ -34,6 +34,7 @@ export const TOKEN_IMAGES: Record<string, string> = {
  "Goat|0/1|W|": "https://cards.scryfall.io/normal/front/f/a/fa815976-a443-4d8b-acd5-cd3b5202654e.jpg?1783902809",
  "Goblin Shaman|2/2|R|": "https://cards.scryfall.io/normal/front/0/d/0d9461c3-f545-4efb-926e-759961db0495.jpg?1783923713",
  "Goblin|1/1|R|": "https://cards.scryfall.io/normal/front/0/c/0c7f299e-4774-4e8b-bb0e-db27d57d2621.jpg?1789737534",
+ "Goblin|1/1|R|Haste": "https://cards.scryfall.io/normal/front/0/c/0c7f299e-4774-4e8b-bb0e-db27d57d2621.jpg?1789737534",
  "God|4/4|B|Deathtouch": "https://cards.scryfall.io/normal/front/4/d/4d1ca2ed-c987-4f92-ad7b-991d7a64d145.jpg?1783902800",
  "Gold|/||": "https://cards.scryfall.io/normal/front/6/0/603fa82c-173d-4bbc-95e5-5a3d027679c4.jpg?1783906794",
  "Golem (piétinement)|3/3||Trample": "https://cards.scryfall.io/normal/front/a/7/a73d4a82-b93f-49df-b1a7-cf4cc71d168a.jpg?1783907671",

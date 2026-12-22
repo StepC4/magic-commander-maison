@@ -17,6 +17,7 @@ import "./urza.ts";
 import "./bristly2.ts";
 import "./bristly3.ts";
 import "./davros.ts";
+import "./pashalik.ts";
 import "./electro.ts";
 import "./kenrith.ts";
 import "./vorel.ts";
