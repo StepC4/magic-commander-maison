@@ -3,7 +3,7 @@ import type { CardDb } from "../../shared/cards.ts";
 import { scriptFor } from "../cardScripts.ts";
 import { cardData, isCreature, toughness, hasKeyword, isPlaneswalker, withStaticScope, isLegendary, isRingBearer, isSliverCard, battlefieldOf, protectedFrom } from "../characteristics.ts";
 import { regenerate, moveCard, log, livingPlayers, nextPlayer, cantLose, umbraSaves } from "../ops.ts";
-import { isTwoHeaded, TWO_HEADED_POISON, teamOf, teamName } from "../teams.ts";
+import { isActive, isTwoHeaded, TWO_HEADED_POISON, teamOf, teamName } from "../teams.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { keepHand } from "./pending.ts";
 import { nextTurnPlayer, beginTurn, defendersToAsk } from "./turns.ts";
@@ -112,6 +112,16 @@ export function checkStateBased(db: CardDb, state: GameState) {
   let guard = 0;
   while (changed && guard++ < 20) {
     changed = false;
+    // Out of Time : les créatures (et ce qui leur est attaché) reviennent dès que l'enchantement quitte le champ de bataille.
+    for (const iid of [...state.phased]) {
+      const c = state.cards[iid];
+      if (!c?.phasedBy || state.battlefield.includes(c.phasedBy)) continue;
+      delete c.phasedBy;
+      state.phased.splice(state.phased.indexOf(iid), 1);
+      state.battlefield.push(iid);
+      changed = true;
+      log(state, `${c.name} revient en phase.`);
+    }
     for (const p of state.players) {
       if (p.lost) continue;
       const reasons: string[] = [];
@@ -152,6 +162,7 @@ export function checkStateBased(db: CardDb, state: GameState) {
       else if (!equipped && inst.nimZombie) delete inst.nimZombie;
     }
     syncHostEffects(db, state);
+    syncKaito(state);
     // Contrôle « tant que » : Mind Flayer, Sower of Temptation, Dragonlord Silumgar, Control Magic, Treachery.
     for (const iid of state.battlefield) {
       const inst = state.cards[iid];
@@ -288,6 +299,17 @@ export function afterPlayerLeft(db: CardDb, state: GameState, player: number) {
 }
 
 /** Auras qui donnent un effet durable à la créature enchantée (provocation, devient une créature, perd ses capacités). */
+/** Pendant ton tour, avec au moins un marqueur loyauté, Kaito est une créature Ninja 3/4 avec la défense contre les maléfices. */
+export function syncKaito(state: GameState) {
+  for (const iid of state.battlefield) {
+    const c = state.cards[iid];
+    if (c?.name !== "Kaito, Bane of Nightmares" || c.copied) continue;
+    const on = isActive(state, c.controller) && (c.counters.loyalty ?? 0) > 0 && !c.suppressed;
+    if (on && !c.animated) c.animated = { power: 3, toughness: 4, type: "Ninja", keywords: ["Hexproof"], lasting: true };
+    else if (!on && c.animated?.type === "Ninja") delete c.animated;
+  }
+}
+
 function syncHostEffects(db: CardDb, state: GameState) {
   // Un seul passage pour savoir ce qui est attaché à quoi (ces liens ne changent pas pendant la boucle).
   const attached = new Map<string, CardInstance[]>();

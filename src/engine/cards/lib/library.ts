@@ -1,6 +1,6 @@
 // Bibliothèque commune : regarder et ranger le dessus de sa bibliothèque (regard, surveillance, explorer).
 import type { CardDb } from "../../../shared/cards.ts";
-import { defineChoice } from "../../cardScripts.ts";
+import { choiceHandler, defineChoice } from "../../cardScripts.ts";
 import {
   cardData,
   isLand
@@ -76,6 +76,8 @@ defineChoice("orderLook", (_db, state, player, answer, data) => {
 /** Suite d'un regard (Omen of the Sea : on pioche après avoir regardé). */
 function afterLook(state: GameState, player: number, then: Record<string, unknown> = {}) {
   if (typeof then.draw === "number" && then.draw > 0) drawCards(state, player, then.draw);
+  // Suite propre à une carte (Lim-Dûl's Vault).
+  if (typeof then.after === "string") choiceHandler(then.after)?.(null as never, state, player, {}, then);
 }
 
 // ───────────────────────── Explorer (jeton Carte) ─────────────────────────

@@ -1,6 +1,6 @@
 // Table de jeu : champ de bataille, panneau d'un joueur, zone d'un adversaire.
 import { db } from "../../db.ts";
-import { canAttack, commanderTax, canCastNow } from "../../../engine/game.ts";
+import { canAttack, commanderTax, canCastNow, activatedAbilities, cannotActivate } from "../../../engine/game.ts";
 import { isLand, cardData, isCreature } from "../../../engine/characteristics.ts";
 import { isValidTarget } from "../../../engine/targets.ts";
 import type { CardInstance, ManaColor } from "../../../engine/types.ts";
@@ -148,7 +148,7 @@ export function makeBattlefield(b: Board) {
 
 /** Rendu « playerPanel » de la table de jeu. */
 export function makePlayerPanel(b: Board) {
-  const { state, mode, setPreview, setMenu, viewer, setZoneView, tapAll, startCast, chooseTarget, hoveredTargets, highlightFor, contextFor, actor } = b;
+  const { state, mode, setPreview, setMenu, viewer, setZoneView, tapAll, startCast, clickHand, chooseTarget, hoveredTargets, highlightFor, contextFor, actor } = b;
   /** Joueur humain dont on attend une action : son panneau clignote. */
   const waitingOn = actor !== null && !b.isAi(actor) ? actor : null;
   const playerPanel = (pid: number) => {
@@ -230,7 +230,11 @@ export function makePlayerPanel(b: Board) {
                 key={iid}
                 inst={inst}
                 highlight={pid === viewer ? highlightFor(inst) : null}
-                onClick={pid === viewer ? () => canCastNow(db, state, viewer, inst) && startCast(inst) : undefined}
+                onClick={pid === viewer ? () => {
+                  // Ninjutsu de commandant : le clic propose la liste (lancer ou ninjutsu).
+                  if (activatedAbilities(db, state, inst).some((_ab, i) => cannotActivate(db, state, viewer, inst, i) === null)) clickHand(inst);
+                  else if (canCastNow(db, state, viewer, inst)) startCast(inst);
+                } : undefined}
                 onHover={() => setPreview(cardData(db, inst))}
                 onContextMenu={contextFor(inst)}
                 badge={tax ? `taxe +${tax}` : "commandant"}

@@ -3,7 +3,7 @@ import type { CardDb } from "../../shared/cards.ts";
 import { choiceHandler, scriptFor, defineChoice } from "../cardScripts.ts";
 import { cardData, abilitiesLost, battlefieldOf, isCreature, isLand, power, isArtifact, hasKeyword } from "../characteristics.ts";
 import { emptyPool } from "../mana.ts";
-import { moveSacrificed, log, drawCards, addCounters, canBeSacrificed, playerName, moveCard, sacrifice, nextPlayer } from "../ops.ts";
+import { moveSacrificed, log, drawCards, addCounters, canBeSacrificed, playerName, moveCard, sacrifice, nextPlayer, mill, loseLife } from "../ops.ts";
 import { isActive, activeTeam, isTwoHeaded, teamName, sameTeam, teamOf, isOpponent } from "../teams.ts";
 import type { GameState, CardInstance, Step, Pending } from "../types.ts";
 import { STEP_ORDER, RuleError } from "./setup.ts";
@@ -150,6 +150,7 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
         // Une Aura ou un Équipement hors phase avec son porteur revient avec lui.
         const phasingIn = state.phased.filter((i) => {
           const c = state.cards[i];
+          if (c?.phasedBy) return false; // Out of Time : revient quand il quitte le champ de bataille
           const host = c?.attachedTo && state.phased.includes(c.attachedTo) ? state.cards[c.attachedTo] : c;
           return host?.controller === active.id;
         });
@@ -255,13 +256,14 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       const skip = state.turn === 1 && (state.players.length === 2 || isTwoHeaded(state));
       for (const id of activeTeam(state)) {
         // Necropotence : pas de pioche à l'étape de pioche.
-        if (!skip && !battlefieldOf(state, id).some((c) => c.name === "Necropotence")) drawCards(state, id, 1);
+        if (!skip && !battlefieldOf(state, id).some((c) => c.name === "Necropotence" || c.name === "Solitary Confinement")) drawCards(state, id, 1);
         state.events.push({ kind: "drawStep", player: id });
       }
       return;
     }
     case "main1":
       for (const id of activeTeam(state)) {
+        radiation(db, state, id);
         mainPhaseMana(state, id);
         state.events.push({ kind: "mainPhase", player: id });
         // Sagas : un marqueur de savoir après la pioche.
@@ -357,6 +359,18 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
     case "cleanup":
       return cleanupDiscards(db, state);
   }
+}
+
+/** Radiation : meuler autant de cartes que de marqueurs ; chaque carte non-terrain meulée coûte 1 PV et un marqueur. */
+function radiation(db: CardDb, state: GameState, player: number) {
+  const p = state.players[player];
+  if (!p.rad) return;
+  const top = p.library.slice(0, p.rad);
+  const hits = top.filter((i) => !isLand(cardData(db, state.cards[i]))).length;
+  mill(state, player, top.length);
+  if (hits) loseLife(state, player, hits);
+  p.rad -= hits;
+  log(state, `${p.name} : radiation (${top.length} carte(s) meulée(s), ${hits} PV perdu(s)).`);
 }
 
 /** Nettoyage : chaque joueur actif se défausse jusqu'à sa taille maximale de main, puis le tour se termine. */

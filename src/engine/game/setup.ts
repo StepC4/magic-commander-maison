@@ -83,6 +83,7 @@ export function createGame(db: CardDb, setups: PlayerSetup[], format: Format, se
       id,
       name: setup.name,
       life: twoHeaded ? TWO_HEADED_LIFE : STARTING_LIFE[format],
+      startLife: twoHeaded ? TWO_HEADED_LIFE : STARTING_LIFE[format],
       poison: 0,
       library: [],
       hand: [],

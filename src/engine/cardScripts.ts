@@ -27,7 +27,7 @@ export interface AbilityCost {
   /** Mettre des marqueurs sur ce permanent (coût : Devoted Druid, un marqueur -1/-1). */
   putCounter?: { kind: string; n: number };
   /** Sacrifier d'autres permanents. */
-  sacrifice?: { n: number; label: string; filter(db: CardDb, state: GameState, inst: CardInstance, source?: CardInstance): boolean };
+  sacrifice?: { n: number; /** « Sacrifiez X… » : au moins n, autant qu'on veut (item.data.costChoices donne X). */ any?: boolean; label: string; filter(db: CardDb, state: GameState, inst: CardInstance, source?: CardInstance): boolean; /** Les permanents choisis reviennent en main au lieu d'être sacrifiés (ninjutsu). */ toHand?: boolean };
   /** Défausser des cartes. */
   discard?: number;
   /** Exiler la carte depuis le cimetière (capacités jouées depuis le cimetière). */
@@ -49,6 +49,8 @@ export interface AbilityCost {
     filter(db: CardDb, state: GameState, inst: CardInstance, source?: CardInstance): boolean;
     /** Selle (saddle) : autant de créatures qu'on veut, de force totale au moins minPower (n est alors ignoré). */
     minPower?: number;
+    /** « Engagez X… » : au moins n, autant qu'on veut. */
+    any?: boolean;
   };
   /** Les cartes défaussées doivent remplir cette condition (« défaussez une carte de créature »). */
   discardFilter?(db: CardDb, state: GameState, inst: CardInstance): boolean;
@@ -62,6 +64,8 @@ export interface AdditionalCost {
   discard?: boolean;
   /** Permanent engagé au lieu d'être sacrifié (Sephara). */
   tap?: boolean;
+  /** Permanent renvoyé en main au lieu d'être sacrifié (Gush). */
+  toHand?: boolean;
   /** Permanent exilé au lieu d'être sacrifié (« apercevoir et exiler » : Champion of the Path). */
   exile?: boolean;
   /** Nombre de cartes à choisir (1 par défaut). */
@@ -79,7 +83,7 @@ export interface ActivatedAbility {
   /** Capacité de loyauté activable aussi à la vitesse d'un éphémère (Teferi, Master of Time ; The Wandering Emperor). */
   loyaltyInstant?(db: CardDb, state: GameState, inst: CardInstance): boolean;
   /** Zone d'où la capacité s'active (champ de bataille par défaut). */
-  zone?: "battlefield" | "graveyard" | "hand" | "exile";
+  zone?: "battlefield" | "graveyard" | "hand" | "exile" | "command";
   oncePerTurn?: boolean;
   /** Épuisement (exhaust) : une seule activation tant que la carte reste sur le champ de bataille. */
   exhaust?: boolean;
@@ -96,7 +100,7 @@ export interface ActivatedAbility {
   /** Condition d'activation : renvoie la raison du refus, ou null. */
   restriction?(db: CardDb, state: GameState, inst: CardInstance): string | null;
   /** Vérifie les choix de coût par rapport aux cibles (Kozilek, the Great Distortion : la carte défaussée a la valeur de mana du sort ciblé) ; renvoie la raison du refus, ou null. */
-  checkCost?(db: CardDb, state: GameState, inst: CardInstance, targets: Target[], costMv: number[]): string | null;
+  checkCost?(db: CardDb, state: GameState, inst: CardInstance, targets: Target[], costMv: number[], choices?: string[]): string | null;
   /** Vérifie les cibles par rapport à X (Geth : valeur de mana égale à X) ; renvoie la raison du refus, ou null. */
   checkTargets?(db: CardDb, state: GameState, inst: CardInstance, targets: Target[], x: number): string | null;
   resolve(ctx: EffectCtx): void;
@@ -222,6 +226,8 @@ export interface GameEvent {
   loyalty?: boolean;
   /** Blessures de combat (événement damage). */
   combat?: boolean;
+  /** Première carte piochée à l'étape de pioche (événement draw : Orcish Bowmasters). */
+  firstInDrawStep?: boolean;
 }
 
 export interface TriggeredAbility {
@@ -334,6 +340,8 @@ export interface SpellScript {
   modal?: ModalInfo;
   /** Coût supplémentaire obligatoire (Deadly Dispute). */
   additional?: AdditionalCost;
+  /** « En coût supplémentaire, vous pouvez sacrifier autant de … que vous voulez » (Plumb the Forbidden) : item.data.sacrificed = leur nombre. */
+  sacrificeAny?: { label: string; filter(db: CardDb, state: GameState, inst: CardInstance): boolean };
   /** Coût supplémentaire « payer X points de vie » : X est choisi au lancement (Toxic Deluge). */
   lifeX?: boolean;
   /** Coût de mana du sort lancé normalement, s'il diffère du coût imprimé (sorts à options payantes : Spree). */

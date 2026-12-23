@@ -8,7 +8,7 @@ import { choiceHandler, defineCard, defineChoice, type TriggeredAbility } from "
 import { battlefieldOf, cardData, hasCreatureType, isCreature, isLand, isPermanentCard, power, toughness } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, pump, searchLibrary } from "../effects.ts";
 import { askYesNo, autoPay, castWithoutPaying } from "../game.ts";
-import { addCounters, destroy, drawCards, gainLife, lifeGainedThisTurn, log, loseLife, mill, moveCard, opponents, playerName, sacrifice, shuffle, tokenDef } from "../ops.ts";
+import { DREDGE, addCounters, destroy, drawCards, gainLife, lifeGainedThisTurn, log, loseLife, mill, moveCard, opponents, playerName, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, creaturesOf, make, self, spell, targetCard } from "./lib/base.ts";
 import { fight } from "./lib/common.ts";
@@ -559,7 +559,7 @@ defineChoice("doDredge", (db, state, player, answer, data) => {
   const then = data.then as { key: string; data?: Record<string, unknown> } | null;
   const dredged = !!iid && state.cards[iid]?.zone === "graveyard";
   if (dredged) {
-    const n = state.cards[iid!].name === "Life from the Loam" ? 3 : 2;
+    const n = DREDGE[state.cards[iid!].name] ?? 2;
     mill(state, player, n);
     moveCard(state, iid!, "hand");
     log(state, `${playerName(state, player)} drague ${state.cards[iid!].name} (${n} cartes meulées) au lieu de piocher.`);

@@ -1,7 +1,7 @@
 // Cibles des sorts et capacités.
 import { isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
-import { cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isEnchantment, isLand, isPlaneswalker, protectedFrom, emissaryProtects } from "./characteristics.ts";
+import { cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isEnchantment, isLand, isPlaneswalker, protectedFrom, protectedFromSource, emissaryProtects } from "./characteristics.ts";
 import type { GameState, Target } from "./types.ts";
 
 export type TargetKind =
@@ -70,6 +70,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     const p = state.players[t.player];
     if (!p || p.lost) return false;
     if (p.protectedUntilNextTurn || p.ringProtection) return false; // protection contre tout
+    if (state.battlefield.some((i) => state.cards[i]?.name === "Solitary Confinement" && state.cards[i].controller === t.player && !state.cards[i].suppressed)) return false; // linceul du joueur
     if (sourceIid && state.cards[sourceIid] && emissaryProtects(db, state, t.player, state.cards[sourceIid])) return false;
     if (p.hexproofTurn === state.turn && isOpponent(state, caster, t.player)) return false; // The Needs of the Many
     // Crystal Barricade : son contrôleur a la défense talismanique.
@@ -102,6 +103,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
   if (inst.controller === caster && hasKeyword(db, state, inst, "Shroud")) return false;
   if (sourceIid && state.cards[sourceIid] && protectedFrom(db, inst, cardData(db, state.cards[sourceIid]).colors, state)) return false;
   if (sourceIid && state.cards[sourceIid] && hasKeyword(db, state, inst, "Protection from creatures") && isCreature(cardData(db, state.cards[sourceIid]))) return false;
+  if (sourceIid && state.cards[sourceIid] && protectedFromSource(db, state, inst, state.cards[sourceIid])) return false;
   // Skrelv : défense talismanique contre une couleur.
   if (isOpponent(state, caster, inst.controller) && sourceIid && state.cards[sourceIid] && inst.grants.some((g) => g.startsWith("HexproofFrom:") && cardData(db, state.cards[sourceIid]).colors.includes(g.slice(13) as never))) return false;
   // Tam, Mindful First-Year : les autres créatures ont la défense talismanique contre chacune de leurs couleurs.

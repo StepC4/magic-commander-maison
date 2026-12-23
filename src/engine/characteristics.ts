@@ -205,6 +205,8 @@ export function hasCreatureType(db: CardDb, state: GameState | null, inst: CardI
   if (all > none) return true;
   if (card.keywords.includes("Changeling")) return true;
   if (subtypes(card).includes(type)) return true;
+  // Leyline of Transformation : les créatures de son contrôleur (et ses cartes de créature ailleurs) ont le type choisi en plus.
+  if (state && isCreature(card) && state.battlefield.some((i) => state.cards[i]?.name === "Leyline of Transformation" && state.cards[i].chosenType === type && state.cards[i].controller === (inst.zone === "battlefield" || inst.zone === "stack" ? inst.controller : inst.owner))) return true;
   // Maskwood Nexus : les créatures de son contrôleur (et ses cartes de créature hors du champ de bataille) ont tous les types.
   if (state && isCreature(card) && state.battlefield.some((i) => state.cards[i]?.name === "Maskwood Nexus" && state.cards[i].controller === (inst.zone === "battlefield" ? inst.controller : inst.owner))) return true;
   if (inst.grants.includes(`type:${type}`) || inst.extraTypes?.includes(type)) return true;
@@ -375,7 +377,7 @@ export function basePower(card: Card): number {
 export function power(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
   const m = staticMods(db, state, inst);
-  return (inst.basePT?.[0] ?? inst.baseXY ?? (slimed(db, state, inst) ? 2 : basePower(card))) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[0] + (inst.lasting?.boost?.[0] ?? 0) + m.power;
+  return (inst.basePT?.[0] ?? inst.baseXY ?? (slimed(db, state, inst) ? 2 : basePower(card))) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) - 2 * (inst.counters["-2/-1"] ?? 0) + inst.boost[0] + (inst.lasting?.boost?.[0] ?? 0) + m.power;
 }
 
 /** Maha, Its Feathers Night : les créatures de ses adversaires ont une endurance de base de 1. */
@@ -397,7 +399,7 @@ export function toughness(db: CardDb, state: GameState | null, inst: CardInstanc
   const printed = inst.basePT?.[1] ?? inst.baseXY ?? inst.baseToughness ?? (slimed(db, state, inst) ? 2 : num(card.faces ? card.faces[0].toughness : card.toughness));
   const base = (isCreature(card) && mahaBase(db, state, inst) ? 1 : printed) - (inst.counters["-0/-1"] ?? 0);
   const m = staticMods(db, state, inst);
-  return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + inst.boost[1] + (inst.lasting?.boost?.[1] ?? 0) + m.toughness;
+  return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) - (inst.counters["-2/-1"] ?? 0) + inst.boost[1] + (inst.lasting?.boost?.[1] ?? 0) + m.toughness;
 }
 
 const COUNTER_KEYWORDS: Record<string, string> = {
@@ -442,6 +444,12 @@ export function hasFlash(db: CardDb, state: GameState | null, inst: CardInstance
   // Necromancy : « You may cast this spell as though it had flash. »
   if (/^You may cast this spell as though it had flash\./m.test(cardData(db, inst).oracleText)) return true;
   return !!state && grantsFor(db, state, inst).some((g) => g.st.flash);
+}
+
+/** Yawgmoth : « Protection from Humans ». */
+export function protectedFromSource(db: CardDb, state: GameState, inst: CardInstance, source: CardInstance): boolean {
+  if (inst.zone !== "battlefield" || inst.name !== "Yawgmoth, Thran Physician" || abilitiesLost(db, state, inst)) return false;
+  return hasCreatureType(db, state, source, "Human");
 }
 
 /** Protection contre une couleur ("Protection from white and from black"). */
@@ -499,9 +507,12 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   // Intimidation : seulement bloquée par des créatures artefacts et/ou qui partagent une couleur avec elle.
   if (hasKeyword(db, state, attacker, "Intimidate") && !isType(cardData(db, blocker), "Artifact") && !cardData(db, blocker).colors.some((c) => cardData(db, attacker).colors.includes(c))) return false;
   if (hasKeyword(db, state, attacker, "Shadow") && !hasKeyword(db, state, blocker, "Shadow")) return false;
+  // Discrétion (skulk) : pas de bloqueur de force supérieure.
+  if (state && hasKeyword(db, state, attacker, "Skulk") && power(db, state, blocker) > power(db, state, attacker)) return false;
   if (/can't be blocked\.?$/m.test(cardData(db, attacker).oracleText) && !/can't be blocked except/i.test(cardData(db, attacker).oracleText)) return false;
   if (protectedFrom(db, attacker, cardData(db, blocker).colors, state)) return false;
   if (state && hasKeyword(db, state, attacker, "Protection from creatures")) return false;
+  if (state && protectedFromSource(db, state, attacker, blocker)) return false;
   if (state && emissaryProtects(db, state, attacker, blocker)) return false;
   // Skrelv : « ne peut pas être bloquée par des créatures de cette couleur ce tour-ci ».
   if (attacker.grants.some((g) => g.startsWith("NoBlockBy:") && (cardData(db, blocker).colors as string[]).includes(g.slice(10)))) return false;

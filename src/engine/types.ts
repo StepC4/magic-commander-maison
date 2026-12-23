@@ -105,10 +105,18 @@ export interface CardInstance {
   chosenType?: string;
   /** Défaussée avec la folie : en exil, en attente d'être lancée. */
   madness?: boolean;
+  /** Cartes chiffrées sur cette créature (Whispering Madness). */
+  encoded?: string[];
   /** Boucliers de régénération jusqu'à la fin du tour. */
   regen?: number;
   /** Exilée « jusqu'à ce que » ce permanent quitte le champ de bataille. */
   exiledBy?: string;
+  /** Hors phase tant que ce permanent reste en jeu (Out of Time). */
+  phasedBy?: string;
+  /** Affaire résolue (Case of the Locked Hothouse). */
+  solved?: boolean;
+  /** Tour où Carpet of Flowers a déjà ajouté du mana. */
+  carpetTurn?: number;
   /** Capacité d'épuisement (exhaust) déjà activée. */
   exhausted?: boolean;
   /** Devenu une Île tant que ce permanent reste sur le champ de bataille (Tide Shaper). */
@@ -119,11 +127,15 @@ export interface CardInstance {
   mustAttack?: number;
   /** Carte en exil (ou ailleurs) qu'un joueur peut jouer : aventure, Laelia, Expensive Taste, complot… */
   playable?: Playable;
+  /** Créatures qui ont convoqué ce sort (Lethal Scheme). */
+  convoked?: { turn: number; iids: string[] };
   /** Épuisée : ne se dégagera pas lors de la prochaine étape de dégagement. */
   exerted?: boolean;
   /** Exilée au lieu de mourir ce tour-ci (Anger of the Gods). */
   exileIfDies?: boolean;
   /** Devenue une créature jusqu'à la fin du tour (terrain animé, Firdoch Core). */
+  /** Tour où la carte est arrivée depuis la main par ninjutsu (Thousand-Faced Shadow). */
+  ninjaTurn?: number;
   animated?: { power: number; toughness: number; type: string; keywords: string[]; colors?: Card["colors"]; lasting?: boolean; artifact?: boolean; untilTurnOf?: number; onlyCreature?: boolean };
   /** Contrôlée tant que ce permanent reste en jeu (Opportunistic Dragon). */
   stolenBy?: string;
@@ -262,6 +274,8 @@ export interface CardInstance {
 
 export interface Playable {
   player: number;
+  /** Valgavoth : jouable pendant son tour tant qu'il est en jeu ; un sort se paie en points de vie (sa valeur de mana). */
+  byLife?: string;
   /** Dernier tour où la carte est jouable (sans limite si absent). */
   until?: number;
   /** Jouable seulement à partir de ce tour (complot). */
@@ -312,7 +326,11 @@ export interface Player {
   id: number;
   name: string;
   life: number;
+  /** Points de vie au début de la partie (Shadow of Mortality). */
+  startLife?: number;
   poison: number;
+  /** Marqueurs de radiation (Struggle for Project Purity). */
+  rad?: number;
   library: string[]; // index 0 = dessus de la bibliothèque
   hand: string[];
   graveyard: string[];
@@ -336,6 +354,8 @@ export interface Player {
   redNoncombat?: { turn: number; n: number };
   /** Sorts lancés ce tour. */
   spellsCast: number;
+  /** Osteomancer Adept : tour pendant lequel les créatures du cimetière peuvent être lancées en fourrageant. */
+  forageTurn?: number;
   /** Marqueurs d'expérience (Otharri). */
   experience?: number;
   /** Tour où un de ses Gredins a infligé des blessures de combat à un joueur (rôde). */

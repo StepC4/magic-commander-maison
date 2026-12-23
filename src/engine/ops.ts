@@ -2,7 +2,7 @@
 // Elles modifient l'état passé en paramètre (le moteur travaille sur une copie).
 import type { CardDb } from "../shared/cards.ts";
 import type { Card } from "../shared/cards.ts";
-import { emissaryProtects } from "./characteristics.ts";
+import { protectedFromSource, emissaryProtects } from "./characteristics.ts";
 import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isLand, isPlaneswalker, isSliverCard, power as powerOf, protectedFrom } from "./characteristics.ts";
 import { TOKEN_IMAGES, TOKEN_IMAGES_BY_NAME } from "../shared/tokenImages.ts";
 import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
@@ -81,6 +81,14 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     pulmonic = true;
     log(state, `${inst.name} est mis sur le dessus de la bibliothèque au lieu du cimetière (Pulmonic Sliver).`);
   }
+  // Weathered Runestone : les cartes de permanent non-terrain d'un cimetière ou d'une bibliothèque ne peuvent pas arriver.
+  if (to === "battlefield" && (fromZone === "graveyard" || fromZone === "library") && !inst.isToken && opsDb && state.battlefield.some((i) => state.cards[i]?.name === "Weathered Runestone" && !state.cards[i].suppressed)) {
+    const t = cardData(opsDb, inst).typeLine.split(" // ")[0];
+    if (!t.includes("Land") && /Creature|Artifact|Enchantment|Planeswalker|Battle/.test(t)) {
+      log(state, `${inst.name} ne peut pas arriver sur le champ de bataille (Weathered Runestone).`);
+      return;
+    }
+  }
   const snapshot: CardInstance = structuredClone(inst);
   const from = zoneList(state, inst);
   if (from) {
@@ -105,6 +113,16 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   // Folie (Markov Baron) : une carte défaussée part en exil, d'où elle peut être lancée.
   const madness = fromZone === "hand" && to === "graveyard" && inst.name === "Markov Baron";
   if (madness) to = "exile";
+  // Valgavoth : une carte qu'un adversaire de Valgavoth ne contrôle pas pour lui et qui irait dans le cimetière d'un adversaire est exilée.
+  let eater: CardInstance | undefined;
+  if (to === "graveyard" && !inst.isToken) {
+    const by = fromZone === "battlefield" || fromZone === "stack" ? inst.controller : inst.owner;
+    eater = state.battlefield.map((i) => state.cards[i]).find((v) => v?.name === "Valgavoth, Terror Eater" && !v.suppressed && v.iid !== iid && v.controller !== by && isOpponent(state, v.controller, inst.owner));
+    if (eater) {
+      to = "exile";
+      log(state, `${inst.name} est exilée au lieu d'aller au cimetière (Valgavoth).`);
+    }
+  }
   const commanderChoice = inst.isCommander && (to === "graveyard" || to === "exile") && !inst.flickering;
 
   // Une carte qui change de zone redevient un nouvel objet.
@@ -134,10 +152,14 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.artifactOnly;
   delete inst.valakutBy;
   delete inst.madness;
+  delete inst.encoded;
   delete inst.chosenNumber;
   delete inst.basePT;
   if (to !== "exile") delete inst.rebound;
   delete inst.exiledBy;
+  delete inst.phasedBy;
+  delete inst.solved;
+  delete inst.carpetTurn;
   delete inst.sacrificeAtEnd;
   delete inst.mustAttack;
   delete inst.playable;
@@ -158,6 +180,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.earthbent;
   delete inst.chosenColor;
   delete inst.copied;
+  delete inst.ninjaTurn;
   delete inst.faceDown;
   delete inst.copyPending;
   delete inst.backFace;
@@ -268,6 +291,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     }
   }
   if (madness) inst.madness = true;
+  if (eater && to === "exile") inst.playable = { player: eater.controller, byLife: eater.iid, anyMana: true };
   if (to === "exile") state.events.push({ kind: "exiled", iid, player: inst.owner, from: fromZone });
   if (to === "graveyard") {
     state.events.push({ kind: "toGraveyard", iid, player: inst.owner, from: fromZone });
@@ -303,8 +327,40 @@ function pulmonicSaves(state: GameState, inst: CardInstance): boolean {
   return state.battlefield.some((i) => state.cards[i]?.name === "Pulmonic Sliver" && !state.cards[i].suppressed);
 }
 
-/** Crée un jeton sur le champ de bataille. */
+/** Vrai pendant qu'on crée les jetons d'origine : les jetons « en plus » (Chatterfang, Peregrin Took) ne sont comptés qu'une fois. */
+let inExtraTokens = false;
+
+/** Crée un jeton sur le champ de bataille. Ne renvoie que les jetons demandés (pas ceux ajoutés par Chatterfang ou Peregrin Took). */
 export function createToken(state: GameState, controller: number, def: Card, n = 1, raw = false, replaced = false): string[] {
+  if (raw || inExtraTokens || n <= 0) return createBaseToken(state, controller, def, n, raw, replaced);
+  const tooks = liveNamed(state, controller, "Peregrin Took");
+  const fangs = liveNamed(state, controller, "Chatterfang, Squirrel General");
+  if (!tooks && !fangs) return createBaseToken(state, controller, def, n, raw, replaced);
+  inExtraTokens = true;
+  try {
+    const before = state.events.length;
+    const ids = createBaseToken(state, controller, def, n, raw, replaced);
+    if (!ids.length) return ids;
+    const food = tooks ? createBaseToken(state, controller, MANUFACTOR_FOOD, tooks, false, false) : [];
+    // « Autant d'Écureuils que de jetons créés » : déjà doublés par les doubleurs, on ne les redouble pas.
+    const squirrels = fangs ? createBaseToken(state, controller, EXTRA_SQUIRREL, (ids.length + food.length) * fangs, true, true) : [];
+    // Un seul événement « un ou plusieurs jetons arrivent ».
+    const all = [...ids, ...food, ...squirrels];
+    let merged = false;
+    state.events = state.events.filter((e, i) => {
+      if (i < before || e.kind !== "tokensCreated" || e.player !== controller) return true;
+      if (merged) return false;
+      merged = true;
+      e.iids = all;
+      return true;
+    });
+    return ids;
+  } finally {
+    inExtraTokens = false;
+  }
+}
+
+function createBaseToken(state: GameState, controller: number, def: Card, n: number, raw: boolean, replaced: boolean): string[] {
   registerToken(def);
   // Remplacements de création de jetons d'artefact (Draconic Visitor : Dragons ; Stridehangar Automaton : plus un Thopter) et de Trésors (Xorn).
   if (!replaced && !inTokenReplacement && n > 0) {
@@ -671,9 +727,13 @@ export function addCounters(state: GameState, iid: string, kind: string, n: numb
   }
 }
 
+const EXTRA_SQUIRREL = tokenDef("Squirrel", "Token Creature — Squirrel", 1, 1, ["G"]);
 const MANUFACTOR_CLUE = tokenDef("Clue", "Token Artifact — Clue", null, null, [], [], "{2}, Sacrifice this artifact: Draw a card.");
 const MANUFACTOR_FOOD = tokenDef("Food", "Token Artifact — Food", null, null, [], [], "{2}, {T}, Sacrifice this artifact: You gain 3 life.");
 const HULL_TREASURE = tokenDef("Treasure", "Token Artifact — Treasure", null, null, [], [], "{T}, Sacrifice this artifact: Add one mana of any color.");
+
+/** Dragage (nombre de cartes meulées à la place d'une pioche). */
+export const DREDGE: Record<string, number> = { "Life from the Loam": 3, "Dakmor Salvage": 2, "Stinkweed Imp": 5 };
 
 /**
  * Pioche n cartes. Renvoie true si une pioche a été remplacée par un choix (Scion of Halaster) :
@@ -715,9 +775,9 @@ export function drawCards(state: GameState, player: number, n = 1, then?: { key:
     else if (opsDb && p.library.length >= 2) {
       // Dragage : les terrains avec The Necrobloom (dragage 2), Life from the Loam (dragage 3).
       const necro = state.battlefield.some((b) => state.cards[b]?.name === "The Necrobloom" && state.cards[b].controller === player && !state.cards[b].suppressed);
-      const options = p.graveyard.filter((g) => (necro && isLand(cardData(opsDb!, state.cards[g]))) || (p.library.length >= 3 && state.cards[g].name === "Life from the Loam"));
+      const options = p.graveyard.filter((g) => (necro && isLand(cardData(opsDb!, state.cards[g]))) || p.library.length >= (DREDGE[state.cards[g].name] ?? Infinity));
       if (options.length) {
-        const ask = { kind: "choosePermanents" as const, player, prompt: "Draguer une carte (meuler 2 pour un terrain, 3 pour Life from the Loam) au lieu de piocher ? (aucun = piocher)", options, min: 0, max: 1, key: "doDredge", data: { rest: n - i - 1, then: then ?? null } };
+        const ask = { kind: "choosePermanents" as const, player, prompt: "Draguer une carte (terrain 2, Life from the Loam 3, Stinkweed Imp 5) au lieu de piocher ? (aucun = piocher)", options, min: 0, max: 1, key: "doDredge", data: { rest: n - i - 1, then: then ?? null } };
         if (state.pending) state.queue.push(ask);
         else state.pending = ask;
         return true;
@@ -755,7 +815,7 @@ export function drawCards(state: GameState, player: number, n = 1, then?: { key:
     moveCard(state, top, "hand");
     p.drawnThisTurn = (p.drawnThisTurn ?? 0) + 1;
     (p.drawnIids ??= []).push(top);
-    state.events.push({ kind: "draw", player, iid: top, amount: p.drawnThisTurn });
+    state.events.push({ kind: "draw", player, iid: top, amount: p.drawnThisTurn, ...(drawStep ? { firstInDrawStep: true } : {}) });
   }
   return false;
 }
@@ -1147,6 +1207,7 @@ function damagePrevented(state: GameState, db: CardDb, source: CardInstance | nu
   if (source && stopped.length && cardData(db, source).colors.some((c) => stopped.includes(c))) return true;
   // Serra's Emissary : protection contre un type de carte.
   if (source && emissaryProtects(db, state, target.kind === "player" ? target.player : state.cards[target.iid]!, source)) return true;
+  if (target.kind === "player" && state.battlefield.some((i) => state.cards[i]?.name === "Solitary Confinement" && state.cards[i].controller === target.player && !state.cards[i].suppressed)) return true;
   if (target.kind === "player") return state.players[target.player]?.preventTurn === state.turn; // The Needs of the Many
   if (target.kind !== "card") return false;
   const inst = state.cards[target.iid];
@@ -1159,6 +1220,7 @@ function damagePrevented(state: GameState, db: CardDb, source: CardInstance | nu
       if (g.name === "Iroas, God of Victory" || (combat && g.name === "Dolmen Gate")) return true;
     }
   }
+  if (source && protectedFromSource(db, state, inst, source)) return true;
   if (source && inst.zone === "battlefield" && hasKeyword(db, state, inst, "Protection from creatures") && isCreature(cardData(db, source))) return true;
   // Protection contre une couleur : les blessures d'une source de cette couleur sont prévenues.
   if (source && inst.zone === "battlefield" && protectedFrom(db, inst, cardData(db, source).colors, state)) return true;

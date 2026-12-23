@@ -80,6 +80,8 @@ export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: numb
   }
   // Blind Obedience : les artefacts et créatures d'un adversaire arrivent engagés.
   if ((isCreature(cardData(db, inst)) || isArtifact(cardData(db, inst))) && state.battlefield.some((i) => state.cards[i]?.name === "Blind Obedience" && !state.cards[i].suppressed && isOpponent(state, state.cards[i].controller, inst.controller))) inst.tapped = true;
+  // Authority of the Consuls : les créatures d'un adversaire arrivent engagées.
+  if (isCreature(cardData(db, inst)) && state.battlefield.some((i) => state.cards[i]?.name === "Authority of the Consuls" && !state.cards[i].suppressed && isOpponent(state, state.cards[i].controller, inst.controller))) inst.tapped = true;
   if (rules.tapped && !(rules.untappedIf && rules.untappedIf(db, state, inst.controller))) inst.tapped = true;
 }
 
@@ -213,8 +215,19 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
   }
   const text = card.faces ? card.faces[0].oracleText : card.oracleText;
   const anyColor = (amount: number, extra: Partial<ManaAbility> = {}) => out.push({ colors: WUBRG, amount, ...extra });
+  // Hazel's Brewmaster : les Nourritures ont aussi les capacités de mana des créatures exilées avec lui.
+  if (inst.zone === "battlefield" && subtypes(card).includes("Food"))
+    for (const b of battlefieldOf(state, inst.controller)) {
+      if (b.name !== "Hazel's Brewmaster" || abilitiesLost(db, state, b)) continue;
+      for (const ex of b.linked ?? []) if (state.cards[ex]?.zone === "exile" && isCreature(cardData(db, state.cards[ex]))) out.push(...manaAbilities(cardData(db, state.cards[ex])));
+    }
   // New Horizons : le terrain enchanté a « {T} : Ajoutez deux mana d'une même couleur ».
   if (isLand(card) && state.battlefield.some((i) => state.cards[i]?.name === "New Horizons" && state.cards[i].attachedTo === inst.iid && !abilitiesLost(db, state, state.cards[i]))) anyColor(2);
+  // Sanctum Weaver : X manas d'une même couleur, X = nombre d'enchantements contrôlés.
+  if (card.name === "Sanctum Weaver") {
+    const n = battlefieldOf(state, inst.controller).filter((i) => cardData(db, i).typeLine.includes("Enchantment")).length;
+    if (n > 0) anyColor(n);
+  }
   // Ilysian Caryatid : deux manas d'une couleur si on contrôle une créature de force 4 ou plus.
   if (/^\{T\}: Add one mana of any color\. If you control a creature with power 4 or greater, add two/m.test(text)) {
     anyColor(battlefieldOf(state, inst.controller).some((i) => isCreature(cardData(db, i)) && power(db, state, i) >= 4) ? 2 : 1);
@@ -470,6 +483,22 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
   if (added.length) out.push({ colors: added, amount: 1 });
   // Yavimaya, Cradle of Growth : chaque terrain est une Forêt, donc produit {G}.
   if (inst.zone === "battlefield" && isLand(card) && !out.some((a) => a.colors.includes("G") && !a.only && !a.sacrifice) && isForest(db, state, inst)) out.push({ colors: ["G"], amount: 1 });
+  // Fertile Ground : le terrain enchanté donne un mana de plus, de la couleur de son choix.
+  const fertile = isLand(card) ? state.battlefield.filter((i) => state.cards[i]?.name === "Fertile Ground" && state.cards[i].attachedTo === inst.iid && !abilitiesLost(db, state, state.cards[i])).length : 0;
+  if (fertile) {
+    let list = out.filter((a) => a.colors.length > 0);
+    for (let k = 0; k < fertile; k++)
+      list = list.flatMap((a) => {
+        if (a.only || a.combo) return [a];
+        return a.colors.flatMap((base) => {
+          const made = a.all ?? (Array(a.amount).fill(base) as ManaColor[]);
+          // La couleur de base d'abord : l'option « deux fois la même » reste la première choisie.
+          const extras = [...new Set<ManaColor>([...(base === "C" ? [] : [base]), ...WUBRG])];
+          return extras.map((e) => ({ ...a, colors: [...new Set<ManaColor>([e, ...made])], amount: made.length + 1, all: [...made, e] }));
+        });
+      });
+    return list;
+  }
   return out.filter((a) => a.colors.length > 0);
 }
 
@@ -544,6 +573,8 @@ export function myrelLocked(db: CardDb, state: GameState, inst: CardInstance): b
 /** Linvala, Keeper of Silence : les capacités activées des créatures adverses ne peuvent pas être activées. */
 export function linvalaLocked(db: CardDb, state: GameState, inst: CardInstance): boolean {
   if (inst.zone !== "battlefield" || !isCreature(cardData(db, inst))) return false;
+  // Cursed Totem : aucune capacité activée de créature, pour tout le monde.
+  if (state.battlefield.some((i) => state.cards[i]?.name === "Cursed Totem" && !state.cards[i].suppressed)) return true;
   return state.battlefield.some((i) => {
     const l = state.cards[i];
     return !!l && l.name === "Linvala, Keeper of Silence" && isOpponent(state, l.controller, inst.controller) && !abilitiesLost(db, state, l);
@@ -586,6 +617,7 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
   }
   inst.tapped = true;
   const beforeTap = { ...p.manaPool };
+  const restrictedBefore = p.restricted.map((r) => ({ ...r }));
   if (ability.only) {
     const addRestricted = (c: ManaColor, n: number) => {
       const entry = p.restricted.find((r) => r.color === c && r.only === ability.only);
@@ -619,6 +651,8 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
       const d = p.manaPool[c] - beforeTap[c];
       if (d > 0) (p.snowPool ??= {})[c] = (p.snowPool[c] ?? 0) + d;
     }
+  // Mana Reflection : le permanent produit deux fois ce mana.
+  reflectMana(db, state, player, beforeTap, restrictedBefore);
   if (isCreature(card)) p.creatureMana = (p.creatureMana ?? 0) + ability.amount;
   // Magus Lucea Kane : le prochain sort ou la prochaine capacité avec {X} ce tour-ci sera copié.
   if (/When you next cast a spell with \{X\} in its mana cost or activate an ability with \{X\} in its activation cost this turn, copy that spell or ability\./.test(card.oracleText)) (state.xCopyWatch ??= []).push({ turn: state.turn, controller: player, source: iid });
@@ -630,7 +664,7 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
   state.events.push({ kind: "manaTapped", iid, player });
   // Mana supplémentaire : Wild Growth, Utopia Sprawl ; The Great Henge fait gagner 2 PV.
   for (const aura of state.battlefield.map((i) => state.cards[i]).filter((a) => a?.attachedTo === iid && !abilitiesLost(db, state, a))) {
-    if (aura.name === "Wild Growth") p.manaPool.G++;
+    if (aura.name === "Wild Growth" || aura.name === "Wolfwillow Haven") p.manaPool.G++;
     if (aura.name === "Utopia Sprawl" && aura.chosenColor) p.manaPool[aura.chosenColor]++;
     if (aura.name === "Overgrowth") p.manaPool.G += 2;
     if (aura.name === "Elvish Guidance") p.manaPool.G += state.battlefield.filter((i) => !!state.cards[i] && hasCreatureType(db, state, state.cards[i], "Elf")).length;
@@ -671,9 +705,20 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
   }
 }
 
+/** Mana Reflection : ajoute à la réserve autant de mana que ce que le permanent vient de produire (par exemplaire, doublé à chaque fois). */
+export function reflectMana(db: CardDb, state: GameState, player: number, before: Record<ManaColor, number>, restricted: { color: ManaColor; only: string; n: number }[] = []) {
+  const n = battlefieldOf(state, player).filter((c) => c.name === "Mana Reflection" && !abilitiesLost(db, state, c)).length;
+  if (!n) return;
+  const pool = state.players[player].manaPool;
+  for (const c of Object.keys(pool) as ManaColor[]) pool[c] += Math.max(0, pool[c] - (before[c] ?? 0)) * (2 ** n - 1);
+  for (const r of state.players[player].restricted) r.n += Math.max(0, r.n - (restricted.find((b) => b.color === r.color && b.only === r.only)?.n ?? 0)) * (2 ** n - 1);
+}
+
 /** Nombre de Mana Flare / Heartbeat of Spring en jeu (« Whenever a player taps a land for mana… »). */
-export function landManaDoublers(db: CardDb, state: GameState): number {
-  return state.battlefield.filter((i) => {
+export function landManaDoublers(db: CardDb, state: GameState, player?: number): number {
+  // Mirari's Wake : seulement pour les terrains de son contrôleur.
+  const wakes = player === undefined ? 0 : battlefieldOf(state, player).filter((c) => c.name === "Mirari's Wake" && !abilitiesLost(db, state, c)).length;
+  return wakes + state.battlefield.filter((i) => {
     const c = state.cards[i];
     return !!c && !abilitiesLost(db, state, c) && /^Whenever a player taps a land for mana, that player adds one mana of any type that land produced\.$/m.test(cardData(db, c).oracleText);
   }).length;
@@ -681,14 +726,14 @@ export function landManaDoublers(db: CardDb, state: GameState): number {
 
 /** Mana Flare, Heartbeat of Spring : le joueur ajoute un mana de ce type par exemplaire. */
 export function landManaBonus(db: CardDb, state: GameState, player: number, type: ManaColor) {
-  const n = landManaDoublers(db, state);
+  const n = landManaDoublers(db, state, player);
   if (!n) return;
   state.players[player].manaPool[type] += n;
 }
 
 /** Mana Flare avec un terrain qui a produit plusieurs types : le joueur choisit le type du mana ajouté. */
 export function askLandManaBonus(db: CardDb, state: GameState, player: number, types: ManaColor[]) {
-  if (!types.length || !landManaDoublers(db, state)) return;
+  if (!types.length || !landManaDoublers(db, state, player)) return;
   if (types.length === 1) return landManaBonus(db, state, player, types[0]);
   const names: Record<ManaColor, string> = { W: "Blanc", U: "Bleu", B: "Noir", R: "Rouge", G: "Vert", C: "Incolore" };
   askChoice(state, { kind: "chooseMode", player, prompt: "Mana Flare / Heartbeat of Spring : quel type de mana ajouter (un type produit par le terrain) ?", modes: types.map((t) => names[t]), key: "landManaBonus", data: { types } });

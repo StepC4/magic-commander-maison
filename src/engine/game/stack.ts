@@ -6,7 +6,7 @@ import { ask } from "../effects.ts";
 import { power, cardData, hasCreatureType, abilitiesLost, isCreature, grantsFor, subtypes, cardHasType, isInstant, isSorcery, isLand, isSliverCard, battlefieldOf, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
 import { emit, abilityByKey } from "../events.ts";
 import { parseCost, poolTotal } from "../mana.ts";
-import { canBeSacrificed, lifeLocked, payLife, addCounters, log, moveCard, describeTarget, playerName, createToken } from "../ops.ts";
+import { canBeSacrificed, moveSacrificed, lifeLocked, payLife, addCounters, log, moveCard, describeTarget, playerName, createToken } from "../ops.ts";
 import { isValidTarget, possibleTargets } from "../targets.ts";
 import type { TargetSpec } from "../targets.ts";
 import type { GameState, Target, ManaColor, RestrictedMana, CardInstance, StackItem, Pending } from "../types.ts";
@@ -49,6 +49,13 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   }
   // Évasion (exiler N cartes de son cimetière) et exil facultatif de cartes de la main : choisis avant de payer.
   const exileHand = !mode ? spell?.exileHand : undefined;
+  const sacAny = !mode ? spell?.sacrificeAny : undefined;
+  const sacPool = sacAny ? Object.values(state.cards).filter((c) => c.zone === "battlefield" && c.controller === player && c.iid !== iid && canBeSacrificed(c) && sacAny.filter(db, state, c)).map((c) => c.iid) : [];
+  const sacrificed = costChoices.filter((c) => sacPool.includes(c));
+  if (sacPool.length && state.delveAsked !== iid) {
+    ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : choisis ${sacAny!.label} à sacrifier (autant que tu veux, aucune possible).`, options: sacPool, min: 0, max: sacPool.length, key: "delve", data: { iid, x, targets, mode } });
+    return;
+  }
   const pool = alt?.escape ? p.graveyard.filter((c) => c !== iid) : exileHand ? p.hand.filter((c) => c !== iid && exileHand.filter(db, state, state.cards[c])) : [];
   const exiledToCast = alt?.escape || exileHand ? costChoices.filter((c) => pool.includes(c)) : [];
   if ((alt?.escape || (exileHand && pool.length)) && state.delveAsked !== iid) {
@@ -89,7 +96,7 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   const lifeTax = targets.filter((t) => t.kind === "card" && state.cards[t.iid]?.name === "Terror of the Peaks" && state.cards[t.iid].controller !== player && !abilitiesLost(db, state, state.cards[t.iid])).length * 3;
   if (lifeTax && (p.life < lifeTax || lifeLocked(state, p.id))) throw new RuleError(`Il faut payer ${lifeTax} PV pour cibler Terror of the Peaks.`);
   // « Payer X points de vie » en coût supplémentaire (Toxic Deluge).
-  const lifeX = (!mode && spell?.lifeX ? Math.max(0, x) : 0) + (alt?.life ?? 0);
+  const lifeX = (!mode && spell?.lifeX ? Math.max(0, x) : 0) + (alt?.life ?? 0) + (!mode && inst.zone === "exile" && inst.playable?.byLife ? card.cmc : 0);
   if (lifeX && (p.life < lifeX || lifeLocked(state, p.id))) throw new RuleError(`Tu ne peux pas payer ${lifeX} PV.`);
 
   const tax = commanderTax(state, inst);
@@ -161,12 +168,21 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
     log(state, `${p.name} exile ${exiledToCast.map((c) => state.cards[c]?.name).join(", ")} (coût de ${inst.name}).`);
     for (const c of exiledToCast) moveCard(state, c, "exile");
   }
+  if (sacrificed.length) {
+    log(state, `${p.name} sacrifie ${sacrificed.map((c) => state.cards[c]?.name).join(", ")} (coût de ${inst.name}).`);
+    for (const c of sacrificed) moveSacrificed(state, c);
+  }
   if (extra) {
     for (const id of costChoices) {
       const c = state.cards[id];
       if (extra.tap) {
         c.tapped = true;
         log(state, `${p.name} engage ${c.name} (coût).`);
+        continue;
+      }
+      if (extra.toHand) {
+        log(state, `${p.name} renvoie ${c.name} dans sa main (coût).`);
+        moveCard(state, c.iid, "hand");
         continue;
       }
       log(state, `${p.name} ${extra.zone === "battlefield" && !extra.exile ? "sacrifie" : extra.discard ? "défausse" : "exile"} ${c.name} (coût supplémentaire).`);
@@ -197,6 +213,7 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   if (lifePaid) item.data = { ...item.data, phyLife: lifePaid };
   if (growSpent > 0) item.data = { ...item.data, grow: growSpent };
   if (costChoices.length && extra) item.data = { ...item.data, costChoices, costMv: costChoices.map((c) => (state.cards[c] ? cardData(db, state.cards[c]).cmc : 0)), costPower };
+  if (sacrificed.length) item.data = { ...item.data, sacrificed: sacrificed.length };
   if (usedTreasure) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.treasure = true;
   if (p.improviseTurn === state.turn) delete p.improviseTurn;
   if (creatureSpent > 0) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.creatureMana = creatureSpent;
@@ -582,6 +599,8 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
   inst.wasCast = true;
   if (item.x) inst.castX = item.x;
   if (item.data?.haste) inst.grants.push("Haste");
+  // Osteomancer Adept : lancée en fourrageant, la créature arrive avec un marqueur de finalité.
+  if (mode?.startsWith("forage")) inst.counters.finality = 1;
   // The Tomb of Aclazotz : un marqueur de finalité, et c'est un Vampire en plus de ses autres types.
   if (item.data?.tomb) {
     inst.counters.finality = 1;
