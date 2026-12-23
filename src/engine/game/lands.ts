@@ -1,7 +1,7 @@
 // Moteur : terrains joués et production de mana.
 import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { scriptFor, defineChoice } from "../cardScripts.ts";
-import { isMoonLand, cardData, subtypes, battlefieldOf, abilitiesLost, grantsFor, isCreature, power, isLegendary, hasKeyword, isArtifact, isLand, isPlaneswalker, addedLandTypes, hasCreatureType, isForest, isSliverCard, isInstant, isSorcery, cardHasType } from "../characteristics.ts";
+import { isMoonLand, isToxicLand, cardData, subtypes, battlefieldOf, abilitiesLost, grantsFor, isCreature, power, isLegendary, hasKeyword, isArtifact, isLand, isPlaneswalker, addedLandTypes, hasCreatureType, isForest, isSliverCard, isInstant, isSorcery, cardHasType } from "../characteristics.ts";
 import { ask as askChoice } from "../effects.ts";
 import { type ManaAbility, manaAbilities } from "../mana.ts";
 import { addCounters, log, playerName, moveCard, lifeLocked, payLife, gainLife, dealDamage, moveSacrificed } from "../ops.ts";
@@ -20,7 +20,7 @@ export function isSorcerySpeed(state: GameState, player: number): boolean {
 /** Règles d'arrivée sur le champ de bataille (engagé, shockland, marqueurs). */
 export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: number, forcedTapped = false) {
   const inst = state.cards[iid];
-  if (isMoonLand(db, state, inst)) return; // Magus of the Moon : plus aucune capacité
+  if (isMoonLand(db, state, inst) || isToxicLand(db, state, inst)) return; // Magus of the Moon, Toxicrene : plus aucune capacité
   const rules = scriptFor(db, cardData(db, inst)).etb;
   if (rules.saga) {
     // Lecture anticipée : on choisit le chapitre de départ.
@@ -38,6 +38,15 @@ export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: numb
   if (rules.counters) {
     const n = rules.counters(db, state, inst, x);
     if (n > 0) addCounters(state, iid, "+1/+1", n);
+  }
+  // Opal Palace : du mana du terrain a payé le commandant → autant de marqueurs en plus que de lancers depuis la zone de commandement.
+  if (inst.palaceSpent) {
+    delete inst.palaceSpent;
+    const n = state.players[inst.owner].commanderCasts[iid] ?? 0;
+    if (n > 0) {
+      addCounters(state, iid, "+1/+1", n);
+      log(state, `${inst.name} arrive avec ${n} marqueur(s) +1/+1 de plus (Opal Palace).`);
+    }
   }
   if (rules.chooseType) askCreatureType(db, state, inst.controller, `Choisis un type de créature pour ${inst.name}.`, "chooseType", { iid });
   if (forcedTapped) return; // déjà engagé par l'effet qui l'a mis en jeu : rien à choisir
@@ -174,6 +183,7 @@ export function commanderIdentity(db: CardDb, state: GameState, player: number):
 /** Toutes les façons dont ce permanent peut produire du mana en s'engageant. */
 export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): ManaAbility[] {
   if (isMoonLand(db, state, inst)) return [{ colors: ["R"], amount: 1 }];
+  if (isToxicLand(db, state, inst)) return [{ colors: WUBRG, amount: 1 }]; // Toxicrene
   if (inst.suppressed && !inst.typeOverride) return [];
   const card = cardData(db, inst);
   const out: ManaAbility[] = [...manaAbilities(card)];
@@ -185,6 +195,8 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
   }
   const text = card.faces ? card.faces[0].oracleText : card.oracleText;
   const anyColor = (amount: number, extra: Partial<ManaAbility> = {}) => out.push({ colors: WUBRG, amount, ...extra });
+  // New Horizons : le terrain enchanté a « {T} : Ajoutez deux mana d'une même couleur ».
+  if (isLand(card) && state.battlefield.some((i) => state.cards[i]?.name === "New Horizons" && state.cards[i].attachedTo === inst.iid && !abilitiesLost(db, state, state.cards[i]))) anyColor(2);
   // Ilysian Caryatid : deux manas d'une couleur si on contrôle une créature de force 4 ou plus.
   if (/^\{T\}: Add one mana of any color\. If you control a creature with power 4 or greater, add two/m.test(text)) {
     anyColor(battlefieldOf(state, inst.controller).some((i) => isCreature(cardData(db, i)) && power(db, state, i) >= 4) ? 2 : 1);
@@ -286,6 +298,10 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
         if (isLegendary(c) && (isCreature(c) || isPlaneswalker(c))) c.colors.forEach((x) => colors.add(x));
       }
       out.push({ colors: WUBRG.filter((c) => colors.has(c)), amount: 1 });
+    } else if (/^Psychic Stimulus — \{T\}: Add \{C\}\{C\}\./.test(line)) {
+      out.push({ colors: ["C"], amount: 2 });
+    } else if (/^Genomic Enhancement — \{T\}: Add one mana of any color\. If this mana is spent to cast a creature spell/.test(line)) {
+      out.push({ colors: WUBRG, amount: 1 });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a creature spell\.$/.test(line)) {
       out.push({ colors: WUBRG, amount: 1, only: "creature" });
     } else if (/^\{T\}, Pay 1 life: Add \{([WUBRG])\} or \{([WUBRG])\}\.$/.test(line)) {
@@ -311,6 +327,8 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
   }
   if (inst.zone === "battlefield" && grantsFor(db, state, inst).some((g) => g.st.manaAny)) out.push({ colors: WUBRG, amount: 1 });
   if (inst.zone === "battlefield" && grantsFor(db, state, inst).some((g) => g.st.manaCreatureOnly)) out.push({ colors: WUBRG, amount: 1, only: "creature" });
+  const xOnly = inst.zone === "battlefield" ? grantsFor(db, state, inst).find((g) => g.st.manaXOnly) : undefined;
+  if (xOnly) out.push({ colors: ["C"], amount: xOnly.st.manaXOnly!, only: "xCost" });
   // Brightcap Badger : les Champignons et les Saprolings ont « {T} : Ajoutez {G} ».
   const grantedColor = inst.zone === "battlefield" ? grantsFor(db, state, inst).find((g) => g.st.manaColor)?.st.manaColor : undefined;
   if (grantedColor) out.push({ colors: [grantedColor], amount: 1 });
@@ -411,7 +429,9 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
 }
 
 /** Le mana réservé `only` peut-il servir à lancer ce sort ? */
-export function manaQualifies(db: CardDb, only: string, spell: CardInstance | undefined, abilitySource?: CardInstance): boolean {
+export function manaQualifies(db: CardDb, only: string, spell: CardInstance | undefined, abilitySource?: CardInstance, abilityX?: boolean): boolean {
+  // Nexos : seulement pour les coûts qui contiennent {X} (sorts à {X} ou capacités à {X}).
+  if (only === "xCost") return spell ? /\{X\}/.test(cardData(db, spell).manaCost.split(" // ")[0]) : !!abilityX;
   // Powerstone : paie les capacités et les sorts d'artefact.
   if (only === "powerstone") return !spell || isArtifact(cardData(db, spell));
   // Castle Garenbrig : sorts de créature et capacités activées de créatures.
@@ -537,6 +557,9 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
       if (d > 0) (p.snowPool ??= {})[c] = (p.snowPool[c] ?? 0) + d;
     }
   if (isCreature(card)) p.creatureMana = (p.creatureMana ?? 0) + ability.amount;
+  // Magus Lucea Kane : le prochain sort ou la prochaine capacité avec {X} ce tour-ci sera copié.
+  if (/When you next cast a spell with \{X\} in its mana cost or activate an ability with \{X\} in its activation cost this turn, copy that spell or ability\./.test(card.oracleText)) (state.xCopyWatch ??= []).push({ turn: state.turn, controller: player, source: iid });
+  if (/If this mana is spent to cast a creature spell, that creature enters with an additional \+1\/\+1 counter on it\./.test(card.oracleText)) p.growMana = (p.growMana ?? 0) + ability.amount;
   if (inst.name === "Path of Ancestry") p.ancestry = (p.ancestry ?? 0) + 1;
   if (card.name === "Barracks of the Thousand" || (card.faces && inst.transformed && card.faces[1]?.name === "Barracks of the Thousand")) p.barracksMana = (p.barracksMana ?? 0) + ability.amount;
   state.events.push({ kind: "tapped", iid, player });
@@ -545,6 +568,7 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
   for (const aura of state.battlefield.map((i) => state.cards[i]).filter((a) => a?.attachedTo === iid && !abilitiesLost(db, state, a))) {
     if (aura.name === "Wild Growth") p.manaPool.G++;
     if (aura.name === "Utopia Sprawl" && aura.chosenColor) p.manaPool[aura.chosenColor]++;
+    if (aura.name === "Overgrowth") p.manaPool.G += 2;
   }
   if (inst.name === "The Great Henge" && !abilitiesLost(db, state, inst)) gainLife(state, player, 2);
   // Mana Flare, Heartbeat of Spring : un mana de plus d'un type produit par le terrain (celui que le joueur a demandé).

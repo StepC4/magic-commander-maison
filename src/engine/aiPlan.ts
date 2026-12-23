@@ -141,6 +141,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "poser beaucoup de Gobelins, les renforcer avec les seigneurs, puis attaquer en masse ou les sacrifier pour blesser (Pashalik, Goblin Bombardment)",
     engine: ["Pashalik Mons", "Krenko, Mob Boss", "Goblin King", "Goblin Trashmaster", "Goblin Chieftain", "Goblin Warchief", "Goblin Bombardment", "Goblin Sharpshooter", "Goblin Rabblemaster", "Rundvelt Hordemaster", "Torbran, Thane of Red Fell"],
   },
+  "The Swarmlord": {
+    style: "aggro",
+    summary: "accélérer avec les terrains et les Signets, poser des Tyranides à marqueurs +1/+1, puis attaquer en masse avec Trygon Prime, Old One Eye et Winged Hive Tyrant",
+    engine: ["The Swarmlord", "Trygon Prime", "Old One Eye", "Winged Hive Tyrant", "Clamavus", "Tyranid Prime", "Magus Lucea Kane", "Tyranid Harridan", "Bone Sabres", "Hardened Scales"],
+  },
   "Doran, Besieged by Time": {
     style: "aggro",
     summary: "accélérer, poser des Sylvins à grosse endurance, puis attaquer avec Doran et drainer avec Jaws of Defeat",

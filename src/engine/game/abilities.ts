@@ -228,7 +228,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   const costProblem = ab.checkCost?.(db, state, inst, targets, costMv);
   if (costProblem) throw new RuleError(costProblem);
   const poolBefore = { ...state.players[player].manaPool };
-  if (c.mana) payMana(db, state, player, anyColorCost(db, state, inst, c.mana), parseCost(c.mana).x * (action.x ?? 0), inst.name, { abilitySource: inst });
+  if (c.mana) payMana(db, state, player, anyColorCost(db, state, inst, c.mana), parseCost(c.mana).x * (action.x ?? 0), inst.name, { abilitySource: inst, abilityX: parseCost(c.mana).x > 0 });
   const spentColors = (Object.keys(poolBefore) as ManaColor[]).filter((k) => poolBefore[k] > state.players[player].manaPool[k]);
   if (c.tap) {
     inst.tapped = true;

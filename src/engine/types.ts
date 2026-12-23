@@ -153,6 +153,8 @@ export interface CardInstance {
   chosenName?: string;
   /** Mana dépensé pour lancer ce sort, par couleur (Vibrance). */
   manaSpent?: Partial<Record<ManaColor, number>>;
+  /** Du mana d'Opal Palace a servi à lancer ce commandant : il arrive avec des marqueurs +1/+1 en plus. */
+  palaceSpent?: boolean;
   /** Ne se dégagera pas lors de la prochaine étape de dégagement de son contrôleur (Frostwalk Bastion). */
   frozen?: boolean;
   /** Contrôlée tant que ce permanent reste engagé (Vedalken Shackles). */
@@ -319,6 +321,8 @@ export interface Player {
   blessing?: boolean;
   /** Sorts non-créature lancés ce tour-ci (Esper Sentinel). */
   noncreatureCast?: { turn: number; n: number };
+  /** Sorts de créature lancés ce tour (Shadow in the Warp : le premier coûte {2} de moins). */
+  creatureCast?: { turn: number; n: number };
   /** Sorts de créature Humain lancés ce tour (Torgal, A Fine Hound). */
   humanCast?: { turn: number; n: number };
   /** Salle actuelle dans l'Undercity (initiative). */
@@ -327,8 +331,14 @@ export interface Player {
   descended?: number;
   /** Mana de Trésor encore dans la réserve. */
   treasureMana?: number;
+  /** Mana de Biophagus encore dans la réserve : une créature payée avec arrive avec un marqueur +1/+1 de plus. */
+  growMana?: number;
   /** Mana de Barracks of the Thousand encore dans la réserve. */
   barracksMana?: number;
+  /** Mana d'Opal Palace encore dans la réserve : dépensé pour lancer le commandant, il arrive avec des marqueurs en plus. */
+  palaceMana?: number;
+  /** Abundance : la pioche en cours reste une vraie pioche (le joueur a refusé de la remplacer). */
+  abundanceSkip?: boolean;
   /** Sea Gate Restoration : plus de taille maximale de main. */
   noMaxHand?: boolean;
   /** Archway of Innovation : tour où le prochain sort a l'improvisation (consommé au lancement). */
@@ -405,6 +415,8 @@ export interface Player {
   attackCount?: { turn: number; n: number };
   /** Terrains arrivés sous son contrôle ce tour-ci (Smuggler's Share). */
   landsEntered?: { turn: number; n: number };
+  /** Créatures arrivées sous son contrôle ce tour-ci, même si elles sont déjà reparties (Lictor, Gargoyle Flock). */
+  creaturesEntered?: { turn: number; n: number };
   /** Sorts lancés ce tour-ci dont le coût de mana contient {X} (Zimone, Infinite Analyst). */
   xSpellCast?: { turn: number; n: number };
   /** Irencrag Feat : ce joueur ne peut plus lancer de sort ce tour-ci une fois `n` sorts lancés. */
@@ -572,6 +584,8 @@ export interface GameState {
   diedThisTurn?: number;
   /** Delve : sort dont le joueur vient de choisir les cartes à exiler (évite de le demander deux fois). */
   delveAsked?: string;
+  /** Marqueurs retirés au lancement (Hierophant Bio-Titan) : sort dont les choix sont faits, marqueurs retirés par créature. */
+  counterCostAsked?: { iid: string; picks: Record<string, number> };
   /** Arachnogenesis : jusqu'à la fin de ce tour, les blessures de combat des créatures qui ne sont pas des Araignées sont prévenues. */
   fogNonSpider?: number;
   /** Phases de combat supplémentaires à jouer après la phase de combat en cours (Fear of Missing Out). */
@@ -580,6 +594,8 @@ export interface GameState {
   reflection?: { turn: number; card: import("../shared/cards.ts").Card; used?: boolean };
   /** Theoretical Duplication : joueurs qui copient les créatures adverses arrivant ce tour-ci. */
   dupWatch?: { turn: number; controller: number }[];
+  /** Magus Lucea Kane : le prochain sort avec {X} ou la prochaine capacité avec {X} de ce joueur est copié, ce tour-ci. */
+  xCopyWatch?: { turn: number; controller: number; source: string }[];
   /** Sundering Eruption : tour pendant lequel les créatures sans le vol ne peuvent pas bloquer. */
   noBlockGround?: number;
   /** Joueur qui est le monarque. */

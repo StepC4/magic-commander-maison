@@ -2,7 +2,7 @@
 import { isActive, isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
-import { emblemAbility, emblemTriggers, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
+import { costOf, emblemAbility, emblemTriggers, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
 import { abilitiesLost, cardData, hasLandType, hasCreatureType, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isLand, isLegendary, isPermanentCard, power, subtypes } from "./characteristics.ts";
 import { moveCard } from "./ops.ts";
 import { log, nextPlayer, playerName } from "./ops.ts";
@@ -80,6 +80,25 @@ export function processEvents(db: CardDb, state: GameState) {
       const c = state.cards[event.iid];
       for (const w of state.dupWatch) {
         if (w.turn === state.turn && c && !c.isToken && isCreature(cardData(db, c)) && isOpponent(state, w.controller, c.controller)) state.triggers.push(keywordTrigger(state, "alDuplicate", w.controller, `Theoretical Duplication : copier ${c.name}`, event));
+      }
+    }
+    // Magus Lucea Kane : le prochain sort avec {X} dans son coût de mana, ou la prochaine capacité avec {X} dans son coût d'activation, est copié.
+    if ((event.kind === "cast" || event.kind === "activated") && event.iid && state.xCopyWatch?.length) {
+      state.xCopyWatch = state.xCopyWatch.filter((w) => w.turn === state.turn);
+      let hasX = false;
+      if (event.kind === "cast") hasX = /\{X\}/.test(cardData(db, state.cards[event.iid]).manaCost.split(" // ")[0]);
+      else {
+        const it = state.stack.find((s) => s.id === event.item);
+        const ab = it?.ability ? abilityByKey(db, state, it.ability, it.source) : undefined;
+        if (ab && "cost" in ab && state.cards[event.iid]) hasX = /\{X\}/.test(costOf(db, state, ab, state.cards[event.iid]).mana ?? "");
+      }
+      if (hasX) {
+        const keep: typeof state.xCopyWatch = [];
+        for (const w of state.xCopyWatch) {
+          if (w.controller === event.player) state.triggers.push(keywordTrigger(state, "magusCopy", w.controller, "Magus Lucea Kane : copier ce sort ou cette capacité", event, w.source));
+          else keep.push(w);
+        }
+        state.xCopyWatch = keep;
       }
     }
     // Rebond : à son prochain entretien, le joueur peut relancer la carte depuis l'exil.
@@ -383,8 +402,8 @@ export function processEvents(db: CardDb, state: GameState) {
       for (const g of grantsFor(db, state, inst, sources)) g.st.triggered?.forEach((ab, j) => fire(inst, ab, `${g.grantor.name}#gT${g.si}.${j}`));
     };
     for (const iid of [...state.battlefield]) if (state.cards[iid]) check(state.cards[iid]);
-    // « Au début de votre entretien » depuis le cimetière (Squee, Goblin Nabob).
-    if ((event.kind === "upkeep" || event.kind === "landfall") && event.player !== undefined)
+    // « Au début de votre entretien » ou de la première phase principale depuis le cimetière (Squee, Goblin Nabob, Old One Eye).
+    if ((event.kind === "upkeep" || event.kind === "landfall" || event.kind === "mainPhase") && event.player !== undefined)
       for (const iid of [...state.players[event.player].graveyard]) {
         const card = state.cards[iid];
         scriptFor(db, cardData(db, card)).triggered.forEach((ab, i) => {

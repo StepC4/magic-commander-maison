@@ -240,6 +240,8 @@ export interface StaticAbility {
   manaCreatureOnly?: boolean;
   /** Les permanents concernés ont « {T} : Ajoutez {G} » (Brightcap Badger : Champignons et Saprolings). */
   manaColor?: ManaColor;
+  /** Les permanents concernés ont « {T} : Ajoutez {C}{C}. À dépenser seulement pour des coûts qui contiennent {X} » (Nexos). */
+  manaXOnly?: number;
   /** Les cartes concernées peuvent être lancées comme si elles avaient le flash. */
   flash?: boolean;
   /** Les cartes concernées peuvent être lancées depuis le dessus de la bibliothèque. */
@@ -317,6 +319,8 @@ export interface SpellScript {
   baseCost?: string;
   /** Exil facultatif de cartes de la main au lancement : chacune réduit le coût (March of Swirling Mist). */
   exileHand?: { each: number; label: string; filter(db: CardDb, state: GameState, inst: CardInstance): boolean };
+  /** Coût supplémentaire facultatif : retirer des marqueurs +1/+1 de créatures que l'on contrôle ; chacun réduit le coût générique de `each` (Hierophant Bio-Titan). */
+  counterCost?: { each: number };
   /** Restriction de lancement (« ne lancez ce sort que pendant… »). */
   castable?(db: CardDb, state: GameState, player: number): boolean;
   /** Delve : chaque carte exilée de son cimetière paie {1} (le joueur choisit les cartes au lancement). */

@@ -328,6 +328,8 @@ export interface PayOpts {
   spell?: CardInstance;
   /** Le permanent dont on paie une capacité activée (mana de Castle Garenbrig). */
   abilitySource?: CardInstance;
+  /** La capacité payée a {X} dans son coût (mana de Nexos). */
+  abilityX?: boolean;
   colored?: ManaColor[];
   /** Nombre de symboles phyrexians payés en 2 PV (choix du joueur) au lieu de mana. */
   phyLife?: number;
@@ -365,7 +367,7 @@ export function payMana(db: CardDb, state: GameState, player: number, manaCost: 
   const forced = takePhyLife(cost, opts.phyLife);
   if (forced && (p.life <= 2 * forced || lifeLocked(state, player))) throw new RuleError(`Tu ne peux pas payer ${2 * forced} PV.`);
   // Le mana réservé utilisable pour ce sort s'ajoute à la réserve ; il est dépensé en premier.
-  const usable = p.restricted.filter((r) => manaQualifies(db, r.only, opts.spell, opts.abilitySource));
+  const usable = p.restricted.filter((r) => manaQualifies(db, r.only, opts.spell, opts.abilitySource, opts.abilityX));
   const pool = { ...p.manaPool };
   // Jegantha : ce mana ne paie pas le générique, on n'en ajoute pas plus qu'il n'y a de symboles de sa couleur.
   const pips: Partial<Record<ManaColor, number>> = {};
@@ -383,7 +385,7 @@ export function payMana(db: CardDb, state: GameState, player: number, manaCost: 
   const payment = payCost(pool, cost, adjust, p.life - 2 * forced, p.snowPool);
   if (!payment) throw new RuleError(`Pas assez de mana pour ${what}.${cost.snow ? " Il faut du mana venu d'une source neige pour {S}." : ""} Engage tes terrains d'abord.`);
   if (payment.lifePaid && lifeLocked(state, player)) throw new RuleError("Ton total de points de vie ne peut pas changer.");
-  const rest: RestrictedMana[] = [...p.restricted.filter((r) => !manaQualifies(db, r.only, opts.spell, opts.abilitySource)), ...held];
+  const rest: RestrictedMana[] = [...p.restricted.filter((r) => !manaQualifies(db, r.only, opts.spell, opts.abilitySource, opts.abilityX)), ...held];
   for (const c of Object.keys(pool) as ManaColor[]) {
     const left = payment.pool[c];
     const free = Math.min(left, p.manaPool[c]);

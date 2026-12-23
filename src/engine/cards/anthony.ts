@@ -206,8 +206,10 @@ defineCard("Lotus Cobra", {
   ],
 });
 defineChoice("addManaColor", (_db, state, player, answer, data) => {
-  const c = COLORS[answer.mode ?? 0];
+  const allowed = (data.colors as typeof COLORS | undefined) ?? COLORS; // Opal Palace : seulement l'identité du commandant
+  const c = allowed[answer.mode ?? 0];
   state.players[player].manaPool[c] += (data.n as number) ?? 1;
+  if (data.palace) state.players[player].palaceMana = (state.players[player].palaceMana ?? 0) + ((data.n as number) ?? 1);
   log(state, `${playerName(state, player)} ajoute {${c}}.`);
 });
 

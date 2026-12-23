@@ -235,6 +235,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
       const pl = state.players[inst.controller];
       pl.landsEntered = { turn: state.turn, n: (pl.landsEntered?.turn === state.turn ? pl.landsEntered.n : 0) + 1 };
     }
+    if (opsDb && isCreature(cardData(opsDb, inst))) noteCreatureEntered(state, inst.controller);
     state.events.push({ kind: "etb", iid, player: inst.controller, from: fromZone });
   }
   if (to === "exile") state.events.push({ kind: "exiled", iid, player: inst.owner, from: fromZone });
@@ -251,6 +252,12 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     });
   if (commanderChoice && (to === "graveyard" || to === "exile"))
     queueYesNo(state, inst.owner, `${inst.name} est ${to === "exile" ? "en exil" : "au cimetière"} : le remettre dans la zone de commandement ?`, "commanderZone", { iid, zone: to });
+}
+
+/** Compte une créature arrivée sous le contrôle de ce joueur ce tour-ci. */
+function noteCreatureEntered(state: GameState, player: number) {
+  const pl = state.players[player];
+  if (pl) pl.creaturesEntered = { turn: state.turn, n: (pl.creaturesEntered?.turn === state.turn ? pl.creaturesEntered.n : 0) + 1 };
 }
 
 /** Pose une question oui/non au joueur (à la suite des choix déjà en attente). */
@@ -322,6 +329,7 @@ export function createToken(state: GameState, controller: number, def: Card, n =
     };
     state.battlefield.push(iid);
     mimicBonus(state, state.cards[iid]);
+    if (/\bCreature\b/.test(def.typeLine)) noteCreatureEntered(state, controller);
     state.events.push({ kind: "etb", iid, player: controller });
     state.events.push({ kind: "tokenCreated", iid, player: controller });
     ids.push(iid);
@@ -673,6 +681,14 @@ export function drawCards(state: GameState, player: number, n = 1, then?: { key:
         else state.pending = ask;
         return true;
       }
+    }
+    // Abundance : on peut remplacer la pioche par « révéler jusqu'à un terrain / non-terrain ».
+    if (p.abundanceSkip) p.abundanceSkip = false;
+    else if (top && state.battlefield.some((b) => state.cards[b]?.name === "Abundance" && state.cards[b].controller === player && !state.cards[b].suppressed)) {
+      const ask = { kind: "chooseMode" as const, player, prompt: "Abundance : remplacer cette pioche ? Révéler des cartes jusqu'à un terrain ou un non-terrain (les autres vont dessous).", modes: ["Piocher normalement", "Terrain", "Non-terrain"], key: "abundanceDraw", data: { rest: n - i - 1, then: then ?? null } };
+      if (state.pending) state.queue.push(ask);
+      else state.pending = ask;
+      return true;
     }
     // Scion of Halaster : la première pioche de chaque tour d'un commandant-créature devient « regarder les deux cartes du dessus ».
     const scion = top ? scionHost(state, player) : undefined;
