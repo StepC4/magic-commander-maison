@@ -60,6 +60,7 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 }
 .gcard .pt.damaged { color: #ff8a80; }
 .gcard .pt.loyalty { background: #333a; border: 1px solid var(--accent); }
+.gcard .pt.defense { background: #3a1f1fd9; border: 1px solid #e5534b; }
 .gcard .counters { position: absolute; left: 2px; top: 16px; font-size: 10px; background: rgba(15, 15, 20, 0.92); border-radius: 4px; padding: 0 3px; display: flex; flex-direction: column; }
 .gcard .chosen { position: absolute; left: 2px; right: 2px; bottom: 14px; font-size: 9px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(15, 15, 20, 0.9); border: 1px solid var(--border); border-radius: 4px; padding: 0 2px; }
 .gcard .chosen.c-W { color: #f5ecc8; } .gcard .chosen.c-U { color: #6fb6ff; } .gcard .chosen.c-B { color: #c9a6e8; } .gcard .chosen.c-R { color: #ff7b6b; } .gcard .chosen.c-G { color: #7fd17f; }
@@ -89,6 +90,8 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .steps span.on { background: var(--accent); color: #1a1406; font-weight: 700; }
 .side-preview { padding: 8px; display: flex; justify-content: center; min-height: 120px; }
 .side-preview img { width: 240px; border-radius: 10px; }
+/* Bataille : carte imprimée à l'horizontale, tournée pour être lisible. */
+.side-preview img.battle { transform: rotate(90deg); width: 172px; margin: -6px 0; }
 .stack { padding: 6px 8px; border-top: 1px solid var(--border); max-height: 42vh; overflow-y: auto; flex-shrink: 0; }
 .stack h4 { margin: 0 0 4px; color: var(--accent); }
 .stack-item { font-size: 12px; padding: 4px 0; border-bottom: 1px dashed var(--border); display: flex; gap: 8px; align-items: flex-start; }

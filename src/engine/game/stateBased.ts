@@ -1,8 +1,10 @@
 // Moteur : actions basées sur l'état et départ d'un joueur.
 import type { CardDb } from "../../shared/cards.ts";
 import { scriptFor } from "../cardScripts.ts";
-import { cardData, isCreature, toughness, hasKeyword, isPlaneswalker, withStaticScope, isLegendary, isRingBearer, isSliverCard, battlefieldOf, protectedFrom } from "../characteristics.ts";
-import { regenerate, moveCard, log, livingPlayers, nextPlayer, cantLose, umbraSaves } from "../ops.ts";
+import { cardData, isCreature, toughness, hasKeyword, isPlaneswalker, isBattle, isSiege, withStaticScope, isLegendary, isRingBearer, isSliverCard, battlefieldOf, protectedFrom } from "../characteristics.ts";
+import { regenerate, moveCard, log, livingPlayers, nextPlayer, cantLose, umbraSaves, playerName } from "../ops.ts";
+import { keywordTrigger } from "../events.ts";
+import { defaultProtector, hasValidProtector, protectorOptions } from "../battles.ts";
 import { isActive, isTwoHeaded, TWO_HEADED_POISON, teamOf, teamName } from "../teams.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { keepHand } from "./pending.ts";
@@ -16,6 +18,53 @@ function keepsZeroLoyalty(db: CardDb, state: GameState, inst: CardInstance): boo
     const o = state.cards[i];
     return !!o && o.controller === inst.controller && !o.suppressed && cardData(db, o).name === "Sanctum Lurker";
   });
+}
+
+/**
+ * Bataille : protecteur à choisir (en arrivant, ou s'il n'est plus valable : 310.10), défaite d'un Siège (310.11b),
+ * bataille sans défense ou sans protecteur possible mise au cimetière (310.7, 310.10). Vrai si quelque chose a changé.
+ */
+function checkBattle(db: CardDb, state: GameState, inst: CardInstance): boolean {
+  const card = cardData(db, inst);
+  const busy = () => state.stack.some((x) => x.source === inst.iid && x.ability === "@siegeDefeated") || state.triggers.some((x) => x.source === inst.iid && x.ability === "@siegeDefeated");
+  if ((inst.counters.defense ?? 0) <= 0) {
+    // Siège : « quand son dernier marqueur défense est retiré, exilez-le, puis vous pouvez le lancer transformé ».
+    if (isSiege(card) && !inst.defeated) {
+      inst.defeated = true;
+      state.triggers.push(keywordTrigger(state, "siegeDefeated", inst.controller, `${inst.name} est vaincue : exilée, puis lancée transformée`, { kind: "leaves", iid: inst.iid }, inst.iid));
+      log(state, `${inst.name} n'a plus de défense : elle est vaincue.`);
+      return true;
+    }
+    if (busy()) return false;
+    moveCard(state, inst.iid, "graveyard");
+    log(state, `${inst.name} n'a plus de défense : elle va au cimetière.`);
+    return true;
+  }
+  if (hasValidProtector(db, state, inst)) return false;
+  const entering = inst.protector === undefined;
+  const pick = defaultProtector(db, state, inst.controller);
+  if (pick === undefined) {
+    moveCard(state, inst.iid, "graveyard");
+    log(state, `${inst.name} n'a aucun protecteur possible : elle va au cimetière.`);
+    return true;
+  }
+  inst.protector = pick;
+  log(state, `${playerName(state, pick)} protège ${inst.name}.`);
+  // Un joueur humain choisit lui-même parmi plusieurs adversaires (l'IA garde le choix par défaut).
+  const opts = protectorOptions(state, inst.controller);
+  if (entering && opts.length > 1 && !state.ai?.includes(inst.controller)) {
+    const ask = {
+      kind: "chooseMode" as const,
+      player: inst.controller,
+      prompt: `${inst.name} : quel adversaire la protège ? (lui seul pourra la défendre)`,
+      modes: [pick, ...opts.filter((o) => o !== pick)].map((o) => playerName(state, o)),
+      key: "siegeProtector",
+      data: { iid: inst.iid, options: [pick, ...opts.filter((o) => o !== pick)] },
+    };
+    if (state.pending) state.queue.push(ask);
+    else state.pending = ask;
+  }
+  return true;
 }
 
 /** Morts des créatures, planeswalkers sans loyauté, sagas terminées… : vrai si quelque chose a changé. */
@@ -53,6 +102,10 @@ function checkPermanents(db: CardDb, state: GameState): boolean {
       log(state, `${inst.name} n'a plus de loyauté.`);
       changed = true;
       continue;
+    }
+    if (isBattle(card) && checkBattle(db, state, inst)) {
+      changed = true;
+      if (state.cards[iid]?.zone !== "battlefield") continue;
     }
     // Saga terminée (dernier chapitre résolu) : sacrifiée.
     const saga = scriptFor(db, card).etb.saga;

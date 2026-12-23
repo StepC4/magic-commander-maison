@@ -11,6 +11,8 @@ export interface CardFace {
   power?: string;
   toughness?: string;
   loyalty?: string;
+  /** Défense imprimée (batailles). */
+  defense?: string;
   image?: string;
 }
 
@@ -27,6 +29,8 @@ export interface Card {
   power?: string;
   toughness?: string;
   loyalty?: string;
+  /** Défense imprimée (batailles) : autant de marqueurs défense à l'arrivée. */
+  defense?: string;
   keywords: string[];
   /** Image "normal" (488x680) et petite image. */
   image?: string;

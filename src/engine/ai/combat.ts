@@ -5,6 +5,7 @@ import type { CardDb } from "../../shared/cards.ts";
 import { withFrozenState, toughness, battlefieldOf, isCreature, cardData, abilitiesLost, hasKeyword, power, isLand, isPlaneswalker, canBlock } from "../characteristics.ts";
 import { cantBeAttacked, attackTaxFor, attackBanned, canAttack } from "../game.ts";
 import type { GameState, Attack, CardInstance, Block } from "../types.ts";
+import { attackableBattles } from "../battles.ts";
 import { now, ABILITY_MIN_GAIN } from "./settings.ts";
 import { safe, evaluate, permanentValue } from "./evaluate.ts";
 import { isGroupHug, hugAttackPenalty } from "./groupHug.ts";
@@ -130,17 +131,23 @@ export function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: nu
   if (!attackers.length || !foes.length) return [];
   const reserve = safe(() => tapReserve(db, s, me, attackers, now() + (deadline - now()) / 4), new Map<string, number>());
   // Cible d'une attaque : « p2 » pour le joueur 2, « w<iid> » pour un planeswalker.
-  const walkers = foes.flatMap((q) => battlefieldOf(s, q.id)).filter((i) => safe(() => isPlaneswalker(cardData(db, i)), false));
+  // Planeswalkers adverses et batailles que protège un adversaire (« w<iid> » aussi) : on attaque une bataille pour la vaincre (la sienne)
+  // ou pour empêcher un adversaire de la retourner (rarement utile : la simulation en juge).
+  const walkers = [
+    ...foes.flatMap((q) => battlefieldOf(s, q.id)).filter((i) => safe(() => isPlaneswalker(cardData(db, i)), false)),
+    ...safe(() => attackableBattles(db, s, me), [] as CardInstance[]),
+  ];
+  const defenderOf = (w: CardInstance) => w.protector ?? w.controller;
   const options = (inst: CardInstance): (string | null)[] => {
     const forced = forcedDefender(s, inst, me);
     if (forced !== undefined) return [`p${forced}`];
     const players = foes.filter((q) => !inst.cantAttack?.includes(q.id) && !safe(() => cantBeAttacked(db, s, q.id), false) && !attackBanned(s, me, q.id));
-    const pws = walkers.filter((w) => !inst.cantAttack?.includes(w.controller) && inst.goadedBy !== w.controller && !attackBanned(s, me, w.controller));
+    const pws = walkers.filter((w) => (w.protector !== undefined ? inst.goadedBy === undefined : !inst.cantAttack?.includes(w.controller) && inst.goadedBy !== w.controller && !attackBanned(s, me, w.controller)));
     return [null, ...players.map((q) => `p${q.id}`), ...pws.map((w) => `w${w.iid}`)];
   };
   const toAttack = (attacker: string, target: string): Attack =>
     target.startsWith("w")
-      ? { attacker, defender: s.cards[target.slice(1)].controller, planeswalker: target.slice(1) }
+      ? { attacker, defender: defenderOf(s.cards[target.slice(1)]), planeswalker: target.slice(1) }
       : { attacker, defender: Number(target.slice(1)) };
   const plan = new Map<string, string | null>();
   for (const inst of attackers) plan.set(inst.iid, options(inst)[0]);
@@ -160,10 +167,10 @@ export function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: nu
     for (const inst of attackers) if (options(inst).includes(target)) all.set(inst.iid, target);
     starts.push(all);
   }
-  // L'attaque rapide, sauf juste assez de créatures pour abattre chaque planeswalker (les plus petites d'abord).
+  // L'attaque rapide, sauf juste assez de créatures pour abattre chaque planeswalker ou bataille (les plus petites d'abord).
   for (const w of walkers) {
     const pwPlan = new Map(qm);
-    let loyalty = w.counters.loyalty ?? 0;
+    let loyalty = w.protector !== undefined ? (w.counters.defense ?? 0) : (w.counters.loyalty ?? 0);
     const sent = [...attackers]
       .filter((i) => options(i).includes(`w${w.iid}`))
       .sort((a, b) => safe(() => power(db, s, a), 0) - safe(() => power(db, s, b), 0));

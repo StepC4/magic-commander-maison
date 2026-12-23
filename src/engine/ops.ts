@@ -3,7 +3,7 @@
 import type { CardDb } from "../shared/cards.ts";
 import type { Card } from "../shared/cards.ts";
 import { protectedFromSource, emissaryProtects } from "./characteristics.ts";
-import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isLand, isPlaneswalker, isSliverCard, power as powerOf, protectedFrom } from "./characteristics.ts";
+import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, isBattle, isCreature, isLand, isPlaneswalker, isSliverCard, printedDefense, power as powerOf, protectedFrom } from "./characteristics.ts";
 import { TOKEN_IMAGES, TOKEN_IMAGES_BY_NAME } from "../shared/tokenImages.ts";
 import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
 import { isActive, isOpponent, teamOf } from "./teams.ts";
@@ -209,6 +209,10 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.noSacrifice;
   delete inst.eotControl;
   delete inst.transformed;
+  delete inst.protector;
+  delete inst.defeated;
+  // Siège lancé transformé : la face arrière tient de l'exil jusqu'à la sortie du champ de bataille.
+  if (inst.castMode === "transformed" && to !== "stack" && to !== "battlefield") delete inst.castMode;
   delete inst.castFrom;
   delete inst.extraTypes;
   delete inst.extraColors;
@@ -271,6 +275,8 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
       const start = parseInt(cardData(opsDb, inst).loyalty ?? "0", 10) || 0;
       inst.counters.loyalty = entryLoyalty(state, inst.controller, start);
     }
+    // Une bataille arrive avec autant de marqueurs défense que sa défense imprimée (310.4b) ; son protecteur est choisi juste après (stateBased.ts).
+    if (opsDb && isBattle(cardData(opsDb, inst))) inst.counters.defense = printedDefense(cardData(opsDb, inst));
     if (opsDb && isArtifact(cardData(opsDb, inst))) state.players[inst.controller].artifactTurn = state.turn;
     mimicBonus(state, inst);
     if (opsDb && isLand(cardData(opsDb, inst))) {
@@ -1014,7 +1020,7 @@ export function becomeMonarch(state: GameState, player: number) {
   }
 }
 
-/** Inflige des blessures d'une source à une cible (joueur, créature ou planeswalker). */
+/** Inflige des blessures d'une source à une cible (joueur, créature, planeswalker ou bataille). */
 export function dealDamage(state: GameState, db: CardDb, source: CardInstance | null, target: Target, amount: number, combat = false, unpreventable = false) {
   if (amount <= 0) return;
   target = redirectDamage(state, db, target);
@@ -1084,6 +1090,9 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
       if (deathtouch) inst.deathtouched = true;
     } else if (isPlaneswalker(card)) {
       inst.counters.loyalty = (inst.counters.loyalty ?? 0) - amount;
+    } else if (isBattle(card)) {
+      // 310.6 : les blessures infligées à une bataille lui retirent autant de marqueurs défense.
+      inst.counters.defense = Math.max(0, (inst.counters.defense ?? 0) - amount);
     }
   }
   if (lifelink && source) gainLife(state, source.controller, amount);

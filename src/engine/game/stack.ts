@@ -329,7 +329,7 @@ export function emitTargeted(state: GameState, item: StackItem) {
 }
 
 /** Lance un sort sans payer son coût de mana (cascade, Descendants' Path). Renvoie false s'il n'a pas de cible. */
-export function castWithoutPaying(db: CardDb, state: GameState, player: number, iid: string): boolean {
+export function castWithoutPaying(db: CardDb, state: GameState, player: number, iid: string, mode?: string): boolean {
   const inst = state.cards[iid];
   const card = cardData(db, inst);
   if (isLand(card)) return false;
@@ -351,7 +351,7 @@ export function castWithoutPaying(db: CardDb, state: GameState, player: number, 
     log(state, `${playerName(state, player)} paie {3} (Trinisphere).`);
   }
   if (!specs.length) {
-    putOnStack(db, state, player, inst, 0, [], undefined, " sans payer son coût");
+    putOnStack(db, state, player, inst, 0, [], mode, mode === "transformed" ? " transformé, sans payer son coût" : " sans payer son coût");
     return true;
   }
   // Le joueur choisit lui-même les cibles (ses propres créatures comprises).
@@ -592,6 +592,7 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
     addCounters(state, inst.iid, "time", 5, true);
   }
   if (backCast) inst.backFace = true; // face arrière jouée comme sort (Harnfel) : le permanent reste cette face
+  if (mode === "transformed") inst.transformed = true; // Siège vaincu lancé transformé : il arrive sur sa face arrière
 
   if (offTiming) inst.offTiming = true;
   inst.controller = item.controller;

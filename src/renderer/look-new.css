@@ -327,6 +327,7 @@
 .look-new .board-new .board-side { min-height: 0; overflow: hidden; }
 .look-new .board-new .side-preview { flex-shrink: 1; min-height: 0; }
 .look-new .board-new .side-preview img { width: auto; max-width: 248px; max-height: 34vh; }
+.look-new .board-new .side-preview img.battle { transform: rotate(90deg); max-width: 178px; max-height: 26vh; }
 .look-new .board-new .side-actions, .look-new .board-new .turn-info { flex-shrink: 0; }
 .look-new .board-new .log { min-height: 60px; }
 .look-new .board-new .stack-window { max-height: calc(100% - 24px); }

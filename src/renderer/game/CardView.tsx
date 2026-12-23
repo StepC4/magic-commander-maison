@@ -2,7 +2,7 @@ import { db } from "../db.ts";
 import type { CardInstance, GameState } from "../../engine/types.ts";
 import { cardImage, isSecret, shownName } from "./cardImage.ts";
 import { doorOpen } from "../../engine/cards/lib/rooms.ts";
-import { cardData, isCreature, isPlaneswalker, power, toughness } from "../../engine/characteristics.ts";
+import { cardData, isBattle, isCreature, isPlaneswalker, power, toughness } from "../../engine/characteristics.ts";
 
 const COLOR_LABEL: Record<string, string> = { W: "Blanc", U: "Bleu", B: "Noir", R: "Rouge", G: "Vert", C: "Incolore" };
 
@@ -29,9 +29,12 @@ export function CardView({ inst, state, faceDown, size = "small", highlight, onC
   const onField = inst.zone === "battlefield";
   const creature = card && onField && isCreature(card);
   const pw = card && onField && isPlaneswalker(card);
-  const counters = Object.entries(inst.counters).filter(([k, v]) => v > 0 && k !== "loyalty");
+  const battle = card && onField && isBattle(card);
+  const counters = Object.entries(inst.counters).filter(([k, v]) => v > 0 && k !== "loyalty" && !(battle && k === "defense"));
   // Choix faits en arrivant (Painter's Servant, Utopia Sprawl, Cloud Key, Phyrexian Revoker…).
-  const chosen = onField && !faceDown ? [inst.chosenColor && COLOR_LABEL[inst.chosenColor], inst.chosenType, inst.chosenName].filter(Boolean).join(" · ") : "";
+  // Bataille : le joueur qui la protège.
+  const protector = battle && inst.protector !== undefined ? `🛡 ${state.players[inst.protector]?.name ?? "?"}` : "";
+  const chosen = onField && !faceDown ? [protector, inst.chosenColor && COLOR_LABEL[inst.chosenColor], inst.chosenType, inst.chosenName].filter(Boolean).join(" · ") : "";
 
   // Salle (Room) : état des deux portes.
   const room = onField && !faceDown && card && card.typeLine.includes("Room") && card.faces?.length === 2 ? card.faces : null;
@@ -60,6 +63,11 @@ export function CardView({ inst, state, faceDown, size = "small", highlight, onC
         </span>
       )}
       {pw && <span className="pt loyalty">{inst.counters.loyalty ?? 0}</span>}
+      {battle && (
+        <span className="pt defense" title="Défense : marqueurs restants avant que la bataille soit vaincue">
+          ⚔ {inst.counters.defense ?? 0}
+        </span>
+      )}
       {counters.length > 0 && (
         <span className="counters">
           {counters.map(([k, v]) => (

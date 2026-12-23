@@ -1,6 +1,6 @@
 // Moteur : combat (attaquants, bloqueurs, blessures).
 import type { CardDb } from "../../shared/cards.ts";
-import { isCreature, cardData, abilitiesLost, battlefieldOf, isArtifact, hasKeyword, ignoresDefender, rhonasHeld, power, isEnchantment, isPlaneswalker, canBlock, combatAmount, protectedFrom, toughness } from "../characteristics.ts";
+import { isCreature, cardData, abilitiesLost, battlefieldOf, isArtifact, hasKeyword, ignoresDefender, rhonasHeld, power, isEnchantment, isPlaneswalker, isBattle, canBlock, combatAmount, protectedFrom, toughness } from "../characteristics.ts";
 import { livingPlayers, playerName, log, dealDamage } from "../ops.ts";
 import { isActive, isOpponent, activeTeam, sameTeam } from "../teams.ts";
 import type { GameState, CardInstance, Attack } from "../types.ts";
@@ -91,12 +91,26 @@ export function requiredDefenders(db: CardDb, state: GameState, inst: CardInstan
   );
 }
 
+/** L'attaque vise-t-elle une bataille (et non un joueur ou un planeswalker) ? */
+export function isBattleAttack(db: CardDb, state: GameState, a: Attack): boolean {
+  const t = a.planeswalker ? state.cards[a.planeswalker] : undefined;
+  return !!t && isBattle(cardData(db, t));
+}
+
 export function declareAttackers(db: CardDb, state: GameState, player: number, attacks: Attack[]) {
   const seen = new Set<string>();
   attacks = attacks.map((a) => ({ ...a }));
   for (const a of attacks) {
     const inst = getCard(state, a.attacker);
-    if (a.planeswalker) {
+    let battle = false;
+    if (a.planeswalker && state.cards[a.planeswalker]?.zone === "battlefield" && isBattle(cardData(db, state.cards[a.planeswalker]))) {
+      // Attaquer une bataille : le joueur défenseur est son protecteur (310.8d), qui ne peut pas l'attaquer lui-même (310.8b).
+      const b = state.cards[a.planeswalker];
+      if (b.protector === undefined || state.players[b.protector]?.lost) throw new RuleError(`${b.name} n'a pas de protecteur.`);
+      if (b.protector === player || !isOpponent(state, b.protector, player)) throw new RuleError(`${inst.name} ne peut pas attaquer ${b.name} : c'est toi${b.protector === player ? "" : " ou ton coéquipier"} qui la protèges.`);
+      a.defender = b.protector;
+      battle = true;
+    } else if (a.planeswalker) {
       // Attaquer un planeswalker : le joueur défenseur est son contrôleur.
       const pw = state.cards[a.planeswalker];
       if (!pw || pw.zone !== "battlefield" || !isPlaneswalker(cardData(db, pw))) throw new RuleError("Planeswalker attaqué invalide.");
@@ -110,9 +124,9 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
     if (inst.controller !== player || !canAttack(db, state, inst)) throw new RuleError(`${inst.name} ne peut pas attaquer.`);
     const def = state.players[a.defender];
     if (!def || def.lost || !isOpponent(state, a.defender, player)) throw new RuleError("Joueur attaqué invalide.");
-    if (inst.cantAttack?.includes(a.defender)) throw new RuleError(`${inst.name} ne peut pas attaquer ${def.name} ce combat-ci.`);
-    if (cantAttackOwner(db, state, inst) && a.defender === inst.owner) throw new RuleError(`${inst.name} ne peut pas attaquer son propriétaire ni ses planeswalkers.`);
-    if (attackBanned(state, player, a.defender)) throw new RuleError(`Tes créatures ne peuvent pas attaquer ${def.name} ni ses planeswalkers jusqu'à son prochain tour (Orzhov Advokist).`);
+    if (!battle && inst.cantAttack?.includes(a.defender)) throw new RuleError(`${inst.name} ne peut pas attaquer ${def.name} ce combat-ci.`);
+    if (!battle && cantAttackOwner(db, state, inst) && a.defender === inst.owner) throw new RuleError(`${inst.name} ne peut pas attaquer son propriétaire ni ses planeswalkers.`);
+    if (!battle && attackBanned(state, player, a.defender)) throw new RuleError(`Tes créatures ne peuvent pas attaquer ${def.name} ni ses planeswalkers jusqu'à son prochain tour (Orzhov Advokist).`);
     if (!a.planeswalker && cantBeAttacked(db, state, a.defender)) throw new RuleError(`Les créatures ne peuvent pas attaquer ${def.name} (Blazing Archon).`);
     if (hasKeyword(db, state, inst, "Defender") && !ignoresDefender(db, state, inst) && !sentinelsMayAttack(db, state, inst).includes(a.defender)) {
       throw new RuleError(`${inst.name} ne peut attaquer que les joueurs qui t'ont attaqué pendant leur dernier tour.`);
@@ -121,7 +135,8 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
     const others = livingPlayers(state).filter(
       (q) => isOpponent(state, q.id, player) && q.id !== inst.goadedBy && !inst.cantAttack?.includes(q.id) && !(cantAttackOwner(db, state, inst) && q.id === inst.owner) && !cantBeAttacked(db, state, q.id) && attackTaxFor(db, state, q.id) === 0 && !attackBanned(state, player, q.id),
     );
-    if (inst.goadedBy === a.defender && others.length) {
+    // Une créature provoquée doit attaquer un autre joueur que celui qui l'a provoquée : attaquer une bataille ne compte pas.
+    if ((inst.goadedBy === a.defender || (battle && inst.goadedBy !== undefined)) && others.length) {
       throw new RuleError(`${inst.name} est provoqué : il doit attaquer un autre joueur que ${def.name}.`);
     }
   }
@@ -150,12 +165,12 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
   // Public Enemy : les créatures qui attaquent doivent attaquer le contrôleur de la créature enchantée si elles le peuvent.
   for (const a of attacks) {
     const req = requiredDefenders(db, state, state.cards[a.attacker]);
-    if (req.length && !req.includes(a.defender)) throw new RuleError(`${state.cards[a.attacker].name} doit attaquer ${req.map((d) => playerName(state, d)).join(" ou ")} (Public Enemy).`);
+    if (req.length && (!req.includes(a.defender) || isBattleAttack(db, state, a))) throw new RuleError(`${state.cards[a.attacker].name} doit attaquer ${req.map((d) => playerName(state, d)).join(" ou ")} (Public Enemy).`);
   }
   for (const inst of battlefieldOf(state, player)) {
     if (inst.mustAttack === undefined || state.players[inst.mustAttack]?.lost || !canAttack(db, state, inst)) continue;
     if (cantBeAttacked(db, state, inst.mustAttack) || attackTaxFor(db, state, inst.mustAttack) > 0 || attackBanned(state, player, inst.mustAttack)) continue;
-    if (!attacks.some((a) => a.attacker === inst.iid && a.defender === inst.mustAttack)) {
+    if (!attacks.some((a) => a.attacker === inst.iid && a.defender === inst.mustAttack && !isBattleAttack(db, state, a))) {
       throw new RuleError(`${inst.name} doit attaquer ${playerName(state, inst.mustAttack)} ce tour-ci.`);
     }
   }
@@ -181,7 +196,8 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
     if (hasKeyword(db, state, inst, "Decayed")) inst.grants.push("DecayedSacrifice");
   }
   // Ghostly Prison, Sphere of Safety : le coût des attaques est payé une fois les attaquants engagés.
-  const tax = attacks.reduce((n, a) => n + attackTaxFor(db, state, a.defender, a.planeswalker), 0);
+  // Ghostly Prison, Sphere of Safety, Onakke Oathkeeper ne protègent que le joueur et ses planeswalkers, pas les batailles qu'il protège.
+  const tax = attacks.reduce((n, a) => n + (isBattleAttack(db, state, a) ? 0 : attackTaxFor(db, state, a.defender, a.planeswalker)), 0);
   if (tax > 0) {
     if (!autoPay(db, state, player, `{${tax}}`)) throw new RuleError(`Pour attaquer ainsi, il faut payer {${tax}} (Ghostly Prison / Sphere of Safety).`);
     log(state, `${playerName(state, player)} paie {${tax}} pour attaquer (Ghostly Prison / Sphere of Safety).`);
@@ -190,7 +206,7 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
   if (attacks.length) {
     const byDef = new Map<string, string[]>();
     for (const a of attacks) {
-      const key = a.planeswalker ? `${state.cards[a.planeswalker].name} (${playerName(state, a.defender)})` : playerName(state, a.defender);
+      const key = a.planeswalker ? `${state.cards[a.planeswalker].name} (${isBattleAttack(db, state, a) ? "protégée par " : ""}${playerName(state, a.defender)})` : playerName(state, a.defender);
       byDef.set(key, [...(byDef.get(key) ?? []), state.cards[a.attacker].name]);
     }
     for (const [def, names] of byDef) log(state, `${playerName(state, player)} attaque ${def} avec ${names.join(", ")}.`);
@@ -457,10 +473,12 @@ export function combatDamage(db: CardDb, state: GameState, firstStrikeStep: bool
     if (dmg <= 0) continue;
     const trample = hasKeyword(db, state, attacker, "Trample");
     // 702.19b/c : le piétinement ordinaire attribue tout l'excédent au planeswalker attaqué ; seul « trample over planeswalkers » peut blesser son contrôleur.
-    const overPw = hasKeyword(db, state, attacker, "Trample over planeswalkers");
+    const overPw = !(attack.planeswalker && state.cards[attack.planeswalker] && isBattle(cardData(db, state.cards[attack.planeswalker]))) && hasKeyword(db, state, attacker, "Trample over planeswalkers");
     // Planeswalker attaqué : s'il a quitté le champ de bataille, seul le piétinement blesse encore son contrôleur.
+    // Bataille attaquée : elle reçoit les blessures tant qu'elle est en jeu et toujours protégée par le même joueur (le piétinement ne va jamais au protecteur).
     const pw = attack.planeswalker ? state.cards[attack.planeswalker] : undefined;
-    const pwAlive = !!pw && pw.zone === "battlefield" && pw.controller === attack.defender && isPlaneswalker(cardData(db, pw));
+    const battle = !!pw && pw.zone === "battlefield" && isBattle(cardData(db, pw));
+    const pwAlive = !!pw && pw.zone === "battlefield" && (battle ? pw.protector === attack.defender : pw.controller === attack.defender && isPlaneswalker(cardData(db, pw)));
     const hitDefender = (amount: number) => {
       if (amount <= 0) return;
       if (!attack.planeswalker) {

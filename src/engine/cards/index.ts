@@ -59,3 +59,4 @@ import "./nekusar.ts";
 import "./sythis.ts";
 import "./chatterfang.ts";
 import "./yuriko.ts";
+import "./battles.ts";

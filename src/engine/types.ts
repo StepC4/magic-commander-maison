@@ -228,6 +228,10 @@ export interface CardInstance {
   eotControl?: number;
   /** Carte transformable retournée sur sa face arrière (convertir : Blitzwing). */
   transformed?: boolean;
+  /** Bataille : joueur qui la protège (lui seul la défend, il ne peut pas l'attaquer). */
+  protector?: number;
+  /** Siège vaincu (dernier marqueur défense retiré) : sa capacité « exilez-le, puis lancez-le transformé » est en route. */
+  defeated?: boolean;
   /** Lancé pour son coût d'imminence (pas une créature tant qu'il a des marqueurs « temps »). */
   impending?: boolean;
   /** Lancé avec l'octroi : une aura tant qu'il est attaché. */
@@ -533,9 +537,9 @@ export interface StackItem {
 
 export interface Attack {
   attacker: string;
-  /** Joueur attaqué (ou contrôleur du planeswalker attaqué : c'est lui qui bloque). */
+  /** Joueur attaqué (ou contrôleur du planeswalker attaqué, ou protecteur de la bataille attaquée : c'est lui qui bloque). */
   defender: number;
-  /** Planeswalker attaqué, le cas échéant. */
+  /** Planeswalker ou bataille attaqué, le cas échéant. */
   planeswalker?: string;
 }
 
