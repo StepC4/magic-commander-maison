@@ -1,0 +1,93 @@
+// NOM DU DECK : Sythis, Harvest's Hand
+1 Sythis, Harvest's Hand [Commander]
+1 Aetherflux Reservoir
+1 All That Glitters
+1 Ancestral Mask
+1 Archon of Sun's Grace
+1 Argothian Enchantress
+1 Arid Mesa
+1 Aura of Silence
+1 Authority of the Consuls
+1 Avacyn, Angel of Hope
+1 Beastmaster Ascension
+1 Boon of the Spirit Realm
+1 Boseiju, Who Endures
+1 Bountiful Promenade
+1 Branchloft Pathway // Boulderloft Pathway
+1 Brushland
+1 Canopy Vista
+1 Carpet of Flowers
+1 Case of the Locked Hothouse
+1 Clever Concealment
+1 Command Tower
+1 Composer of Spring
+1 Cryptolith Rite
+1 Darksteel Mutation
+1 Destiny Spinner
+1 Dryad of the Ilysian Grove
+1 Earthcraft
+1 Eidolon of Blossoms
+1 Eiganjo, Seat of the Empire
+1 Enchantress's Presence
+1 Ethereal Armor
+1 Exploration
+1 Farewell
+1 Felidar Retreat
+1 Fertile Ground
+1 Finale of Devastation
+1 Flickering Ward
+1 Flooded Strand
+1 Gaea's Cradle
+1 Ghostly Dancers
+1 Ghostly Prison
+1 Grasp of Fate
+1 Growing Rites of Itlimoc // Itlimoc, Cradle of the Sun
+1 Hall of Heliod's Generosity
+1 Hallowed Haunting
+1 Heliod, Sun-Crowned
+1 Heroic Intervention
+1 Horizon Canopy
+1 Hushwood Verge
+1 Idyllic Tutor
+1 Jukai Naturalist
+1 Kenrith's Transformation
+1 Luminarch Ascension
+1 Mana Reflection
+1 Marsh Flats
+1 Mesa Enchantress
+1 Mirari's Wake
+1 Monastery Mentor
+1 Nykthos, Shrine to Nyx
+1 On Thin Ice
+1 Ossification
+1 Out of Time
+1 Paladin Class
+1 Path to Exile
+1 Reliquary Tower
+1 Sanctum Weaver
+1 Savannah
+1 Seal of Cleansing
+1 Seal of Primordium
+1 Serra's Sanctum
+1 Setessan Champion
+1 Sigil of the Empty Throne
+5 Snow-Covered Forest
+5 Snow-Covered Plains
+1 Solitary Confinement
+1 Sphere of Safety
+1 Sterling Grove
+1 Strength of the Harvest // Haven of the Harvest
+1 Sunpetal Grove
+1 Swords to Plowshares
+1 Teferi's Protection
+1 Temple Garden
+1 Utopia Sprawl
+1 Verdant Catacombs
+1 Verduran Enchantress
+1 Whip Silk
+1 Wild Growth
+1 Windswept Heath
+1 Wolfwillow Haven
+1 Wooded Bastion
+1 Wooded Foothills
+1 Yavimaya, Cradle of Growth
