@@ -306,6 +306,13 @@ export function modalCastKey(modal: ModalInfo, picked: number[]): { key?: string
   return e ? { key: e.key } : null;
 }
 
+/** Le sort à modes limité aux combinaisons permises maintenant (« les deux si tu contrôles un commandant »). */
+export function availableModal(modal: ModalInfo, altKeys: string[]): ModalInfo {
+  const entries = modal.entries.filter((e) => !e.key || altKeys.includes(e.key));
+  const sizes = entries.map((e) => e.combo.length);
+  return { ...modal, entries, min: Math.min(...sizes), max: Math.max(...sizes) };
+}
+
 export interface SpellScript {
   targets: TargetSpec[];
   alt?: AltCost[];

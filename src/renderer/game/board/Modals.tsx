@@ -2,9 +2,9 @@
 import { useState, type ReactNode } from "react";
 import { db } from "../../db.ts";
 import { cardData } from "../../../engine/characteristics.ts";
-import { modalCastKey, scriptFor } from "../../../engine/cardScripts.ts";
+import { availableModal, modalCastKey, scriptFor } from "../../../engine/cardScripts.ts";
 import { possibleTargets } from "../../../engine/targets.ts";
-import { autoAssignDamage, lethalFor, assignmentError } from "../../../engine/game.ts";
+import { altModes, autoAssignDamage, lethalFor, assignmentError } from "../../../engine/game.ts";
 import type { GameState } from "../../../engine/types.ts";
 import { CardView } from "../CardView.tsx";
 import type { Board } from "./useBoard.tsx";
@@ -357,8 +357,9 @@ export function makeZoneModal(b: Board) {
 function ModalPickBody({ b, iid }: { b: Board; iid: string }) {
   const { state, modalPick, setModalPick, startCast } = b;
   const inst = state.cards[iid];
-  const modal = inst ? scriptFor(db, cardData(db, inst)).spell?.modal : undefined;
-  if (!inst || !modal || !modalPick) return null;
+  const printed = inst ? scriptFor(db, cardData(db, inst)).spell?.modal : undefined;
+  if (!inst || !printed || !modalPick) return null;
+  const modal = availableModal(printed, altModes(db, state, b.viewer, inst).map((a) => a.key));
   const sel = modalPick.selected;
   const count = (i: number) => sel.filter((x) => x === i).length;
   const set = (i: number, n: number) => setModalPick({ iid, selected: [...sel.filter((x) => x !== i), ...Array(n).fill(i)] });

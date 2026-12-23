@@ -4,6 +4,7 @@ import { cardData, hasKeyword, power, toughness } from "../src/engine/characteri
 import { moveCard } from "../src/engine/ops.ts";
 import type { Action, GameState } from "../src/engine/types.ts";
 import { ab, act, answer, untilChoice, cards, expectDeckCovered, harness, named, onBf, settle } from "./setup/deck-harness.ts";
+import { availableModal, modalCastKey, scriptFor } from "../src/engine/cardScripts.ts";
 
 const { DECK, ready, take } = harness("kykar-winds-fury.txt", "Kykar, Wind's Fury", ["Island", "Mountain", "Plains"]);
 
@@ -167,7 +168,7 @@ describe("Sorcerer Class", () => {
     expect(opts).toBeGreaterThan(0);
   });
 });
-import { manaOptions } from "../src/engine/game.ts";
+import { altModes, manaOptions } from "../src/engine/game.ts";
 const cardsMana = (s: GameState, iid: string) => manaOptions(cards, s, s.cards[iid]).filter((a) => a.only === "instantSorceryClass").length;
 
 describe("Narset, Enlightened Exile", () => {
@@ -325,6 +326,25 @@ describe("Jeska's Will, Flame of Anor, Snap", () => {
     const top = s.players[0].library.slice(0, 3);
     s = cast(s, j, { mode: "modes1" });
     s = settle(s);
+    for (const t of top) expect(s.cards[t].zone).toBe("exile");
+  });
+  it("Jeska's Will : les deux modes avec un commandant en jeu, cochables dans la liste", () => {
+    let s = ready();
+    const j = take(s, 0, "Jeska's Will", "hand");
+    const printed = scriptFor(cards, cardData(cards, s.cards[j])).spell!.modal!;
+    const menu = () => availableModal(printed, altModes(cards, s, 0, s.cards[j]).map((a) => a.key));
+    expect(menu().max).toBe(1);
+    expect(modalCastKey(menu(), [0, 1])).toBeNull();
+    const cmd = take(s, 0, "Kykar, Wind's Fury", "battlefield");
+    s.cards[cmd].isCommander = true;
+    expect(menu().max).toBe(2);
+    expect(modalCastKey(menu(), [0, 1])?.key).toBe("modes2");
+    addMana(s, { R: 3 });
+    const inHand = s.players[1].hand.length;
+    const top = s.players[0].library.slice(0, 3);
+    s = cast(s, j, { targets: [{ kind: "player", player: 1 }], mode: "modes2" });
+    s = settle(s);
+    expect(s.players[0].manaPool.R).toBe(inHand);
     for (const t of top) expect(s.cards[t].zone).toBe("exile");
   });
   it("Flame of Anor : 5 blessures à une créature", () => {
