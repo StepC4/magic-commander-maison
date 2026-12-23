@@ -393,6 +393,8 @@ export function abilityCandidates(db: CardDb, s: GameState, me: number, instantO
       // Garde-fou : une capacité gratuite (sans mana, sans engager, sans rien sacrifier) pas plus de 8 fois par tour.
       // Les capacités qui coûtent quelque chose ne sont pas limitées : les boucles de combo (Sliver Queen…) en ont besoin.
       if (used >= 8 && freeAbility(ab.cost)) return;
+      // « Sacrifiez X » (Chatterfang + Pitiless Plunderer : boucle sans fin de Trésors) : douze fois par tour au plus.
+      if (used >= 12 && typeof ab.cost !== "function" && ab.cost.sacrifice?.any) return;
       if (landAnimation(db, s, inst, ab.label) && !animationUseful(s, me, inst)) return;
       if (safe(() => cannotActivate(db, s, me, inst, index), "x") !== null) return;
       const cost = safe(() => costOf(db, s, ab, inst), undefined);
