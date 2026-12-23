@@ -40,3 +40,7 @@ import "./marchesa.ts";
 import "./vraska.ts";
 import "./uugguu.ts";
 import "./superfriends.ts";
+import "./tyranid1.ts";
+import "./tyranid2.ts";
+import "./tyranid3.ts";
+import "./tyranid4.ts";

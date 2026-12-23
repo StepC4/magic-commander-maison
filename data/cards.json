@@ -45,6 +45,34 @@
    "duel": true
   }
  },
+ "aberrant": {
+  "id": "46b5f12e-9fe5-44f6-b895-ee8c33205521",
+  "name": "Aberrant",
+  "manaCost": "{X}{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Tyranid Mutant",
+  "oracleText": "Ravenous (This creature enters with X +1/+1 counters on it. If X is 5 or more, draw a card when it enters.)\nTrample\nHeavy Power Hammer — Whenever this creature deals combat damage to a player, destroy target artifact or enchantment that player controls.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "0",
+  "toughness": "0",
+  "keywords": [
+   "Ravenous",
+   "Trample",
+   "Heavy Power Hammer"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/9/49dfee68-c242-4579-94b1-c23238f8c87d.jpg?1783920882",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/9/49dfee68-c242-4579-94b1-c23238f8c87d.jpg?1783920882",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "abigale, eloquent first-year": {
   "id": "48a773d0-c433-4463-b50f-b6d4604a042c",
   "name": "Abigale, Eloquent First-Year",
@@ -115,6 +143,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/a/8/a8e328c6-3a84-49cf-a1a3-1d1e5373d274.jpg?1783936626",
   "imageSmall": "https://cards.scryfall.io/small/front/a/8/a8e328c6-3a84-49cf-a1a3-1d1e5373d274.jpg?1783936626",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "abundance": {
+  "id": "eccc9a54-2b56-4a02-9926-258d5b2e25fb",
+  "name": "Abundance",
+  "manaCost": "{2}{G}{G}",
+  "cmc": 4,
+  "typeLine": "Enchantment",
+  "oracleText": "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your hand and put all other cards revealed this way on the bottom of your library in any order.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/b/9bc359b0-8886-415b-a497-e98a2241084e.jpg?1783915428",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/b/9bc359b0-8886-415b-a497-e98a2241084e.jpg?1783915428",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -274,6 +324,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/9/790157c9-b1ed-4da5-9d50-e99e0dd807b7.jpg?1783946335",
   "imageSmall": "https://cards.scryfall.io/small/front/7/9/790157c9-b1ed-4da5-9d50-e99e0dd807b7.jpg?1783946335",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "acolyte hybrid": {
+  "id": "998daf11-c0ed-4801-b013-d8b3136f16d1",
+  "name": "Acolyte Hybrid",
+  "manaCost": "{2}{R}",
+  "cmc": 3,
+  "typeLine": "Creature — Tyranid Human",
+  "oracleText": "Heavy Rock Cutter — Whenever this creature attacks, destroy up to one target artifact. If an artifact is destroyed this way, its controller draws a card.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Heavy Rock Cutter"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/2/b229697e-b6ff-450b-8020-45c454da9b3e.jpg?1783920895",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/2/b229697e-b6ff-450b-8020-45c454da9b3e.jpg?1783920895",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -1953,6 +2029,29 @@
    "duel": true
   }
  },
+ "ash barrens": {
+  "id": "58257464-278e-45fa-8e0b-bcd9a7500bc1",
+  "name": "Ash Barrens",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\nBasic landcycling {1} ({1}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [
+   "Landcycling",
+   "Basic landcycling",
+   "Typecycling",
+   "Cycling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/8/e8510205-4baa-4f1c-bf64-5d931e2ddf48.jpg?1783904155",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/8/e8510205-4baa-4f1c-bf64-5d931e2ddf48.jpg?1783904155",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "ashling the pilgrim": {
   "id": "bc92f0ba-2cf0-453c-a0d3-98a8784fe55b",
   "name": "Ashling the Pilgrim",
@@ -2153,6 +2252,36 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/1/5/15175742-11ae-4819-a5bd-412084b0b686.jpg?1783903744",
   "imageSmall": "https://cards.scryfall.io/small/front/1/5/15175742-11ae-4819-a5bd-412084b0b686.jpg?1783903744",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "atalan jackal": {
+  "id": "8be11473-6edf-4f45-b541-11858655fb5f",
+  "name": "Atalan Jackal",
+  "manaCost": "{1}{R}{G}",
+  "cmc": 3,
+  "typeLine": "Creature — Human Tyranid Scout",
+  "oracleText": "Trample, haste\nSkilled Outrider — Whenever this creature deals combat damage to a player, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Haste",
+   "Trample",
+   "Skilled Outrider"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/f/3fc069f7-2445-44ff-bcff-5b0741841690.jpg?1783920865",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/f/3fc069f7-2445-44ff-bcff-5b0741841690.jpg?1783920865",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -3503,6 +3632,32 @@
    "duel": true
   }
  },
+ "biophagus": {
+  "id": "7c06a368-3306-48e0-825e-a8fdc81fa343",
+  "name": "Biophagus",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Human Tyranid Wizard",
+  "oracleText": "Genomic Enhancement — {T}: Add one mana of any color. If this mana is spent to cast a creature spell, that creature enters with an additional +1/+1 counter on it.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "3",
+  "keywords": [
+   "Genomic Enhancement"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/c/f/cfd188ec-5e63-414e-a949-20a0daa82690.jpg?1783920882",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/f/cfd188ec-5e63-414e-a949-20a0daa82690.jpg?1783920882",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "birds of paradise": {
   "id": "d3a0b660-358c-41bd-9cd2-41fbf3491b1a",
   "name": "Birds of Paradise",
@@ -4515,6 +4670,30 @@
    "duel": true
   }
  },
+ "bone sabres": {
+  "id": "7ef45067-74bd-4df8-9f95-621761a0b4a0",
+  "name": "Bone Sabres",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Artifact — Equipment",
+  "oracleText": "Whenever equipped creature attacks, put four +1/+1 counters on it.\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [
+   "Equip"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/3/73d9374d-72b8-4397-9c46-be9216fab911.jpg?1783920880",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/3/73d9374d-72b8-4397-9c46-be9216fab911.jpg?1783920880",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "bonecrusher giant // stomp": {
   "id": "d6d72f5f-8f5d-4180-b514-f22ff5482902",
   "name": "Bonecrusher Giant // Stomp",
@@ -5182,6 +5361,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/e/2/e2c2a069-7553-4879-abfb-b2aa3349e4b8.jpg?1783907366",
   "imageSmall": "https://cards.scryfall.io/small/front/e/2/e2c2a069-7553-4879-abfb-b2aa3349e4b8.jpg?1783907366",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "bred for the hunt": {
+  "id": "fc7cda6f-7e5e-4a56-8d67-ffdea7edf269",
+  "name": "Bred for the Hunt",
+  "manaCost": "{1}{G}{U}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever a creature you control with a +1/+1 counter on it deals combat damage to a player, you may draw a card.",
+  "colors": [
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/1/d11dffef-98c8-400d-98a2-d4fa506f18c7.jpg?1783934723",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/1/d11dffef-98c8-400d-98a2-d4fa506f18c7.jpg?1783934723",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -6337,6 +6540,24 @@
    "duel": true
   }
  },
+ "cave of temptation": {
+  "id": "75540897-53f6-433b-bd70-9851551df6ef",
+  "name": "Cave of Temptation",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{1}, {T}: Add one mana of any color.\n{4}, {T}, Sacrifice this land: Put two +1/+1 counters on target creature. Activate only as a sorcery.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/c/4c468c5f-f2c6-473a-8353-a762ec3ab467.jpg?1783908602",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/c/4c468c5f-f2c6-473a-8353-a762ec3ab467.jpg?1783908602",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "cavern of souls": {
   "id": "89ca686a-7c72-4d8f-9290-e89635624a83",
   "name": "Cavern of Souls",
@@ -7126,6 +7347,32 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/6/7/67a87278-4c82-4056-8354-253d86b0ef3d.jpg?1783920019",
   "imageSmall": "https://cards.scryfall.io/small/front/6/7/67a87278-4c82-4056-8354-253d86b0ef3d.jpg?1783920019",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "clamavus": {
+  "id": "d772b16b-31db-48aa-8bb6-da32f45eebe4",
+  "name": "Clamavus",
+  "manaCost": "{4}{G}",
+  "cmc": 5,
+  "typeLine": "Creature — Human Tyranid Artificer",
+  "oracleText": "Proclamator Hailer — Each creature you control gets +1/+1 for each +1/+1 counter on it.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [
+   "Proclamator Hailer"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/2/127e9c03-f8de-497e-b94d-d6c484cab7fd.jpg?1783920880",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/2/127e9c03-f8de-497e-b94d-d6c484cab7fd.jpg?1783920880",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -9343,6 +9590,28 @@
    "duel": true
   }
  },
+ "death's presence": {
+  "id": "d0db5996-f749-48d2-8fb3-a69104113828",
+  "name": "Death's Presence",
+  "manaCost": "{5}{G}",
+  "cmc": 6,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever a creature you control dies, put X +1/+1 counters on target creature you control, where X is the power of the creature that died.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/d/fd24d5dc-a4c5-4821-92f6-52d1840be66a.jpg?1783925329",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/d/fd24d5dc-a4c5-4821-92f6-52d1840be66a.jpg?1783925329",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "deathcap glade": {
   "id": "f6d24565-5b32-4eff-b2e0-6e2c25516ff0",
   "name": "Deathcap Glade",
@@ -9358,6 +9627,36 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/8/78897104-80e1-4d8a-9958-145b40f679e8.jpg?1783903621",
   "imageSmall": "https://cards.scryfall.io/small/front/7/8/78897104-80e1-4d8a-9958-145b40f679e8.jpg?1783903621",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "deathleaper, terror weapon": {
+  "id": "8e22495d-a921-4c91-ada3-79098851e5d4",
+  "name": "Deathleaper, Terror Weapon",
+  "manaCost": "{2}{R}{G}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Tyranid",
+  "oracleText": "Flash\nHaste\nFlesh Hooks — Creatures you control that entered this turn have double strike.",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [
+   "Flesh Hooks",
+   "Haste",
+   "Flash"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/8/9819d50f-aae8-4e92-8dab-01eebace3c1e.jpg?1783920857",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/8/9819d50f-aae8-4e92-8dab-01eebace3c1e.jpg?1783920857",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -12860,6 +13159,33 @@
    "duel": true
   }
  },
+ "exocrine": {
+  "id": "cdf34da6-d952-43ca-855d-fcd9d49efae6",
+  "name": "Exocrine",
+  "manaCost": "{X}{2}{R}",
+  "cmc": 3,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Ravenous (This creature enters with X +1/+1 counters on it. If X is 5 or more, draw a card when it enters.)\nBio-plasmic Barrage — When this creature enters, it deals X damage to each player and each other creature.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Ravenous",
+   "Bio-plasmic Barrage"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/b/5b8c1303-6829-4c82-96de-a67bc0d72e42.jpg?1783920890",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/b/5b8c1303-6829-4c82-96de-a67bc0d72e42.jpg?1783920890",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "exotic orchard": {
   "id": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
   "name": "Exotic Orchard",
@@ -12934,6 +13260,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/5/b/5b372045-a4a0-44c8-96ec-1e201d61ed26.jpg?1783918444",
   "imageSmall": "https://cards.scryfall.io/small/front/5/b/5b372045-a4a0-44c8-96ec-1e201d61ed26.jpg?1783918444",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "explore": {
+  "id": "b8f566ea-8283-4afa-9ac8-737e26419283",
+  "name": "Explore",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Sorcery",
+  "oracleText": "You may play an additional land this turn.\nDraw a card.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/b/ab9dbf0b-2c1d-463c-b675-ff711c282e56.jpg?1783904770",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/b/ab9dbf0b-2c1d-463c-b675-ff711c282e56.jpg?1783904770",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -15705,6 +16053,56 @@
    "duel": true
   }
  },
+ "game trail": {
+  "id": "00de57d2-7cb6-4337-9bc6-f6711e4dfabf",
+  "name": "Game Trail",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "As this land enters, you may reveal a Mountain or Forest card from your hand. If you don't, this land enters tapped.\n{T}: Add {R} or {G}.",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/a/2a84a604-7b05-4716-bcd8-40d2acdb76e8.jpg?1783912962",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/a/2a84a604-7b05-4716-bcd8-40d2acdb76e8.jpg?1783912962",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "gargoyle flock": {
+  "id": "6d24fc3e-eaa9-4ac8-b271-7dc83b812acf",
+  "name": "Gargoyle Flock",
+  "manaCost": "{2}{G}{U}",
+  "cmc": 4,
+  "typeLine": "Creature — Tyranid Gargoyle",
+  "oracleText": "Flying\nSkyswarm — At the beginning of your end step, if a creature entered the battlefield under your control this turn, create a 1/1 blue Tyranid Gargoyle creature token with flying.",
+  "colors": [
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Skyswarm",
+   "Flying"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/b/0b8c7302-a5ae-484e-8ba5-397ffeb3b19c.jpg?1783920850",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/b/0b8c7302-a5ae-484e-8ba5-397ffeb3b19c.jpg?1783920850",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "garruk, primal hunter": {
   "id": "298a7e1a-b254-442e-bc1d-2a3e5296d849",
   "name": "Garruk, Primal Hunter",
@@ -16066,6 +16464,59 @@
    "duel": true
   }
  },
+ "genestealer locus": {
+  "id": "2a64cee5-04e2-4cbf-8fa9-d55c854f9500",
+  "name": "Genestealer Locus",
+  "manaCost": "{3}{U}",
+  "cmc": 4,
+  "typeLine": "Creature — Tyranid Human",
+  "oracleText": "Neurotraumal Rod — Whenever a creature attacks you, it gets -1/-0 until end of turn.\nWhenever a creature attacks one of your opponents, it gets +0/+1 until end of turn.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [
+   "Neurotraumal Rod"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/c/4cdc3172-6df0-48a8-85d6-c4b727202f83.jpg?1783920939",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/c/4cdc3172-6df0-48a8-85d6-c4b727202f83.jpg?1783920939",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "genestealer patriarch": {
+  "id": "785ef850-4cd7-4e7d-88f2-7b6368c91a9c",
+  "name": "Genestealer Patriarch",
+  "manaCost": "{4}{U}",
+  "cmc": 5,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Genestealer's Kiss — Whenever this creature attacks, put an infection counter on target creature defending player controls.\nChildren of the Cult — Whenever a creature with an infection counter on it dies, you create a token that's a copy of that creature, except it's a Tyranid in addition to its other types.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Genestealer's Kiss",
+   "Children of the Cult"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/a/0/a0df01d1-6131-4ef7-abea-ba084f3b0954.jpg?1783920938",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/0/a0df01d1-6131-4ef7-abea-ba084f3b0954.jpg?1783920938",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "geothermal bog": {
   "id": "e3b67368-1dd6-419b-a95d-7131b1dba23f",
   "name": "Geothermal Bog",
@@ -16307,6 +16758,35 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/f/6/f6fab24d-0174-4248-8481-52194e05d6f9.jpg?1783903785",
   "imageSmall": "https://cards.scryfall.io/small/front/f/6/f6fab24d-0174-4248-8481-52194e05d6f9.jpg?1783903785",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "ghyrson starn, kelermorph": {
+  "id": "b110b8e6-859b-4370-aceb-b21c6cf61532",
+  "name": "Ghyrson Starn, Kelermorph",
+  "manaCost": "{1}{U}{R}",
+  "cmc": 3,
+  "typeLine": "Legendary Creature — Tyranid Human",
+  "oracleText": "Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nThree Autostubs — Whenever another source you control deals exactly 1 damage to a permanent or player, Ghyrson Starn deals 2 damage to that permanent or player.",
+  "colors": [
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "power": "3",
+  "toughness": "2",
+  "keywords": [
+   "Three Autostubs",
+   "Ward"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/a/fa7349d9-c82f-4cf8-a852-92168d1f4966.jpg?1783920850",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/a/fa7349d9-c82f-4cf8-a852-92168d1f4966.jpg?1783920850",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -17367,6 +17847,29 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/4/2/42486edd-24b7-4299-84fa-50559917b2a8.jpg?1783904527",
   "imageSmall": "https://cards.scryfall.io/small/front/4/2/42486edd-24b7-4299-84fa-50559917b2a8.jpg?1783904527",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "goliath truck": {
+  "id": "d94144b0-8967-4904-bb6b-44b0022d1f19",
+  "name": "Goliath Truck",
+  "manaCost": "{4}",
+  "cmc": 4,
+  "typeLine": "Artifact — Vehicle",
+  "oracleText": "Stowage — Whenever this Vehicle attacks, put two +1/+1 counters on another target attacking creature.\nCrew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)",
+  "colors": [],
+  "colorIdentity": [],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Stowage",
+   "Crew"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/4/347a5d65-ef0f-4859-b433-807af500f52d.jpg?1783920819",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/4/347a5d65-ef0f-4859-b433-807af500f52d.jpg?1783920819",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -18564,6 +19067,55 @@
    "duel": true
   }
  },
+ "harrow": {
+  "id": "705509e9-a034-4a5a-9c65-66f58748b8a2",
+  "name": "Harrow",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Instant",
+  "oracleText": "As an additional cost to cast this spell, sacrifice a land.\nSearch your library for up to two basic land cards, put them onto the battlefield, then shuffle.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/e/3e76be46-cf81-4fef-bc5b-f87666cb0413.jpg?1783906034",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/e/3e76be46-cf81-4fef-bc5b-f87666cb0413.jpg?1783906034",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "haruspex": {
+  "id": "2309436e-3442-46d7-8ffc-9dc4a2314ae9",
+  "name": "Haruspex",
+  "manaCost": "{3}{G}",
+  "cmc": 4,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Rapacious Hunger — Whenever another creature dies, put a +1/+1 counter on this creature.\nDevouring Monster — {T}, Remove X +1/+1 counters from this creature: Add X mana of any one color.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Rapacious Hunger",
+   "Devouring Monster"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/6/76e93d5d-c255-45a6-9217-84ac270740a7.jpg?1783920878",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/6/76e93d5d-c255-45a6-9217-84ac270740a7.jpg?1783920878",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "hatchery sliver": {
   "id": "6227fb65-d7ef-4bc6-a076-9aa10941632c",
   "name": "Hatchery Sliver",
@@ -19175,6 +19727,36 @@
    "duel": true
   }
  },
+ "hierophant bio-titan": {
+  "id": "f334c57b-0a57-4fbd-8798-948371d6589d",
+  "name": "Hierophant Bio-Titan",
+  "manaCost": "{10}{G}{G}",
+  "cmc": 12,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Frenzied Metabolism — As an additional cost to cast this spell, you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each counter removed this way.\nReach, vigilance, ward {2}\nTitanic — This creature can't be blocked by creatures with power 2 or less.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "12",
+  "toughness": "12",
+  "keywords": [
+   "Reach",
+   "Vigilance",
+   "Ward",
+   "Titanic",
+   "Frenzied Metabolism"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/e/be8a8e26-39cb-440a-a428-58b49ff8d017.jpg?1783920876",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/e/be8a8e26-39cb-440a-a428-58b49ff8d017.jpg?1783920876",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "high alert": {
   "id": "5f657279-cc0f-4431-b517-47bd1c7109b6",
   "name": "High Alert",
@@ -19582,6 +20164,33 @@
    "duel": true
   }
  },
+ "hormagaunt horde": {
+  "id": "cc965557-f69e-4689-8791-d3618e4ffbfa",
+  "name": "Hormagaunt Horde",
+  "manaCost": "{X}{G}",
+  "cmc": 1,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Ravenous (This creature enters with X +1/+1 counters on it. If X is 5 or more, draw a card when it enters.)\nEndless Swarm — Whenever a land you control enters, you may pay {2}{G}. If you do, return this card from your graveyard to your hand.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [
+   "Ravenous",
+   "Endless Swarm"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/a/6a623ab2-4cdf-4e2e-a14d-6a709cf34cf1.jpg?1783920876",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/a/6a623ab2-4cdf-4e2e-a14d-6a709cf34cf1.jpg?1783920876",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "horn of greed": {
   "id": "b8181d53-1954-4f46-8670-8696440208e8",
   "name": "Horn of Greed",
@@ -19662,6 +20271,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/c/d/cdae9939-03a4-4561-92cd-01f498d29a7a.jpg?1783937037",
   "imageSmall": "https://cards.scryfall.io/small/front/c/d/cdae9939-03a4-4561-92cd-01f498d29a7a.jpg?1783937037",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "hull breach": {
+  "id": "2da232d8-580f-4116-b977-2c59cd21b5a4",
+  "name": "Hull Breach",
+  "manaCost": "{R}{G}",
+  "cmc": 2,
+  "typeLine": "Sorcery",
+  "oracleText": "Choose one —\n• Destroy target artifact.\n• Destroy target enchantment.\n• Destroy target artifact and target enchantment.",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/e/6e8c6558-ff31-4511-942a-8fe88ac20f1f.jpg?1783939650",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/e/6e8c6558-ff31-4511-942a-8fe88ac20f1f.jpg?1783939650",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -19950,6 +20583,24 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/1/c/1ccdb407-ac8f-4736-89d3-ab0d086096ea.jpg?1783927513",
   "imageSmall": "https://cards.scryfall.io/small/front/1/c/1ccdb407-ac8f-4736-89d3-ab0d086096ea.jpg?1783927513",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "icon of ancestry": {
+  "id": "2b4973cc-83b0-4986-a19e-b4252706527e",
+  "name": "Icon of Ancestry",
+  "manaCost": "{3}",
+  "cmc": 3,
+  "typeLine": "Artifact",
+  "oracleText": "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\n{3}, {T}: Look at the top three cards of your library. You may reveal a creature card of the chosen type from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/6/f6cdbdf3-f8bd-48a9-8a47-6b0b9d5de0db.jpg?1783913838",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/6/f6cdbdf3-f8bd-48a9-8a47-6b0b9d5de0db.jpg?1783913838",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -23158,6 +23809,33 @@
    "duel": true
   }
  },
+ "lictor": {
+  "id": "3fdf064d-a5be-4925-87b1-3547997f0840",
+  "name": "Lictor",
+  "manaCost": "{3}{G}",
+  "cmc": 4,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Flash\nPheromone Trail — When this creature enters, if a creature entered the battlefield under an opponent's control this turn, create a 3/3 green Tyranid Warrior creature token with trample.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [
+   "Pheromone Trail",
+   "Flash"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/c/3c4d8f36-461f-48a6-a4e4-9ddfb388de19.jpg?1783920875",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/c/3c4d8f36-461f-48a6-a4e4-9ddfb388de19.jpg?1783920875",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "liege of the tangle": {
   "id": "a85b845c-a196-43db-b740-6ce191345097",
   "name": "Liege of the Tangle",
@@ -24141,6 +24819,37 @@
    "duel": true
   }
  },
+ "magus lucea kane": {
+  "id": "ae9f5c80-bc96-4ab3-bb5b-e8bd470e9eab",
+  "name": "Magus Lucea Kane",
+  "manaCost": "{1}{G}{U}{R}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Human Tyranid Wizard",
+  "oracleText": "Spiritual Leader — At the beginning of combat on your turn, put a +1/+1 counter on target creature.\nPsychic Stimulus — {T}: Add {C}{C}. When you next cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost this turn, copy that spell or ability. You may choose new targets for the copy. (A copy of a permanent spell becomes a token.)",
+  "colors": [
+   "G",
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "R",
+   "U"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [
+   "Spiritual Leader",
+   "Psychic Stimulus"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/f/4f86e7cc-2b6e-49d0-964e-bba0c51cc11d.jpg?1783920949",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/f/4f86e7cc-2b6e-49d0-964e-bba0c51cc11d.jpg?1783920949",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "magus of the moon": {
   "id": "6800d01c-345d-4932-a2a4-8df0fb1902f2",
   "name": "Magus of the Moon",
@@ -24226,6 +24935,35 @@
    }
   ],
   "layout": "modal_dfc",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "malanthrope": {
+  "id": "0f99e921-61e7-4fc8-8115-4162712b4737",
+  "name": "Malanthrope",
+  "manaCost": "{1}{G}{U}",
+  "cmc": 3,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Flying\nScavenge the Dead — When this creature enters, exile target player's graveyard. Put a +1/+1 counter on this creature for each creature card exiled this way.",
+  "colors": [
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Flying",
+   "Scavenge the Dead"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/2/8/28d4eb51-a6ec-488a-a79a-ec4676d7af52.jpg?1783920843",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/8/28d4eb51-a6ec-488a-a79a-ec4676d7af52.jpg?1783920843",
+  "layout": "normal",
   "legal": {
    "commander": true,
    "duel": true
@@ -27780,6 +28518,56 @@
    "duel": true
   }
  },
+ "new horizons": {
+  "id": "8834d3c9-cdb5-423b-bc78-94a94add5e74",
+  "name": "New Horizons",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Enchantment — Aura",
+  "oracleText": "Enchant land\nWhen this Aura enters, put a +1/+1 counter on target creature you control.\nEnchanted land has \"{T}: Add two mana of any one color.\"",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [
+   "Enchant"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/8/6/86b3923c-c35c-4eb2-9dd3-b15c13778ecf.jpg?1783908946",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/6/86b3923c-c35c-4eb2-9dd3-b15c13778ecf.jpg?1783908946",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "nexos": {
+  "id": "4b9a2d17-205a-49cf-98c3-fd833015da18",
+  "name": "Nexos",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Human Tyranid Advisor",
+  "oracleText": "Strategic Coordinator — Basic lands you control have \"{T}: Add {C}{C}. Spend this mana only on costs that contain {X}.\"",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Strategic Coordinator"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/3/73ca0549-5775-4778-bd47-f5f234a71201.jpg?1783920874",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/3/73ca0549-5775-4778-bd47-f5f234a71201.jpg?1783920874",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "nicol bolas, dragon-god": {
   "id": "581eedc4-efe4-4ae4-baf2-88071e7e6f6d",
   "name": "Nicol Bolas, Dragon-God",
@@ -28662,6 +29450,33 @@
    "duel": true
   }
  },
+ "old one eye": {
+  "id": "86ef2ceb-b7e6-4451-92ec-8528ea191d3a",
+  "name": "Old One Eye",
+  "manaCost": "{5}{G}",
+  "cmc": 6,
+  "typeLine": "Legendary Creature — Tyranid",
+  "oracleText": "Trample\nOther creatures you control have trample.\nWhen Old One Eye enters, create a 5/5 green Tyranid creature token.\nFast Healing — At the beginning of your first main phase, you may discard two cards. If you do, return this card from your graveyard to your hand.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "6",
+  "toughness": "6",
+  "keywords": [
+   "Fast Healing",
+   "Trample"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/5/b5aaaee0-9a61-45df-821e-cce516f8de6a.jpg?1783920874",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/5/b5aaaee0-9a61-45df-821e-cce516f8de6a.jpg?1783920874",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "omen of the sea": {
   "id": "41960d32-ddb5-42be-94b2-3a2e77ca148d",
   "name": "Omen of the Sea",
@@ -28840,6 +29655,24 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/4/6/4677d5d1-de04-4631-8fcf-5ff754d701b1.jpg?1783929474",
   "imageSmall": "https://cards.scryfall.io/small/front/4/6/4677d5d1-de04-4631-8fcf-5ff754d701b1.jpg?1783929474",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "opal palace": {
+  "id": "aa6723a2-75da-49f5-a1ba-cbfa82c55301",
+  "name": "Opal Palace",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{1}, {T}: Add one mana of any color in your commander's color identity. If you spend this mana to cast your commander, it enters with a number of additional +1/+1 counters on it equal to the number of times it's been cast from the command zone this game.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/1/912553e7-1e67-4045-84fd-0a791754cf6c.jpg?1783903726",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/1/912553e7-1e67-4045-84fd-0a791754cf6c.jpg?1783903726",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -29370,6 +30203,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/a/d/ad7e18e2-c033-4b6c-86e8-d0e5cc824cfd.jpg?1793894789",
   "imageSmall": "https://cards.scryfall.io/small/front/a/d/ad7e18e2-c033-4b6c-86e8-d0e5cc824cfd.jpg?1793894789",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "overgrowth": {
+  "id": "e6ccebf4-f4f0-404f-a634-4d751ef9c8aa",
+  "name": "Overgrowth",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Enchantment — Aura",
+  "oracleText": "Enchant land\nWhenever enchanted land is tapped for mana, its controller adds an additional {G}{G}.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [
+   "Enchant"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/2/e2e1694b-4d69-4961-b189-a7ba25a11836.jpg?1783934284",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/2/e2e1694b-4d69-4961-b189-a7ba25a11836.jpg?1783934284",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -31660,6 +32517,32 @@
    "duel": true
   }
  },
+ "purestrain genestealer": {
+  "id": "3d4c7f1a-deca-4bae-90c7-68d623da400e",
+  "name": "Purestrain Genestealer",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "This creature enters with two +1/+1 counters on it.\nVanguard Species — Whenever this creature attacks, you may remove a +1/+1 counter from it. If you do, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [
+   "Vanguard Species"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/f/4f15be08-085a-464a-aad5-e4305279e04a.jpg?1783920873",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/f/4f15be08-085a-464a-aad5-e4305279e04a.jpg?1783920873",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "purphoros, god of the forge": {
   "id": "4fdbbec2-e921-4b63-958d-f9ba1e417197",
   "name": "Purphoros, God of the Forge",
@@ -32215,6 +33098,35 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/0/2/02138fbb-3962-4348-8d31-faaefba0b8b2.jpg?1783931001",
   "imageSmall": "https://cards.scryfall.io/small/front/0/2/02138fbb-3962-4348-8d31-faaefba0b8b2.jpg?1783931001",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "ravener": {
+  "id": "6c4ac289-edca-4dce-8572-817efbdd08b2",
+  "name": "Ravener",
+  "manaCost": "{X}{G}{U}",
+  "cmc": 2,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Flash\nRavenous (This creature enters with X +1/+1 counters on it. If X is 5 or more, draw a card when it enters.)\nWhen this creature enters, target creature attacks target opponent this turn if able.",
+  "colors": [
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "power": "0",
+  "toughness": "0",
+  "keywords": [
+   "Ravenous",
+   "Flash"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/6/b6a9ed40-78d7-4de2-816f-1791e12fbb0c.jpg?1783920837",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/6/b6a9ed40-78d7-4de2-816f-1791e12fbb0c.jpg?1783920837",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -34319,6 +35231,27 @@
    "duel": true
   }
  },
+ "rugged highlands": {
+  "id": "6c922206-6e68-4dcd-9559-88da1074f2c4",
+  "name": "Rugged Highlands",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {R} or {G}.",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/1/31261eca-28ad-407c-84ef-0c124d0d7451.jpg?1783907274",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/1/31261eca-28ad-407c-84ef-0c124d0d7451.jpg?1783907274",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "rugged prairie": {
   "id": "8e7641e1-e814-4d5a-9cb3-71ad2f4ceee8",
   "name": "Rugged Prairie",
@@ -35436,6 +36369,33 @@
    "duel": true
   }
  },
+ "screamer-killer": {
+  "id": "fb839b8c-a2b3-42fb-a7a2-8552b7656004",
+  "name": "Screamer-Killer",
+  "manaCost": "{4}{R}",
+  "cmc": 5,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Trample\nBio-Plasmic Scream — Whenever you cast a creature spell with mana value 5 or greater, this creature deals 5 damage to any target.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "5",
+  "toughness": "5",
+  "keywords": [
+   "Trample",
+   "Bio-Plasmic Scream"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/7/078b560f-9b86-401a-afff-21ddb1ebed61.jpg?1783920883",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/7/078b560f-9b86-401a-afff-21ddb1ebed61.jpg?1783920883",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "screeching sliver": {
   "id": "88485575-e491-4ab7-a020-e52dd92ae085",
   "name": "Screeching Sliver",
@@ -36405,6 +37365,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/a/f/af2299e0-d31f-4ec4-9497-16e494ee21e6.jpg?1783936719",
   "imageSmall": "https://cards.scryfall.io/small/front/a/f/af2299e0-d31f-4ec4-9497-16e494ee21e6.jpg?1783936719",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "shadow in the warp": {
+  "id": "4d81db0d-2f56-42ac-92ce-249a34d262d4",
+  "name": "Shadow in the Warp",
+  "manaCost": "{1}{R}{G}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "The first creature spell you cast each turn costs {2} less to cast.\nWhenever an opponent casts their first noncreature spell each turn, this enchantment deals 2 damage to that player.",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/d/bd60cd99-1511-4903-b678-ff5a1853a742.jpg?1783920836",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/d/bd60cd99-1511-4903-b678-ff5a1853a742.jpg?1783920836",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -39470,6 +40454,34 @@
    "duel": true
   }
  },
+ "sporocyst": {
+  "id": "ed58a617-cf86-4c2e-8044-1af37b1a1465",
+  "name": "Sporocyst",
+  "manaCost": "{X}{X}{G}",
+  "cmc": 1,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Ravenous (This creature enters with X +1/+1 counters on it. If X is 5 or more, draw a card when it enters.)\nDefender\nSpore Chimney — When this creature enters, search your library for up to X basic land cards, put them onto the battlefield tapped, then shuffle.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "0",
+  "toughness": "0",
+  "keywords": [
+   "Spore Chimney",
+   "Ravenous",
+   "Defender"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/2/72101d5f-f3a4-4490-a6f5-c320f3aeb242.jpg?1783920872",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/2/72101d5f-f3a4-4490-a6f5-c320f3aeb242.jpg?1783920872",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "springleaf drum": {
   "id": "bdeb440d-a714-40e8-9038-f651e6ae45fb",
   "name": "Springleaf Drum",
@@ -39733,6 +40745,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/d/e/deca0b2a-e7f3-444a-883d-7c41dd62c9cc.jpg?1783905975",
   "imageSmall": "https://cards.scryfall.io/small/front/d/e/deca0b2a-e7f3-444a-883d-7c41dd62c9cc.jpg?1783905975",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "starstorm": {
+  "id": "34d112c3-cc2d-4428-bd7f-568bda61bd30",
+  "name": "Starstorm",
+  "manaCost": "{X}{R}{R}",
+  "cmc": 2,
+  "typeLine": "Instant",
+  "oracleText": "Starstorm deals X damage to each creature.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "keywords": [
+   "Cycling"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/2/728b356a-e2ec-4c44-bd0a-bb9a5427a1ad.jpg?1783923956",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/2/728b356a-e2ec-4c44-bd0a-bb9a5427a1ad.jpg?1783923956",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -42245,6 +43281,29 @@
    "duel": true
   }
  },
+ "temple of mystery": {
+  "id": "7e26f0b7-20e6-46d5-8130-d98c14d6aa29",
+  "name": "Temple of Mystery",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {G} or {U}.",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "keywords": [
+   "Scry"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/2/5/258077cf-edef-40fe-ab46-03c965ebe990.jpg?1783903715",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/5/258077cf-edef-40fe-ab46-03c965ebe990.jpg?1783903715",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "temporal isolation": {
   "id": "cb5ab978-d9b1-4f2f-bf3a-5e28e96b9e2e",
   "name": "Temporal Isolation",
@@ -42435,6 +43494,33 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/6/b/6bd86daf-7cee-454c-8d4d-97f59fe36958.jpg?1783920095",
   "imageSmall": "https://cards.scryfall.io/small/front/6/b/6bd86daf-7cee-454c-8d4d-97f59fe36958.jpg?1783920095",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "termagant swarm": {
+  "id": "e7d8b8ea-07d7-4b6c-aa49-6a2ad185a304",
+  "name": "Termagant Swarm",
+  "manaCost": "{X}{G}",
+  "cmc": 1,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Ravenous (This creature enters with X +1/+1 counters on it. If X is 5 or more, draw a card when it enters.)\nDeath Frenzy — When this creature dies, create a number of 1/1 green Tyranid creature tokens equal to this creature's power.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "0",
+  "toughness": "0",
+  "keywords": [
+   "Death Frenzy",
+   "Ravenous"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/1/31079fcb-49bf-41a2-a9b4-07c96f93399d.jpg?1783920871",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/1/31079fcb-49bf-41a2-a9b4-07c96f93399d.jpg?1783920871",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -42869,6 +43955,34 @@
    "duel": true
   }
  },
+ "the first tyrannic war": {
+  "id": "85fd2f65-957e-446b-990a-8711a1e1c4f6",
+  "name": "The First Tyrannic War",
+  "manaCost": "{2}{G}{U}{R}",
+  "cmc": 5,
+  "typeLine": "Enchantment — Saga",
+  "oracleText": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — You may put a creature card from your hand onto the battlefield. If its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to the number of lands you control.\nII, III — Double the number of each kind of counter on target creature you control.",
+  "colors": [
+   "G",
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "R",
+   "U"
+  ],
+  "keywords": [
+   "Double"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/4/64c814f3-8d4e-4c64-ad00-fd8b836b48b1.jpg?1783920851",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/4/64c814f3-8d4e-4c64-ad00-fd8b836b48b1.jpg?1783920851",
+  "layout": "saga",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "the great henge": {
   "id": "78427103-9543-41fb-b6d4-72963fe87275",
   "name": "The Great Henge",
@@ -43079,6 +44193,32 @@
    "duel": true
   }
  },
+ "the red terror": {
+  "id": "557bd3c9-1c60-480d-9650-30c317506097",
+  "name": "The Red Terror",
+  "manaCost": "{3}{R}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Tyranid",
+  "oracleText": "Advanced Species — Whenever a red source you control deals damage to one or more permanents and/or players, put a +1/+1 counter on The Red Terror.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "4",
+  "toughness": "3",
+  "keywords": [
+   "Advanced Species"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/d/1d16f75d-988d-4417-9a5e-549b785f9dc4.jpg?1783920885",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/d/1d16f75d-988d-4417-9a5e-549b785f9dc4.jpg?1783920885",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "the restoration of eiganjo // architect of restoration": {
   "id": "9d9b52b2-2edc-4f7f-a8d9-e024b1398847",
   "name": "The Restoration of Eiganjo // Architect of Restoration",
@@ -43166,6 +44306,37 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/d/5/d5178a1b-588b-4414-a370-ac6eed51187a.jpg?1783916234",
   "imageSmall": "https://cards.scryfall.io/small/front/d/5/d5178a1b-588b-4414-a370-ac6eed51187a.jpg?1783916234",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "the swarmlord": {
+  "id": "ead75ea4-025f-443a-824f-26fef9e424db",
+  "name": "The Swarmlord",
+  "manaCost": "{3}{G}{U}{R}",
+  "cmc": 6,
+  "typeLine": "Legendary Creature — Tyranid",
+  "oracleText": "Rapid Regeneration — The Swarmlord enters with two +1/+1 counters on it for each time you've cast your commander from the command zone this game.\nXenos Cunning — Whenever a creature you control with a counter on it dies, draw a card.",
+  "colors": [
+   "G",
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "R",
+   "U"
+  ],
+  "power": "5",
+  "toughness": "5",
+  "keywords": [
+   "Rapid Regeneration",
+   "Xenos Cunning"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/5/d5c4077c-604e-4e8a-b448-0807849040ca.jpg?1783920951",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/5/d5c4077c-604e-4e8a-b448-0807849040ca.jpg?1783920951",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -43534,6 +44705,27 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/e/7e1cdc03-6faa-4138-9a52-caafbe34fb59.jpg?1783909426",
   "imageSmall": "https://cards.scryfall.io/small/front/7/e/7e1cdc03-6faa-4138-9a52-caafbe34fb59.jpg?1783909426",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "thornwood falls": {
+  "id": "ec96cde2-f1e6-495c-94e2-3e8ae79e556c",
+  "name": "Thornwood Falls",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {G} or {U}.",
+  "colors": [],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/b/ebb502c2-5fd0-46a9-b77d-010f4a942056.jpg?1783907271",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/b/ebb502c2-5fd0-46a9-b77d-010f4a942056.jpg?1783907271",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -44805,6 +45997,34 @@
    "duel": true
   }
  },
+ "toxicrene": {
+  "id": "fbfe98f0-110b-4d4b-9240-2767b08acf68",
+  "name": "Toxicrene",
+  "manaCost": "{3}{G}",
+  "cmc": 4,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Reach, deathtouch\nHypertoxic Miasma — All lands have \"{T}: Add one mana of any color\" and lose all other abilities.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "4",
+  "keywords": [
+   "Deathtouch",
+   "Hypertoxic Miasma",
+   "Reach"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/a/9/a9b0fe26-18af-4b2e-861e-568d2f6208fd.jpg?1783920868",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/9/a9b0fe26-18af-4b2e-861e-568d2f6208fd.jpg?1783920868",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "toxin sliver": {
   "id": "96ccad44-7912-4fdb-bb2d-9d16cc3cd68a",
   "name": "Toxin Sliver",
@@ -45538,6 +46758,34 @@
    "duel": true
   }
  },
+ "trygon prime": {
+  "id": "6b2d1d7b-a4b4-46c3-a50b-df7e60f39ee2",
+  "name": "Trygon Prime",
+  "manaCost": "{2}{G}{U}",
+  "cmc": 4,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Subterranean Assault — Whenever this creature attacks, put a +1/+1 counter on it and a +1/+1 counter on up to one other target attacking creature. That creature can't be blocked this turn.",
+  "colors": [
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Subterranean Assault"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/6/f6a419b2-6586-4abf-9751-eabe568066ab.jpg?1783920832",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/6/f6a419b2-6586-4abf-9751-eabe568066ab.jpg?1783920832",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "tundra": {
   "id": "02418479-9455-417f-a6a1-004356faff37",
   "name": "Tundra",
@@ -45692,6 +46940,87 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/1/f/1fd73d00-feb0-4ec6-8031-6af5b334bba3.jpg?1783915431",
   "imageSmall": "https://cards.scryfall.io/small/front/1/f/1fd73d00-feb0-4ec6-8031-6af5b334bba3.jpg?1783915431",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "tyranid harridan": {
+  "id": "01432542-2ea7-45bc-bc90-151516faee0e",
+  "name": "Tyranid Harridan",
+  "manaCost": "{4}{G}{U}",
+  "cmc": 6,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Flying, ward {4}\nShrieking Gargoyles — Whenever this creature or another Tyranid you control deals combat damage to a player, create a 1/1 blue Tyranid Gargoyle creature token with flying.",
+  "colors": [
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Flying",
+   "Shrieking Gargoyles",
+   "Ward"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/f/dff00a51-977e-43ba-a4bf-b251e62f1100.jpg?1783920831",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/f/dff00a51-977e-43ba-a4bf-b251e62f1100.jpg?1783920831",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "tyranid invasion": {
+  "id": "33a45c4a-1481-4c7e-b823-435cb84231e8",
+  "name": "Tyranid Invasion",
+  "manaCost": "{3}{G}",
+  "cmc": 4,
+  "typeLine": "Sorcery",
+  "oracleText": "Create a number of 3/3 green Tyranid Warrior creature tokens with trample equal to the number of opponents you have.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/0/7082df45-6c2f-4a92-8c73-a582e9ea1948.jpg?1783920868",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/0/7082df45-6c2f-4a92-8c73-a582e9ea1948.jpg?1783920868",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "tyranid prime": {
+  "id": "12a43da3-57aa-4394-8cce-e53ec7e3538e",
+  "name": "Tyranid Prime",
+  "manaCost": "{1}{G}{U}",
+  "cmc": 3,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Evolve (Whenever a creature you control enters, if that creature has greater power or toughness than this creature, put a +1/+1 counter on this creature.)\nSynapse Creature — Other creatures you control have evolve.",
+  "colors": [
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "power": "0",
+  "toughness": "4",
+  "keywords": [
+   "Evolve",
+   "Synapse Creature"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/f/6f6546f2-0db3-4969-b7d9-2e2138997155.jpg?1783920830",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/f/6f6546f2-0db3-4969-b7d9-2e2138997155.jpg?1783920830",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -46898,6 +48227,36 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/a/5/a5f8f9e9-4505-485a-b6c6-a92a4da5155a.jpg?1783915421",
   "imageSmall": "https://cards.scryfall.io/small/front/a/5/a5f8f9e9-4505-485a-b6c6-a92a4da5155a.jpg?1783915421",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "venomthrope": {
+  "id": "efd70846-2226-43c6-80fe-6acdd15d4246",
+  "name": "Venomthrope",
+  "manaCost": "{1}{G}{U}",
+  "cmc": 3,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Flying, deathtouch, hexproof",
+  "colors": [
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Deathtouch",
+   "Flying",
+   "Hexproof"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/2/e2284a8a-caf3-4eef-8cd2-6b2f507e7154.jpg?1783920830",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/2/e2284a8a-caf3-4eef-8cd2-6b2f507e7154.jpg?1783920830",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -49059,6 +50418,36 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/b/d/bd1d13f7-fd38-4f0b-a8e0-1eac78668117.jpg?1783911233",
   "imageSmall": "https://cards.scryfall.io/small/front/b/d/bd1d13f7-fd38-4f0b-a8e0-1eac78668117.jpg?1783911233",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "winged hive tyrant": {
+  "id": "6f0d8900-8460-4b31-8b67-eb4e470c3317",
+  "name": "Winged Hive Tyrant",
+  "manaCost": "{3}{U}{R}",
+  "cmc": 5,
+  "typeLine": "Creature — Tyranid",
+  "oracleText": "Flying, haste\nThe Will of the Hive Mind — Other creatures you control with counters on them have flying and haste.",
+  "colors": [
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Flying",
+   "The Will of the Hive Mind",
+   "Haste"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/8/58b0df1c-d7ce-4883-b0d1-23069770514d.jpg?1783920829",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/8/58b0df1c-d7ce-4883-b0d1-23069770514d.jpg?1783920829",
   "layout": "normal",
   "legal": {
    "commander": true,
