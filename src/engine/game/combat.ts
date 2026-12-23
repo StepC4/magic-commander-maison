@@ -176,6 +176,8 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
       state.events.push({ kind: "tapped", iid: a.attacker, player });
     }
     state.events.push({ kind: "attacks", iid: a.attacker, player, defender: a.defender, ...(a.planeswalker ? { target: a.planeswalker } : {}) });
+    // Décomposition (decayed) : quand elle attaque, la créature est sacrifiée à la fin du combat.
+    if (hasKeyword(db, state, inst, "Decayed")) inst.grants.push("DecayedSacrifice");
   }
   // Ghostly Prison, Sphere of Safety : le coût des attaques est payé une fois les attaquants engagés.
   const tax = attacks.reduce((n, a) => n + attackTaxFor(db, state, a.defender, a.planeswalker), 0);

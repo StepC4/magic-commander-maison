@@ -4,7 +4,7 @@ import { choiceHandler, scriptFor, defineChoice } from "../cardScripts.ts";
 import { cardData, abilitiesLost, battlefieldOf, isCreature, isLand, power, isArtifact, hasKeyword } from "../characteristics.ts";
 import { emptyPool } from "../mana.ts";
 import { moveSacrificed, log, drawCards, addCounters, canBeSacrificed, playerName, moveCard, sacrifice, nextPlayer } from "../ops.ts";
-import { isActive, activeTeam, isTwoHeaded, teamName, sameTeam, teamOf } from "../teams.ts";
+import { isActive, activeTeam, isTwoHeaded, teamName, sameTeam, teamOf, isOpponent } from "../teams.ts";
 import type { GameState, CardInstance, Step, Pending } from "../types.ts";
 import { STEP_ORDER, RuleError } from "./setup.ts";
 import { askYesNo } from "./lands.ts";
@@ -94,7 +94,10 @@ export function beginTurn(db: CardDb, state: GameState) {
   // Troll à deux têtes : les deux joueurs de l'équipe active commencent leur tour ensemble (810.4).
   for (const pid of activeTeam(state)) beginPlayerTurn(state, pid);
   for (const q of state.players) q.spellsCast = 0;
-  for (const q of state.players) q.drawnThisTurn = 0;
+  for (const q of state.players) {
+    q.drawnThisTurn = 0;
+    delete q.drawnIids;
+  }
   for (const inst of Object.values(state.cards)) inst.activations = {};
   log(state, `— Tour ${state.turn} : ${isTwoHeaded(state) ? teamName(state, state.activePlayer) : state.players[state.activePlayer].name} —`);
   // Métal vivant : pendant le tour de son contrôleur, le véhicule est aussi une créature.
@@ -211,7 +214,9 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
           if (!inst.tapped) continue;
           // Victory Chimes : « Untap this artifact during each other player's untap step. »
           const own = (inst.name === "Bender's Waterskin" || /^Untap this artifact during each other player's untap step\.$/m.test(cardData(db, inst).oracleText)) && !abilitiesLost(db, state, inst);
-          if (muse || own || (clock && isArtifact(cardData(db, inst)))) {
+          // Quest for Renewal (quatre marqueurs de quête ou plus) : les créatures se dégagent aussi.
+          const quest = isCreature(cardData(db, inst)) && battlefieldOf(state, q.id).some((i) => i.name === "Quest for Renewal" && (i.counters.quest ?? 0) >= 4 && !abilitiesLost(db, state, i));
+          if (muse || own || quest || (clock && isArtifact(cardData(db, inst)))) {
             inst.tapped = false;
             state.events.push({ kind: "untapped", iid: inst.iid, player: q.id });
           }
@@ -228,6 +233,7 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
           const c = state.cards[iid];
           if (c?.suspendedBy !== active.id || !(c.counters.time > 0)) continue;
           c.counters.time--;
+          state.events.push({ kind: "timeRemoved", iid, player: active.id });
           log(state, `${c.name} : un marqueur de temps retiré (${c.counters.time} restant${c.counters.time > 1 ? "s" : ""}).`);
           if (c.counters.time > 0) continue;
           delete c.suspendedBy;
@@ -277,7 +283,10 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       return;
     case "declareBlockers": {
       const defenders = defendersToAsk(state);
-      if (defenders.length) state.pending = { kind: "declareBlockers", player: defenders[0] };
+      const dictator = state.blockDictator?.turn === state.turn ? state.blockDictator.player : undefined;
+      // Brutal Hordechief : son contrôleur choisit comment les créatures adverses bloquent.
+      if (defenders.length && dictator !== undefined && isOpponent(state, dictator, defenders[0])) choiceHandler("isDictateStart")?.(db, state, dictator, {}, { defender: defenders[0] });
+      else if (defenders.length) state.pending = { kind: "declareBlockers", player: defenders[0] };
       return;
     }
     case "firstStrikeDamage": {
@@ -294,6 +303,8 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       combatDamage(db, state, false);
       return;
     case "endCombat":
+      // Myriade, Delina : les jetons « à la fin du combat, exilez-les ».
+      for (const iid of [...state.battlefield]) if (state.cards[iid]?.grants.includes("ExileAtEndOfCombat")) moveCard(state, iid, "exile");
       // L'Anneau (niveau 3) : les créatures qui ont bloqué le porteur sont sacrifiées à la fin du combat.
       for (const iid of [...state.battlefield]) {
         const inst = state.cards[iid];
@@ -302,6 +313,14 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
         if (!canBeSacrificed(inst)) continue;
         log(state, `${playerName(state, inst.controller)} sacrifie ${inst.name} (il a bloqué le porteur de l'Anneau).`);
         moveCard(state, iid, "graveyard");
+      }
+      for (const iid of [...state.battlefield]) {
+        const inst = state.cards[iid];
+        if (!inst?.grants.includes("DecayedSacrifice")) continue;
+        inst.grants = inst.grants.filter((g) => g !== "DecayedSacrifice");
+        if (!canBeSacrificed(inst)) continue;
+        log(state, `${playerName(state, inst.controller)} sacrifie ${inst.name} (décomposition).`);
+        sacrifice(state, iid);
       }
       // Wall of Junk : retourne dans la main de son propriétaire à la fin du combat.
       for (const iid of [...state.battlefield]) {
@@ -373,6 +392,10 @@ function finishCleanup(db: CardDb, state: GameState) {
     inst.regen = 0;
     delete inst.prevent;
     delete inst.mustAttack;
+    if (inst.borrowedFrom !== undefined) {
+      if (!state.players[inst.borrowedFrom]?.lost) inst.controller = inst.borrowedFrom;
+      delete inst.borrowedFrom;
+    }
     if (!inst.animated?.lasting) delete inst.animated;
     delete inst.exileIfDies;
     delete inst.cantAttack;
@@ -391,7 +414,15 @@ function finishCleanup(db: CardDb, state: GameState) {
   for (const inst of Object.values(state.cards)) if (inst.playable?.until !== undefined && inst.playable.until <= state.turn) delete inst.playable;
   state.combat = null;
   // Tour supplémentaire (Capture of Jingzhou) : le même joueur rejoue.
-  const extra = state.extraTurns?.shift();
+  delete state.extraAfterMain;
+  delete state.regularCombatPending;
+  delete state.assaultUntap;
+  // Trouble in Pairs : un adversaire de son contrôleur passe ses tours supplémentaires.
+  let extra = state.extraTurns?.shift();
+  while (extra !== undefined && state.battlefield.some((i) => state.cards[i]?.name === "Trouble in Pairs" && !state.cards[i].suppressed && isOpponent(state, state.cards[i].controller, extra!))) {
+    log(state, `${state.players[extra].name} passe son tour supplémentaire (Trouble in Pairs).`);
+    extra = state.extraTurns?.shift();
+  }
   if (extra !== undefined && !state.players[extra]?.lost) {
     state.activePlayer = extra;
     log(state, `${state.players[extra].name} joue un tour supplémentaire.`);
@@ -423,6 +454,15 @@ export function advanceStep(db: CardDb, state: GameState) {
   if (state.step === "endCombat" && (state.extraCombat ?? 0) > 0) {
     state.extraCombat!--;
     log(state, "Une phase de combat supplémentaire commence.");
+    i = STEP_ORDER.indexOf("beginCombat");
+  }
+  // All-Out Assault : combat supplémentaire puis phase principale ; si lancé en phase principale 1, le combat normal suit.
+  if ((state.step === "main1" || state.step === "main2") && (state.extraAfterMain ?? 0) > 0) {
+    state.extraAfterMain!--;
+    if (state.step === "main1") state.regularCombatPending = true;
+    i = STEP_ORDER.indexOf("beginCombat");
+  } else if (state.step === "main2" && state.regularCombatPending) {
+    state.regularCombatPending = false;
     i = STEP_ORDER.indexOf("beginCombat");
   }
   // Stonehorn Dignitary : le joueur passe sa prochaine phase de combat.

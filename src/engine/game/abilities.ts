@@ -278,7 +278,11 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   };
   // Badgermole Cub : une créature engagée pour du mana donne {G} de plus.
   if (ab.isMana && c.tap && isCreature(cardData(db, inst))) badgermole(db, state, player);
-  if (c.sacrificeSelf) moveSacrificed(state, inst.iid);
+  if (c.sacrificeSelf) {
+    // Marqueurs gardés pour la résolution (Crowded Crypt).
+    item.data = { ...item.data, selfCounters: { ...inst.counters } };
+    moveSacrificed(state, inst.iid);
+  }
   if (c.exileSelf) moveCard(state, inst.iid, "exile");
   if (c.discardSelf) moveCard(state, inst.iid, "graveyard");
 

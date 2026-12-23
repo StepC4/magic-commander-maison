@@ -181,7 +181,9 @@ export type EventKind =
   /** Un permanent est engagé pour du mana (iid, player) : Forbidden Orchard. */
   | "manaTapped"
   /** Un joueur gagne des points de vie (player, amount) : South Wind Avatar. */
-  | "lifeGained";
+  | "lifeGained"
+  /** Un marqueur de temps est retiré d'une carte suspendue en exil (iid). */
+  | "timeRemoved";
 
 export interface GameEvent {
   kind: EventKind;

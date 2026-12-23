@@ -398,7 +398,9 @@ const COUNTER_KEYWORDS: Record<string, string> = {
 
 export function keywords(db: CardDb, state: GameState | null, inst: CardInstance): string[] {
   const card = cardData(db, inst);
-  const own = inst.suppressed || slimed(db, state, inst) ? (inst.animated?.keywords ?? []) : card.keywords;
+  const printed = inst.suppressed || slimed(db, state, inst) ? (inst.animated?.keywords ?? []) : card.keywords;
+  // Etali, Primal Conqueror : l'indestructible listé par Scryfall appartient à la face arrière.
+  const own = card.name.startsWith("Etali, Primal Conqueror //") ? printed.filter((k) => k !== "Indestructible") : printed;
   const all = [...own, ...inst.grants, ...(inst.lasting?.keywords ?? []), ...staticMods(db, state, inst).keywords];
   // Marqueurs de mot-clé (vol…).
   for (const [k, kw] of Object.entries(COUNTER_KEYWORDS)) if ((inst.counters[k] ?? 0) > 0) all.push(kw);
@@ -437,6 +439,12 @@ export function protectedFrom(db: CardDb, inst: CardInstance, sourceColors: stri
 
 /** Rhonas : ne peut ni attaquer ni bloquer sans une autre créature de force 4 ou plus. */
 export function rhonasHeld(db: CardDb, state: GameState | null, inst: CardInstance): boolean {
+  if (state && !abilitiesLost(db, state, inst)) {
+    // Wayward Swordtooth (bénéfice de la cité) et Topiary Stomper (sept terrains).
+    const text = cardData(db, inst).oracleText;
+    if (/can't attack or block unless you have the city's blessing/.test(text) && !state.players[inst.controller]?.citysBlessing) return true;
+    if (/can't attack or block unless you control seven or more lands/.test(text) && battlefieldOf(state, inst.controller).filter((o) => isLand(cardData(db, o))).length < 7) return true;
+  }
   if (!state || !/can't attack or block unless you control another creature with power 4 or greater/.test(cardData(db, inst).oracleText) || abilitiesLost(db, state, inst)) return false;
   return !battlefieldOf(state, inst.controller).some((o) => o.iid !== inst.iid && isCreature(cardData(db, o)) && power(db, state, o) >= 4);
 }

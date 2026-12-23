@@ -47,6 +47,8 @@ export const STEP_LABELS: Record<Step, string> = {
 };
 
 export interface CardInstance {
+  /** Emblème de Tyvar Kell : ce sort d'Elfe a la célérité jusqu'à la fin de ce tour. */
+  tyvarHaste?: number;
   /** Identifiant unique de cet exemplaire dans la partie. */
   iid: string;
   name: string;
@@ -127,6 +129,10 @@ export interface CardInstance {
   enteredTurn?: number;
   /** Salle (Room) : portes déverrouillées [première moitié, seconde moitié] ; absent = selon la moitié lancée. */
   doors?: [boolean, boolean];
+  /** The Mind Stone : « harnaché » (capacité ∞ active). */
+  harnessed?: boolean;
+  /** Contrôle pris jusqu'à la fin du tour : joueur qui reprend le permanent au nettoyage (Swooping Pteranodon). */
+  borrowedFrom?: number;
   /** Cartes liées à ce permanent (exilées par Keen-Eyed Curator, Agatha's Soul Cauldron…). */
   linked?: string[];
   /** Terrain « earthbend » : revient sur le champ de bataille s'il meurt ou est exilé. */
@@ -295,6 +301,8 @@ export interface Player {
   redNoncombat?: { turn: number; n: number };
   /** Sorts lancés ce tour. */
   spellsCast: number;
+  /** Marqueurs d'expérience (Otharri). */
+  experience?: number;
   /** Tour où un de ses Gredins a infligé des blessures de combat à un joueur (rôde). */
   rogueHit?: number;
   /** Mana réservé à certains sorts. */
@@ -345,6 +353,14 @@ export interface Player {
   improviseTurn?: number;
   /** Alchemist's Refuge : tour pendant lequel ce joueur peut lancer ses sorts comme s'ils avaient le flash. */
   flashTurn?: number;
+  /** Quicken : tour pendant lequel le prochain rituel a le flash (consommé au lancement). */
+  quickenTurn?: number;
+  /** Progenitor's Icon : types dont le prochain sort a le flash ce tour-ci. */
+  flashType?: { turn: number; types: string[] };
+  /** Galvanic Iteration : nombre de copies du prochain éphémère ou rituel ce tour-ci. */
+  copyNext?: { turn: number; n: number };
+  /** Season of the Bold : dernier tour pendant lequel chaque sort lancé inflige 2 blessures (une entrée par exemplaire). */
+  boldUntil?: number[];
   /** Joueurs attaqués pendant son dernier tour (Weathered Sentinels). */
   attackedLastTurn?: number[];
   /** Arena of Glory : la prochaine créature lancée ce tour gagne la célérité. */
@@ -371,6 +387,10 @@ export interface Player {
   dungeon?: string;
   /** Donjons terminés. */
   dungeonsDone?: number;
+  /** Identifiants des cartes piochées ce tour (Sylvan Library). */
+  drawnIids?: string[];
+  /** Types de créature qui ont blessé un joueur en combat ce tour-ci (rôde : Hunting Velociraptor). */
+  combatTypes?: { turn: number; types: string[] };
   /** Cartes piochées ce tour (Faerie Mastermind). */
   drawnThisTurn?: number;
   /** Cartes de ce joueur mises dans son cimetière (de n'importe où) pendant ce tour (Fraying Sanity). */
@@ -602,6 +622,14 @@ export interface GameState {
   monarch?: number;
   /** Tours supplémentaires à jouer (joueurs, dans l'ordre). */
   extraTurns?: number[];
+  /** All-Out Assault : phases de combat (suivies d'une phase principale) à insérer après la phase principale en cours. */
+  extraAfterMain?: number;
+  /** All-Out Assault lancé en phase principale 1 : le combat normal reste à venir après la phase principale supplémentaire. */
+  regularCombatPending?: boolean;
+  /** All-Out Assault : joueurs dont les créatures se dégagent à leur prochaine attaque ce tour-ci. */
+  assaultUntap?: number[];
+  /** Brutal Hordechief : ce joueur choisit les blocages adverses pendant ce tour. */
+  blockDictator?: { player: number; turn: number };
   /** Effets « jusqu'à votre prochain tour » du deck Superfriends (Tamiyo) : prennent fin au début du tour de `until`. */
   sfEffects?: { kind: string; until: number; owner: number; iids?: string[] }[];
   /** Jace, Multiverse Architect : joueurs qui n'ont pas payé {2} ce tour-ci (leurs créatures ne peuvent pas attaquer les Jace de `owner`). */

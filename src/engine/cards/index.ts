@@ -44,3 +44,8 @@ import "./tyranid1.ts";
 import "./tyranid2.ts";
 import "./tyranid3.ts";
 import "./tyranid4.ts";
+import "./pantlaza.ts";
+import "./lathril.ts";
+import "./wilhelt.ts";
+import "./isshin.ts";
+import "./nivmizzet.ts";
