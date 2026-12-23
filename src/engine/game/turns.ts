@@ -132,7 +132,9 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
     p.ancestry = 0;
     p.treasureMana = 0;
     if (p.barracksMana !== undefined) p.barracksMana = 0;
+    if (p.palaceMana !== undefined) p.palaceMana = 0;
     if (p.creatureMana !== undefined) p.creatureMana = 0;
+    if (p.growMana !== undefined) p.growMana = 0;
     p.hasteMana = false;
   }
   const active = state.players[state.activePlayer];

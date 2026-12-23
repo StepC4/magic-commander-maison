@@ -54,6 +54,17 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
     ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : choisis les ${alt?.escape ? "cartes de ton cimetière à exiler (évasion)" : exileHand!.label}.`, options: pool, min: alt?.escape ?? 0, max: alt?.escape ?? pool.length, key: "delve", data: { iid, x, targets, mode } });
     return;
   }
+  // Retirer des marqueurs +1/+1 de ses créatures : chaque marqueur réduit le coût (Hierophant Bio-Titan).
+  const counterCost = !mode ? spell?.counterCost : undefined;
+  const counterPicks = counterCost && state.counterCostAsked?.iid === iid ? state.counterCostAsked.picks : {};
+  if (counterCost && state.counterCostAsked?.iid !== iid) {
+    const withCounters = Object.values(state.cards).filter((c) => c.zone === "battlefield" && c.controller === player && isCreature(cardData(db, c)) && (c.counters["+1/+1"] ?? 0) > 0).map((c) => c.iid);
+    if (withCounters.length) {
+      ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : retire des marqueurs +1/+1 de tes créatures (chacun réduit le coût de {${counterCost.each}}). Choisis les créatures.`, options: withCounters, min: 0, max: withCounters.length, key: "counterCostPick", data: { iid, x, targets, mode } });
+      return;
+    }
+  }
+  const counterTotal = Object.values(counterPicks).reduce((a, b) => a + b, 0);
   if (alt?.escape && exiledToCast.length !== alt.escape) throw new RuleError(`Il faut exiler ${alt.escape} autres cartes de ton cimetière.`);
   specs.forEach((spec, i) => {
     if (!isValidTarget(state, db, spec, targets[i], player, iid)) throw new RuleError(`Cible invalide : ${spec.label}`);
@@ -83,13 +94,15 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   const fromTop = inst.zone === "library";
   const treasureBefore = p.treasureMana ?? 0;
   const barracksBefore = p.barracksMana ?? 0;
+  const palaceBefore = p.palaceMana ?? 0;
   const creatureBefore = p.creatureMana ?? 0;
+  const growBefore = p.growMana ?? 0;
   const poolBefore = { ...p.manaPool };
   const restrictedBefore = p.restricted.map((r) => ({ ...r }));
   // Delve : chaque carte exilée paie {1} du coût générique.
   const baseAdjust = genericAdjustment(db, state, player, inst, x, mode);
   const delveUsed = Math.min(delveCards.length, Math.max(0, parseCost(spellManaCost(db, inst, mode)).generic + baseAdjust));
-  const lifePaid = payMana(db, state, player, spellManaCost(db, inst, mode), baseAdjust - delveUsed - (exileHand ? exiledToCast.length * exileHand.each : 0), inst.name, {
+  const lifePaid = payMana(db, state, player, spellManaCost(db, inst, mode), baseAdjust - delveUsed - (exileHand ? exiledToCast.length * exileHand.each : 0) - (counterCost ? counterTotal * counterCost.each : 0), inst.name, {
     spell: inst,
     colored: coloredReduction(db, state, player, inst),
     phyLife,
@@ -107,9 +120,16 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   const usedTreasure = treasureBefore > (p.treasureMana ?? 0);
   p.barracksMana = Math.min(barracksBefore, poolTotal(p.manaPool));
   const usedBarracks = barracksBefore > (p.barracksMana ?? 0);
+  // Opal Palace : du mana de ce terrain dépensé pour lancer son commandant → des marqueurs +1/+1 à l'arrivée (applyEtbRules).
+  p.palaceMana = Math.min(palaceBefore, poolTotal(p.manaPool));
+  if (palaceBefore > (p.palaceMana ?? 0) && inst.isCommander) inst.palaceSpent = true;
+  else delete inst.palaceSpent;
   // Mana de créatures dépensé (Inga and Esika) : ce qui manque dans la réserve (mana restreint compris).
   if (creatureBefore) p.creatureMana = Math.min(creatureBefore, poolTotal(p.manaPool) + p.restricted.reduce((n, r) => n + r.n, 0));
   const creatureSpent = creatureBefore - (p.creatureMana ?? 0);
+  // Biophagus : chaque mana de Biophagus dépensé pour une créature donne un marqueur +1/+1 de plus à son arrivée.
+  if (growBefore) p.growMana = Math.min(growBefore, poolTotal(p.manaPool) + p.restricted.reduce((n, r) => n + r.n, 0));
+  const growSpent = isCreature(card) ? growBefore - (p.growMana ?? 0) : 0;
   if (lifeTax) {
     payLife(state, p.id, lifeTax);
     log(state, `${p.name} paie ${lifeTax} PV (Terror of the Peaks).`);
@@ -120,6 +140,12 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   }
   // Force des permanents sacrifiés, relevée avant le sacrifice (Tend the Pests).
   const costPower = costChoices.map((c) => (state.cards[c]?.zone === "battlefield" && isCreature(cardData(db, state.cards[c])) ? power(db, state, state.cards[c]) : 0));
+  for (const [cid, n] of Object.entries(counterPicks)) {
+    const c = state.cards[cid];
+    if (!c || c.zone !== "battlefield" || n <= 0) continue;
+    c.counters["+1/+1"] = Math.max(0, (c.counters["+1/+1"] ?? 0) - n);
+    log(state, `${p.name} retire ${n} marqueur(s) +1/+1 de ${c.name} (coût de ${inst.name}).`);
+  }
   if (delveUsed) {
     const gone = delveCards.slice(0, delveUsed);
     for (const c of gone) moveCard(state, c, "exile");
@@ -158,6 +184,7 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   const item = state.stack[state.stack.length - 1];
   if (haste) item.data = { ...item.data, haste: true };
   if (lifePaid) item.data = { ...item.data, phyLife: lifePaid };
+  if (growSpent > 0) item.data = { ...item.data, grow: growSpent };
   if (costChoices.length && extra) item.data = { ...item.data, costChoices, costMv: costChoices.map((c) => (state.cards[c] ? cardData(db, state.cards[c]).cmc : 0)), costPower };
   if (usedTreasure) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.treasure = true;
   if (p.improviseTurn === state.turn) delete p.improviseTurn;
@@ -176,6 +203,43 @@ defineChoice("delve", (db, state, player, answer, data) => {
   } finally {
     delete state.delveAsked;
   }
+});
+
+/** Retirer des marqueurs : choix des créatures, puis du nombre de marqueurs de chacune. */
+function askCounterCost(state: GameState, player: number, data: Record<string, unknown>, queue: string[], picks: Record<string, number>) {
+  const iid = data.iid as string;
+  if (!queue.length) {
+    state.counterCostAsked = { iid, picks };
+    return;
+  }
+  const c = state.cards[queue[0]];
+  const max = c?.counters["+1/+1"] ?? 0;
+  ask(state, { kind: "chooseMode", player, prompt: `Combien de marqueurs +1/+1 retirer de ${c?.name} ?`, modes: Array.from({ length: max + 1 }, (_, i) => String(i)), key: "counterCostNum", data: { ...data, queue, picks } });
+}
+function recastWithCounterCost(db: CardDb, state: GameState, player: number, data: Record<string, unknown>) {
+  const iid = data.iid as string;
+  if (!["hand", "command", "graveyard"].includes(state.cards[iid]?.zone ?? "")) return;
+  try {
+    castSpell(db, state, player, iid, data.x as number, data.targets as Target[], data.mode as string | undefined, []);
+  } finally {
+    delete state.counterCostAsked;
+  }
+}
+defineChoice("counterCostPick", (db, state, player, answer, data) => {
+  const queue = answer.iids ?? [];
+  if (!queue.length) {
+    state.counterCostAsked = { iid: data.iid as string, picks: {} };
+    return recastWithCounterCost(db, state, player, data);
+  }
+  askCounterCost(state, player, data, queue, {});
+});
+defineChoice("counterCostNum", (db, state, player, answer, data) => {
+  const queue = [...(data.queue as string[])];
+  const picks = { ...(data.picks as Record<string, number>) };
+  picks[queue.shift()!] = answer.mode ?? 0;
+  if (queue.length) return askCounterCost(state, player, data, queue, picks);
+  state.counterCostAsked = { iid: data.iid as string, picks };
+  recastWithCounterCost(db, state, player, data);
 });
 
 /** Met un sort sur la pile (depuis la main, la zone de commandement, la bibliothèque ou l'exil). */
@@ -203,6 +267,7 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
   const spellCard = cardData(db, inst);
   if (isInstant(spellCard) || isSorcery(spellCard)) p.instantSorceryCast = p.instantSorceryCast?.turn === state.turn ? { turn: state.turn, n: p.instantSorceryCast.n + 1 } : { turn: state.turn, n: 1 };
   if (/\{X\}/.test(spellCard.manaCost.split(" // ")[0])) p.xSpellCast = { turn: state.turn, n: (p.xSpellCast?.turn === state.turn ? p.xSpellCast.n : 0) + 1 };
+  if (isCreature(spellCard)) p.creatureCast = { turn: state.turn, n: (p.creatureCast?.turn === state.turn ? p.creatureCast.n : 0) + 1 };
   if (!isCreature(spellCard)) p.noncreatureCast = { turn: state.turn, n: (p.noncreatureCast?.turn === state.turn ? p.noncreatureCast.n : 0) + 1 };
   if (isCreature(spellCard) && hasCreatureType(db, state, inst, "Human")) p.humanCast = { turn: state.turn, n: (p.humanCast?.turn === state.turn ? p.humanCast.n : 0) + 1 };
   delete p.affinityTurn;
@@ -494,6 +559,7 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
   if (isPlaneswalker(card) && item.data?.phyLife && /Compleated/.test(card.oracleText)) inst.counters.loyalty = Math.max(0, (inst.counters.loyalty ?? 0) - 2);
   applyEtbRules(db, state, inst.iid, item.x);
   // Torgal, A Fine Hound : le Humain arrive avec un marqueur +1/+1 de plus par Chien et/ou Loup que l'on contrôle.
+  if (typeof item.data?.grow === "number") addCounters(state, inst.iid, "+1/+1", item.data.grow);
   if (item.data?.torgal) {
     const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && (hasCreatureType(db, state, i, "Dog") || hasCreatureType(db, state, i, "Wolf"))).length;
     if (n > 0) addCounters(state, inst.iid, "+1/+1", n);

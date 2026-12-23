@@ -66,13 +66,13 @@ export function planManaPayment(
   const sources = battlefieldOf(state, player)
     .filter((inst) => !inst.tapped && !(isCreature(cardData(db, inst)) && inst.sick && !hasKeyword(db, state, inst, "Haste")) && !revoked(db, state, inst))
     .map((inst) => {
-      const abilities = manaOptions(db, state, inst).filter((a) => (!a.only || manaQualifies(db, a.only, opts.spell, opts.abilitySource)) && !(a.life && lifeLocked(state, player)));
+      const abilities = manaOptions(db, state, inst).filter((a) => (!a.only || manaQualifies(db, a.only, opts.spell, opts.abilitySource, opts.abilityX)) && !(a.life && lifeLocked(state, player)));
       return { iid: inst.iid, abilities, colors: [...new Set(abilities.flatMap((a) => a.colors))], life: abilities.every((a) => a.life || a.pain), sac: abilities.every((a) => a.sacrifice) };
     })
     .filter((s) => s.colors.length > 0);
   const plan: { iid: string; color: ManaColor }[] = [];
   const pool = { ...p.manaPool };
-  for (const r of p.restricted) if (manaQualifies(db, r.only, opts.spell, opts.abilitySource)) pool[r.color] += r.n;
+  for (const r of p.restricted) if (manaQualifies(db, r.only, opts.spell, opts.abilitySource, opts.abilityX)) pool[r.color] += r.n;
   const used = new Set<string>();
   // La source de la capacité ne se paie elle-même qu'en dernier recours (Mishra's Factory engagée ne pourrait plus attaquer).
   // À égalité, on garde les sources des couleurs que demandent les autres cartes de la main
