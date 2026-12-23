@@ -516,6 +516,8 @@ export interface EmblemStatic {
   power?: number;
   toughness?: number;
   keywords?: string[];
+  /** Ward {N} donné (emblème de Teferi Akosa of Zhalfir). */
+  ward?: number;
 }
 const EMBLEM_STATICS: Record<string, EmblemStatic> = {};
 export function defineEmblemStatic(name: string, def: EmblemStatic) {
