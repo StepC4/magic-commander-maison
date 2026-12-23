@@ -1,7 +1,7 @@
 // IA : évaluation d'une position (valeur des permanents, des joueurs, menaces, adversaire visé).
 import { isOpponent, isTwoHeaded, nextTurnNumberOf, sameTeam, teammateOf } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
-import { withFrozenState, cardData, isLand, isCreature, power, toughness, hasKeyword, isPlaneswalker, abilitiesLost, isArtifact, battlefieldOf } from "../characteristics.ts";
+import { withFrozenState, cardData, isLand, isCreature, power, toughness, hasKeyword, isPlaneswalker, isBattle, printedDefense, abilitiesLost, isArtifact, battlefieldOf } from "../characteristics.ts";
 import { manaOptions, abilityList, keepsRedMana } from "../game.ts";
 import { costOf } from "../cardScripts.ts";
 import { nextPlayer } from "../ops.ts";
@@ -97,6 +97,12 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
     if (safe(() => hasKeyword(db, s, inst, "Indestructible"), false) && !card.keywords.includes("Indestructible")) v += 1.5;
   } else if (isPlaneswalker(card)) {
     v = 3 + 1.2 * (inst.counters.loyalty ?? 0) + ultimateThreat(db, s, inst);
+  } else if (isBattle(card)) {
+    // Bataille : elle vaut surtout par sa face arrière, de plus en plus proche à mesure que sa défense baisse ;
+    // une fois vaincue, la créature (ou autre) lancée gratuitement prend le relais dans l'évaluation.
+    const printed = Math.max(1, printedDefense(card));
+    const left = Math.max(0, inst.counters.defense ?? printed);
+    return 1 + 0.4 * card.cmc + 4 * (1 - Math.min(left, printed) / printed) + (inst.defeated ? 2 : 0);
   } else if (isBauble(card)) {
     // Bibelot : il ne vaut que par la carte qu'il fera piocher une fois sacrifié.
     v = 0.4;

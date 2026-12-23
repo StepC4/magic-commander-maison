@@ -27828,6 +27828,1625 @@
    "duel": true
   }
  },
+ "invasion of alara // awaken the maelstrom": {
+  "id": "8faa4330-07bb-4b65-810a-bbce29d3cd42",
+  "name": "Invasion of Alara // Awaken the Maelstrom",
+  "manaCost": "{W}{U}{B}{R}{G}",
+  "cmc": 5,
+  "typeLine": "Battle — Siege // Sorcery",
+  "oracleText": "When this Siege enters, exile cards from the top of your library until you exile two nonland cards with mana value 4 or less. You may cast one of those two cards without paying its mana cost. Put one of them into your hand. Then put the other cards exiled this way on the bottom of your library in a random order.\n//\nAwaken the Maelstrom is all colors.\nTarget player draws two cards. You may put an artifact card from your hand onto the battlefield. Create a token that's a copy of a permanent you control. Distribute three +1/+1 counters among one, two, or three creatures you control. Destroy target permanent an opponent controls.",
+  "colors": [
+   "B",
+   "G",
+   "R",
+   "U",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "G",
+   "R",
+   "U",
+   "W"
+  ],
+  "defense": "7",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/1/318c363b-61cc-4e2f-8f86-a4287539ea07.jpg?1783951955",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/1/318c363b-61cc-4e2f-8f86-a4287539ea07.jpg?1783951955",
+  "faces": [
+   {
+    "name": "Invasion of Alara",
+    "manaCost": "{W}{U}{B}{R}{G}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "When this Siege enters, exile cards from the top of your library until you exile two nonland cards with mana value 4 or less. You may cast one of those two cards without paying its mana cost. Put one of them into your hand. Then put the other cards exiled this way on the bottom of your library in a random order.",
+    "defense": "7",
+    "image": "https://cards.scryfall.io/normal/front/3/1/318c363b-61cc-4e2f-8f86-a4287539ea07.jpg?1783951955"
+   },
+   {
+    "name": "Awaken the Maelstrom",
+    "manaCost": "",
+    "typeLine": "Sorcery",
+    "oracleText": "Awaken the Maelstrom is all colors.\nTarget player draws two cards. You may put an artifact card from your hand onto the battlefield. Create a token that's a copy of a permanent you control. Distribute three +1/+1 counters among one, two, or three creatures you control. Destroy target permanent an opponent controls.",
+    "image": "https://cards.scryfall.io/normal/back/3/1/318c363b-61cc-4e2f-8f86-a4287539ea07.jpg?1783951955"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of amonkhet // lazotep convert": {
+  "id": "fd9b8889-a78a-4cda-9a6b-39f5536c3a0b",
+  "name": "Invasion of Amonkhet // Lazotep Convert",
+  "manaCost": "{1}{U}{B}",
+  "cmc": 3,
+  "typeLine": "Battle — Siege // Creature — Zombie",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, each player mills three cards, then each opponent discards a card and you draw a card. (To mill three cards, a player puts the top three cards of their library into their graveyard.)\n//\nYou may have this creature enter as a copy of any creature card in a graveyard, except it's a 4/4 black Zombie in addition to its other colors and types.",
+  "colors": [
+   "B",
+   "U"
+  ],
+  "colorIdentity": [
+   "B",
+   "U"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Transform",
+   "Mill"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/8/981f091a-17f8-412e-9752-69070ebed4ea.jpg?1783916953",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/8/981f091a-17f8-412e-9752-69070ebed4ea.jpg?1783916953",
+  "faces": [
+   {
+    "name": "Invasion of Amonkhet",
+    "manaCost": "{1}{U}{B}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, each player mills three cards, then each opponent discards a card and you draw a card. (To mill three cards, a player puts the top three cards of their library into their graveyard.)",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/9/8/981f091a-17f8-412e-9752-69070ebed4ea.jpg?1783916953"
+   },
+   {
+    "name": "Lazotep Convert",
+    "manaCost": "",
+    "typeLine": "Creature — Zombie",
+    "oracleText": "You may have this creature enter as a copy of any creature card in a graveyard, except it's a 4/4 black Zombie in addition to its other colors and types.",
+    "power": "4",
+    "toughness": "4",
+    "image": "https://cards.scryfall.io/normal/back/9/8/981f091a-17f8-412e-9752-69070ebed4ea.jpg?1783916953"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of arcavios // invocation of the founders": {
+  "id": "9794e31f-e73d-4aa0-a421-dc496080c987",
+  "name": "Invasion of Arcavios // Invocation of the Founders",
+  "manaCost": "{3}{U}{U}",
+  "cmc": 5,
+  "typeLine": "Battle — Siege // Enchantment",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, search your library, graveyard, and/or outside the game for an instant or sorcery card you own, reveal it, and put it into your hand. If you search your library this way, shuffle.\n//\nWhenever you cast an instant or sorcery spell from your hand, you may copy that spell. You may choose new targets for the copy.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "defense": "7",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/c/1c3f661d-b9f7-48e7-afe3-3eaea1022bc1.jpg?1783917042",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/c/1c3f661d-b9f7-48e7-afe3-3eaea1022bc1.jpg?1783917042",
+  "faces": [
+   {
+    "name": "Invasion of Arcavios",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, search your library, graveyard, and/or outside the game for an instant or sorcery card you own, reveal it, and put it into your hand. If you search your library this way, shuffle.",
+    "defense": "7",
+    "image": "https://cards.scryfall.io/normal/front/1/c/1c3f661d-b9f7-48e7-afe3-3eaea1022bc1.jpg?1783917042"
+   },
+   {
+    "name": "Invocation of the Founders",
+    "manaCost": "",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever you cast an instant or sorcery spell from your hand, you may copy that spell. You may choose new targets for the copy.",
+    "image": "https://cards.scryfall.io/normal/back/1/c/1c3f661d-b9f7-48e7-afe3-3eaea1022bc1.jpg?1783917042"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of azgol // ashen reaper": {
+  "id": "1abcdddd-0022-4dfe-8c15-eb1fa86de614",
+  "name": "Invasion of Azgol // Ashen Reaper",
+  "manaCost": "{B}{R}",
+  "cmc": 2,
+  "typeLine": "Battle — Siege // Creature — Zombie Elemental",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, target player sacrifices a creature or planeswalker of their choice and loses 1 life.\n//\nMenace\nAt the beginning of your end step, put a +1/+1 counter on this creature if a permanent was put into a graveyard from the battlefield this turn.",
+  "colors": [
+   "B",
+   "R"
+  ],
+  "colorIdentity": [
+   "B",
+   "R"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Transform",
+   "Menace"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/a/e/ae2e1244-f05b-45f9-8afc-59f190524798.jpg?1783916952",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/e/ae2e1244-f05b-45f9-8afc-59f190524798.jpg?1783916952",
+  "faces": [
+   {
+    "name": "Invasion of Azgol",
+    "manaCost": "{B}{R}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, target player sacrifices a creature or planeswalker of their choice and loses 1 life.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/a/e/ae2e1244-f05b-45f9-8afc-59f190524798.jpg?1783916952"
+   },
+   {
+    "name": "Ashen Reaper",
+    "manaCost": "",
+    "typeLine": "Creature — Zombie Elemental",
+    "oracleText": "Menace\nAt the beginning of your end step, put a +1/+1 counter on this creature if a permanent was put into a graveyard from the battlefield this turn.",
+    "power": "2",
+    "toughness": "1",
+    "image": "https://cards.scryfall.io/normal/back/a/e/ae2e1244-f05b-45f9-8afc-59f190524798.jpg?1783916952"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of belenon // belenon war anthem": {
+  "id": "e462e78d-2d26-4a2d-8d8f-5f31abe5c924",
+  "name": "Invasion of Belenon // Belenon War Anthem",
+  "manaCost": "{2}{W}",
+  "cmc": 3,
+  "typeLine": "Battle — Siege // Enchantment",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, create a 2/2 white and blue Knight creature token with vigilance.\n//\nCreatures you control get +1/+1.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "defense": "5",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/f/4fb0eb2d-9cb7-4e72-a970-5009b046df2a.jpg?1783917065",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/f/4fb0eb2d-9cb7-4e72-a970-5009b046df2a.jpg?1783917065",
+  "faces": [
+   {
+    "name": "Invasion of Belenon",
+    "manaCost": "{2}{W}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, create a 2/2 white and blue Knight creature token with vigilance.",
+    "defense": "5",
+    "image": "https://cards.scryfall.io/normal/front/4/f/4fb0eb2d-9cb7-4e72-a970-5009b046df2a.jpg?1783917065"
+   },
+   {
+    "name": "Belenon War Anthem",
+    "manaCost": "",
+    "typeLine": "Enchantment",
+    "oracleText": "Creatures you control get +1/+1.",
+    "image": "https://cards.scryfall.io/normal/back/4/f/4fb0eb2d-9cb7-4e72-a970-5009b046df2a.jpg?1783917065"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of dominaria // serra faithkeeper": {
+  "id": "dcbd8b15-e5fd-4f0d-ba2d-06f018b64fb3",
+  "name": "Invasion of Dominaria // Serra Faithkeeper",
+  "manaCost": "{2}{W}",
+  "cmc": 3,
+  "typeLine": "Battle — Siege // Creature — Angel",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, you gain 4 life and draw a card.\n//\nFlying, vigilance",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "defense": "5",
+  "keywords": [
+   "Flying",
+   "Vigilance",
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/e/7e784d3d-0c6d-4ce5-beb5-edd2adb32385.jpg?1783917066",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/e/7e784d3d-0c6d-4ce5-beb5-edd2adb32385.jpg?1783917066",
+  "faces": [
+   {
+    "name": "Invasion of Dominaria",
+    "manaCost": "{2}{W}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, you gain 4 life and draw a card.",
+    "defense": "5",
+    "image": "https://cards.scryfall.io/normal/front/7/e/7e784d3d-0c6d-4ce5-beb5-edd2adb32385.jpg?1783917066"
+   },
+   {
+    "name": "Serra Faithkeeper",
+    "manaCost": "",
+    "typeLine": "Creature — Angel",
+    "oracleText": "Flying, vigilance",
+    "power": "4",
+    "toughness": "4",
+    "image": "https://cards.scryfall.io/normal/back/7/e/7e784d3d-0c6d-4ce5-beb5-edd2adb32385.jpg?1783917066"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of eldraine // prickle faeries": {
+  "id": "329fcb1e-7066-46c5-ba27-20ed2b18c1ba",
+  "name": "Invasion of Eldraine // Prickle Faeries",
+  "manaCost": "{3}{B}",
+  "cmc": 4,
+  "typeLine": "Battle — Siege // Creature — Faerie",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, target opponent discards two cards.\n//\nFlying\nAt the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this creature deals 2 damage to them.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Flying",
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/2/92f5b177-b0c6-4573-b860-f75dad1941bd.jpg?1783917011",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/2/92f5b177-b0c6-4573-b860-f75dad1941bd.jpg?1783917011",
+  "faces": [
+   {
+    "name": "Invasion of Eldraine",
+    "manaCost": "{3}{B}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, target opponent discards two cards.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/9/2/92f5b177-b0c6-4573-b860-f75dad1941bd.jpg?1783917011"
+   },
+   {
+    "name": "Prickle Faeries",
+    "manaCost": "",
+    "typeLine": "Creature — Faerie",
+    "oracleText": "Flying\nAt the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this creature deals 2 damage to them.",
+    "power": "2",
+    "toughness": "2",
+    "image": "https://cards.scryfall.io/normal/back/9/2/92f5b177-b0c6-4573-b860-f75dad1941bd.jpg?1783917011"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of ergamon // truga cliffcharger": {
+  "id": "fe84933e-d98f-4cbc-b272-387a80894e31",
+  "name": "Invasion of Ergamon // Truga Cliffcharger",
+  "manaCost": "{R}{G}",
+  "cmc": 2,
+  "typeLine": "Battle — Siege // Creature — Rhino",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, create a Treasure token. Then you may discard a card. If you do, draw a card.\n//\nTrample\nWhen this creature enters, you may discard a card. If you do, search your library for a land or battle card, reveal it, put it into your hand, then shuffle.",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "defense": "5",
+  "keywords": [
+   "Transform",
+   "Treasure",
+   "Trample"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/3/b3e0fc49-f765-4bd1-a2b9-23e703388b50.jpg?1783916953",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/3/b3e0fc49-f765-4bd1-a2b9-23e703388b50.jpg?1783916953",
+  "faces": [
+   {
+    "name": "Invasion of Ergamon",
+    "manaCost": "{R}{G}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, create a Treasure token. Then you may discard a card. If you do, draw a card.",
+    "defense": "5",
+    "image": "https://cards.scryfall.io/normal/front/b/3/b3e0fc49-f765-4bd1-a2b9-23e703388b50.jpg?1783916953"
+   },
+   {
+    "name": "Truga Cliffcharger",
+    "manaCost": "",
+    "typeLine": "Creature — Rhino",
+    "oracleText": "Trample\nWhen this creature enters, you may discard a card. If you do, search your library for a land or battle card, reveal it, put it into your hand, then shuffle.",
+    "power": "3",
+    "toughness": "4",
+    "image": "https://cards.scryfall.io/normal/back/b/3/b3e0fc49-f765-4bd1-a2b9-23e703388b50.jpg?1783916953"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of fiora // marchesa, resolute monarch": {
+  "id": "7209f2b6-8851-42ab-bac6-5cf06e211e46",
+  "name": "Invasion of Fiora // Marchesa, Resolute Monarch",
+  "manaCost": "{4}{B}{B}",
+  "cmc": 6,
+  "typeLine": "Battle — Siege // Legendary Creature — Human Noble",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, choose one or both —\n• Destroy all legendary creatures.\n• Destroy all nonlegendary creatures.\n//\nMenace, deathtouch\nWhenever Marchesa attacks, remove all counters from up to one target permanent.\nAt the beginning of your upkeep, if you haven't been dealt combat damage since your last turn, you draw a card and you lose 1 life.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Transform",
+   "Menace",
+   "Deathtouch"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/3/b3af679b-6ee6-4a1d-8ec3-b659bdd90b4a.jpg?1783917011",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/3/b3af679b-6ee6-4a1d-8ec3-b659bdd90b4a.jpg?1783917011",
+  "faces": [
+   {
+    "name": "Invasion of Fiora",
+    "manaCost": "{4}{B}{B}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, choose one or both —\n• Destroy all legendary creatures.\n• Destroy all nonlegendary creatures.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/b/3/b3af679b-6ee6-4a1d-8ec3-b659bdd90b4a.jpg?1783917011"
+   },
+   {
+    "name": "Marchesa, Resolute Monarch",
+    "manaCost": "",
+    "typeLine": "Legendary Creature — Human Noble",
+    "oracleText": "Menace, deathtouch\nWhenever Marchesa attacks, remove all counters from up to one target permanent.\nAt the beginning of your upkeep, if you haven't been dealt combat damage since your last turn, you draw a card and you lose 1 life.",
+    "power": "3",
+    "toughness": "6",
+    "image": "https://cards.scryfall.io/normal/back/b/3/b3af679b-6ee6-4a1d-8ec3-b659bdd90b4a.jpg?1783917011"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of gobakhan // lightshield array": {
+  "id": "86c32a56-3272-4738-b0b3-a8aa49a17ce4",
+  "name": "Invasion of Gobakhan // Lightshield Array",
+  "manaCost": "{1}{W}",
+  "cmc": 2,
+  "typeLine": "Battle — Siege // Enchantment",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cast this way costs {2} more to cast.\n//\nAt the beginning of your end step, put a +1/+1 counter on each creature that attacked this turn.\nSacrifice this enchantment: Creatures you control gain hexproof and indestructible until end of turn.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "defense": "3",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/1/11798730-6788-4e0b-a828-b46cab1a4fa7.jpg?1783917064",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/1/11798730-6788-4e0b-a828-b46cab1a4fa7.jpg?1783917064",
+  "faces": [
+   {
+    "name": "Invasion of Gobakhan",
+    "manaCost": "{1}{W}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cast this way costs {2} more to cast.",
+    "defense": "3",
+    "image": "https://cards.scryfall.io/normal/front/1/1/11798730-6788-4e0b-a828-b46cab1a4fa7.jpg?1783917064"
+   },
+   {
+    "name": "Lightshield Array",
+    "manaCost": "",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your end step, put a +1/+1 counter on each creature that attacked this turn.\nSacrifice this enchantment: Creatures you control gain hexproof and indestructible until end of turn.",
+    "image": "https://cards.scryfall.io/normal/back/1/1/11798730-6788-4e0b-a828-b46cab1a4fa7.jpg?1783917064"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of ikoria // zilortha, apex of ikoria": {
+  "id": "21d90735-5e04-4a8c-a546-ff26d4d5998d",
+  "name": "Invasion of Ikoria // Zilortha, Apex of Ikoria",
+  "manaCost": "{X}{G}{G}",
+  "cmc": 2,
+  "typeLine": "Battle — Siege // Legendary Creature — Dinosaur",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, search your library and/or graveyard for a non-Human creature card with mana value X or less and put it onto the battlefield. If you search your library this way, shuffle.\n//\nReach\nFor each non-Human creature you control, you may have that creature assign its combat damage as though it weren't blocked.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "defense": "6",
+  "keywords": [
+   "Reach",
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/d/5d59c8f2-f6af-40a6-8dfe-8cc45bf231ce.jpg?1783916974",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/d/5d59c8f2-f6af-40a6-8dfe-8cc45bf231ce.jpg?1783916974",
+  "faces": [
+   {
+    "name": "Invasion of Ikoria",
+    "manaCost": "{X}{G}{G}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, search your library and/or graveyard for a non-Human creature card with mana value X or less and put it onto the battlefield. If you search your library this way, shuffle.",
+    "defense": "6",
+    "image": "https://cards.scryfall.io/normal/front/5/d/5d59c8f2-f6af-40a6-8dfe-8cc45bf231ce.jpg?1783916974"
+   },
+   {
+    "name": "Zilortha, Apex of Ikoria",
+    "manaCost": "",
+    "typeLine": "Legendary Creature — Dinosaur",
+    "oracleText": "Reach\nFor each non-Human creature you control, you may have that creature assign its combat damage as though it weren't blocked.",
+    "power": "8",
+    "toughness": "8",
+    "image": "https://cards.scryfall.io/normal/back/5/d/5d59c8f2-f6af-40a6-8dfe-8cc45bf231ce.jpg?1783916974"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of innistrad // deluge of the dead": {
+  "id": "a3c1af66-63c8-41ec-a401-a3da1131dc67",
+  "name": "Invasion of Innistrad // Deluge of the Dead",
+  "manaCost": "{2}{B}{B}",
+  "cmc": 4,
+  "typeLine": "Battle — Siege // Enchantment",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nFlash\nWhen this Siege enters, target creature an opponent controls gets -13/-13 until end of turn.\n//\nWhen this enchantment enters, create two 2/2 black Zombie creature tokens.\n{2}{B}: Exile target card from a graveyard. If it was a creature card, create a 2/2 black Zombie creature token.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "defense": "5",
+  "keywords": [
+   "Transform",
+   "Flash"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/7/370412b1-85ec-42a9-90fe-c35a6249e149.jpg?1783908148",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/7/370412b1-85ec-42a9-90fe-c35a6249e149.jpg?1783908148",
+  "faces": [
+   {
+    "name": "Invasion of Innistrad",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nFlash\nWhen this Siege enters, target creature an opponent controls gets -13/-13 until end of turn.",
+    "defense": "5",
+    "image": "https://cards.scryfall.io/normal/front/3/7/370412b1-85ec-42a9-90fe-c35a6249e149.jpg?1783908148"
+   },
+   {
+    "name": "Deluge of the Dead",
+    "manaCost": "",
+    "typeLine": "Enchantment",
+    "oracleText": "When this enchantment enters, create two 2/2 black Zombie creature tokens.\n{2}{B}: Exile target card from a graveyard. If it was a creature card, create a 2/2 black Zombie creature token.",
+    "image": "https://cards.scryfall.io/normal/back/3/7/370412b1-85ec-42a9-90fe-c35a6249e149.jpg?1783908148"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of ixalan // belligerent regisaur": {
+  "id": "1e5a5a7d-2c34-4e56-96e9-ebcf7745a03c",
+  "name": "Invasion of Ixalan // Belligerent Regisaur",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Battle — Siege // Creature — Dinosaur",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, look at the top five cards of your library. You may reveal a permanent card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.\n//\nTrample\nWhenever you cast a spell, this creature gains indestructible until end of turn.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Transform",
+   "Trample"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/a/fa20fc16-e106-4953-ace4-5ac9c7fec97b.jpg?1783916974",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/a/fa20fc16-e106-4953-ace4-5ac9c7fec97b.jpg?1783916974",
+  "faces": [
+   {
+    "name": "Invasion of Ixalan",
+    "manaCost": "{1}{G}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, look at the top five cards of your library. You may reveal a permanent card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/f/a/fa20fc16-e106-4953-ace4-5ac9c7fec97b.jpg?1783916974"
+   },
+   {
+    "name": "Belligerent Regisaur",
+    "manaCost": "",
+    "typeLine": "Creature — Dinosaur",
+    "oracleText": "Trample\nWhenever you cast a spell, this creature gains indestructible until end of turn.",
+    "power": "4",
+    "toughness": "3",
+    "image": "https://cards.scryfall.io/normal/back/f/a/fa20fc16-e106-4953-ace4-5ac9c7fec97b.jpg?1783916974"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of kaladesh // aetherwing, golden-scale flagship": {
+  "id": "bc6f4f73-e10c-44ae-926d-9e5f6ddc14be",
+  "name": "Invasion of Kaladesh // Aetherwing, Golden-Scale Flagship",
+  "manaCost": "{U}{R}",
+  "cmc": 2,
+  "typeLine": "Battle — Siege // Legendary Artifact — Vehicle",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, create a 1/1 colorless Thopter artifact creature token with flying.\n//\nFlying\nAetherwing's power is equal to the number of artifacts you control.\nCrew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)",
+  "colors": [
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "R",
+   "U"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Flying",
+   "Transform",
+   "Crew"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/f/4f7231f6-8adc-4a68-9984-e56b974c087b.jpg?1783916951",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/f/4f7231f6-8adc-4a68-9984-e56b974c087b.jpg?1783916951",
+  "faces": [
+   {
+    "name": "Invasion of Kaladesh",
+    "manaCost": "{U}{R}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, create a 1/1 colorless Thopter artifact creature token with flying.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/4/f/4f7231f6-8adc-4a68-9984-e56b974c087b.jpg?1783916951"
+   },
+   {
+    "name": "Aetherwing, Golden-Scale Flagship",
+    "manaCost": "",
+    "typeLine": "Legendary Artifact — Vehicle",
+    "oracleText": "Flying\nAetherwing's power is equal to the number of artifacts you control.\nCrew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)",
+    "power": "*",
+    "toughness": "4",
+    "image": "https://cards.scryfall.io/normal/back/4/f/4f7231f6-8adc-4a68-9984-e56b974c087b.jpg?1783916951"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of kaldheim // pyre of the world tree": {
+  "id": "66914a34-59b3-48a0-9305-ebd956d34f02",
+  "name": "Invasion of Kaldheim // Pyre of the World Tree",
+  "manaCost": "{3}{R}",
+  "cmc": 4,
+  "typeLine": "Battle — Siege // Enchantment",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, exile all cards from your hand, then draw that many cards. Until the end of your next turn, you may play cards exiled this way.\n//\nDiscard a land card: This enchantment deals 2 damage to any target.\nWhenever you discard a land card, exile the top card of your library. You may play that card this turn.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/7/f7cedd62-efc8-464d-8387-220bb55e07e9.jpg?1783916996",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/7/f7cedd62-efc8-464d-8387-220bb55e07e9.jpg?1783916996",
+  "faces": [
+   {
+    "name": "Invasion of Kaldheim",
+    "manaCost": "{3}{R}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, exile all cards from your hand, then draw that many cards. Until the end of your next turn, you may play cards exiled this way.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/f/7/f7cedd62-efc8-464d-8387-220bb55e07e9.jpg?1783916996"
+   },
+   {
+    "name": "Pyre of the World Tree",
+    "manaCost": "",
+    "typeLine": "Enchantment",
+    "oracleText": "Discard a land card: This enchantment deals 2 damage to any target.\nWhenever you discard a land card, exile the top card of your library. You may play that card this turn.",
+    "image": "https://cards.scryfall.io/normal/back/f/7/f7cedd62-efc8-464d-8387-220bb55e07e9.jpg?1783916996"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of kamigawa // rooftop saboteurs": {
+  "id": "462fa2a4-651b-4fc1-b73b-1bd4508c8f75",
+  "name": "Invasion of Kamigawa // Rooftop Saboteurs",
+  "manaCost": "{3}{U}",
+  "cmc": 4,
+  "typeLine": "Battle — Siege // Creature — Moonfolk Ninja",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, tap target artifact or creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)\n//\nFlying\nWhenever this creature deals combat damage to a player or battle, draw a card.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Flying",
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/1/3140320d-b932-441f-bff3-9bdf4419b88a.jpg?1783917040",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/1/3140320d-b932-441f-bff3-9bdf4419b88a.jpg?1783917040",
+  "faces": [
+   {
+    "name": "Invasion of Kamigawa",
+    "manaCost": "{3}{U}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, tap target artifact or creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/3/1/3140320d-b932-441f-bff3-9bdf4419b88a.jpg?1783917040"
+   },
+   {
+    "name": "Rooftop Saboteurs",
+    "manaCost": "",
+    "typeLine": "Creature — Moonfolk Ninja",
+    "oracleText": "Flying\nWhenever this creature deals combat damage to a player or battle, draw a card.",
+    "power": "2",
+    "toughness": "3",
+    "image": "https://cards.scryfall.io/normal/back/3/1/3140320d-b932-441f-bff3-9bdf4419b88a.jpg?1783917040"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of karsus // refraction elemental": {
+  "id": "2d125ef5-074c-44eb-a1d0-c308d48bfbc2",
+  "name": "Invasion of Karsus // Refraction Elemental",
+  "manaCost": "{2}{R}{R}",
+  "cmc": 4,
+  "typeLine": "Battle — Siege // Creature — Elemental",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, it deals 3 damage to each creature and each planeswalker.\n//\nWard—Pay 2 life.\nWhenever you cast a spell, this creature deals 2 damage to each opponent.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Transform",
+   "Ward"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/7/776b8951-cf15-47ff-b36f-f47706eddb6f.jpg?1783916995",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/7/776b8951-cf15-47ff-b36f-f47706eddb6f.jpg?1783916995",
+  "faces": [
+   {
+    "name": "Invasion of Karsus",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, it deals 3 damage to each creature and each planeswalker.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/7/7/776b8951-cf15-47ff-b36f-f47706eddb6f.jpg?1783916995"
+   },
+   {
+    "name": "Refraction Elemental",
+    "manaCost": "",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Ward—Pay 2 life.\nWhenever you cast a spell, this creature deals 2 damage to each opponent.",
+    "power": "4",
+    "toughness": "4",
+    "image": "https://cards.scryfall.io/normal/back/7/7/776b8951-cf15-47ff-b36f-f47706eddb6f.jpg?1783916995"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of kylem // valor's reach tag team": {
+  "id": "fee0aa18-5103-4814-94e3-87ad3eaf5a6f",
+  "name": "Invasion of Kylem // Valor's Reach Tag Team",
+  "manaCost": "{2}{R}{W}",
+  "cmc": 4,
+  "typeLine": "Battle — Siege // Sorcery",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, up to two target creatures each get +2/+0 and gain vigilance and haste until end of turn.\n//\nCreate two 3/2 red and white Warrior creature tokens with \"Whenever this token and at least one other creature token attack, put a +1/+1 counter on this token.\"",
+  "colors": [
+   "R",
+   "W"
+  ],
+  "colorIdentity": [
+   "R",
+   "W"
+  ],
+  "defense": "5",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/a/7/a7ac3a39-b6a6-4647-bb6e-e82057704f8b.jpg?1783916950",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/7/a7ac3a39-b6a6-4647-bb6e-e82057704f8b.jpg?1783916950",
+  "faces": [
+   {
+    "name": "Invasion of Kylem",
+    "manaCost": "{2}{R}{W}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, up to two target creatures each get +2/+0 and gain vigilance and haste until end of turn.",
+    "defense": "5",
+    "image": "https://cards.scryfall.io/normal/front/a/7/a7ac3a39-b6a6-4647-bb6e-e82057704f8b.jpg?1783916950"
+   },
+   {
+    "name": "Valor's Reach Tag Team",
+    "manaCost": "",
+    "typeLine": "Sorcery",
+    "oracleText": "Create two 3/2 red and white Warrior creature tokens with \"Whenever this token and at least one other creature token attack, put a +1/+1 counter on this token.\"",
+    "image": "https://cards.scryfall.io/normal/back/a/7/a7ac3a39-b6a6-4647-bb6e-e82057704f8b.jpg?1783916950"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of lorwyn // winnowing forces": {
+  "id": "c877a430-75bc-45ac-b11d-2365d11ed341",
+  "name": "Invasion of Lorwyn // Winnowing Forces",
+  "manaCost": "{4}{B}{G}",
+  "cmc": 6,
+  "typeLine": "Battle — Siege // Creature — Elf Warrior",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, destroy target non-Elf creature an opponent controls with power X or less, where X is the number of lands you control.\n//\nWinnowing Forces's power and toughness are each equal to the number of lands you control.",
+  "colors": [
+   "B",
+   "G"
+  ],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "defense": "5",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/3/93f623da-616e-4067-9ea8-5dfbeef8ce0b.jpg?1783916950",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/3/93f623da-616e-4067-9ea8-5dfbeef8ce0b.jpg?1783916950",
+  "faces": [
+   {
+    "name": "Invasion of Lorwyn",
+    "manaCost": "{4}{B}{G}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, destroy target non-Elf creature an opponent controls with power X or less, where X is the number of lands you control.",
+    "defense": "5",
+    "image": "https://cards.scryfall.io/normal/front/9/3/93f623da-616e-4067-9ea8-5dfbeef8ce0b.jpg?1783916950"
+   },
+   {
+    "name": "Winnowing Forces",
+    "manaCost": "",
+    "typeLine": "Creature — Elf Warrior",
+    "oracleText": "Winnowing Forces's power and toughness are each equal to the number of lands you control.",
+    "power": "*",
+    "toughness": "*",
+    "image": "https://cards.scryfall.io/normal/back/9/3/93f623da-616e-4067-9ea8-5dfbeef8ce0b.jpg?1783916950"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of mercadia // kyren flamewright": {
+  "id": "dd5a9ea5-0f27-4492-97d1-1a9970094c19",
+  "name": "Invasion of Mercadia // Kyren Flamewright",
+  "manaCost": "{1}{R}",
+  "cmc": 2,
+  "typeLine": "Battle — Siege // Creature — Goblin Spellshaper",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, you may discard a card. If you do, draw two cards.\n//\n{2}{R}, {T}, Discard a card: Create two 1/1 blue and red Elemental creature tokens. Creatures you control get +1/+0 and gain haste until end of turn.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/0/407d6723-bf58-403e-b2ac-ba52c51d356f.jpg?1783916993",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/0/407d6723-bf58-403e-b2ac-ba52c51d356f.jpg?1783916993",
+  "faces": [
+   {
+    "name": "Invasion of Mercadia",
+    "manaCost": "{1}{R}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, you may discard a card. If you do, draw two cards.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/4/0/407d6723-bf58-403e-b2ac-ba52c51d356f.jpg?1783916993"
+   },
+   {
+    "name": "Kyren Flamewright",
+    "manaCost": "",
+    "typeLine": "Creature — Goblin Spellshaper",
+    "oracleText": "{2}{R}, {T}, Discard a card: Create two 1/1 blue and red Elemental creature tokens. Creatures you control get +1/+0 and gain haste until end of turn.",
+    "power": "3",
+    "toughness": "3",
+    "image": "https://cards.scryfall.io/normal/back/4/0/407d6723-bf58-403e-b2ac-ba52c51d356f.jpg?1783916993"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of moag // bloomwielder dryads": {
+  "id": "a9855326-8958-4b03-b81b-1f9e4d1335b1",
+  "name": "Invasion of Moag // Bloomwielder Dryads",
+  "manaCost": "{2}{G}{W}",
+  "cmc": 4,
+  "typeLine": "Battle — Siege // Creature — Dryad",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, put a +1/+1 counter on each creature you control.\n//\nWard {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nAt the beginning of your end step, put a +1/+1 counter on target creature you control.",
+  "colors": [
+   "G",
+   "W"
+  ],
+  "colorIdentity": [
+   "G",
+   "W"
+  ],
+  "defense": "5",
+  "keywords": [
+   "Transform",
+   "Ward"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/4/e454bf31-5aa0-4109-a3f5-c3f9cc838682.jpg?1783916950",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/4/e454bf31-5aa0-4109-a3f5-c3f9cc838682.jpg?1783916950",
+  "faces": [
+   {
+    "name": "Invasion of Moag",
+    "manaCost": "{2}{G}{W}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, put a +1/+1 counter on each creature you control.",
+    "defense": "5",
+    "image": "https://cards.scryfall.io/normal/front/e/4/e454bf31-5aa0-4109-a3f5-c3f9cc838682.jpg?1783916950"
+   },
+   {
+    "name": "Bloomwielder Dryads",
+    "manaCost": "",
+    "typeLine": "Creature — Dryad",
+    "oracleText": "Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nAt the beginning of your end step, put a +1/+1 counter on target creature you control.",
+    "power": "3",
+    "toughness": "3",
+    "image": "https://cards.scryfall.io/normal/back/e/4/e454bf31-5aa0-4109-a3f5-c3f9cc838682.jpg?1783916950"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of muraganda // primordial plasm": {
+  "id": "2e0d12dc-55fa-4363-b28f-612e7cfa12c6",
+  "name": "Invasion of Muraganda // Primordial Plasm",
+  "manaCost": "{4}{G}",
+  "cmc": 5,
+  "typeLine": "Battle — Siege // Creature — Ooze",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, put a +1/+1 counter on target creature you control. Then that creature fights up to one target creature you don't control.\n//\nAt the beginning of combat on your turn, another target creature gets +2/+2 and loses all abilities until end of turn.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "defense": "6",
+  "keywords": [
+   "Transform",
+   "Fight"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/3/93345804-dda4-42a2-84d4-8fcd376dd2d4.jpg?1783916973",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/3/93345804-dda4-42a2-84d4-8fcd376dd2d4.jpg?1783916973",
+  "faces": [
+   {
+    "name": "Invasion of Muraganda",
+    "manaCost": "{4}{G}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, put a +1/+1 counter on target creature you control. Then that creature fights up to one target creature you don't control.",
+    "defense": "6",
+    "image": "https://cards.scryfall.io/normal/front/9/3/93345804-dda4-42a2-84d4-8fcd376dd2d4.jpg?1783916973"
+   },
+   {
+    "name": "Primordial Plasm",
+    "manaCost": "",
+    "typeLine": "Creature — Ooze",
+    "oracleText": "At the beginning of combat on your turn, another target creature gets +2/+2 and loses all abilities until end of turn.",
+    "power": "4",
+    "toughness": "4",
+    "image": "https://cards.scryfall.io/normal/back/9/3/93345804-dda4-42a2-84d4-8fcd376dd2d4.jpg?1783916973"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of new capenna // holy frazzle-cannon": {
+  "id": "530dc119-e266-4525-abe9-7fab599e9de2",
+  "name": "Invasion of New Capenna // Holy Frazzle-Cannon",
+  "manaCost": "{W}{B}",
+  "cmc": 2,
+  "typeLine": "Battle — Siege // Artifact — Equipment",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, you may sacrifice an artifact or creature. When you do, exile target artifact or creature an opponent controls.\n//\nWhenever equipped creature attacks, put a +1/+1 counter on that creature and each other creature you control that shares a creature type with it.\nEquip {1}",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Transform",
+   "Equip"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/5/f5926c8e-8049-418e-9a84-f8558e5ba9d1.jpg?1783916949",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/5/f5926c8e-8049-418e-9a84-f8558e5ba9d1.jpg?1783916949",
+  "faces": [
+   {
+    "name": "Invasion of New Capenna",
+    "manaCost": "{W}{B}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, you may sacrifice an artifact or creature. When you do, exile target artifact or creature an opponent controls.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/f/5/f5926c8e-8049-418e-9a84-f8558e5ba9d1.jpg?1783916949"
+   },
+   {
+    "name": "Holy Frazzle-Cannon",
+    "manaCost": "",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Whenever equipped creature attacks, put a +1/+1 counter on that creature and each other creature you control that shares a creature type with it.\nEquip {1}",
+    "image": "https://cards.scryfall.io/normal/back/f/5/f5926c8e-8049-418e-9a84-f8558e5ba9d1.jpg?1783916949"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of new phyrexia // teferi akosa of zhalfir": {
+  "id": "480ea052-87d7-4fea-ac97-b6121b78f863",
+  "name": "Invasion of New Phyrexia // Teferi Akosa of Zhalfir",
+  "manaCost": "{X}{W}{U}",
+  "cmc": 2,
+  "typeLine": "Battle — Siege // Legendary Planeswalker — Teferi",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, create X 2/2 white and blue Knight creature tokens with vigilance.\n//\n+1: Draw two cards. Then discard two cards unless you discard a creature card.\n−2: You get an emblem with \"Knights you control get +1/+0 and have ward {1}.\"\n−3: Tap any number of untapped creatures you control. When you do, shuffle target nonland permanent an opponent controls with mana value X or less into its owner's library, where X is the number of creatures tapped this way.",
+  "colors": [
+   "U",
+   "W"
+  ],
+  "colorIdentity": [
+   "U",
+   "W"
+  ],
+  "defense": "6",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/b/1b83af86-e1a9-4be1-83dc-0c1ab81b129e.jpg?1783916950",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/b/1b83af86-e1a9-4be1-83dc-0c1ab81b129e.jpg?1783916950",
+  "faces": [
+   {
+    "name": "Invasion of New Phyrexia",
+    "manaCost": "{X}{W}{U}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, create X 2/2 white and blue Knight creature tokens with vigilance.",
+    "defense": "6",
+    "image": "https://cards.scryfall.io/normal/front/1/b/1b83af86-e1a9-4be1-83dc-0c1ab81b129e.jpg?1783916950"
+   },
+   {
+    "name": "Teferi Akosa of Zhalfir",
+    "manaCost": "",
+    "typeLine": "Legendary Planeswalker — Teferi",
+    "oracleText": "+1: Draw two cards. Then discard two cards unless you discard a creature card.\n−2: You get an emblem with \"Knights you control get +1/+0 and have ward {1}.\"\n−3: Tap any number of untapped creatures you control. When you do, shuffle target nonland permanent an opponent controls with mana value X or less into its owner's library, where X is the number of creatures tapped this way.",
+    "loyalty": "4",
+    "image": "https://cards.scryfall.io/normal/back/1/b/1b83af86-e1a9-4be1-83dc-0c1ab81b129e.jpg?1783916950"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of pyrulea // gargantuan slabhorn": {
+  "id": "323437f5-cc6c-4579-b591-499476dffb3c",
+  "name": "Invasion of Pyrulea // Gargantuan Slabhorn",
+  "manaCost": "{G}{U}",
+  "cmc": 2,
+  "typeLine": "Battle — Siege // Creature — Beast",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, scry 3, then reveal the top card of your library. If it's a land or double-faced card, draw a card.\n//\nTrample, ward {2}\nOther transformed permanents you control have trample and ward {2}.",
+  "colors": [
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "U"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Transform",
+   "Trample",
+   "Ward",
+   "Scry"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/0/50180fda-6d67-41e9-8b2b-2e7c5876b8ab.jpg?1783916949",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/0/50180fda-6d67-41e9-8b2b-2e7c5876b8ab.jpg?1783916949",
+  "faces": [
+   {
+    "name": "Invasion of Pyrulea",
+    "manaCost": "{G}{U}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, scry 3, then reveal the top card of your library. If it's a land or double-faced card, draw a card.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/5/0/50180fda-6d67-41e9-8b2b-2e7c5876b8ab.jpg?1783916949"
+   },
+   {
+    "name": "Gargantuan Slabhorn",
+    "manaCost": "",
+    "typeLine": "Creature — Beast",
+    "oracleText": "Trample, ward {2}\nOther transformed permanents you control have trample and ward {2}.",
+    "power": "4",
+    "toughness": "4",
+    "image": "https://cards.scryfall.io/normal/back/5/0/50180fda-6d67-41e9-8b2b-2e7c5876b8ab.jpg?1783916949"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of ravnica // guildpact paragon": {
+  "id": "78da7a38-0f08-4371-bda3-38f079f7724d",
+  "name": "Invasion of Ravnica // Guildpact Paragon",
+  "manaCost": "{5}",
+  "cmc": 5,
+  "typeLine": "Battle — Siege // Artifact Creature — Construct",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, exile target nonland permanent an opponent controls that isn't exactly two colors.\n//\nWhenever you cast a spell that's exactly two colors, look at the top six cards of your library. You may reveal a card that's exactly two colors from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+  "colors": [],
+  "colorIdentity": [],
+  "defense": "4",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/3/73f8fc4f-2f36-4932-8d04-3c2651c116dc.jpg?1783917079",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/3/73f8fc4f-2f36-4932-8d04-3c2651c116dc.jpg?1783917079",
+  "faces": [
+   {
+    "name": "Invasion of Ravnica",
+    "manaCost": "{5}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, exile target nonland permanent an opponent controls that isn't exactly two colors.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/7/3/73f8fc4f-2f36-4932-8d04-3c2651c116dc.jpg?1783917079"
+   },
+   {
+    "name": "Guildpact Paragon",
+    "manaCost": "",
+    "typeLine": "Artifact Creature — Construct",
+    "oracleText": "Whenever you cast a spell that's exactly two colors, look at the top six cards of your library. You may reveal a card that's exactly two colors from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+    "power": "5",
+    "toughness": "5",
+    "image": "https://cards.scryfall.io/normal/back/7/3/73f8fc4f-2f36-4932-8d04-3c2651c116dc.jpg?1783917079"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of regatha // disciples of the inferno": {
+  "id": "4f0bcfe5-7e52-4249-a26a-482619716f18",
+  "name": "Invasion of Regatha // Disciples of the Inferno",
+  "manaCost": "{2}{R}",
+  "cmc": 3,
+  "typeLine": "Battle — Siege // Creature — Human Monk",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, it deals 4 damage to another target battle or opponent and 1 damage to up to one target creature.\n//\nProwess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)\nIf a noncreature source you control would deal damage to a creature, battle, or opponent, it deals that much damage plus 2 instead.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "defense": "5",
+  "keywords": [
+   "Prowess",
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/a/d/ada79e04-bb69-4c92-a829-014f02b1e06a.jpg?1783916994",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/d/ada79e04-bb69-4c92-a829-014f02b1e06a.jpg?1783916994",
+  "faces": [
+   {
+    "name": "Invasion of Regatha",
+    "manaCost": "{2}{R}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, it deals 4 damage to another target battle or opponent and 1 damage to up to one target creature.",
+    "defense": "5",
+    "image": "https://cards.scryfall.io/normal/front/a/d/ada79e04-bb69-4c92-a829-014f02b1e06a.jpg?1783916994"
+   },
+   {
+    "name": "Disciples of the Inferno",
+    "manaCost": "",
+    "typeLine": "Creature — Human Monk",
+    "oracleText": "Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)\nIf a noncreature source you control would deal damage to a creature, battle, or opponent, it deals that much damage plus 2 instead.",
+    "power": "4",
+    "toughness": "4",
+    "image": "https://cards.scryfall.io/normal/back/a/d/ada79e04-bb69-4c92-a829-014f02b1e06a.jpg?1783916994"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of segovia // caetus, sea tyrant of segovia": {
+  "id": "7b3c0d89-55ed-43d7-a00a-7b060857ec4e",
+  "name": "Invasion of Segovia // Caetus, Sea Tyrant of Segovia",
+  "manaCost": "{2}{U}",
+  "cmc": 3,
+  "typeLine": "Battle — Siege // Legendary Creature — Serpent",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, create two 1/1 blue Kraken creature tokens with trample.\n//\nNoncreature spells you cast have convoke. (Your creatures can help cast those spells. Each creature you tap while casting a noncreature spell pays for {1} or one mana of that creature's color.)\nAt the beginning of your end step, untap up to four target creatures.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/d/9df3e743-7bb8-482a-afd1-4d51119d416c.jpg?1783917037",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/d/9df3e743-7bb8-482a-afd1-4d51119d416c.jpg?1783917037",
+  "faces": [
+   {
+    "name": "Invasion of Segovia",
+    "manaCost": "{2}{U}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, create two 1/1 blue Kraken creature tokens with trample.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/9/d/9df3e743-7bb8-482a-afd1-4d51119d416c.jpg?1783917037"
+   },
+   {
+    "name": "Caetus, Sea Tyrant of Segovia",
+    "manaCost": "",
+    "typeLine": "Legendary Creature — Serpent",
+    "oracleText": "Noncreature spells you cast have convoke. (Your creatures can help cast those spells. Each creature you tap while casting a noncreature spell pays for {1} or one mana of that creature's color.)\nAt the beginning of your end step, untap up to four target creatures.",
+    "power": "3",
+    "toughness": "3",
+    "image": "https://cards.scryfall.io/normal/back/9/d/9df3e743-7bb8-482a-afd1-4d51119d416c.jpg?1783917037"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of shandalar // leyline surge": {
+  "id": "b5fe62f0-d914-4789-afd3-3831dcdbed7b",
+  "name": "Invasion of Shandalar // Leyline Surge",
+  "manaCost": "{3}{G}{G}",
+  "cmc": 5,
+  "typeLine": "Battle — Siege // Enchantment",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, return up to three target permanent cards from your graveyard to your hand.\n//\nAt the beginning of your upkeep, you may put a permanent card from your hand onto the battlefield.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/f/5f80764e-8fa2-44e2-84c6-3b55f1c40ee7.jpg?1783916974",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/f/5f80764e-8fa2-44e2-84c6-3b55f1c40ee7.jpg?1783916974",
+  "faces": [
+   {
+    "name": "Invasion of Shandalar",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, return up to three target permanent cards from your graveyard to your hand.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/5/f/5f80764e-8fa2-44e2-84c6-3b55f1c40ee7.jpg?1783916974"
+   },
+   {
+    "name": "Leyline Surge",
+    "manaCost": "",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, you may put a permanent card from your hand onto the battlefield.",
+    "image": "https://cards.scryfall.io/normal/back/5/f/5f80764e-8fa2-44e2-84c6-3b55f1c40ee7.jpg?1783916974"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of tarkir // defiant thundermaw": {
+  "id": "5c7f02ad-1daf-4d1a-bef0-0b2064f9b67e",
+  "name": "Invasion of Tarkir // Defiant Thundermaw",
+  "manaCost": "{1}{R}",
+  "cmc": 2,
+  "typeLine": "Battle — Siege // Creature — Dragon",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, reveal any number of Dragon cards from your hand. When you do, this Siege deals X plus 2 damage to any other target, where X is the number of cards revealed this way. (X can be 0.)\n//\nFlying, trample\nWhenever a Dragon you control attacks, it deals 2 damage to any target.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "defense": "5",
+  "keywords": [
+   "Flying",
+   "Transform",
+   "Trample"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/a/9/a98f71a0-7c99-4cee-8f70-877e698cca84.jpg?1783916995",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/9/a98f71a0-7c99-4cee-8f70-877e698cca84.jpg?1783916995",
+  "faces": [
+   {
+    "name": "Invasion of Tarkir",
+    "manaCost": "{1}{R}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, reveal any number of Dragon cards from your hand. When you do, this Siege deals X plus 2 damage to any other target, where X is the number of cards revealed this way. (X can be 0.)",
+    "defense": "5",
+    "image": "https://cards.scryfall.io/normal/front/a/9/a98f71a0-7c99-4cee-8f70-877e698cca84.jpg?1783916995"
+   },
+   {
+    "name": "Defiant Thundermaw",
+    "manaCost": "",
+    "typeLine": "Creature — Dragon",
+    "oracleText": "Flying, trample\nWhenever a Dragon you control attacks, it deals 2 damage to any target.",
+    "power": "4",
+    "toughness": "4",
+    "image": "https://cards.scryfall.io/normal/back/a/9/a98f71a0-7c99-4cee-8f70-877e698cca84.jpg?1783916995"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of theros // ephara, ever-sheltering": {
+  "id": "ba5f7f37-352a-4b9c-b648-0ba5c8d842fc",
+  "name": "Invasion of Theros // Ephara, Ever-Sheltering",
+  "manaCost": "{2}{W}",
+  "cmc": 3,
+  "typeLine": "Battle — Siege // Legendary Enchantment Creature — God",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, search your library for an Aura, God, or Demigod card, reveal it, put it into your hand, then shuffle.\n//\nEphara has lifelink and indestructible as long as you control at least three other enchantments.\nWhenever another enchantment you control enters, draw a card.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "U",
+   "W"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/3/433e9f1c-9d6c-4c7e-89d0-79595b4331f2.jpg?1783917071",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/3/433e9f1c-9d6c-4c7e-89d0-79595b4331f2.jpg?1783917071",
+  "faces": [
+   {
+    "name": "Invasion of Theros",
+    "manaCost": "{2}{W}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, search your library for an Aura, God, or Demigod card, reveal it, put it into your hand, then shuffle.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/4/3/433e9f1c-9d6c-4c7e-89d0-79595b4331f2.jpg?1783917071"
+   },
+   {
+    "name": "Ephara, Ever-Sheltering",
+    "manaCost": "",
+    "typeLine": "Legendary Enchantment Creature — God",
+    "oracleText": "Ephara has lifelink and indestructible as long as you control at least three other enchantments.\nWhenever another enchantment you control enters, draw a card.",
+    "power": "4",
+    "toughness": "4",
+    "image": "https://cards.scryfall.io/normal/back/4/3/433e9f1c-9d6c-4c7e-89d0-79595b4331f2.jpg?1783917071"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of tolvada // the broken sky": {
+  "id": "7f8dad7f-a573-469f-9095-4ba3886b4f0b",
+  "name": "Invasion of Tolvada // The Broken Sky",
+  "manaCost": "{3}{W}{B}",
+  "cmc": 5,
+  "typeLine": "Battle — Siege // Enchantment",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, return target nonbattle permanent card from your graveyard to the battlefield.\n//\nCreature tokens you control get +1/+0 and have lifelink.\nAt the beginning of your end step, create a 1/1 white and black Spirit creature token with flying.",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "defense": "5",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/0/00255899-aaaf-46c6-8037-bd0e3c06250c.jpg?1783916950",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/0/00255899-aaaf-46c6-8037-bd0e3c06250c.jpg?1783916950",
+  "faces": [
+   {
+    "name": "Invasion of Tolvada",
+    "manaCost": "{3}{W}{B}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, return target nonbattle permanent card from your graveyard to the battlefield.",
+    "defense": "5",
+    "image": "https://cards.scryfall.io/normal/front/0/0/00255899-aaaf-46c6-8037-bd0e3c06250c.jpg?1783916950"
+   },
+   {
+    "name": "The Broken Sky",
+    "manaCost": "",
+    "typeLine": "Enchantment",
+    "oracleText": "Creature tokens you control get +1/+0 and have lifelink.\nAt the beginning of your end step, create a 1/1 white and black Spirit creature token with flying.",
+    "image": "https://cards.scryfall.io/normal/back/0/0/00255899-aaaf-46c6-8037-bd0e3c06250c.jpg?1783916950"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of ulgrotha // grandmother ravi sengir": {
+  "id": "f1acb469-9d02-44e6-8c09-8b4157551b2c",
+  "name": "Invasion of Ulgrotha // Grandmother Ravi Sengir",
+  "manaCost": "{4}{B}",
+  "cmc": 5,
+  "typeLine": "Battle — Siege // Legendary Creature — Human Wizard",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, it deals 3 damage to any other target and you gain 3 life.\n//\nFlying\nWhenever a creature an opponent controls dies, put a +1/+1 counter on Grandmother Ravi Sengir and you gain 1 life.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "defense": "5",
+  "keywords": [
+   "Flying",
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/9/49ec5e00-22f4-486e-8e99-e950725f6fbc.jpg?1783917012",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/9/49ec5e00-22f4-486e-8e99-e950725f6fbc.jpg?1783917012",
+  "faces": [
+   {
+    "name": "Invasion of Ulgrotha",
+    "manaCost": "{4}{B}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, it deals 3 damage to any other target and you gain 3 life.",
+    "defense": "5",
+    "image": "https://cards.scryfall.io/normal/front/4/9/49ec5e00-22f4-486e-8e99-e950725f6fbc.jpg?1783917012"
+   },
+   {
+    "name": "Grandmother Ravi Sengir",
+    "manaCost": "",
+    "typeLine": "Legendary Creature — Human Wizard",
+    "oracleText": "Flying\nWhenever a creature an opponent controls dies, put a +1/+1 counter on Grandmother Ravi Sengir and you gain 1 life.",
+    "power": "3",
+    "toughness": "3",
+    "image": "https://cards.scryfall.io/normal/back/4/9/49ec5e00-22f4-486e-8e99-e950725f6fbc.jpg?1783917012"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of vryn // overloaded mage-ring": {
+  "id": "73c7fdb3-4742-4d08-8658-daa4435c49b1",
+  "name": "Invasion of Vryn // Overloaded Mage-Ring",
+  "manaCost": "{3}{U}",
+  "cmc": 4,
+  "typeLine": "Battle — Siege // Artifact",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, draw three cards, then discard a card.\n//\n{1}, {T}, Sacrifice this artifact: Copy target spell you control. You may choose new targets for the copy. (A copy of a permanent spell becomes a token.)",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/c/0/c0ef6737-8e85-42ca-8ee6-6a34f9462de3.jpg?1783917038",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/0/c0ef6737-8e85-42ca-8ee6-6a34f9462de3.jpg?1783917038",
+  "faces": [
+   {
+    "name": "Invasion of Vryn",
+    "manaCost": "{3}{U}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, draw three cards, then discard a card.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/c/0/c0ef6737-8e85-42ca-8ee6-6a34f9462de3.jpg?1783917038"
+   },
+   {
+    "name": "Overloaded Mage-Ring",
+    "manaCost": "",
+    "typeLine": "Artifact",
+    "oracleText": "{1}, {T}, Sacrifice this artifact: Copy target spell you control. You may choose new targets for the copy. (A copy of a permanent spell becomes a token.)",
+    "image": "https://cards.scryfall.io/normal/back/c/0/c0ef6737-8e85-42ca-8ee6-6a34f9462de3.jpg?1783917038"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of xerex // vertex paladin": {
+  "id": "8b5add91-2e82-4430-bfc5-f4a6366dbbdb",
+  "name": "Invasion of Xerex // Vertex Paladin",
+  "manaCost": "{2}{W}{U}",
+  "cmc": 4,
+  "typeLine": "Battle — Siege // Creature — Angel Knight",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, return up to one target creature to its owner's hand.\n//\nFlying\nVertex Paladin's power and toughness are each equal to the number of creatures you control.",
+  "colors": [
+   "U",
+   "W"
+  ],
+  "colorIdentity": [
+   "U",
+   "W"
+  ],
+  "defense": "4",
+  "keywords": [
+   "Flying",
+   "Transform"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/c/6c8c9c33-569c-4b67-a18d-4cd0f18d01f4.jpg?1783916949",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/c/6c8c9c33-569c-4b67-a18d-4cd0f18d01f4.jpg?1783916949",
+  "faces": [
+   {
+    "name": "Invasion of Xerex",
+    "manaCost": "{2}{W}{U}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, return up to one target creature to its owner's hand.",
+    "defense": "4",
+    "image": "https://cards.scryfall.io/normal/front/6/c/6c8c9c33-569c-4b67-a18d-4cd0f18d01f4.jpg?1783916949"
+   },
+   {
+    "name": "Vertex Paladin",
+    "manaCost": "",
+    "typeLine": "Creature — Angel Knight",
+    "oracleText": "Flying\nVertex Paladin's power and toughness are each equal to the number of creatures you control.",
+    "power": "*",
+    "toughness": "*",
+    "image": "https://cards.scryfall.io/normal/back/6/c/6c8c9c33-569c-4b67-a18d-4cd0f18d01f4.jpg?1783916949"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "invasion of zendikar // awakened skyclave": {
+  "id": "4b1874af-4ea5-4e22-a4d4-e718d75fe95e",
+  "name": "Invasion of Zendikar // Awakened Skyclave",
+  "manaCost": "{3}{G}",
+  "cmc": 4,
+  "typeLine": "Battle — Siege // Creature — Elemental",
+  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.\n//\nVigilance, haste\nAs long as this creature is on the battlefield, it's a land in addition to its other types.\n{T}: Add one mana of any color.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "defense": "3",
+  "keywords": [
+   "Vigilance",
+   "Transform",
+   "Haste"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/8/f/8fed056f-a8f5-41ec-a7d2-a80a238872d1.jpg?1783916973",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/f/8fed056f-a8f5-41ec-a7d2-a80a238872d1.jpg?1783916973",
+  "faces": [
+   {
+    "name": "Invasion of Zendikar",
+    "manaCost": "{3}{G}",
+    "typeLine": "Battle — Siege",
+    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.",
+    "defense": "3",
+    "image": "https://cards.scryfall.io/normal/front/8/f/8fed056f-a8f5-41ec-a7d2-a80a238872d1.jpg?1783916973"
+   },
+   {
+    "name": "Awakened Skyclave",
+    "manaCost": "",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Vigilance, haste\nAs long as this creature is on the battlefield, it's a land in addition to its other types.\n{T}: Add one mana of any color.",
+    "power": "4",
+    "toughness": "4",
+    "image": "https://cards.scryfall.io/normal/back/8/f/8fed056f-a8f5-41ec-a7d2-a80a238872d1.jpg?1783916973"
+   }
+  ],
+  "layout": "transform",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "inventors' fair": {
   "id": "91d4a5fe-fd6d-4b14-a63f-61b4d0ecd9c4",
   "name": "Inventors' Fair",

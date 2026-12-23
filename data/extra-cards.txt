@@ -367,6 +367,43 @@
 1 Voice of Resurgence
 1 War Room
 
+// Ajout du 2026-12-23 : toutes les batailles (Siège). Le type est géré par le moteur ; le texte de chaque carte est dans cards/battles.ts.
+1 Invasion of Alara // Awaken the Maelstrom
+1 Invasion of Amonkhet // Lazotep Convert
+1 Invasion of Arcavios // Invocation of the Founders
+1 Invasion of Azgol // Ashen Reaper
+1 Invasion of Belenon // Belenon War Anthem
+1 Invasion of Dominaria // Serra Faithkeeper
+1 Invasion of Eldraine // Prickle Faeries
+1 Invasion of Ergamon // Truga Cliffcharger
+1 Invasion of Fiora // Marchesa, Resolute Monarch
+1 Invasion of Gobakhan // Lightshield Array
+1 Invasion of Ikoria // Zilortha, Apex of Ikoria
+1 Invasion of Innistrad // Deluge of the Dead
+1 Invasion of Ixalan // Belligerent Regisaur
+1 Invasion of Kaladesh // Aetherwing, Golden-Scale Flagship
+1 Invasion of Kaldheim // Pyre of the World Tree
+1 Invasion of Kamigawa // Rooftop Saboteurs
+1 Invasion of Karsus // Refraction Elemental
+1 Invasion of Kylem // Valor's Reach Tag Team
+1 Invasion of Lorwyn // Winnowing Forces
+1 Invasion of Mercadia // Kyren Flamewright
+1 Invasion of Moag // Bloomwielder Dryads
+1 Invasion of Muraganda // Primordial Plasm
+1 Invasion of New Capenna // Holy Frazzle-Cannon
+1 Invasion of New Phyrexia // Teferi Akosa of Zhalfir
+1 Invasion of Pyrulea // Gargantuan Slabhorn
+1 Invasion of Ravnica // Guildpact Paragon
+1 Invasion of Regatha // Disciples of the Inferno
+1 Invasion of Segovia // Caetus, Sea Tyrant of Segovia
+1 Invasion of Shandalar // Leyline Surge
+1 Invasion of Tarkir // Defiant Thundermaw
+1 Invasion of Theros // Ephara, Ever-Sheltering
+1 Invasion of Tolvada // The Broken Sky
+1 Invasion of Ulgrotha // Grandmother Ravi Sengir
+1 Invasion of Vryn // Overloaded Mage-Ring
+1 Invasion of Xerex // Vertex Paladin
+1 Invasion of Zendikar // Awakened Skyclave
 // Ajout du 2026-12-22 : sideboard de la liste Ashling de Stéphane.
 1 Aethersnipe
 1 Ashling the Pilgrim

@@ -75,9 +75,13 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
   // Nim Deathmantle : la créature équipée est un Zombie noir.
   if (inst.nimZombie) card = { ...card, colors: [...new Set([...card.colors, "B" as never])], typeLine: card.typeLine.includes("—") ? `${card.typeLine} Zombie` : `${card.typeLine} — Zombie` };
   // Carte transformable retournée (convertir) : les caractéristiques de sa face arrière (même valeur de mana).
-  if (inst.transformed && card.faces?.[1]) {
+  // Siège vaincu lancé transformé (castMode « transformed ») : la face arrière dès l'exil, sur la pile et en jeu.
+  const castBack = inst.castMode === "transformed" && (inst.zone === "exile" || inst.zone === "stack" || inst.zone === "battlefield");
+  if ((inst.transformed || castBack) && card.faces?.[1]) {
     const back = card.faces[1];
-    card = { ...card, name: back.name, manaCost: "", typeLine: back.typeLine, oracleText: back.oracleText, power: back.power, toughness: back.toughness, loyalty: back.loyalty, faces: undefined, image: back.image ?? card.image, imageSmall: back.image ? back.image.replace("/normal/", "/small/") : card.imageSmall };
+    // Face arrière d'une bataille : une carte ordinaire (le lecteur automatique peut lire son texte).
+    const layout = frontType(card).includes("Battle") ? "normal" : card.layout;
+    card = { ...card, name: back.name, manaCost: "", typeLine: back.typeLine, oracleText: back.oracleText, power: back.power, toughness: back.toughness, loyalty: back.loyalty, faces: undefined, layout, image: back.image ?? card.image, imageSmall: back.image ? back.image.replace("/normal/", "/small/") : card.imageSmall };
   }
   // Carte double jouée par sa face arrière (terrain).
   if (inst.backFace && card.faces?.[1]) {
@@ -178,6 +182,13 @@ export const isInstant = (c: Card) => isType(c, "Instant");
 export const isSorcery = (c: Card) => isType(c, "Sorcery");
 export const isArtifact = (c: Card) => isType(c, "Artifact");
 export const isEnchantment = (c: Card) => isType(c, "Enchantment");
+export const isBattle = (c: Card) => isType(c, "Battle");
+/** Siège : bataille protégée par un adversaire, lancée transformée une fois vaincue. */
+export const isSiege = (c: Card) => isBattle(c) && frontType(c).includes("Siege");
+/** Défense imprimée d'une bataille (face avant). */
+export function printedDefense(c: Card): number {
+  return parseInt(c.defense ?? c.faces?.[0]?.defense ?? "0", 10) || 0;
+}
 export const isPermanentCard = (c: Card) => !isInstant(c) && !isSorcery(c);
 export const isLegendary = (c: Card) => isType(c, "Legendary");
 

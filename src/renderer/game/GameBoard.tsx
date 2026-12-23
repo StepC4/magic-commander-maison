@@ -156,7 +156,7 @@ export function GameBoard(props: Props) {
             ))}
           </div>
         </div>
-        <div className="side-preview">{preview?.image ? <img src={preview.image} alt={preview.name} /> : null}</div>
+        <div className="side-preview">{preview?.image ? <img src={preview.image} alt={preview.name} className={preview.typeLine.startsWith("Battle") ? "battle" : undefined} /> : null}</div>
         {!isNewLook && state.stack.length > 0 && (
           <div className="stack">
             <h4>Pile</h4>

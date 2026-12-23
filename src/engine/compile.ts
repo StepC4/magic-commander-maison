@@ -373,7 +373,10 @@ export function compileCard(card: Card, useReader = true): Partial<CardScript> {
   // Carte sans script écrit à la main que ces règles ne gèrent pas entièrement : le lecteur automatique
   // essaie de comprendre tout son texte (tout ou rien, voir reader.ts).
   if (!script.complete && useReader && !hasHandScript(card.name)) {
-    const read = readCard(card, (line) => {
+    // Bataille : le lecteur lit sa face avant seule (la face arrière est une autre carte, lue sous son propre nom).
+    const front = card.faces?.[0];
+    const readable = front && card.layout === "transform" && front.typeLine.startsWith("Battle") ? { ...card, typeLine: front.typeLine, oracleText: front.oracleText, faces: undefined, layout: "normal" } : card;
+    const read = readCard(readable, (line) => {
       const one = compileCard({ ...card, oracleText: line, faces: undefined }, false);
       return one.complete ? one : null;
     });

@@ -108,7 +108,9 @@ export function handlePending(db: CardDb, state: GameState, action: Action) {
           if (!isValidTarget(state, db, spec, targets[i], pending.player, inst.iid)) throw new RuleError(`Cible invalide : ${spec.label}`);
         });
         state.pending = null;
-        putOnStack(db, state, pending.player, inst, 0, targets, undefined, " sans payer son coût");
+        // Siège vaincu : la face arrière reste lancée transformée.
+        const transformed = inst.castMode === "transformed" ? "transformed" : undefined;
+        putOnStack(db, state, pending.player, inst, 0, targets, transformed, transformed ? " transformé, sans payer son coût" : " sans payer son coût");
         return;
       }
       break;

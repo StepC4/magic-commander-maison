@@ -95,7 +95,7 @@ function targetSpec(phrase: string): TargetSpec | null {
 const targetLabel = (spec: TargetSpec) => spec.label.replace(/^Cible : /, "");
 
 /** Sujet « cette carte » : nom de la carte (remplacé par ~), « this creature », « it » dans une capacité. */
-const SELF = "(?:~|this (?:creature|artifact|enchantment|land|planeswalker|Vehicle|Equipment)|it)";
+const SELF = "(?:~|this (?:creature|artifact|enchantment|land|planeswalker|Siege|Vehicle|Equipment)|it)";
 
 // ───────────────────────── Effets ─────────────────────────
 

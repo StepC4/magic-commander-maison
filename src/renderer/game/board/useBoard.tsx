@@ -4,7 +4,8 @@ import { db } from "../../db.ts";
 import type { Card } from "../../../shared/cards.ts";
 import { autoManaForSpell, autoManaForCost } from "../../../engine/autoMana.ts";
 import { decider, whoMustAct, applyAction, RuleError, planTapAll, playableLands, manaSources, planAutoTap, additionalCost, spellManaCost, findAlt, activatedAbilities, hasAnyCounter, cannotActivate, landFaces, landBack, canCastNow, altModes, manaOptions, canAttack, blockersFor, maxBlocks } from "../../../engine/game.ts";
-import { isPlaneswalker, cardData } from "../../../engine/characteristics.ts";
+import { isPlaneswalker, isBattle, cardData } from "../../../engine/characteristics.ts";
+import { attackableBattles } from "../../../engine/battles.ts";
 import { scriptFor, costOf } from "../../../engine/cardScripts.ts";
 import { abilityOf } from "../../../engine/events.ts";
 import { handTapAbility, canTapToPay, tapToPayChoices, pickToPay } from "../../../engine/handTapPay.ts";
@@ -369,7 +370,7 @@ export function useBoard({ initial, net, onQuit, onProgress, onReplay, onRoom, d
   const opponents = state.players.filter((p) => p.id !== viewer).sort((a, b) => Number(sameTeam(state, a.id, viewer)) - Number(sameTeam(state, b.id, viewer)));
   /** Troll à deux têtes : le coéquipier a la priorité, et je peux jouer avec lui (sans passer à sa place). */
   const teamPriority = actor !== null && actor !== viewer && !state.pending && isTwoHeaded(state) && sameTeam(state, actor, viewer) && !aiActs(state, viewer);
-  // Cibles d'attaque possibles : chaque adversaire en vie et chacun de ses planeswalkers.
+  // Cibles d'attaque possibles : chaque adversaire en vie, chacun de ses planeswalkers et les batailles qu'il protège.
   const attackChoices = (): Attack[] =>
     opponents
       .filter((o) => !o.lost && isOpponent(state, viewer, o.id))
@@ -379,13 +380,22 @@ export function useBoard({ initial, net, onQuit, onProgress, onReplay, onRoom, d
           .map((i) => state.cards[i])
           .filter((c) => c && c.controller === f.id && isPlaneswalker(cardData(db, c)))
           .map((c) => ({ attacker: "", defender: f.id, planeswalker: c.iid })),
+        // Batailles que protège cet adversaire (les miennes comprises : je peux attaquer mes propres Sièges).
+        ...attackableBattles(db, state, viewer)
+          .filter((c) => c.protector === f.id)
+          .map((c) => ({ attacker: "", defender: f.id, planeswalker: c.iid })),
       ]);
   const attackKey = (a: Attack) => (a.planeswalker ? `pw:${a.planeswalker}` : `p:${a.defender}`);
   const defaultAttack = (): Attack => {
     const choices = attackChoices();
     return choices.find((c) => attackKey(c) === defaultTarget) ?? choices[0];
   };
-  const attackLabel = (a: Attack) => (a.planeswalker ? `${state.cards[a.planeswalker]?.name ?? "planeswalker"} (${state.players[a.defender].name})` : state.players[a.defender].name);
+  const attackLabel = (a: Attack) => {
+    const t = a.planeswalker ? state.cards[a.planeswalker] : undefined;
+    if (!t) return state.players[a.defender].name;
+    const battle = t.zone === "battlefield" && isBattle(cardData(db, t));
+    return battle ? `${t.name.split(" // ")[0]} (bataille, ${t.defeated ? "vaincue" : `défense ${t.counters.defense ?? 0}`}, protégée par ${state.players[a.defender].name})` : `${t.name} (${state.players[a.defender].name})`;
+  };
   const lands = useMemo(() => new Set(playableLands(db, state, viewer)), [state, viewer]);
   const sources = useMemo(() => new Map(manaSources(db, state, viewer).map((s) => [s.iid, s.colors])), [state, viewer]);
   const pending = state.pending?.player === viewer ? state.pending : null;

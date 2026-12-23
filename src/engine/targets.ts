@@ -1,7 +1,7 @@
 // Cibles des sorts et capacités.
 import { isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
-import { cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isEnchantment, isLand, isPlaneswalker, protectedFrom, protectedFromSource, emissaryProtects } from "./characteristics.ts";
+import { cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isEnchantment, isLand, isPlaneswalker, isBattle, protectedFrom, protectedFromSource, emissaryProtects } from "./characteristics.ts";
 import type { GameState, Target } from "./types.ts";
 
 export type TargetKind =
@@ -12,6 +12,8 @@ export type TargetKind =
   | "permanent"
   | "nonlandPermanent"
   | "creatureOrPlaneswalker"
+  /** Une bataille. */
+  | "battle"
   | "nonblackCreature"
   | "creatureYouControl"
   | "artifact"
@@ -119,8 +121,12 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
 
   switch (spec.kind) {
     case "any":
+      // « N'importe quelle cible » : une créature, un joueur, un planeswalker ou une bataille (115.4).
+      return isCreature(card) || isPlaneswalker(card) || isBattle(card);
     case "creatureOrPlaneswalker":
       return isCreature(card) || isPlaneswalker(card);
+    case "battle":
+      return isBattle(card);
     case "creature":
     case "creatureOrPlayer":
       return isCreature(card);
