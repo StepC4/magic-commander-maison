@@ -1,7 +1,7 @@
 // Moteur : coûts des sorts (taxe du commandant, réductions, coûts alternatifs) et paiement du mana.
 import type { CardDb, Card } from "../../shared/cards.ts";
 import { scriptFor, type AltCost } from "../cardScripts.ts";
-import { hasCreatureType, abilitiesLost, cardData, battlefieldOf, isArtifact, isInstant, isSorcery, isLand, isPermanentCard, grantsFor, isCreature, isLegendary, isPlaneswalker, hasFlash } from "../characteristics.ts";
+import { subtypes, hasCreatureType, abilitiesLost, cardData, battlefieldOf, isArtifact, isInstant, isSorcery, isLand, isPermanentCard, grantsFor, isCreature, isLegendary, isPlaneswalker, hasFlash } from "../characteristics.ts";
 import { parseCost, type ParsedCost, payCost } from "../mana.ts";
 import { log, lifeLocked, payLife } from "../ops.ts";
 import { hasPriority, isOpponent, activeTeam } from "../teams.ts";
@@ -101,6 +101,7 @@ export function findAlt(db: CardDb, card: Card, mode: string | undefined): AltCo
   if (mode === "ashlingEvoke") return ashlingEvoke(db, card);
   if ((mode === "yardcast" || mode.startsWith("yardcast:")) && (isInstant(card) || isSorcery(card))) return yardcastAlts(db, card).find((a) => a.key === mode);
   if (mode === "breach" || mode.startsWith("breach:")) return breachModes(db, card, isInstant(card)).find((a) => a.key === mode);
+  if (mode === "forageFood" || mode === "forageGrave") return forageAlts(db, card).find((a) => a.key === mode);
   return scriptFor(db, card).spell?.alt?.find((a) => a.key === mode);
 }
 
@@ -154,7 +155,7 @@ export function foretellAlt(db: CardDb, card: Card): AltCost {
 
 /** Coût de lancement d'un sort, selon le mode choisi (surcharge…). */
 export function spellManaCost(db: CardDb, inst: CardInstance, mode?: string): string {
-  if (inst.zone === "exile" && inst.playable?.free && !mode) return ""; // complot : sans payer son coût
+  if (inst.zone === "exile" && (inst.playable?.free || inst.playable?.byLife) && !mode) return ""; // complot : sans payer son coût
   if (inst.zone === "exile" && inst.playable?.cost && !mode) return inst.playable.cost;
   const card = cardData(db, inst);
   const alt = findAlt(db, card, mode);
@@ -221,6 +222,7 @@ export function playableBy(state: GameState, player: number, inst: CardInstance)
   if (!pl || pl.player !== player) return false;
   if (pl.fromTurn !== undefined && state.turn < pl.fromTurn) return false;
   if (pl.until !== undefined && state.turn > pl.until) return false;
+  if (pl.byLife !== undefined && (state.activePlayer !== player || state.cards[pl.byLife]?.zone !== "battlefield" || state.cards[pl.byLife].controller !== player)) return false;
   return true;
 }
 
@@ -251,6 +253,8 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
   // Six : pendant ton tour, les cartes de permanent non-terrain de ton cimetière ont le rappel.
   if (fromYard && inst.owner === player && state.activePlayer === player && !isLand(card) && isPermanentCard(card) && card.manaCost && battlefieldOf(state, player).some((i) => cardData(db, i).name === "Six" && !abilitiesLost(db, state, i)))
     own.push({ key: "retraceSix", label: `Rappel ${card.manaCost.split(" // ")[0]}, défausser un terrain (Six)`, cost: card.manaCost.split(" // ")[0], targets: scriptFor(db, card).spell?.targets ?? [], fromGraveyard: true, retrace: true, additional: { label: "une carte de terrain", zone: "hand", discard: true, filter: (d, _s, i) => isLand(cardData(d, i)) } });
+  // Osteomancer Adept : jusqu'à la fin du tour, les sorts de créature du cimetière se lancent en fourrageant en plus.
+  if (fromYard && inst.owner === player && isCreature(card) && card.manaCost && state.players[player].forageTurn === state.turn) own.push(...forageAlts(db, card));
   const aluren = !fromYard && isCreature(card) && card.cmc <= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Aluren" && !abilitiesLost(db, state, state.cards[i]));
   const tamiyo = inst.zone === "hand" && !isLand(card) && !!state.players[player].emblems?.includes("tamiyoFree");
   // Ashling, the Limitless : les sorts de permanent Élémental lancés de la main ont l'évocation {4}.
@@ -265,6 +269,16 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
   if (prowl) own.push({ key: "prowlDino", label: "Rôde {2}{R} (Hunting Velociraptor)", cost: "{2}{R}", targets: scriptFor(db, card).spell?.targets ?? [] });
   const rooftop = !fromYard && isCreature(card) && hasCreatureType(db, state, inst, "Zombie") && battlefieldOf(state, player).some((i) => cardData(db, i).name === "Rooftop Storm" && !abilitiesLost(db, state, i));
   return [...(rooftop ? [rooftopAlt(db, card)] : []), ...(ashling ? [ashlingEvoke(db, card)] : []), ...own, ...(aluren ? [alurenAlt(db, card)] : []), ...(tamiyo ? [emblemFreeAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
+}
+
+/** Fourrager (exiler trois cartes de son cimetière, ou sacrifier une Nourriture) en plus du coût de mana. */
+function forageAlts(db: CardDb, card: Card): AltCost[] {
+  const cost = card.manaCost.split(" // ")[0];
+  const base = { cost, targets: scriptFor(db, card).spell?.targets ?? [], fromGraveyard: true };
+  return [
+    { ...base, key: "forageFood", label: `${cost} en fourrageant (sacrifier une Nourriture)`, retrace: true, additional: { label: "une Nourriture", zone: "battlefield", filter: (d, _s, i) => subtypes(cardData(d, i)).includes("Food") } },
+    { ...base, key: "forageGrave", label: `${cost} en fourrageant (exiler trois autres cartes de ton cimetière)`, escape: 3 },
+  ];
 }
 
 /** Underworld Breach : chaque carte non-terrain de son cimetière a l'évasion (son coût de mana, exiler trois autres cartes). */
@@ -329,6 +343,8 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   // Irencrag Feat : plus qu'un seul sort ce tour-ci.
   const limit = state.players[player].castLimit;
   if (limit?.turn === state.turn && state.players[player].spellsCast >= limit.n) return false;
+  // Weathered Runestone : personne ne lance de sorts depuis un cimetière ni une bibliothèque.
+  if ((inst.zone === "graveyard" || inst.zone === "library") && state.battlefield.some((i) => state.cards[i]?.name === "Weathered Runestone" && !state.cards[i].suppressed)) return false;
   const fromTop = castableFromTop(db, state, player, inst) || (mode === "citadel" && citadelTop(db, state, player, inst));
   const yardcast = !!mode && (mode === "yardcast" || mode.startsWith("yardcast:")) && !!graveyardCastAlt(db, state, player, inst);
   const aftermath = inst.zone === "graveyard" && !!mode && (inst.owner === player || yardcast) && altModes(db, state, player, inst).some((a) => a.key === mode);

@@ -1,4 +1,5 @@
 // IA : décision quand l'IA a la priorité, et point d'entrée aiDecide.
+import { scriptFor } from "../cardScripts.ts";
 import { isActive, isOpponent } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
 import { cardData, battlefieldOf, isLand, power, isCreature, canBlock } from "../characteristics.ts";
@@ -191,6 +192,28 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   // une capacité payée en mana attend la phase principale (après les sorts) ou le combat.
   if (active && (s.step === "untap" || s.step === "upkeep" || s.step === "draw")) candidates = candidates.filter((c) => !c.deferrable);
   if (!candidates.length) return pass;
+
+  // Avant le combat, on garde en main les Ninjas qu'un petit attaquant permettra de poser par ninjutsu.
+  if (active && s.step === "main1" && battlefieldOf(s, me).some((i) => safe(() => canAttack(db, s, i) && cardData(db, i).cmc <= 3 && !cardData(db, i).typeLine.includes("Ninja"), false)))
+    candidates = candidates.filter((c) => {
+      const a = c.actions[c.actions.length - 1];
+      return a.type !== "cast" || s.cards[a.iid]?.zone !== "hand" || !safe(() => scriptFor(db, cardData(db, s.cards[a.iid])).activated.some((x) => !!x.cost.sacrifice?.toHand), false);
+    });
+  // Ninjutsu : la simulation s'arrête avant les blessures et ne voit pas son intérêt ; on le fait d'office
+  // en renvoyant l'attaquant le moins cher (jamais un Ninja plus cher que celui qui arrive).
+  if (combatTrick && active) {
+    const value = (iid: string) => safe(() => cardData(db, s.cards[iid]).cmc + (s.cards[iid].name.startsWith("Yuriko") ? 10 : 0) + (s.cards[iid].isCommander ? 5 : 0), 0);
+    const swaps = candidates.flatMap((c) => {
+      const a = c.actions[c.actions.length - 1];
+      if (a.type !== "activate" || !c.label.includes("Ninjutsu") || !a.costChoices?.length) return [];
+      const back = a.costChoices[0];
+      const better = value(a.iid) - value(back);
+      const isNinjaBack = safe(() => cardData(db, s.cards[back]).typeLine.includes("Ninja"), false);
+      return s.cards[back].isToken || (isNinjaBack && better <= 0) || value(back) > 4 ? [] : [{ c, score: better }];
+    });
+    swaps.sort((a, b) => b.score - a.score);
+    if (swaps.length) return swaps[0].c.actions;
+  }
 
   // Tezzeret the Seeker : tuteur d'abord (−X), et seulement une fois le reste joué, sauf pièce de combo à aller chercher.
   const tez = main ? safe(() => tezzeretPlan(db, s, me, candidates.map((c) => c.actions), tezHelpers()), null) : null;

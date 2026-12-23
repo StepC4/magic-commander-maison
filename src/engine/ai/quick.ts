@@ -51,6 +51,11 @@ export function wardTax(db: CardDb, s: GameState, me: number, inst: CardInstance
     if (p.hand.length <= (reserve > 0 ? 1 : 0)) return null;
     tax += 2.5;
   }
+  if (w.sacrificeThree) {
+    const fodder = battlefieldOf(s, me).filter((i) => canBeSacrificed(i) && safe(() => !isLand(cardData(db, i)), false)).map((i) => permanentValue(db, s, i)).sort((a, b) => a - b);
+    if (fodder.length < 3) return null;
+    tax += fodder[0] + fodder[1] + fodder[2];
+  }
   if (w.sacrifice) {
     const fodder = battlefieldOf(s, me).filter((i) => canBeSacrificed(i) && safe(() => { const c = cardData(db, i); return isLegendary(c) && (isArtifact(c) || isCreature(c)); }, false));
     if (!fodder.length) return null;

@@ -547,7 +547,10 @@ export function useBoard({ initial, net, onQuit, onProgress, onReplay, onRoom, d
     }
     const minPower = cost.tapCreatures?.minPower;
     // Selle : autant de créatures qu'on veut (jusqu'à toutes celles qui conviennent).
-    const need = minPower !== undefined ? state.battlefield.filter((i) => state.cards[i].controller === viewer && !state.cards[i].tapped && !(cost.tap && i === inst.iid) && cost.tapCreatures!.filter(db, state, state.cards[i], inst)).length : (cost.sacrifice?.n ?? cost.tapCreatures?.n ?? (cost.removeCounterFrom ? 1 : undefined) ?? cost.discard ?? 0);
+    // « Sacrifiez / engagez X… » : autant qu'on veut, au moins min.
+    const anyMin = cost.sacrifice?.any ? cost.sacrifice.n : cost.tapCreatures?.any ? cost.tapCreatures.n : undefined;
+    const anyOf = () => state.battlefield.filter((i) => state.cards[i].controller === viewer && (cost.sacrifice ? cost.sacrifice.filter(db, state, state.cards[i], inst) : !state.cards[i].tapped && !(cost.tap && i === inst.iid) && cost.tapCreatures!.filter(db, state, state.cards[i], inst))).length;
+    const need = anyMin !== undefined ? anyOf() : minPower !== undefined ? state.battlefield.filter((i) => state.cards[i].controller === viewer && !state.cards[i].tapped && !(cost.tap && i === inst.iid) && cost.tapCreatures!.filter(db, state, state.cards[i], inst)).length : (cost.sacrifice?.n ?? cost.tapCreatures?.n ?? (cost.removeCounterFrom ? 1 : undefined) ?? cost.discard ?? 0);
     if (need > 0 && !step.costChoices) {
       setMode({
         kind: "cost",
@@ -555,9 +558,10 @@ export function useBoard({ initial, net, onQuit, onProgress, onReplay, onRoom, d
         index,
         n: need,
         zone: cost.sacrifice || cost.tapCreatures || cost.removeCounterFrom ? "battlefield" : "hand",
-        label: cost.removeCounterFrom ? cost.removeCounterFrom.label : cost.sacrifice ? `Choisis ${cost.sacrifice.label} à sacrifier` : cost.tapCreatures ? `Choisis ${cost.tapCreatures.label} à engager` : `Choisis ${need} carte(s) à défausser`,
+        label: cost.removeCounterFrom ? cost.removeCounterFrom.label : cost.sacrifice ? `Choisis ${cost.sacrifice.label}${cost.sacrifice.toHand ? "" : " à sacrifier"}` : cost.tapCreatures ? `Choisis ${cost.tapCreatures.label} à engager` : `Choisis ${need} carte(s) à défausser`,
         chosen: [],
         minPower,
+        anyMin,
       });
       return;
     }
@@ -786,6 +790,8 @@ export function useBoard({ initial, net, onQuit, onProgress, onReplay, onRoom, d
       if (inst.zone === "hand" && (lands.has(inst.iid) || (canCastNow(db, state, viewer, inst) && autoManaForSpell(db, state, viewer, inst.iid) !== null))) return "playable";
       // Convocation / improvisation : assez de permanents à engager en plus des sources de mana.
       if (inst.zone === "hand" && canCastNow(db, state, viewer, inst) && tapToPayChoices(db, state, viewer, inst).length + sources.size >= (cardData(db, inst).cmc ?? 0)) return "playable";
+      // Ninjutsu : activable depuis la main ou la zone de commandement.
+      if ((inst.zone === "hand" || inst.zone === "command") && activatedAbilities(db, state, inst).some((ab, i) => !!ab.cost.sacrifice?.toHand && cannotActivate(db, state, viewer, inst, i) === null)) return "playable";
       if (inst.zone === "command" && canCastNow(db, state, viewer, inst) && autoManaForSpell(db, state, viewer, inst.iid) !== null) return "playable";
       if ((inst.zone === "exile" || inst.zone === "graveyard") && (lands.has(inst.iid) || canCastNow(db, state, viewer, inst))) return "playable";
       if ((inst.zone === "hand" || inst.zone === "graveyard") && altModes(db, state, viewer, inst).some((a) => canCastNow(db, state, viewer, inst, a.key))) return "playable";

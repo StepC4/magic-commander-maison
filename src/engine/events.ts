@@ -149,6 +149,11 @@ export function processEvents(db: CardDb, state: GameState) {
       const c = state.cards[event.iid];
       state.triggers.push(keywordTrigger(state, "drawOnCombatDamage", c.controller, `${c.name} : piocher ${event.amount ?? 0} carte(s)`, event, c.iid));
     }
+    // Chiffrement : la créature encodée blesse un joueur en combat.
+    if (event.kind === "combatDamagePlayer" && event.iid && state.cards[event.iid]?.encoded?.length) {
+      const c = state.cards[event.iid];
+      state.triggers.push(keywordTrigger(state, "cipherCast", c.controller, `${c.name} : chiffrement`, event, c.iid));
+    }
     // Undying Malice : « Quand cette créature meurt, renvoie-la engagée sous le contrôle de son propriétaire avec un marqueur +1/+1 ».
     if (event.kind === "dies" && event.iid && event.snapshot && !event.snapshot.isToken && event.snapshot.grants.includes("ReturnOnDeathCounter")) {
       state.triggers.push(keywordTrigger(state, "returnOnDeathCounter", event.snapshot.owner, `${event.snapshot.name} meurt : elle revient engagée avec un marqueur +1/+1`, event, event.iid));
@@ -214,7 +219,10 @@ export function processEvents(db: CardDb, state: GameState) {
     // Ward : un adversaire cible ce permanent → contrecarré à moins qu'il paie.
     if (event.kind === "targeted" && event.iid && state.cards[event.iid]?.zone === "battlefield" && event.controller !== undefined) {
       const t = state.cards[event.iid];
-      const { mana: ward, life: wardLife, discard: ownDiscard, sacrifice: ownSacrifice } = wardCost(db, state, t);
+      const { mana: ward, life: wardLife, discard: ownDiscard, sacrifice: ownSacrifice, sacrificeThree } = wardCost(db, state, t);
+      if (sacrificeThree && isOpponent(state, event.controller, t.controller)) {
+        state.triggers.push({ ...keywordTrigger(state, "wardThree", t.controller, `${t.name} : ward (sacrifier trois permanents non-terrain)`, event, t.iid), data: { event } });
+      }
       if (ward > 0 && event.controller !== undefined && isOpponent(state, event.controller, t.controller)) {
         state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward {${ward}}`, event, t.iid), data: { event, ward } });
       }

@@ -23,7 +23,7 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 44 decks", () => {
+  it("contient les 49 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Alela's Pesky Faeries",
       "Anim Pakal, Thousandth Moon",
@@ -32,6 +32,7 @@ describe("decks de départ", () => {
       "Ashling Elementals",
       "Brago, King Eternal",
       "Bristly Bill, Spine Sower",
+      "Chatterfang, Squirrel General",
       "Daretti, Scrap Savant",
       "Edgar Markov",
       "Electro, Assaulting Battery",
@@ -49,12 +50,15 @@ describe("decks de départ", () => {
       "Light-Paws, Emperor's Voice",
       "Lord Windgrace",
       "Marchesa, the Black Rose",
+      "Meren of Clan Nel Toth",
+      "Nekusar, the Mindrazer",
       "Niv-Mizzet, Parun",
       "Organic Free-Range Aristocrats",
       "Pantlaza, Sun-Favored",
       "Pashalik Mons Goblins",
       "Sai, Master Thopterist",
       "Superfriends",
+      "Sythis, Harvest's Hand",
       "The First Sliver",
       "The Notary Hobbits",
       "The Ur-Dragon",
@@ -66,6 +70,7 @@ describe("decks de départ", () => {
       "Vorel of the Hull Clade",
       "Wilhelt, the Rotcleaver",
       "Witherbloom, the Balancer",
+      "Yuriko, the Tiger's Shadow",
       "Zellix, Sanity Flayer",
       "Zimone, Infinite Analyst",
       "animar-anthony",

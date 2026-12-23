@@ -1,7 +1,7 @@
 // IA : coups candidats (sorts, capacités, mana disponible).
 import { isActive, sameTeam } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
-import { battlefieldOf, isCreature, cardData, isLand, hasKeyword, power } from "../characteristics.ts";
+import { toughness, battlefieldOf, isCreature, cardData, isLand, hasKeyword, power } from "../characteristics.ts";
 import { planAutoTap, abilityList, cannotActivate, manaOptions, planManaPayment, altModes, playableExile, canAttack, canCastNow, spellManaCost, additionalCost, stackItemSpecs } from "../game.ts";
 import { costOf, type AbilityCost } from "../cardScripts.ts";
 import { parseCost } from "../mana.ts";
@@ -307,6 +307,12 @@ export function castCandidates(db: CardDb, s: GameState, me: number, instantOnly
     // Garde-fou : un même sort relancé sans fin dans le tour (boucle gratuite qui ne mène nulle part).
     if (castsThisTurn(s, me, inst.name) >= 12) continue;
     // Maximum Carnage force aussi nos propres créatures à attaquer ce tour-ci : on le garde pour après le combat.
+    // Final Fortune : on perd à la fin du tour supplémentaire ; seulement pour achever le dernier adversaire.
+    if (inst.name === "Final Fortune") {
+      const foes = s.players.filter((q) => !q.lost && !sameTeam(s, q.id, me));
+      const force = battlefieldOf(s, me).filter((c) => safe(() => isCreature(cardData(db, c)), false)).reduce((n, c) => n + safe(() => power(db, s, c), 0), 0);
+      if (foes.length !== 1 || force < foes[0].life) continue;
+    }
     if (inst.name === "Maximum Carnage" && isActive(s, me) && s.step === "main1" && battlefieldOf(s, me).some((c) => safe(() => canAttack(db, s, c), false))) continue;
     const modes: (string | undefined)[] = [undefined, ...safe(() => altModes(db, s, me, inst).map((a) => a.key), [] as string[])];
     for (const mode of modes) {
@@ -373,7 +379,7 @@ export function abilityCandidates(db: CardDb, s: GameState, me: number, instantO
   const out: Candidate[] = [];
   // Capacités que n'importe quel joueur peut activer (Xantcha) : aussi sur les permanents des autres.
   const shared = s.battlefield.map((i) => s.cards[i]).filter((c) => c && c.controller !== me && safe(() => abilityList(db, s, c).some(({ ab }) => ab.anyPlayer), false));
-  const pool = [...battlefieldOf(s, me), ...shared, ...p.hand.map((i) => s.cards[i]), ...p.graveyard.map((i) => s.cards[i])].filter(Boolean);
+  const pool = [...battlefieldOf(s, me), ...shared, ...p.hand.map((i) => s.cards[i]), ...p.graveyard.map((i) => s.cards[i]), ...p.command.map((i) => s.cards[i])].filter(Boolean);
   for (const inst of pool) {
     const list = safe(() => abilityList(db, s, inst), []);
     list.forEach(({ ab }, index) => {
@@ -387,6 +393,8 @@ export function abilityCandidates(db: CardDb, s: GameState, me: number, instantO
       // Garde-fou : une capacité gratuite (sans mana, sans engager, sans rien sacrifier) pas plus de 8 fois par tour.
       // Les capacités qui coûtent quelque chose ne sont pas limitées : les boucles de combo (Sliver Queen…) en ont besoin.
       if (used >= 8 && freeAbility(ab.cost)) return;
+      // « Sacrifiez X » (Chatterfang + Pitiless Plunderer : boucle sans fin de Trésors) : douze fois par tour au plus.
+      if (used >= 12 && typeof ab.cost !== "function" && ab.cost.sacrifice?.any) return;
       if (landAnimation(db, s, inst, ab.label) && !animationUseful(s, me, inst)) return;
       if (safe(() => cannotActivate(db, s, me, inst, index), "x") !== null) return;
       const cost = safe(() => costOf(db, s, ab, inst), undefined);
@@ -411,7 +419,7 @@ export function abilityCandidates(db: CardDb, s: GameState, me: number, instantO
       }
       let costChoices: string[] = [];
       const need = cost.sacrifice?.n ?? cost.tapCreatures?.n ?? cost.discard ?? 0;
-      if (need > 0) {
+      if (need > 0 || cost.sacrifice?.any || cost.tapCreatures?.any) {
         let options: string[];
         if (cost.sacrifice) options = battlefieldOf(s, me).filter((i) => safe(() => cost.sacrifice!.filter(db, s, i, inst), false)).map((i) => i.iid);
         else if (cost.tapCreatures) options = battlefieldOf(s, me).filter((i) => !i.tapped && !(cost.tap && i.iid === inst.iid) && safe(() => cost.tapCreatures!.filter(db, s, i, inst), false)).map((i) => i.iid);
@@ -431,7 +439,12 @@ export function abilityCandidates(db: CardDb, s: GameState, me: number, instantO
             total += power(db, s, s.cards[i]);
           }
           if (total < minPower) pick = null;
-        } else pick = cheapest(db, s, options, need);
+        } else if (cost.sacrifice?.any) {
+          // « Sacrifiez X » (Chatterfang) : juste de quoi tuer la plus grosse créature adverse qu'on peut tuer.
+          const kill = s.battlefield.map((i) => s.cards[i]).filter((c) => c.controller !== me && safe(() => isCreature(cardData(db, c)), false)).map((c) => safe(() => toughness(db, s, c) - c.damage, 0)).filter((t) => t > 0 && t <= options.length);
+          pick = kill.length ? cheapest(db, s, options, Math.max(...kill)) : cost.sacrifice.n === 0 ? [] : null;
+        } else if (cost.tapCreatures?.any) pick = options.length >= cost.tapCreatures.n ? options : null;
+        else pick = cheapest(db, s, options, need);
         if (!pick) return;
         costChoices = pick;
       }

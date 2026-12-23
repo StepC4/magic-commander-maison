@@ -23,6 +23,7 @@ export function proliferate(state: GameState, player: number) {
       log(state, `${playerName(state, o)} reçoit un marqueur poison de plus.`);
     }
   }
+  for (const q of state.players) if (!q.lost && q.id !== player && (q.rad ?? 0) > 0 && opponents(state, player).includes(q.id)) q.rad! += 1;
   const options = state.battlefield.filter((i) => Object.values(state.cards[i].counters).some((n) => n > 0));
   choose(state, player, "Proliférer : choisis les permanents qui reçoivent un marqueur de chaque sorte.", options, 0, options.length, "proliferate");
 }

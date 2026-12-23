@@ -54,3 +54,8 @@ import "./lightpaws.ts";
 import "./edgar.ts";
 import "./hakbal.ts";
 import "./giada.ts";
+import "./meren.ts";
+import "./nekusar.ts";
+import "./sythis.ts";
+import "./chatterfang.ts";
+import "./yuriko.ts";

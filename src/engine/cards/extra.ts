@@ -5,7 +5,7 @@
 // Gaea's Cradle, Reflecting Pool, Purphoros (dévotion), Hall of Echoes, Phantasmal Image.
 import { isOpponent } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
-import { defineCard, defineChoice, defineKeywordAbility, setActivationCostHook, type ActivatedAbility, type AbilityCost, type SpellScript, type StaticAbility, type TriggeredAbility } from "../cardScripts.ts";
+import { defineCard, defineChoice, defineKeywordAbility, scriptFor, setActivationCostHook, type ActivatedAbility, type AbilityCost, type SpellScript, type StaticAbility, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, cardHasType, controlsSwamp, hasCreatureType, hasKeyword, isArtifact, isCreature, isEnchantment, isForest, isLand, isLegendary, isPlaneswalker, isSliverCard, power, subtypes } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, landFilter, pump, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askCreatureType, askYesNo, counterItem, landManaBonus } from "../game.ts";
@@ -173,6 +173,8 @@ defineChoice("leylineStart", (_db, state, player, answer, data) => {
   if (!answer.yes || state.cards[iid]?.zone !== "hand") return;
   moveCard(state, iid, "battlefield");
   state.cards[iid].sick = false;
+  // Leyline of Transformation : « en arrivant, choisissez un type de créature ».
+  if (scriptFor(_db, cardData(_db, state.cards[iid])).etb.chooseType) applyEtbRules(_db, state, iid, 0);
   log(state, `${playerName(state, player)} commence avec ${state.cards[iid].name} sur le champ de bataille.`);
 });
 

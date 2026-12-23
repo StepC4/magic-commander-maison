@@ -118,6 +118,9 @@ export const convoke: ActivatedAbility = {
     const entry = p.restricted.find((r) => r.color === color && r.only === only);
     if (entry) entry.n++;
     else p.restricted.push({ color, n: 1, only });
+    // Créatures ayant convoqué ce sort (Lethal Scheme).
+    if (source.convoked?.turn !== state.turn) source.convoked = { turn: state.turn, iids: [] };
+    source.convoked.iids.push(creature.iid);
     log(state, `${playerName(state, controller)} engage ${creature.name} pour convoquer (${source.name}).`);
   },
 };

@@ -1,0 +1,83 @@
+// NOM DU DECK : Chatterfang, Squirrel General
+1 Chatterfang, Squirrel General [Commander]
+1 Abrupt Decay
+1 Al Bhed Salvagers
+1 Arbor Elf
+1 Assassin's Trophy
+1 Baleful Mastery
+1 Bastion of Remembrance
+1 Blood Artist
+1 Bojuka Bog
+1 Braids, Arisen Nightmare
+1 Cache Grab
+1 Chatter of the Squirrel
+1 Chatterstorm
+1 Collective Resistance
+1 Command Tower
+1 Culling Ritual
+1 Deadly Dispute
+1 Deep Forest Hermit
+1 Elves of Deep Shadow
+1 Emrakul's Evangel
+1 Exotic Orchard
+1 Fanatical Offering
+12 Forest
+1 Fountainport
+1 Freestrider Lookout
+1 Gala Greeters
+1 Generous Ent
+1 Gilded Goose
+1 Great Arashin City
+1 Hazel of the Rootbloom
+1 Hazel's Brewmaster
+1 Idol of Oblivion
+1 Infernal Grasp
+1 Insidious Roots
+1 Jadar, Ghoulcaller of Nephalia
+1 Khalni Garden
+1 Lethal Scheme
+1 Llanowar Wastes
+1 Malevolent Rumble
+1 Many Partings
+1 Marionette Apprentice
+1 Mirkwood Bats
+1 Morbid Opportunist
+1 Nadier's Nightblade
+1 Necroblossom Snarl
+1 Night's Whisper
+1 Osteomancer Adept
+1 Path of Ancestry
+1 Peregrin Took
+1 Pitiless Plunderer
+1 Plumb the Forbidden
+1 Pointed Discussion
+1 Priest of Forgotten Gods
+1 Putrefy
+1 Revitalizing Repast // Old-Growth Grove
+1 Skullclamp
+1 Sol Ring
+1 Species Specialist
+1 Squirrel Nest
+8 Swamp
+1 Swarmyard
+1 Swarmyard Massacre
+1 Tainted Wood
+1 Tear Asunder
+1 Temple of Malady
+1 Thornvault Forager
+1 Tireless Provisioner
+1 Tireless Tracker
+1 Toski, Bearer of Secrets
+1 Toxic Deluge
+1 Twilight Mire
+1 Unearth
+1 Utopia Sprawl
+1 Verdant Command
+1 Vinereap Mentor
+1 Vraan, Executioner Thane
+1 Warren Soultrader
+1 Wastewood Verge
+1 Wild Growth
+1 Woe Strider
+1 Woodland Cemetery
+1 Zulaport Cutthroat

@@ -34,9 +34,10 @@ export function updatePainter(state: GameState, db?: CardDb) {
       const iroas = g?.name === "Iroas, God of Victory";
       const phenax = g?.name === "Phenax, God of Deception";
       const thassa = g?.name === "Thassa, Deep-Dwelling";
-      if (!g || (g.name !== "Purphoros, God of the Forge" && !iroas && !phenax && !thassa) || g.suppressed) continue;
+      const heliod = g?.name === "Heliod, Sun-Crowned";
+      if (!g || (g.name !== "Purphoros, God of the Forge" && !iroas && !phenax && !thassa && !heliod) || g.suppressed) continue;
       // Dévotion : symboles de mana de la couleur dans le coût des permanents (Iroas : rouge et blanc ; Phenax : bleu et noir).
-      const symbol = iroas ? /\{[^}]*[RW][^}]*\}/g : phenax ? /\{[^}]*[UB][^}]*\}/g : thassa ? /\{[^}]*U[^}]*\}/g : /\{[^}]*R[^}]*\}/g;
+      const symbol = iroas ? /\{[^}]*[RW][^}]*\}/g : phenax ? /\{[^}]*[UB][^}]*\}/g : thassa ? /\{[^}]*U[^}]*\}/g : heliod ? /\{[^}]*W[^}]*\}/g : /\{[^}]*R[^}]*\}/g;
       const devotion = state.battlefield
         .map((i) => state.cards[i])
         .filter((c) => c && c.controller === g.controller)

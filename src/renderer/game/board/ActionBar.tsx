@@ -128,7 +128,7 @@ export function makeActionBar(b: Board) {
           </span>
           <button
             className="primary"
-            disabled={mode.minPower !== undefined ? mode.chosen.length === 0 || mode.chosen.reduce((n, i) => n + power(db, state, state.cards[i]), 0) < mode.minPower : mode.chosen.length !== mode.n}
+            disabled={mode.anyMin !== undefined ? mode.chosen.length < mode.anyMin : mode.minPower !== undefined ? mode.chosen.length === 0 || mode.chosen.reduce((n, i) => n + power(db, state, state.cards[i]), 0) < mode.minPower : mode.chosen.length !== mode.n}
             onClick={confirmCost}
           >
             Valider

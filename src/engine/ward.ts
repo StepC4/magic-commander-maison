@@ -12,6 +12,8 @@ export interface WardCost {
   discard: boolean;
   /** Ward—Sacrifiez un artefact ou une créature légendaire. */
   sacrifice: boolean;
+  /** Ward—Sacrifiez trois permanents non-terrain (Valgavoth). */
+  sacrificeThree?: boolean;
 }
 
 /** Coûts de ward d'un permanent (texte de la carte et capacités données par d'autres permanents). */
@@ -26,11 +28,12 @@ export function wardCost(db: CardDb, state: GameState, t: CardInstance): WardCos
     life: Math.max(lost || !ownLife ? 0 : parseInt(ownLife[1], 10), ...grants.map((g) => g.st.wardLife ?? 0)),
     discard: !lost && /^Ward—Discard a card\./m.test(text),
     sacrifice: !lost && /^Ward—Sacrifice a legendary artifact or legendary creature\./m.test(text),
+    sacrificeThree: !lost && /^Ward—Sacrifice three nonland permanents\./m.test(text),
   };
 }
 
 export function hasWard(w: WardCost): boolean {
-  return w.mana > 0 || w.life > 0 || w.discard || w.sacrifice;
+  return w.mana > 0 || w.life > 0 || w.discard || w.sacrifice || !!w.sacrificeThree;
 }
 
 /** Kopala, Warden of Waves : {2} de plus par Kopala adverse dont un Ondin est ciblé par ce sort ou cette capacité. */

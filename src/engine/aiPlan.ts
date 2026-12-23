@@ -136,10 +136,25 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer avec les Signets, jouer des éphémères et des rituels peu chers pour déclencher Kykar, Guttersnipe, Archmage Emeritus et Storm-Kiln Artist (Esprits, Trésors, jetons, blessures), puis finir avec les blessures et les gros Requins",
     engine: ["Kykar, Wind's Fury", "Guttersnipe", "Archmage Emeritus", "Storm-Kiln Artist", "Vivi Ornitier", "Shark Typhoon", "Jeskai Ascendancy", "Whirlwind of Thought", "Rhystic Study", "Birgi, God of Storytelling // Harnfel, Horn of Bounty", "Harmonic Prodigy", "Narset, Enlightened Exile"],
   },
+  "Yuriko, the Tiger's Shadow": {
+    style: "aggro",
+    summary: "attaquer tôt avec de petites créatures évasives, puis les échanger contre des Ninjas par ninjutsu (Yuriko en priorité) pour faire perdre des PV et piocher",
+    engine: ["Yuriko, the Tiger's Shadow", "Ingenious Infiltrator", "Ninja of the Deep Hours", "Prosperous Thief", "Silver-Fur Master", "Satoru, the Infiltrator", "Kaito, Bane of Nightmares", "Thousand-Faced Shadow"],
+  },
   "Niv-Mizzet, Parun": {
     style: "value",
     summary: "accélérer avec les cailloux, garder des contresorts, puis lancer Niv-Mizzet (ou The Locust God) et piocher avec les roues et les éphémères pour blesser ou créer des Insectes",
     engine: ["Niv-Mizzet, Parun", "The Locust God", "Arjun, the Shifting Flame", "Mindmoil", "Veyran, Voice of Duality", "Jace's Archivist", "Archmage Emeritus", "Guttersnipe", "Underworld Breach"],
+  },
+  "Nekusar, the Mindrazer": {
+    style: "value",
+    summary: "accélérer avec les cailloux, poser Underworld Dreams, Sheoldred ou Liliana's Caress, puis lancer Nekusar et faire tourner les roues pour que chaque pioche et défausse adverse blesse",
+    engine: ["Nekusar, the Mindrazer", "Sheoldred, the Apocalypse", "Underworld Dreams", "Liliana's Caress", "Waste Not", "Spiteful Visions", "Teferi's Puzzle Box", "Niv-Mizzet, Visionary", "Orcish Bowmasters", "Geth's Grimoire"],
+  },
+  "Chatterfang, Squirrel General": {
+    style: "value",
+    summary: "créer beaucoup de jetons (Chatterfang les double en Écureuils), sacrifier avec Al Bhed Salvagers, Vraan et Priest of Forgotten Gods, et tuer les créatures adverses en sacrifiant des Écureuils",
+    engine: ["Chatterfang, Squirrel General", "Deep Forest Hermit", "Al Bhed Salvagers", "Vraan, Executioner Thane", "Morbid Opportunist", "Insidious Roots", "Hazel of the Rootbloom", "Peregrin Took", "Squirrel Nest", "Priest of Forgotten Gods"],
   },
   "Edgar Markov": {
     style: "aggro",
@@ -160,6 +175,16 @@ export const PLANS: Record<string, GamePlan> = {
     style: "aggro",
     summary: "poser beaucoup d'Elfes accélérateurs, les renforcer avec les seigneurs, puis drainer avec Lathril (dix Elfes engagés) ou attaquer avec Ezuri",
     engine: ["Lathril, Blade of the Elves", "Ezuri, Renegade Leader", "Elvish Archdruid", "Heritage Druid", "Imperious Perfect", "Canopy Tactician", "Immaculate Magistrate", "Wolverine Riders", "Quest for Renewal", "Parallel Lives"],
+  },
+  "Meren of Clan Nel Toth": {
+    style: "value",
+    summary: "remplir le cimetière, sacrifier ses créatures pour gagner de l'expérience et les faire revenir avec Meren, drainer avec Kokusho et Jarad",
+    engine: ["Meren of Clan Nel Toth", "Yawgmoth, Thran Physician", "Razaketh, the Foulblooded", "Protean Hulk", "Kokusho, the Evening Star", "Jarad, Golgari Lich Lord", "Spore Frog", "Buried Alive", "Ripples of Undeath", "Valgavoth, Terror Eater"],
+  },
+  "Sythis, Harvest's Hand": {
+    style: "value",
+    summary: "poser Sythis et les enchanteresses tôt, piocher avec chaque enchantement, doubler le mana avec Mirari's Wake ou Mana Reflection, puis gagner avec les Anges, Pégases et Esprits",
+    engine: ["Sythis, Harvest's Hand", "Argothian Enchantress", "Enchantress's Presence", "Sigil of the Empty Throne", "Archon of Sun's Grace", "Hallowed Haunting", "Mirari's Wake", "Setessan Champion", "Eidolon of Blossoms", "Sterling Grove"],
   },
   "Lord Windgrace": {
     style: "value",

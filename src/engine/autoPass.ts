@@ -23,10 +23,17 @@ export function hasPlayableSpell(db: CardDb, s: GameState, player: number, insta
  * (pour ne pas s'arrêter à chaque fetchland).
  */
 export function hasInstantAbility(db: CardDb, s: GameState, player: number): boolean {
-  return s.battlefield.some((iid) => {
+  const onField = s.battlefield.some((iid) => {
     const inst = s.cards[iid];
     if (inst.controller !== player || isLand(cardData(db, inst))) return false;
     return activatedAbilities(db, s, inst).some((ab, i) => !ab.isMana && !ab.sorcery && cannotActivate(db, s, player, inst, i) === null && canPayAbility(db, s, player, inst, ab));
+  });
+  if (onField) return true;
+  // Ninjutsu : depuis la main ou la zone de commandement, une fois les bloqueurs connus.
+  const p = s.players[player];
+  return [...p.hand, ...p.command].some((iid) => {
+    const inst = s.cards[iid];
+    return activatedAbilities(db, s, inst).some((ab, i) => !!ab.cost.sacrifice?.toHand && cannotActivate(db, s, player, inst, i) === null && canPayAbility(db, s, player, inst, ab));
   });
 }
 

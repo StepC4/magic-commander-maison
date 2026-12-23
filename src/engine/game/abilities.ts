@@ -13,7 +13,7 @@ import type { GameState, CardInstance, Pending, Action, ManaColor, StackItem } f
 import { RuleError } from "./setup.ts";
 import { getCard } from "./actions.ts";
 import { elixir } from "./turns.ts";
-import { isSorcerySpeed, revoked, badgermole, askLandManaBonus } from "./lands.ts";
+import { isSorcerySpeed, revoked, badgermole, askLandManaBonus, reflectMana } from "./lands.ts";
 import { payMana } from "./costs.ts";
 import { ctxFor, emitTargeted } from "./stack.ts";
 
@@ -43,7 +43,7 @@ export function abilityList(db: CardDb, state: GameState, inst: CardInstance): {
   const faceUp = inst.zone === "battlefield" && inst.faceDown?.cost && emblemAbility("faceUp") ? [{ ab: emblemAbility("faceUp").ability, key: "@emblem:faceUp" }] : [];
   // Archway of Innovation : le prochain sort lancé ce tour-ci a l'improvisation.
   const improviseNext = inst.zone === "hand" && state.players[inst.owner]?.improviseTurn === state.turn && emblemAbility("improviseNext") ? [{ ab: emblemAbility("improviseNext").ability, key: "@emblem:improviseNext" }] : [];
-  return [...own, ...merged, ...granted, ...dragonGodAbilities(db, state, inst), ...improviseNext, ...cauldronAbilities(db, state, inst), ...emblems, ...tempEmblems, ...marvinAbilities(db, state, inst), ...(inst.zone === "battlefield" && inst.copied?.oracleText.includes("except it has flying and this ability") ? [{ ab: scriptFor(db, lookupCard(db, "Likeness Looter")!).activated[1], key: "Likeness Looter#a1" }] : []), ...snoopAbilities(db, state, inst), ...faceUp];
+  return [...own, ...merged, ...granted, ...brewmasterAbilities(db, state, inst), ...dragonGodAbilities(db, state, inst), ...improviseNext, ...cauldronAbilities(db, state, inst), ...emblems, ...tempEmblems, ...marvinAbilities(db, state, inst), ...(inst.zone === "battlefield" && inst.copied?.oracleText.includes("except it has flying and this ability") ? [{ ab: scriptFor(db, lookupCard(db, "Likeness Looter")!).activated[1], key: "Likeness Looter#a1" }] : []), ...snoopAbilities(db, state, inst), ...faceUp];
 }
 
 /** Nicol Bolas, Dragon-God : toutes les capacités de loyauté des autres planeswalkers sur le champ de bataille. */
@@ -81,6 +81,23 @@ function snoopAbilities(db: CardDb, state: GameState, inst: CardInstance): { ab:
   if (!top || !hasCreatureType(db, state, top, "Goblin")) return [];
   const card = cardData(db, top);
   return scriptFor(db, card).activated.map((ab, i) => ({ ab, key: `${card.name}#n${i}` })).filter((x) => (x.ab.zone ?? "battlefield") === "battlefield");
+}
+
+/** Hazel's Brewmaster : les Nourritures de son contrôleur ont les capacités activées des cartes de créature exilées avec lui. */
+function brewmasterAbilities(db: CardDb, state: GameState, inst: CardInstance): { ab: ActivatedAbility; key: string }[] {
+  if (inst.zone !== "battlefield" || !subtypes(cardData(db, inst)).includes("Food")) return [];
+  const out: { ab: ActivatedAbility; key: string }[] = [];
+  for (const c of battlefieldOf(state, inst.controller)) {
+    if (c.name !== "Hazel's Brewmaster" || abilitiesLost(db, state, c)) continue;
+    for (const ex of c.linked ?? []) {
+      const card = state.cards[ex];
+      if (!card || card.zone !== "exile" || !isCreature(cardData(db, card))) continue;
+      scriptFor(db, cardData(db, card)).activated.forEach((ab, i) => {
+        if ((ab.zone ?? "battlefield") === "battlefield") out.push({ ab, key: `${card.name}#a${i}` });
+      });
+    }
+  }
+  return out;
 }
 
 /** Agatha's Soul Cauldron : vos créatures avec un marqueur +1/+1 ont les capacités des créatures exilées avec lui. */
@@ -139,7 +156,7 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
   if (c.removeCounterFrom && !battlefieldOf(state, player).some((i) => hasAnyCounter(i))) return "Aucun permanent à toi n'a de marqueur.";
   if (c.sacrificeSelf && !canBeSacrificed(inst)) return `${inst.name} ne peut pas être sacrifié.`;
   if (c.sacrifice) {
-    const opts = battlefieldOf(state, player).filter((i) => canBeSacrificed(i) && c.sacrifice!.filter(db, state, i, inst));
+    const opts = battlefieldOf(state, player).filter((i) => (c.sacrifice!.toHand || canBeSacrificed(i)) && c.sacrifice!.filter(db, state, i, inst));
     if (opts.length < c.sacrifice.n) return `Il faut sacrifier ${c.sacrifice.label}.`;
   }
   if (c.discard && state.players[player].hand.filter((i) => i !== inst.iid && (!c.discardFilter || c.discardFilter(db, state, state.cards[i]))).length < c.discard) return "Pas assez de cartes à défausser.";
@@ -202,7 +219,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   const c = costOf(db, state, ab, inst);
   const choices = action.costChoices ?? [];
   if (c.sacrifice) {
-    const ok = choices.length === c.sacrifice.n && new Set(choices).size === choices.length && choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && canBeSacrificed(state.cards[i]) && c.sacrifice!.filter(db, state, state.cards[i], inst));
+    const ok = (c.sacrifice.any ? choices.length >= c.sacrifice.n : choices.length === c.sacrifice.n) && new Set(choices).size === choices.length && choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && (c.sacrifice!.toHand || canBeSacrificed(state.cards[i])) && c.sacrifice!.filter(db, state, state.cards[i], inst));
     if (!ok) throw new RuleError(`Choisis ${c.sacrifice.label} à sacrifier.`);
   }
   if (c.removeCounterFrom) {
@@ -218,7 +235,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
     const ok =
       (minPower !== undefined
         ? choices.length > 0 && choices.reduce((n, i) => n + (state.cards[i] ? crewPower(db, state, state.cards[i]) : 0), 0) >= minPower
-        : choices.length === c.tapCreatures.n) &&
+        : c.tapCreatures.any ? choices.length >= c.tapCreatures.n : choices.length === c.tapCreatures.n) &&
       new Set(choices).size === choices.length &&
       choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && !state.cards[i].tapped && !(c.tap && i === inst.iid) && c.tapCreatures!.filter(db, state, state.cards[i], inst));
     if (!ok) throw new RuleError(`Choisis ${c.tapCreatures.label} à engager.`);
@@ -227,7 +244,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   // Force des permanents sacrifiés, relevée avant le sacrifice (Altar of Dementia).
   const costPower = choices.map((i) => (state.cards[i] && state.cards[i].zone === "battlefield" && isCreature(cardData(db, state.cards[i])) ? power(db, state, state.cards[i]) : 0));
   const costTypes = choices.map((i) => (state.cards[i] ? (cardData(db, state.cards[i]).keywords.includes("Changeling") ? ["*"] : subtypes(cardData(db, state.cards[i]))) : []));
-  const costProblem = ab.checkCost?.(db, state, inst, targets, costMv);
+  const costProblem = ab.checkCost?.(db, state, inst, targets, costMv, choices);
   if (costProblem) throw new RuleError(costProblem);
   const poolBefore = { ...state.players[player].manaPool };
   // Kopala, Warden of Waves : les capacités adverses qui ciblent un Ondin coûtent {2} de plus.
@@ -256,7 +273,13 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
       state.events.push({ kind: "tapped", iid: i, player });
     }
   }
-  if (c.sacrifice) for (const i of choices) moveSacrificed(state, i);
+  // Ninjutsu : on retient qui l'attaquant renvoyé attaquait, avant qu'il quitte le combat.
+  const ninjaSpot = c.sacrifice?.toHand ? state.combat?.attacks.find((a) => a.attacker === choices[0]) : undefined;
+  if (c.sacrifice?.toHand) for (const i of choices) {
+    log(state, `${playerName(state, player)} renvoie ${state.cards[i].name} dans sa main.`);
+    moveCard(state, i, "hand");
+  }
+  else if (c.sacrifice) for (const i of choices) moveSacrificed(state, i);
   if (c.removeCounterFrom) removeOneCounter(state, player, choices[0]);
   if (c.discard) for (const i of choices) moveCard(state, i, "graveyard");
   if (c.discardHand) {
@@ -280,7 +303,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
     label: `${inst.name} : ${ab.label}${targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""}`,
     ability: entry.key,
     source: inst.iid,
-    data: { ...(action.color ? { color: action.color } : {}), ...(choices.length ? { costChoices: choices, costMv, costPower, costTypes } : {}), spentColors },
+    data: { ...(action.color ? { color: action.color } : {}), ...(choices.length ? { costChoices: choices, costMv, costPower, costTypes } : {}), spentColors, ...(ninjaSpot ? { ninja: { defender: ninjaSpot.defender, planeswalker: ninjaSpot.planeswalker } } : {}) },
   };
   // Badgermole Cub : une créature engagée pour du mana donne {G} de plus.
   if (ab.isMana && c.tap && isCreature(cardData(db, inst))) badgermole(db, state, player);
@@ -296,6 +319,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
     if (ab.immediate) log(state, `${playerName(state, player)} : ${ab.label}.`);
     const poolMid = { ...state.players[player].manaPool };
     ab.resolve(ctxFor(db, state, item));
+    if (ab.isMana && c.tap) reflectMana(db, state, player, poolMid);
     // Mana Flare, Heartbeat of Spring : terrain engagé pour du mana par une capacité de mana écrite à la main.
     if (ab.isMana && c.tap && isLand(cardData(db, inst))) {
       const after = state.players[player].manaPool;
