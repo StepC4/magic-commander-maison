@@ -49,3 +49,8 @@ import "./lathril.ts";
 import "./wilhelt.ts";
 import "./isshin.ts";
 import "./nivmizzet.ts";
+import "./windgrace.ts";
+import "./lightpaws.ts";
+import "./edgar.ts";
+import "./hakbal.ts";
+import "./giada.ts";

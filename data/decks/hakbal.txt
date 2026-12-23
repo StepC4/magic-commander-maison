@@ -1,0 +1,83 @@
+// NOM DU DECK : Hakbal of the Surging Soul
+1 Hakbal of the Surging Soul [Commander]
+1 An Offer You Can't Refuse
+1 Arcane Signet
+1 Attuma, Atlantean Warlord
+1 Barkchannel Pathway // Tidechannel Pathway
+1 Beast Within
+1 Benthic Biomancer
+1 Bident of Thassa
+1 Breeding Pool
+1 Bridgeworks Battle // Tanglespan Bridgeworks
+1 Burgeoning
+1 Cenote Scout
+1 Cold-Eyed Selkie
+1 Collective Resistance
+1 Command Tower
+1 Counterspell
+1 Deeproot Pilgrimage
+1 Deeproot Waters
+1 Dig Through Time
+1 Dreamroot Cascade
+1 Exploration
+1 Flooded Grove
+1 Fog
+7 Forest
+1 Ghost Quarter
+1 Hardened Scales
+1 Herald of Secret Streams
+1 Hinterland Harbor
+1 Innkeeper's Talent
+13 Island
+1 Kindred Discovery
+1 Kiora, the Rising Tide
+1 Kiora's Follower
+1 Kopala, Warden of Waves
+1 Lightning Greaves
+1 Lord of Atlantis
+1 March of Swirling Mist
+1 Master of the Pearl Trident
+1 Merfolk Branchwalker
+1 Mindspring Merfolk
+1 Mist Dancer
+1 Mist-Cloaked Herald
+1 Misty Rainforest
+1 Mystic Remora
+1 Namor the Sub-Mariner
+1 Nature's Lore
+1 Nicanzil, Current Conductor
+1 Overflowing Basin
+1 Overwhelming Stampede
+1 Ozolith, the Shattered Spire
+1 Path of Ancestry
+1 Pongify
+1 Raise the Palisade
+1 Reef Shaman
+1 Rejuvenating Springs
+1 Ripples of Potential
+1 River Herald Scout
+1 Roaming Throne
+1 Rogue's Passage
+1 Seafloor Oracle
+1 Sentinel of the Nameless City
+1 Sink into Stupor // Soporific Springs
+1 Sol Ring
+1 Sphere Grid
+1 Stonybrook Banneret
+1 Stubborn Denial
+1 Summon: Leviathan
+1 Svyelun of Sea and Sky
+1 Swiftfoot Boots
+1 Tatyova, Benthic Druid
+1 Temporal Trespass
+1 Thieving Skydiver
+1 Three Visits
+1 Tide Shaper
+1 Tishana's Tidebinder
+1 Topography Tracker
+1 Treasure Cruise
+1 Triton Shorestalker
+1 Triumph of the Hordes
+1 Vineglimmer Snarl
+1 Willowrush Verge
+1 Yavimaya Coast
