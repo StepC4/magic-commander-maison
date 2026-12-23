@@ -148,6 +148,26 @@ export function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] |
   // pas leur qualité ; on choisit donc directement les cartes à défausser.
   if (isHandDiscard(s, p) && (LOOT_KEYS.has(p.key) || p.min > 0)) return pick(handDiscardChoice(db, s, me, p.options, p.min, p.min > 0 ? p.min : p.max, LOOT_KEYS.has(p.key)));
   const strongest = (opts: string[]) => [...opts].sort((a, b) => safe(() => power(db, s, s.cards[b]) - power(db, s, s.cards[a]), 0) || valueAnywhere(db, s, b) - valueAnywhere(db, s, a));
+  // Deck Pantlaza : combats, clignotements, dévorement et Sylvan Library.
+  if (p.key === "pzFight" || p.key === "pzRavenous") {
+    // Un adversaire qu'on peut tuer (le meilleur), sinon rien.
+    const src = s.cards[(p.data?.src as string) ?? ""];
+    const n = src ? safe(() => power(db, s, src), 0) : 0;
+    const kill = strongest(p.options.filter((i) => s.cards[i]?.controller !== me && safe(() => toughness(db, s, s.cards[i]) - (s.cards[i].damage ?? 0) <= n, false)));
+    const best = [...kill].sort((a, b) => valueAnywhere(db, s, b) - valueAnywhere(db, s, a))[0];
+    return pick(best ? [best] : p.min > 0 ? p.options.slice(0, p.min) : []);
+  }
+  if (p.key === "pzFlicker") {
+    const again = p.options.filter((i) => safe(() => /When .{0,40}enters/.test(cardData(db, s.cards[i]).oracleText), false) && !s.cards[i]?.isToken);
+    const best = [...again].sort((a, b) => valueAnywhere(db, s, b) - valueAnywhere(db, s, a))[0];
+    return pick(best ? [best] : []);
+  }
+  if (p.key === "devour") return pick(p.options.filter((i) => s.cards[i]?.isToken && safe(() => power(db, s, s.cards[i]) <= 2, false)));
+  if (p.key === "pzSylvanPick") return pick([...p.options].sort((a, b) => valueAnywhere(db, s, a) - valueAnywhere(db, s, b)).slice(0, p.max));
+  if (p.key === "pzSylvanPay") {
+    const n = Math.max(0, Math.floor((s.players[me].life - 24) / 4));
+    return pick([...p.options].sort((a, b) => valueAnywhere(db, s, b) - valueAnywhere(db, s, a)).slice(0, Math.min(n, p.max)));
+  }
   if (p.key === "ringBearer" || p.key === "agitatorAnt") return p.options.length ? pick(strongest(p.options).slice(0, 1)) : null;
   if (p.key === "jonGive") {
     const ok = p.options.filter((i) => !s.cards[i]?.isCommander && s.cards[i]?.name !== "Jon Irenicus, Shattered One");

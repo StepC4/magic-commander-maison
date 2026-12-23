@@ -14,6 +14,7 @@ import { handlePending } from "./pending.ts";
 import { advanceStep, nextPriority } from "./turns.ts";
 import { playLand, tapForMana } from "./lands.ts";
 import { setCopyDb, resolveTop, castSpell } from "./stack.ts";
+import { findAlt } from "./costs.ts";
 import { activatedAbilities, activateAbility } from "./abilities.ts";
 import { checkStateBased, removePlayerCards, afterPlayerLeft } from "./stateBased.ts";
 
@@ -64,6 +65,7 @@ export function landFaces(db: CardDb, inst: CardInstance): boolean[] {
 export function cantBeCountered(db: CardDb, state: GameState, item: StackItem): boolean {
   const live = (name: string, ctrl?: number) => state.battlefield.some((i) => state.cards[i]?.name === name && (ctrl === undefined || state.cards[i].controller === ctrl) && !abilitiesLost(db, state, state.cards[i]));
   if (live("Spider-Punk")) return true;
+  if (!item.ability && live("Chimil, the Inner Sun", item.controller)) return true;
   const spell = item.iid && !item.ability ? state.cards[item.iid] : undefined;
   if (!spell) return false;
   const card = cardData(db, spell);
@@ -85,7 +87,9 @@ export function counterItem(db: CardDb, state: GameState, item: StackItem): bool
   }
   state.stack = state.stack.filter((s) => s !== item);
   const spell = item.iid && !item.ability ? state.cards[item.iid] : undefined;
-  if (spell && spell.zone === "stack") moveCard(state, spell.iid, "graveyard");
+  // Flashback : la carte est exilée même contrecarrée (l'évasion, elle, va au cimetière).
+  const alt = spell?.castMode ? findAlt(db, cardData(db, spell), spell.castMode) : undefined;
+  if (spell && spell.zone === "stack") moveCard(state, spell.iid, alt?.fromGraveyard && !alt.escape ? "exile" : "graveyard");
   log(state, `${item.label} est contrecarré.`);
   return true;
 }

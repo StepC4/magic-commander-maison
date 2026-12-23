@@ -271,6 +271,9 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
   if (!isCreature(spellCard)) p.noncreatureCast = { turn: state.turn, n: (p.noncreatureCast?.turn === state.turn ? p.noncreatureCast.n : 0) + 1 };
   if (isCreature(spellCard) && hasCreatureType(db, state, inst, "Human")) p.humanCast = { turn: state.turn, n: (p.humanCast?.turn === state.turn ? p.humanCast.n : 0) + 1 };
   delete p.affinityTurn;
+  // Quicken et Progenitor's Icon : le flash accordé ne sert qu'au prochain sort concerné.
+  if (isSorcery(spellCard)) delete p.quickenTurn;
+  if (p.flashType?.turn === state.turn && p.flashType.types.some((t) => hasCreatureType(db, state, inst, t))) delete p.flashType;
   const item: StackItem = {
     id: `s${state.nextId++}`,
     iid: inst.iid,
@@ -506,7 +509,7 @@ export function resolveTop(db: CardDb, state: GameState) {
     resolveSplices(db, state, item);
     const after = state.cards[inst.iid];
     if (after && after.zone === "stack") {
-      leaveStack(state, after, alt.adventure || alt.fromGraveyard ? "exile" : "graveyard");
+      leaveStack(state, after, alt.adventure || (alt.fromGraveyard && !alt.escape) ? "exile" : "graveyard");
       if (alt.adventure) {
         after.playable = { player: item.controller, creatureOnly: true };
         const land = isLand(cardData(db, after));

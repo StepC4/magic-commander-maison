@@ -128,6 +128,8 @@ const COLOR_WORD: Record<string, ManaColor[]> = {
 export function manaAbilities(card: Card): ManaAbility[] {
   const out: ManaAbility[] = [];
   const text = card.faces ? card.faces[0].oracleText : card.oracleText;
+  // Joraga Treespeaker : ses capacités de mana dépendent de son niveau (lands.ts).
+  if (card.name === "Joraga Treespeaker") return out;
   for (const line of text.split("\n")) {
     const m = /^\(?\{T\}: Add (.+?)\.\)?$/.exec(line.trim());
     if (!m) continue;

@@ -373,6 +373,18 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasCreatureType(db, state, i, "Halfling")).length;
     if (n > 0) out.push({ colors: ["C"], amount: n });
   }
+  // White Lotus Tile : X manas d'une couleur, X = le plus grand nombre de créatures partageant un type.
+  if (/^\{T\}: Add X mana of any one color, where X is the greatest number of creatures you control that have a creature type in common\./m.test(text)) {
+    const mine = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)));
+    const all = mine.filter((i) => cardData(db, i).keywords.includes("Changeling")).length;
+    const by = new Map<string, number>();
+    for (const i of mine) {
+      if (cardData(db, i).keywords.includes("Changeling")) continue;
+      for (const t of new Set(cardData(db, i).typeLine.split("—")[1]?.trim().split(" ").filter(Boolean) ?? [])) by.set(t, (by.get(t) ?? 0) + 1);
+    }
+    const n = all + Math.max(0, ...by.values());
+    if (n > 0) anyColor(n);
+  }
   // Jeton Mélange d'Eldrazi : se sacrifie pour {C} (sans s'engager).
   if (/^Sacrifice this (?:creature|token): Add \{C\}\./m.test(text)) out.push({ colors: ["C"], amount: 1, sacrifice: true });
   // Marvin, Murderous Mimic : les capacités de mana des autres créatures que son contrôleur contrôle.
@@ -391,6 +403,17 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       return !!o && (!mine || o.controller === inst.controller) && isCreature(cardData(db, o)) && hasCreatureType(db, state, o, "Elf");
     }).length;
     if (n > 0) out.push({ colors: ["G"], amount: n });
+  }
+  // Wirewood Channeler : X manas d'une couleur, X = les Elfes sur le champ de bataille.
+  if (inst.zone === "battlefield" && /^\{T\}: Add X mana of any one color, where X is the number of Elves on the battlefield\./m.test(text)) {
+    const n = state.battlefield.filter((i) => !!state.cards[i] && hasCreatureType(db, state, state.cards[i], "Elf")).length;
+    if (n > 0) anyColor(n);
+  }
+  // Joraga Treespeaker : niveau 1-4, {G}{G} ; niveau 5+, tes Elfes (lui compris) ont « {T} : Ajoutez {G}{G} ».
+  if (inst.zone === "battlefield") {
+    const own = card.name === "Joraga Treespeaker" && (inst.counters.level ?? 0) >= 1;
+    const granted = hasCreatureType(db, state, inst, "Elf") && battlefieldOf(state, inst.controller).some((t) => cardData(db, t).name === "Joraga Treespeaker" && (t.counters.level ?? 0) >= 5 && !abilitiesLost(db, state, t));
+    if (own || granted) out.push({ colors: ["G"], amount: 2 });
   }
   // Marwyn, the Nurturer : {G} égal à sa force.
   if (/^\{T\}: Add an amount of \{G\} equal to [\w' ]+'s power\./m.test(text) && inst.zone === "battlefield") {
@@ -478,12 +501,21 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
 
 /** Phyrexian Revoker : les capacités activées des sources du nom choisi ne peuvent pas être activées. */
 export function revoked(db: CardDb, state: GameState, inst: CardInstance, mana = true): boolean {
-  if (karnLocked(db, state, inst)) return true;
+  if (karnLocked(db, state, inst) || myrelLocked(db, state, inst)) return true;
   const name = cardData(db, inst).name;
   return state.battlefield.some((i) => {
     const r = state.cards[i];
     if (!r || r.chosenName !== name || abilitiesLost(db, state, r)) return false;
     return r.name === "Phyrexian Revoker" || ((r.name === "Pithing Needle" || r.name === "Sorcerous Spyglass") && !mana);
+  });
+}
+
+/** Myrel, Shield of Argive : pendant le tour de son contrôleur, les adversaires n'activent pas de capacités d'artefacts, de créatures ou d'enchantements. */
+export function myrelLocked(db: CardDb, state: GameState, inst: CardInstance): boolean {
+  if (inst.zone !== "battlefield" || !/Artifact|Creature|Enchantment/.test(cardData(db, inst).typeLine)) return false;
+  return state.battlefield.some((i) => {
+    const m = state.cards[i];
+    return !!m && m.name === "Myrel, Shield of Argive" && isActive(state, m.controller) && isOpponent(state, m.controller, inst.controller) && !abilitiesLost(db, state, m);
   });
 }
 
@@ -569,6 +601,7 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
     if (aura.name === "Wild Growth") p.manaPool.G++;
     if (aura.name === "Utopia Sprawl" && aura.chosenColor) p.manaPool[aura.chosenColor]++;
     if (aura.name === "Overgrowth") p.manaPool.G += 2;
+    if (aura.name === "Elvish Guidance") p.manaPool.G += state.battlefield.filter((i) => !!state.cards[i] && hasCreatureType(db, state, state.cards[i], "Elf")).length;
   }
   if (inst.name === "The Great Henge" && !abilitiesLost(db, state, inst)) gainLife(state, player, 2);
   // Mana Flare, Heartbeat of Spring : un mana de plus d'un type produit par le terrain (celui que le joueur a demandé).

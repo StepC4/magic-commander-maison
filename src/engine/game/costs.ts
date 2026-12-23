@@ -73,11 +73,13 @@ export function findAlt(db: CardDb, card: Card, mode: string | undefined): AltCo
   if (!mode) return undefined;
   if (mode === "foretell") return foretellAlt(db, card);
   if (mode === "aluren") return alurenAlt(db, card);
+  if (mode === "rooftop") return rooftopAlt(db, card);
   if (mode === "emblemFree") return emblemFreeAlt(db, card);
   if (mode === "defiler") return defilerAlt(db, card);
   if (mode === "citadel") return citadelAlt(db, card);
   if (mode === "ashlingEvoke") return ashlingEvoke(db, card);
   if ((mode === "yardcast" || mode.startsWith("yardcast:")) && (isInstant(card) || isSorcery(card))) return yardcastAlts(db, card).find((a) => a.key === mode);
+  if (mode === "breach" || mode.startsWith("breach:")) return breachModes(db, card, isInstant(card)).find((a) => a.key === mode);
   return scriptFor(db, card).spell?.alt?.find((a) => a.key === mode);
 }
 
@@ -104,6 +106,11 @@ function ashlingEvoke(db: CardDb, card: Card): AltCost {
 /** Aluren : lancer une créature de valeur de mana 3 ou moins sans payer son coût de mana, comme si elle avait le flash. */
 function alurenAlt(db: CardDb, card: Card): AltCost {
   return { key: "aluren", label: "Aluren : sans payer son coût de mana", cost: "", targets: scriptFor(db, card).spell?.targets ?? [], instant: true };
+}
+
+/** Rooftop Storm : payer {0} au lieu du coût de mana d'un sort de créature Zombie. */
+function rooftopAlt(db: CardDb, card: Card): AltCost {
+  return { key: "rooftop", label: "Rooftop Storm : payer {0}", cost: "", targets: scriptFor(db, card).spell?.targets ?? [] };
 }
 
 /** Emblème de Tamiyo, Field Researcher : lancer un sort de sa main sans payer son coût de mana. */
@@ -218,11 +225,41 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
     (a) => !!a.fromGraveyard === fromYard && (!fromYard || inst.owner === player) && (!a.available || a.available(db, state, player, inst)),
   );
   if (fromYard && graveyardCastAlt(db, state, player, inst)) own.push(...yardcastAlts(db, card));
+  if (fromYard) own.push(...breachAlts(db, state, player, inst));
   const aluren = !fromYard && isCreature(card) && card.cmc <= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Aluren" && !abilitiesLost(db, state, state.cards[i]));
   const tamiyo = inst.zone === "hand" && !isLand(card) && !!state.players[player].emblems?.includes("tamiyoFree");
   // Ashling, the Limitless : les sorts de permanent Élémental lancés de la main ont l'évocation {4}.
   const ashling = inst.zone === "hand" && !isLand(card) && isPermanentCard(card) && hasCreatureType(db, state, inst, "Elemental") && battlefieldOf(state, player).some((i) => cardData(db, i).name === "Ashling, the Limitless" && !abilitiesLost(db, state, i));
-  return [...(ashling ? [ashlingEvoke(db, card)] : []), ...own, ...(aluren ? [alurenAlt(db, card)] : []), ...(tamiyo ? [emblemFreeAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
+  // Hunting Velociraptor : les sorts de Dinosaure ont la rôde {2}{R}.
+  const hit = state.players[player].combatTypes;
+  const prowl =
+    (inst.zone === "hand" || inst.zone === "command") && !isLand(card) && hit?.turn === state.turn &&
+    hasCreatureType(db, state, inst, "Dinosaur") &&
+    (hit.types.includes("*") || card.keywords.includes("Changeling") || (card.typeLine.split("—")[1]?.trim().split(" ") ?? []).some((t) => hit.types.includes(t))) &&
+    battlefieldOf(state, player).some((i) => cardData(db, i).name === "Hunting Velociraptor" && !abilitiesLost(db, state, i));
+  if (prowl) own.push({ key: "prowlDino", label: "Rôde {2}{R} (Hunting Velociraptor)", cost: "{2}{R}", targets: scriptFor(db, card).spell?.targets ?? [] });
+  const rooftop = !fromYard && isCreature(card) && hasCreatureType(db, state, inst, "Zombie") && battlefieldOf(state, player).some((i) => cardData(db, i).name === "Rooftop Storm" && !abilitiesLost(db, state, i));
+  return [...(rooftop ? [rooftopAlt(db, card)] : []), ...(ashling ? [ashlingEvoke(db, card)] : []), ...own, ...(aluren ? [alurenAlt(db, card)] : []), ...(tamiyo ? [emblemFreeAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
+}
+
+/** Underworld Breach : chaque carte non-terrain de son cimetière a l'évasion (son coût de mana, exiler trois autres cartes). */
+function breachAlts(db: CardDb, state: GameState, player: number, inst: CardInstance): AltCost[] {
+  const card = cardData(db, inst);
+  const cost = card.manaCost.split(" // ")[0];
+  if (inst.zone !== "graveyard" || inst.owner !== player || isLand(card) || !cost) return [];
+  if (state.players[player].graveyard.filter((i) => i !== inst.iid).length < 3) return [];
+  if (!battlefieldOf(state, player).some((i) => cardData(db, i).name === "Underworld Breach" && !abilitiesLost(db, state, i))) return [];
+  return breachModes(db, card, isInstant(card) || hasFlash(db, state, inst));
+}
+
+function breachModes(db: CardDb, card: Card, instant: boolean): AltCost[] {
+  const cost = card.manaCost.split(" // ")[0];
+  const spell = scriptFor(db, card).spell;
+  const base: AltCost = { key: "breach", label: `Évasion ${cost}, exiler trois autres cartes de ton cimetière`, cost, targets: spell?.targets ?? [], fromGraveyard: true, escape: 3, instant };
+  const modes = (spell?.alt ?? [])
+    .filter((a) => !a.fromGraveyard && !a.adventure && !a.life && a.cost === cost)
+    .map((a): AltCost => ({ ...base, key: `breach:${a.key}`, label: `${a.label} — évasion (exiler trois autres cartes)`, targets: a.targets, additional: a.additional, resolve: a.resolve }));
+  return [base, ...modes];
 }
 
 /**
@@ -296,11 +333,16 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   }
   if (aftermath) return isSorcerySpeed(state, player);
   if (isSorcery(card) && state.players[player].sorceryFlash) return true; // Teferi, Time Raveler (+1)
+  if (isSorcery(card) && state.players[player].quickenTurn === state.turn) return true; // Quicken
+  // Progenitor's Icon : le prochain sort du type choisi.
+  const typed = state.players[player].flashType;
+  if (typed?.turn === state.turn && typed.types.some((t) => hasCreatureType(db, state, inst, t))) return true;
   return isInstant(card) || hasFlash(db, state, inst) || state.players[player].flashTurn === state.turn || isSorcerySpeed(state, player) || anyPlayerFlash(db, state);
 }
 
 const barracudaFlash = /^Any player may cast spells as though they had flash\.$/m;
-const barracudaLock = /^Your opponents can't cast spells during your turn\.$/m;
+// Tidal Barracuda, et Myrel (« During your turn, your opponents can't cast spells or activate abilities… »).
+const barracudaLock = /^(Your opponents can't cast spells during your turn\.|During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments\.)$/m;
 /** Tidal Barracuda : tout joueur peut lancer ses sorts comme s'ils avaient le flash. */
 function anyPlayerFlash(db: CardDb, state: GameState): boolean {
   return state.battlefield.some((i) => state.cards[i] && barracudaFlash.test(cardData(db, state.cards[i]).oracleText) && !abilitiesLost(db, state, state.cards[i]));
@@ -344,10 +386,12 @@ export function takePhyLife(cost: ParsedCost, n = 0): number {
 
 /** Vizier of the Menagerie : le mana de n'importe quel type paie les sorts de créature. */
 export function anyTypeForCreatures(db: CardDb, state: GameState, player: number, cost: ParsedCost, spell?: CardInstance) {
-  if (!spell) return;
+  // Chromatic Orrery : on dépense le mana comme de n'importe quelle couleur (sorts et capacités).
+  const orrery = battlefieldOf(state, player).some((i) => i.name === "Chromatic Orrery" && !abilitiesLost(db, state, i));
+  if (!spell && !orrery) return;
   // Hostage Taker : du mana de n'importe quel type paie la carte exilée.
-  const hostage = !!spell.playable?.anyMana;
-  if (!hostage) {
+  const hostage = orrery || !!spell?.playable?.anyMana;
+  if (!hostage && spell) {
     // Oath of Nissa : le mana de n'importe quel type paie les sorts de planeswalker.
     const nissa = isPlaneswalker(cardData(db, spell)) && battlefieldOf(state, player).some((i) => i.name === "Oath of Nissa" && !abilitiesLost(db, state, i));
     if (!nissa) {

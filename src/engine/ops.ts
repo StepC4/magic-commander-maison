@@ -137,6 +137,8 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.lasting;
   delete inst.castX;
   delete inst.linked;
+  delete inst.harnessed;
+  delete inst.borrowedFrom;
   delete inst.earthbent;
   delete inst.chosenColor;
   delete inst.copied;
@@ -237,6 +239,16 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     }
     if (opsDb && isCreature(cardData(opsDb, inst))) noteCreatureEntered(state, inst.controller);
     state.events.push({ kind: "etb", iid, player: inst.controller, from: fromZone });
+    // Dévorement : « en arrivant », on peut sacrifier des créatures (choix traité par cards/pantlaza.ts).
+    const devour = opsDb && /^Devour (\d+)/m.exec(cardData(opsDb, inst).oracleText);
+    if (devour) {
+      const options = state.battlefield.filter((i) => i !== iid && state.cards[i].controller === inst.controller && isCreature(cardData(opsDb!, state.cards[i])));
+      if (options.length) {
+        const p = { kind: "choosePermanents" as const, player: inst.controller, prompt: `${inst.name} : dévorement ${devour[1]}, quelles créatures sacrifier ?`, options, min: 0, max: options.length, key: "devour", data: { iid, n: Number(devour[1]) } };
+        if (state.pending) state.queue.push(p);
+        else state.pending = p;
+      }
+    }
   }
   if (to === "exile") state.events.push({ kind: "exiled", iid, player: inst.owner, from: fromZone });
   if (to === "graveyard") {
@@ -489,7 +501,15 @@ export function tokenDoublers(state: GameState, player: number): number {
     const s = state.cards[sid];
     if (!s || s.controller !== player || s.suppressed) return false;
     const name = opsDb ? cardData(opsDb, s).name : s.name;
-    return name === "Mondrak, Glory Dominus" || name === "Elspeth, Storm Slayer" || name === "Anointed Procession";
+    return name === "Mondrak, Glory Dominus" || name === "Elspeth, Storm Slayer" || name === "Anointed Procession" || name === "Parallel Lives";
+  }).length + primalVigors(state);
+}
+
+/** Primal Vigor : double les jetons et les marqueurs +1/+1 de tous les joueurs. */
+function primalVigors(state: GameState): number {
+  return state.battlefield.filter((sid) => {
+    const s = state.cards[sid];
+    return !!s && !s.suppressed && (opsDb ? cardData(opsDb, s).name : s.name) === "Primal Vigor";
   }).length;
 }
 
@@ -618,6 +638,7 @@ export function addCounters(state: GameState, iid: string, kind: string, n: numb
     // Doubling Season : deux fois plus de marqueurs sur un permanent que l'on contrôle.
     n *= 2 ** doublingSeasons(state, inst.controller);
     n *= 2 ** counterDoublers(state, inst, kind);
+    if (kind === "+1/+1" && opsDb && isCreature(cardData(opsDb, inst))) n *= 2 ** primalVigors(state);
     n = vorinclexScale(state, resolver ?? inst.controller, n);
   }
   inst.counters[kind] = Math.max(0, (inst.counters[kind] ?? 0) + n);
@@ -713,6 +734,7 @@ export function drawCards(state: GameState, player: number, n = 1, then?: { key:
     }
     moveCard(state, top, "hand");
     p.drawnThisTurn = (p.drawnThisTurn ?? 0) + 1;
+    (p.drawnIids ??= []).push(top);
     state.events.push({ kind: "draw", player, iid: top, amount: p.drawnThisTurn });
   }
   return false;
@@ -950,6 +972,12 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
       victim.commanderDamage[source.iid] = (victim.commanderDamage[source.iid] ?? 0) + amount;
     }
     if (combat && source) state.events.push({ kind: "combatDamagePlayer", iid: source.iid, player: target.player, amount });
+    if (combat && source) {
+      const card = cardData(db, source);
+      const types = card.keywords.includes("Changeling") ? ["*"] : (card.typeLine.split("—")[1]?.trim().split(" ") ?? []);
+      const who = state.players[source.controller];
+      if (who && types.length) who.combatTypes = { turn: state.turn, types: [...(who.combatTypes?.turn === state.turn ? who.combatTypes.types : []), ...types] };
+    }
     // Joueurs blessés en combat par cette créature ce tour-ci (Steel Hellkite).
     if (combat && source && state.cards[source.iid]) state.cards[source.iid].activations[`hit${target.player}`] = 1;
     if (combat && source && hasCreatureType(db, state, source, "Rogue")) state.players[source.controller].rogueHit = state.turn;

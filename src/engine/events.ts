@@ -3,7 +3,7 @@ import { isActive, isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
 import { costOf, emblemAbility, emblemTriggers, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
-import { abilitiesLost, cardData, hasLandType, hasCreatureType, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isLand, isLegendary, isPermanentCard, power, subtypes } from "./characteristics.ts";
+import { abilitiesLost, cardData, hasLandType, hasCreatureType, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isInstant, isSorcery, isLand, isLegendary, isPermanentCard, power, subtypes } from "./characteristics.ts";
 import { moveCard } from "./ops.ts";
 import { log, nextPlayer, playerName } from "./ops.ts";
 import { possibleTargets } from "./targets.ts";
@@ -42,13 +42,15 @@ function throneExtras(db: CardDb, state: GameState, inst: CardInstance, event: G
   const mardu = event.kind === "attacks" ? state.battlefield.filter((i) => state.cards[i]?.name === "Windcrag Siege" && state.cards[i].controller === inst.controller && state.cards[i].chosenType === "Mardu" && !abilitiesLost(db, state, state.cards[i])).length : 0;
   // Twinflame Travelers : la capacité déclenchée d'un autre Élémental que l'on contrôle se déclenche une fois de plus.
   const twins = hasCreatureType(db, state, inst, "Elemental") ? state.battlefield.filter((i) => i !== inst.iid && state.cards[i]?.name === "Twinflame Travelers" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length : 0;
-  if (!isCreature(cardData(db, inst))) return mardu + twins;
+  // Isshin, Two Heavens as One : une capacité déclenchée d'un permanent, provoquée par une créature qui attaque, se déclenche une fois de plus.
+  const isshin = event.kind === "attacks" || event.kind === "attackersDeclared" ? state.battlefield.filter((i) => state.cards[i]?.name === "Isshin, Two Heavens as One" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length : 0;
+  if (!isCreature(cardData(db, inst))) return mardu + twins + isshin;
   // Annie Joins Up : une capacité déclenchée d'une créature légendaire que l'on contrôle se déclenche une fois de plus.
   const annies = isLegendary(cardData(db, inst)) ? state.battlefield.filter((i) => state.cards[i]?.name === "Annie Joins Up" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length : 0;
   // Delney, Streetwise Lookout : une capacité déclenchée d'une créature de force 2 ou moins que l'on contrôle se déclenche une fois de plus.
   const delneys = power(db, state, inst) <= 2 ? state.battlefield.filter((i) => state.cards[i]?.name === "Delney, Streetwise Lookout" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length : 0;
   // Windcrag Siege (Mardu) : une capacité déclenchée d'un permanent que l'on contrôle, provoquée par une créature qui attaque, se déclenche une fois de plus.
-  return mardu + twins + annies + delneys + state.battlefield.filter((i) => {
+  return mardu + twins + isshin + annies + delneys + state.battlefield.filter((i) => {
     const t = state.cards[i];
     return !!t && t.name === "Roaming Throne" && t.iid !== inst.iid && t.controller === inst.controller && !!t.chosenType && !abilitiesLost(db, state, t) && hasCreatureType(db, state, inst, t.chosenType);
   }).length;
@@ -238,6 +240,11 @@ export function processEvents(db: CardDb, state: GameState) {
       const m = /^Miracle (\{[^ ]+)/m.exec(cardData(db, c).oracleText);
       if (m) state.triggers.push({ ...keywordTrigger(state, "miracle", event.player, `${c.name} : miracle (${m[1]})`, event, c.iid), data: { event, cost: m[1] } });
     }
+    // All-Out Assault : « à ta prochaine attaque ce tour-ci, dégage tes créatures ».
+    if (event.kind === "attackersDeclared" && event.player !== undefined && state.assaultUntap?.includes(event.player)) {
+      for (const who of state.assaultUntap.filter((p) => p === event.player)) state.triggers.push(keywordTrigger(state, "assaultUntap", who, "All-Out Assault : dégager tes créatures", event));
+      state.assaultUntap = state.assaultUntap.filter((p) => p !== event.player);
+    }
     // Basri Ket (−2) : les créatures non-jetons qui attaquent créent autant de Soldats attaquants.
     if (event.kind === "attackersDeclared" && event.player !== undefined && state.players[event.player].soldierTurn === state.turn) {
       const n = (event.iids ?? []).filter((i) => state.cards[i] && !state.cards[i].isToken).length;
@@ -384,6 +391,15 @@ export function processEvents(db: CardDb, state: GameState) {
         }
         for (let k = 0; k < more; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
       }
+      // Veyran : une capacité déclenchée par le lancement ou la copie d'un éphémère ou d'un rituel se déclenche une fois de plus.
+      if (inst.zone === "battlefield" && event.player === inst.controller && (event.kind === "spellCopied" || (event.kind === "cast" && isInstantOrSorceryCast(event)))) {
+        const veyrans = state.battlefield.filter((i) => state.cards[i]?.name === "Veyran, Voice of Duality" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length;
+        for (let k = 0; k < veyrans; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
+      }
+    };
+    const isInstantOrSorceryCast = (ev: GameEvent) => {
+      const c = ev.iid && state.cards[ev.iid] ? cardData(db, state.cards[ev.iid]) : null;
+      return !!c && (isInstant(c) || isSorcery(c));
     };
     // Effets continus en jeu : calculés une fois pour tous les permanents examinés (beaucoup de jetons = beaucoup d'appels).
     const sources = staticSources(db, state);
@@ -410,6 +426,13 @@ export function processEvents(db: CardDb, state: GameState) {
           if (ab.event === event.kind && ab.fromGraveyard && ab.condition(db, state, card, event)) state.triggers.push(triggerItem(state, card, ab, `${card.name}#t${i}`, event));
         });
       }
+    // Carte suspendue qui perd un marqueur de temps (Dinosaurs on a Spaceship).
+    if (event.kind === "timeRemoved" && event.iid && state.cards[event.iid]) {
+      const card = state.cards[event.iid];
+      scriptFor(db, cardData(db, card)).triggered.forEach((ab, i) => {
+        if (ab.event === "timeRemoved" && ab.condition(db, state, card, event)) state.triggers.push(triggerItem(state, card, ab, `${card.name}#t${i}`, event));
+      });
+    }
     // Cascade d'un sort qui a ce mot-clé lui-même.
     if (event.kind === "cast" && event.iid && state.cards[event.iid]) {
       const spell = state.cards[event.iid];
@@ -428,6 +451,16 @@ export function processEvents(db: CardDb, state: GameState) {
           data: { event },
         });
       }
+    }
+    // Galvanic Iteration et Season of the Bold : effets retardés sur les sorts lancés.
+    if (event.kind === "cast" && event.iid && event.player !== undefined && state.cards[event.iid]) {
+      const p = state.players[event.player];
+      const c = cardData(db, state.cards[event.iid]);
+      if ((isInstant(c) || isSorcery(c)) && p.copyNext?.turn === state.turn) {
+        for (let k = 0; k < p.copyNext.n; k++) state.triggers.push(keywordTrigger(state, "galvanicCopy", event.player, `Galvanic Iteration : copie de ${c.name}`, event));
+        delete p.copyNext;
+      }
+      for (const until of p.boldUntil ?? []) if (state.turn <= until) state.triggers.push(keywordTrigger(state, "boldDamage", event.player, "Season of the Bold : 2 blessures à une créature", event));
     }
     // « Quand vous lancez ce sort » : la carte sur la pile voit son propre lancement.
     if (event.kind === "cast" && event.iid && state.cards[event.iid]?.zone === "stack") {

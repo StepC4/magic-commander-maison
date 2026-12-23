@@ -131,6 +131,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer avec les Signets, jouer des éphémères et des rituels peu chers pour déclencher Kykar, Guttersnipe, Archmage Emeritus et Storm-Kiln Artist (Esprits, Trésors, jetons, blessures), puis finir avec les blessures et les gros Requins",
     engine: ["Kykar, Wind's Fury", "Guttersnipe", "Archmage Emeritus", "Storm-Kiln Artist", "Vivi Ornitier", "Shark Typhoon", "Jeskai Ascendancy", "Whirlwind of Thought", "Rhystic Study", "Birgi, God of Storytelling // Harnfel, Horn of Bounty", "Harmonic Prodigy", "Narset, Enlightened Exile"],
   },
+  "Niv-Mizzet, Parun": {
+    style: "value",
+    summary: "accélérer avec les cailloux, garder des contresorts, puis lancer Niv-Mizzet (ou The Locust God) et piocher avec les roues et les éphémères pour blesser ou créer des Insectes",
+    engine: ["Niv-Mizzet, Parun", "The Locust God", "Arjun, the Shifting Flame", "Mindmoil", "Veyran, Voice of Duality", "Jace's Archivist", "Archmage Emeritus", "Guttersnipe", "Underworld Breach"],
+  },
   "Marchesa, the Black Rose": {
     style: "value",
     summary: "accélérer avec les Signets, poser des créatures qui font quelque chose en arrivant, les rejouer avec Panharmonicon, Conjurer's Closet et Thassa, sacrifier avec Viscera Seer et finir avec Gray Merchant ou les Titans",
@@ -141,10 +146,30 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "poser beaucoup de Gobelins, les renforcer avec les seigneurs, puis attaquer en masse ou les sacrifier pour blesser (Pashalik, Goblin Bombardment)",
     engine: ["Pashalik Mons", "Krenko, Mob Boss", "Goblin King", "Goblin Trashmaster", "Goblin Chieftain", "Goblin Warchief", "Goblin Bombardment", "Goblin Sharpshooter", "Goblin Rabblemaster", "Rundvelt Hordemaster", "Torbran, Thane of Red Fell"],
   },
+  "Lathril, Blade of the Elves": {
+    style: "aggro",
+    summary: "poser beaucoup d'Elfes accélérateurs, les renforcer avec les seigneurs, puis drainer avec Lathril (dix Elfes engagés) ou attaquer avec Ezuri",
+    engine: ["Lathril, Blade of the Elves", "Ezuri, Renegade Leader", "Elvish Archdruid", "Heritage Druid", "Imperious Perfect", "Canopy Tactician", "Immaculate Magistrate", "Wolverine Riders", "Quest for Renewal", "Parallel Lives"],
+  },
+  "Pantlaza, Sun-Favored": {
+    style: "aggro",
+    summary: "accélérer le mana, poser Pantlaza puis de gros Dinosaures pour enchaîner les découvertes, faire combattre et attaquer en masse avec Gishath, Ghalta ou Akroma's Memorial",
+    engine: ["Pantlaza, Sun-Favored", "Gishath, Sun's Avatar", "Ghalta, Stampede Tyrant", "Akroma's Memorial", "Devil Dinosaur", "Dinosaurs on a Spaceship", "Zacama, Primal Calamity", "Sylvan Library", "Chimil, the Inner Sun", "Vaultborn Tyrant"],
+  },
   "The Swarmlord": {
     style: "aggro",
     summary: "accélérer avec les terrains et les Signets, poser des Tyranides à marqueurs +1/+1, puis attaquer en masse avec Trygon Prime, Old One Eye et Winged Hive Tyrant",
     engine: ["The Swarmlord", "Trygon Prime", "Old One Eye", "Winged Hive Tyrant", "Clamavus", "Tyranid Prime", "Magus Lucea Kane", "Tyranid Harridan", "Bone Sabres", "Hardened Scales"],
+  },
+  "Wilhelt, the Rotcleaver": {
+    style: "value",
+    summary: "poser des Zombies et leurs seigneurs, les sacrifier pour piocher avec Wilhelt, drainer à chaque mort puis submerger avec les jetons",
+    engine: ["Wilhelt, the Rotcleaver", "Diregraf Captain", "Vengeful Dead", "Plague Belcher", "Undead Augur", "Headless Rider", "Death Baron", "Lord of the Accursed", "Diregraf Colossus", "Rooftop Storm", "Necroduality", "Graveborn Muse"],
+  },
+  "Isshin, Two Heavens as One": {
+    style: "aggro",
+    summary: "accélérer avec les talismans, poser Isshin puis les créatures qui se déclenchent en attaquant, et submerger la table de jetons attaquants",
+    engine: ["Isshin, Two Heavens as One", "Adeline, Resplendent Cathar", "Hero of Bladehold", "Leonin Warleader", "Brutal Hordechief", "Ingris Stingerquill", "Aurelia, the Warleader", "All-Out Assault", "Mishra, Claimed by Gix", "Otharri, Suns' Glory"],
   },
   "Doran, Besieged by Time": {
     style: "aggro",

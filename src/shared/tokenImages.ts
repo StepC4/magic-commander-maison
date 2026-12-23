@@ -1,5 +1,6 @@
 // Images des jetons (Scryfall). Fichier généré par `npm run fetch-token-images` : ne pas modifier à la main.
 export const TOKEN_IMAGES: Record<string, string> = {
+  "Mishra, Lost to Phyrexia|9/9|BR|": "https://cards.scryfall.io/normal/front/0/2/0220c1e9-07bc-44f0-b39e-ca345ec4ea28.jpg?1783920054",
  "Ape|3/3|G|": "https://cards.scryfall.io/normal/front/9/f/9fc2b0f6-f126-47a2-8316-febf92e90006.jpg?1793363555",
  "Bear|2/2|G|": "https://cards.scryfall.io/normal/front/3/1/31661af9-a40a-418c-82e3-b74aa14cc7c4.jpg?1785497718",
  "Beast|3/3|G|": "https://cards.scryfall.io/normal/front/c/a/ca8e8a9a-d673-4644-9eec-f4f549307d9b.jpg?1793363664",
@@ -9,12 +10,14 @@ export const TOKEN_IMAGES: Record<string, string> = {
  "Boar|2/2|G|": "https://cards.scryfall.io/normal/front/3/2/32ffd1ae-8ce6-4e84-a496-ffcfdd0460bc.jpg?1783903571",
  "Cadet|2/2||": "https://cards.scryfall.io/normal/front/8/f/8f4534d8-2783-484f-8ebf-a47b1cc4c6df.jpg?1789734318",
  "Cat|1/1|W|": "https://cards.scryfall.io/normal/front/2/8/2885d54c-9fb2-4f01-8937-54f8ac1ce5bc.jpg?1783908593",
+ "Cat|1/1|W|Lifelink": "https://cards.scryfall.io/normal/front/9/0/902fba98-92b7-461b-ac6e-29cb2c4e307f.jpg?1783907681",
  "Clue|/||": "https://cards.scryfall.io/normal/front/2/4/24c80ef6-747d-47b7-8e1f-148f5dfacc32.jpg?1793364960",
  "Construct (4/4)|4/4||": "https://cards.scryfall.io/normal/front/0/b/0bf43942-6814-4b31-9705-fd16336ed5ef.jpg?1783907672",
  "Construct|0/0||": "https://cards.scryfall.io/normal/front/3/8/3877d2d1-61f2-4295-b0fc-827965eaaefc.jpg?1783911690",
  "Construct|1/1||": "https://cards.scryfall.io/normal/front/3/f/3f695aef-e30a-4289-a9b8-24b5495c344e.jpg?1783915232",
  "Construct|1/1||Defender": "https://cards.scryfall.io/normal/front/2/7/277c8c56-11a6-4aff-aaee-b9572cc7c6ef.jpg?1783934210",
  "Dalek|3/3|B|Menace": "https://cards.scryfall.io/normal/front/8/f/8fde90b3-cd39-4ac5-b326-9ecc3d7d0d04.jpg?1783914705",
+ "Dinosaur|2/2|RW|Flying,Haste": "https://cards.scryfall.io/normal/front/3/4/3406b2d4-d227-4b03-801f-38230161c708.jpg?1783914700",
  "Dragon Elemental|4/4|R|Flying,Prowess": "https://cards.scryfall.io/normal/front/a/5/a59cf525-c9b6-4dc1-9f98-199436fb90f4.jpg?1783911679",
  "Dragon Spirit|5/5|R|Flying": "https://cards.scryfall.io/normal/front/a/4/a4c06e08-2026-471d-a6d0-bbb0f040420a.jpg?1783923715",
  "Dragon|4/4|R|Flying": "https://cards.scryfall.io/normal/front/7/f/7fc0760c-495a-4737-8d9e-4110344af99e.jpg?1789754835",
@@ -26,6 +29,7 @@ export const TOKEN_IMAGES: Record<string, string> = {
  "Elemental|4/4|UR|": "https://cards.scryfall.io/normal/front/8/b/8ba20bb4-a476-448d-bb39-23f8dd59e5a8.jpg?1783903570",
  "Elemental|5/5|RG|": "https://cards.scryfall.io/normal/front/1/a/1ab6cab4-a3a5-4b48-832a-1d486e8094a5.jpg?1783904329",
  "Elephant|3/3|G|": "https://cards.scryfall.io/normal/front/e/9/e96f22c0-b9c8-418a-8224-e7d0b2841bd2.jpg?1783902808",
+ "Elf Druid|1/1|G|": "https://cards.scryfall.io/normal/front/3/4/348b9211-e189-4c62-abdd-9778cfb84e16.jpg?1783915249",
  "Elf Warrior|1/1|G|": "https://cards.scryfall.io/normal/front/7/2/72ac66e9-4b4b-4540-b310-e7b3dc04c305.jpg?1791637257",
  "Faerie Rogue|1/1|B|Flying": "https://cards.scryfall.io/normal/front/0/9/096cbccf-cd00-49d6-9885-54ba68667c27.jpg?1783906763",
  "Faerie|1/1|UB|Flying": "https://cards.scryfall.io/normal/front/0/1/01524db2-c96f-4902-8394-bc7a7128e573.jpg?1783904325",
@@ -50,10 +54,12 @@ export const TOKEN_IMAGES: Record<string, string> = {
  "Hero|1/1||": "https://cards.scryfall.io/normal/front/1/7/17fa0c1f-6737-487c-9101-0bec2e586795.jpg?1783906126",
  "Horror|1/1|B|": "https://cards.scryfall.io/normal/front/1/d/1ddf9fb5-473f-44a2-98bd-93b4f7478d4f.jpg?1783922311",
  "Human Soldier|1/1|W|": "https://cards.scryfall.io/normal/front/6/0/6007af81-4541-4b55-90ea-03d365362ae5.jpg?1785497653",
+ "Human|1/1|W|": "https://cards.scryfall.io/normal/front/5/0/5054bb15-ddd5-4e5e-a9fd-6bdf255f7fd3.jpg?1783906807",
  "Hydra|1/1|G|": "https://cards.scryfall.io/normal/front/9/b/9bbc253b-6557-47bd-b3f3-9bc9ef6275f7.jpg?1783911122",
  "Illusion|1/1|U|": "https://cards.scryfall.io/normal/front/7/b/7bda0b63-fd0f-495d-9eb0-20057571c0ee.jpg?1787952525",
  "Inkling|2/1|WB|Flying": "https://cards.scryfall.io/normal/front/6/b/6bd5937e-115c-411f-b3f0-ab3410726b98.jpg?1791939866",
  "Insect|1/1|G|": "https://cards.scryfall.io/normal/front/9/8/98d54f5e-1584-48e7-bb8e-5bb1520c2d93.jpg?1793363638",
+ "Insect|1/1|UR|Flying,Haste": "https://cards.scryfall.io/normal/front/a/e/aeefb1d3-446f-4f07-9650-5b8c929f1ac9.jpg?1783916647",
  "Jace|/|U|": "https://cards.scryfall.io/normal/front/8/d/8d1e424f-6407-4f8c-bed2-eaf148237c81.jpg?1789738324",
  "Knight|2/2|WU|Vigilance": "https://cards.scryfall.io/normal/front/8/8/88439bfc-8942-473b-9e4f-863017788476.jpg?1783916669",
  "Kor Ally|1/1|W|": "https://cards.scryfall.io/normal/front/2/e/2e820517-9895-47ba-a9d7-11ed807dcc6d.jpg?1783915235",
@@ -76,6 +82,8 @@ export const TOKEN_IMAGES: Record<string, string> = {
  "Plaguebearer of Nurgle|1/3|B|": "https://cards.scryfall.io/normal/front/9/e/9e458d71-3b76-4088-93f6-b87649615f3c.jpg?1783920660",
  "Plant|0/1|G|": "https://cards.scryfall.io/normal/front/3/d/3db07715-d315-4361-8af5-ce68d20e6c08.jpg?1783904331",
  "Powerstone|/||": "https://cards.scryfall.io/normal/front/d/4/d45fe4b6-aeaf-4f84-b660-c7b482ed8512.jpg?1783919908",
+ "Rabbit|1/1|W|": "https://cards.scryfall.io/normal/front/6/3/63ae4f9c-ad6e-4d6a-89f1-653916bf5373.jpg?1783908592",
+ "Rebel|2/2|R|": "https://cards.scryfall.io/normal/front/6/a/6afbbdad-aeed-428a-b840-c33f59a18d0b.jpg?1783906141",
  "Rhino Warrior|4/4|G|": "https://cards.scryfall.io/normal/front/8/f/8f4188d4-a371-49be-ad33-ad87801ba99d.jpg?1783904331",
  "Robot|2/2||": "https://cards.scryfall.io/normal/front/c/4/c46f9a07-005c-44b7-8057-b2f00b274dd6.jpg?1783905782",
  "Rogue|2/2|B|": "https://cards.scryfall.io/normal/front/0/5/0526330e-40eb-4c5f-b0f5-5489839e5f44.jpg?1789737431",
@@ -95,6 +103,7 @@ export const TOKEN_IMAGES: Record<string, string> = {
  "Sliver|1/1||": "https://cards.scryfall.io/normal/front/b/f/bf7501ee-783d-49c6-b381-1db056360b40.jpg?1783905787",
  "Snake|1/1|G|": "https://cards.scryfall.io/normal/front/4/b/4bfc751d-af71-49ff-a8b2-0d3a20eb136a.jpg?1783907688",
  "Soldier|1/1||": "https://cards.scryfall.io/normal/front/a/3/a35d32fd-8dd5-41eb-a75f-3c9bc45b23bb.jpg?1783906791",
+ "Soldier|1/1|RW|Haste": "https://cards.scryfall.io/normal/front/a/a/aae7bdfe-fe14-4a18-b2b0-16e9175a0441.jpg?1783912044",
  "Soldier|1/1|W|": "https://cards.scryfall.io/normal/front/a/5/a58c2fc3-c07f-4f06-a9d5-1d0fe3dbde1f.jpg?1789737284",
  "Sorcerer Role|/||": "https://cards.scryfall.io/normal/front/6/b/6b8a810b-8538-41c3-a792-dbd1a1845faa.jpg?1783914994",
  "Spider|1/2|G|Reach": "https://cards.scryfall.io/normal/front/5/5/5547973c-b0df-4103-a657-ac20611bd600.jpg?1789754657",
@@ -119,7 +128,9 @@ export const TOKEN_IMAGES: Record<string, string> = {
  "Wizard|1/1|R|": "https://cards.scryfall.io/normal/front/4/d/4de5b65c-00c7-415a-92f3-cd1177372956.jpg?1783915230",
  "Wraith|3/3|B|Menace": "https://cards.scryfall.io/normal/front/9/a/9afb58e8-f5a7-49f9-8287-77757bd3268c.jpg?1783916058",
  "Wurm|6/6|G|": "https://cards.scryfall.io/normal/front/a/f/afcaaab8-47be-43a7-a6cf-dea6dedece0e.jpg?1783913153",
- "Zombie|2/2|B|": "https://cards.scryfall.io/normal/front/5/e/5e16386a-d478-475b-8e9b-edef62cae02b.jpg?1791637181"
+ "Zombie Army|0/0|B|": "https://cards.scryfall.io/normal/front/1/4/14474e29-27a4-475a-9d2c-eb1d6c146421.jpg?1789737477",
+ "Zombie|2/2|B|": "https://cards.scryfall.io/normal/front/5/e/5e16386a-d478-475b-8e9b-edef62cae02b.jpg?1791637181",
+ "Zombie|2/2|B|Decayed": "https://cards.scryfall.io/normal/front/b/0/b0d6fd21-48f0-4151-9671-762c25d95592.jpg?1783903573"
 };
 
 /** Image de secours par nom de jeton (quand la clé exacte, avec la force/endurance, est inconnue). */
@@ -136,6 +147,7 @@ export const TOKEN_IMAGES_BY_NAME: Record<string, string> = {
  "Construct": "https://cards.scryfall.io/normal/front/3/8/3877d2d1-61f2-4295-b0fc-827965eaaefc.jpg?1783911690",
  "Construct (4/4)": "https://cards.scryfall.io/normal/front/0/b/0bf43942-6814-4b31-9705-fd16336ed5ef.jpg?1783907672",
  "Dalek": "https://cards.scryfall.io/normal/front/8/f/8fde90b3-cd39-4ac5-b326-9ecc3d7d0d04.jpg?1783914705",
+ "Dinosaur": "https://cards.scryfall.io/normal/front/3/4/3406b2d4-d227-4b03-801f-38230161c708.jpg?1783914700",
  "Dragon": "https://cards.scryfall.io/normal/front/7/f/7fc0760c-495a-4737-8d9e-4110344af99e.jpg?1789754835",
  "Dragon Elemental": "https://cards.scryfall.io/normal/front/a/5/a59cf525-c9b6-4dc1-9f98-199436fb90f4.jpg?1783911679",
  "Dragon Spirit": "https://cards.scryfall.io/normal/front/a/4/a4c06e08-2026-471d-a6d0-bbb0f040420a.jpg?1783923715",
@@ -144,6 +156,7 @@ export const TOKEN_IMAGES_BY_NAME: Record<string, string> = {
  "Eldrazi Spawn": "https://cards.scryfall.io/normal/front/c/7/c74a7492-ed7b-4037-aa5c-bcfabe4c8951.jpg?1783903463",
  "Elemental": "https://cards.scryfall.io/normal/front/8/b/8ba20bb4-a476-448d-bb39-23f8dd59e5a8.jpg?1783903570",
  "Elephant": "https://cards.scryfall.io/normal/front/e/9/e96f22c0-b9c8-418a-8224-e7d0b2841bd2.jpg?1783902808",
+ "Elf Druid": "https://cards.scryfall.io/normal/front/3/4/348b9211-e189-4c62-abdd-9778cfb84e16.jpg?1783915249",
  "Elf Warrior": "https://cards.scryfall.io/normal/front/7/2/72ac66e9-4b4b-4540-b310-e7b3dc04c305.jpg?1791637257",
  "Faerie": "https://cards.scryfall.io/normal/front/0/1/01524db2-c96f-4902-8394-bc7a7128e573.jpg?1783904325",
  "Faerie Rogue": "https://cards.scryfall.io/normal/front/0/9/096cbccf-cd00-49d6-9885-54ba68667c27.jpg?1783906763",
@@ -165,6 +178,7 @@ export const TOKEN_IMAGES_BY_NAME: Record<string, string> = {
  "Golem (vol)": "https://cards.scryfall.io/normal/front/d/d/ddd97e96-5757-4226-b3d0-b460406cd58f.jpg?1783907673",
  "Hero": "https://cards.scryfall.io/normal/front/1/7/17fa0c1f-6737-487c-9101-0bec2e586795.jpg?1783906126",
  "Horror": "https://cards.scryfall.io/normal/front/1/d/1ddf9fb5-473f-44a2-98bd-93b4f7478d4f.jpg?1783922311",
+ "Human": "https://cards.scryfall.io/normal/front/5/0/5054bb15-ddd5-4e5e-a9fd-6bdf255f7fd3.jpg?1783906807",
  "Human Soldier": "https://cards.scryfall.io/normal/front/6/0/6007af81-4541-4b55-90ea-03d365362ae5.jpg?1785497653",
  "Hydra": "https://cards.scryfall.io/normal/front/9/b/9bbc253b-6557-47bd-b3f3-9bc9ef6275f7.jpg?1783911122",
  "Illusion": "https://cards.scryfall.io/normal/front/7/b/7bda0b63-fd0f-495d-9eb0-20057571c0ee.jpg?1787952525",
@@ -192,6 +206,8 @@ export const TOKEN_IMAGES_BY_NAME: Record<string, string> = {
  "Plaguebearer of Nurgle": "https://cards.scryfall.io/normal/front/9/e/9e458d71-3b76-4088-93f6-b87649615f3c.jpg?1783920660",
  "Plant": "https://cards.scryfall.io/normal/front/3/d/3db07715-d315-4361-8af5-ce68d20e6c08.jpg?1783904331",
  "Powerstone": "https://cards.scryfall.io/normal/front/d/4/d45fe4b6-aeaf-4f84-b660-c7b482ed8512.jpg?1783919908",
+ "Rabbit": "https://cards.scryfall.io/normal/front/6/3/63ae4f9c-ad6e-4d6a-89f1-653916bf5373.jpg?1783908592",
+ "Rebel": "https://cards.scryfall.io/normal/front/6/a/6afbbdad-aeed-428a-b840-c33f59a18d0b.jpg?1783906141",
  "Rhino Warrior": "https://cards.scryfall.io/normal/front/8/f/8f4188d4-a371-49be-ad33-ad87801ba99d.jpg?1783904331",
  "Robot": "https://cards.scryfall.io/normal/front/c/4/c46f9a07-005c-44b7-8057-b2f00b274dd6.jpg?1783905782",
  "Rogue": "https://cards.scryfall.io/normal/front/0/5/0526330e-40eb-4c5f-b0f5-5489839e5f44.jpg?1789737431",
@@ -225,5 +241,6 @@ export const TOKEN_IMAGES_BY_NAME: Record<string, string> = {
  "Wizard": "https://cards.scryfall.io/normal/front/0/4/04ae24bf-0b24-4996-afae-7bf9f9d7471c.jpg?1783906124",
  "Wraith": "https://cards.scryfall.io/normal/front/9/a/9afb58e8-f5a7-49f9-8287-77757bd3268c.jpg?1783916058",
  "Wurm": "https://cards.scryfall.io/normal/front/a/f/afcaaab8-47be-43a7-a6cf-dea6dedece0e.jpg?1783913153",
- "Zombie": "https://cards.scryfall.io/normal/front/5/e/5e16386a-d478-475b-8e9b-edef62cae02b.jpg?1791637181"
+ "Zombie": "https://cards.scryfall.io/normal/front/5/e/5e16386a-d478-475b-8e9b-edef62cae02b.jpg?1791637181",
+ "Zombie Army": "https://cards.scryfall.io/normal/front/1/4/14474e29-27a4-475a-9d2c-eb1d6c146421.jpg?1789737477"
 };

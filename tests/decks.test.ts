@@ -23,7 +23,7 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 34 decks", () => {
+  it("contient les 39 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Alela's Pesky Faeries",
       "Anim Pakal, Thousandth Moon",
@@ -35,14 +35,18 @@ describe("decks de départ", () => {
       "Daretti, Scrap Savant",
       "Electro, Assaulting Battery",
       "Excava, the Risen Past",
+      "Isshin, Two Heavens as One",
       "Jan Jansen, Chaos Crafter",
       "Jhoira, Ageless Innovator",
       "Jhoira, Weatherlight Captain",
       "Kenrith, the Returned King",
       "Killian, Decisive Mentor",
       "Kykar, Wind's Fury",
+      "Lathril, Blade of the Elves",
       "Marchesa, the Black Rose",
+      "Niv-Mizzet, Parun",
       "Organic Free-Range Aristocrats",
+      "Pantlaza, Sun-Favored",
       "Pashalik Mons Goblins",
       "Sai, Master Thopterist",
       "Superfriends",
@@ -55,6 +59,7 @@ describe("decks de départ", () => {
       "Urza, Lord High Artificer",
       "Voja, Jaws of the Conclave",
       "Vorel of the Hull Clade",
+      "Wilhelt, the Rotcleaver",
       "Witherbloom, the Balancer",
       "Zellix, Sanity Flayer",
       "Zimone, Infinite Analyst",
