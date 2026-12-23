@@ -135,6 +135,7 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
     p.ancestry = 0;
     p.treasureMana = 0;
     if (p.barracksMana !== undefined) p.barracksMana = 0;
+    if (p.tecutlanMana !== undefined) p.tecutlanMana = 0;
     if (p.palaceMana !== undefined) p.palaceMana = 0;
     if (p.creatureMana !== undefined) p.creatureMana = 0;
     if (p.growMana !== undefined) p.growMana = 0;
@@ -146,8 +147,13 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
     case "untap":
       for (const active of activeTeam(state).map((id) => state.players[id])) {
         // Les permanents hors phase reviennent avant le dégagement.
-        for (const iid of [...state.phased]) {
-          if (state.cards[iid]?.controller !== active.id) continue;
+        // Une Aura ou un Équipement hors phase avec son porteur revient avec lui.
+        const phasingIn = state.phased.filter((i) => {
+          const c = state.cards[i];
+          const host = c?.attachedTo && state.phased.includes(c.attachedTo) ? state.cards[c.attachedTo] : c;
+          return host?.controller === active.id;
+        });
+        for (const iid of phasingIn) {
           state.phased.splice(state.phased.indexOf(iid), 1);
           state.battlefield.push(iid);
         }
@@ -248,7 +254,8 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       // En duel et en Troll à deux têtes (810.6), le joueur ou l'équipe qui commence ne pioche pas à son premier tour.
       const skip = state.turn === 1 && (state.players.length === 2 || isTwoHeaded(state));
       for (const id of activeTeam(state)) {
-        if (!skip) drawCards(state, id, 1);
+        // Necropotence : pas de pioche à l'étape de pioche.
+        if (!skip && !battlefieldOf(state, id).some((c) => c.name === "Necropotence")) drawCards(state, id, 1);
         state.events.push({ kind: "drawStep", player: id });
       }
       return;
@@ -267,6 +274,7 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
       return;
     case "main2":
       for (const id of activeTeam(state)) mainPhaseMana(state, id);
+      for (const id of activeTeam(state)) state.events.push({ kind: "secondMain", player: id });
       return;
     case "beginCombat":
       state.combat = { attacks: [], blocks: [], blockersDeclared: [], attackersDeclared: false, struckFirst: [] };

@@ -81,21 +81,46 @@ function afterLook(state: GameState, player: number, then: Record<string, unknow
 // ───────────────────────── Explorer (jeton Carte) ─────────────────────────
 
 export function explore(db: CardDb, state: GameState, iid: string) {
-  const inst = alive(state, iid);
-  if (!inst) return;
-  const p = state.players[inst.controller];
-  const top = p.library[0];
-  if (!top) return;
-  const card = cardData(db, state.cards[top]);
-  log(state, `${inst.name} explore : ${card.name}.`);
-  if (isLand(card)) {
-    moveCard(state, top, "hand");
-    return;
-  }
-  addCounters(state, iid, "+1/+1", 1);
-  askYesNo(state, inst.controller, `Explorer : mettre ${card.name} au cimetière (sinon elle reste sur le dessus) ?`, "exploreYard", { iid: top });
+  exploreAll(db, state, [iid]);
 }
 
-defineChoice("exploreYard", (_db, state, _p, answer, data) => {
+/** Plusieurs explorations à la suite (Hakbal) : la suivante attend la réponse sur la carte révélée. */
+export function exploreAll(db: CardDb, state: GameState, iids: string[]) {
+  const queue: string[] = [];
+  for (const iid of iids) {
+    const inst = alive(state, iid);
+    if (!inst) continue;
+    // Topography Tracker : « à la place, elle explore, puis elle explore de nouveau ».
+    const extra = state.battlefield.filter((i) => state.cards[i]?.name === "Topography Tracker" && state.cards[i].controller === inst.controller && !state.cards[i].suppressed).length;
+    for (let n = 0; n <= extra; n++) queue.push(iid);
+  }
+  runExplore(db, state, queue);
+}
+
+function runExplore(db: CardDb, state: GameState, queue: string[]) {
+  const [iid, ...rest] = queue;
+  if (iid === undefined) return;
+  const inst = alive(state, iid);
+  const p = inst ? state.players[inst.controller] : undefined;
+  if (!inst || !p) return runExplore(db, state, rest);
+  const top = p.library[0];
+  if (!top) {
+    addCounters(state, iid, "+1/+1", 1);
+    state.events.push({ kind: "explored", iid, player: inst.controller, amount: 0 });
+    return runExplore(db, state, rest);
+  }
+  const card = cardData(db, state.cards[top]);
+  log(state, `${inst.name} explore : ${card.name}.`);
+  state.events.push({ kind: "explored", iid, player: inst.controller, amount: isLand(card) ? 1 : 0 });
+  if (isLand(card)) {
+    moveCard(state, top, "hand");
+    return runExplore(db, state, rest);
+  }
+  addCounters(state, iid, "+1/+1", 1);
+  askYesNo(state, inst.controller, `Explorer : mettre ${card.name} au cimetière (sinon elle reste sur le dessus) ?`, "exploreYard", { iid: top, rest });
+}
+
+defineChoice("exploreYard", (db, state, _p, answer, data) => {
   if (answer.yes && state.cards[data.iid as string]?.zone === "library") moveCard(state, data.iid as string, "graveyard");
+  runExplore(db, state, (data.rest as string[] | undefined) ?? []);
 });

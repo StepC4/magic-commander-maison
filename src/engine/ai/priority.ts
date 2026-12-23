@@ -102,6 +102,12 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
   if (vorelFirst) return vorelFirst;
   const topIsMine = s.stack.length > 0 && s.stack[s.stack.length - 1].controller === me;
   if (topIsMine) return pass;
+  // Necropotence : en deuxième phase principale, payer des PV jusqu'à sept cartes (main et cartes en attente), sans descendre sous 12 PV.
+  if (main && s.step === "main2" && s.players[me].life > 12) {
+    const necro = s.battlefield.find((i) => s.cards[i].controller === me && s.cards[i].name === "Necropotence");
+    const waiting = (s.delayed ?? []).filter((d) => d.key === "edNecro" && d.controller === me).length;
+    if (necro && s.players[me].hand.length + waiting < 7 && s.players[me].library.length > 10) return [{ type: "activate", player: me, iid: necro, ability: 0, x: 0, targets: [] }];
+  }
 
   // 0. Un combo gagnant est prêt (Kiki-Jiki + Pestermite, Animar + Ancestral Statue + Walking Ballista…) : on le joue.
   const combo = safe(() => comboPriority(db, s, me), null);

@@ -1,8 +1,8 @@
 // Moteur : actions basées sur l'état et départ d'un joueur.
 import type { CardDb } from "../../shared/cards.ts";
 import { scriptFor } from "../cardScripts.ts";
-import { cardData, isCreature, toughness, hasKeyword, isPlaneswalker, withStaticScope, isLegendary, isRingBearer, isSliverCard, battlefieldOf } from "../characteristics.ts";
-import { regenerate, moveCard, log, livingPlayers, nextPlayer } from "../ops.ts";
+import { cardData, isCreature, toughness, hasKeyword, isPlaneswalker, withStaticScope, isLegendary, isRingBearer, isSliverCard, battlefieldOf, protectedFrom } from "../characteristics.ts";
+import { regenerate, moveCard, log, livingPlayers, nextPlayer, cantLose, umbraSaves } from "../ops.ts";
 import { isTwoHeaded, TWO_HEADED_POISON, teamOf, teamName } from "../teams.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { keepHand } from "./pending.ts";
@@ -38,7 +38,7 @@ function checkPermanents(db: CardDb, state: GameState): boolean {
       const t = toughness(db, state, inst);
       const indestructible = hasKeyword(db, state, inst, "Indestructible");
       if (t <= 0 || (!indestructible && (inst.damage >= t || (inst.deathtouched && inst.damage > 0)))) {
-        if (t > 0 && regenerate(state, inst)) {
+        if (t > 0 && (umbraSaves(state, db, inst) || regenerate(state, inst))) {
           changed = true;
           continue;
         }
@@ -65,8 +65,22 @@ function checkPermanents(db: CardDb, state: GameState): boolean {
     }
     if (inst.attachedTo && state.cards[inst.attachedTo]?.zone !== "battlefield") delete inst.attachedTo;
     if (inst.enchantedPlayer !== undefined && (!state.players[inst.enchantedPlayer] || state.players[inst.enchantedPlayer].lost)) delete inst.enchantedPlayer;
+    // Protection, Daybreak Coronet, Véhicule : une Aura ou un Équipement illégalement attaché se détache.
+    if (inst.attachedTo && (card.typeLine.includes("Aura") || card.typeLine.includes("Equipment"))) {
+      const host = state.cards[inst.attachedTo];
+      const aura = card.typeLine.includes("Aura");
+      const illegal =
+        protectedFrom(db, host, card.colors, state) ||
+        (inst.name === "Daybreak Coronet" && !state.battlefield.some((i) => i !== iid && state.cards[i].attachedTo === host.iid && cardData(db, state.cards[i]).typeLine.includes("Aura"))) ||
+        (host.vehicle && !isCreature(cardData(db, host)) && inst.name !== "Swift Reconfiguration");
+      if (illegal) {
+        delete inst.attachedTo;
+        changed = true;
+        if (aura) log(state, `${inst.name} est attachée illégalement et va au cimetière.`);
+      }
+    }
     // Une aura qui n'enchante plus rien va au cimetière.
-    if (!inst.attachedTo && inst.enchantedPlayer === undefined && card.typeLine.includes("Aura")) {
+    if (!inst.attachedTo && inst.enchantedPlayer === undefined && card.typeLine.includes("Aura") && !inst.bestowed) {
       moveCard(state, iid, "graveyard");
       log(state, `${inst.name} n'enchante plus rien et va au cimetière.`);
       changed = true;
@@ -107,6 +121,12 @@ export function checkStateBased(db: CardDb, state: GameState) {
       if (p.lostReason) reasons.push(p.lostReason);
       const cmd = Object.entries(p.commanderDamage).find(([, d]) => d >= 21);
       if (cmd) reasons.push(`a reçu 21 blessures de ${state.cards[cmd[0]]?.name ?? "commandant"}`);
+      // Herald of Eternal Dawn : aucune de ces raisons ne fait perdre (la pioche dans le vide et la victoire adverse sont oubliées).
+      if (reasons.length && cantLose(state, p.id)) {
+        p.drewFromEmpty = false;
+        delete p.lostReason;
+        continue;
+      }
       if (reasons.length && state.step !== "mulligan") {
         p.lost = true;
         changed = true;
@@ -302,6 +322,8 @@ function syncHostEffects(db: CardDb, state: GameState) {
       delete host.goadForever;
       delete host.auraGoad;
     }
+    if (effects.some((e) => e.fx!.vehicle)) host.vehicle = true;
+    else delete host.vehicle;
     const anim = effects.find((e) => e.fx!.animated);
     if (anim) {
       if (!host.animated || host.auraAnimated) {

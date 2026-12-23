@@ -35,7 +35,7 @@ const yourLandfall: TriggeredAbility["condition"] = (_db, _s, me, e) => e.player
 const evoke = (cost: string, summary: string): SpellScript => ({ targets: [], summary, alt: [{ key: "evoke", label: `Évocation ${cost}`, cost, targets: [] }], resolve: () => undefined });
 
 /** Rappel (encore) : depuis le cimetière, un jeton copie par adversaire qui doit l'attaquer, sacrifié à la prochaine étape de fin. */
-function encore(cost: string): ActivatedAbility {
+export function encore(cost: string): ActivatedAbility {
   return {
     label: `Rappel ${cost}`,
     zone: "graveyard",

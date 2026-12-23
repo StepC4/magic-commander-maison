@@ -1,7 +1,7 @@
 // Ward (protection) : ce que coûte le fait de cibler un permanent, pour le moteur (déclenchement) et l'IA (choix des cibles).
 import type { CardDb } from "../shared/cards.ts";
-import { abilitiesLost, cardData, grantsFor } from "./characteristics.ts";
-import type { CardInstance, GameState } from "./types.ts";
+import { abilitiesLost, cardData, grantsFor, hasCreatureType } from "./characteristics.ts";
+import type { CardInstance, GameState, Target } from "./types.ts";
 
 export interface WardCost {
   /** Ward {N} : mana générique à payer. */
@@ -31,4 +31,15 @@ export function wardCost(db: CardDb, state: GameState, t: CardInstance): WardCos
 
 export function hasWard(w: WardCost): boolean {
   return w.mana > 0 || w.life > 0 || w.discard || w.sacrifice;
+}
+
+/** Kopala, Warden of Waves : {2} de plus par Kopala adverse dont un Ondin est ciblé par ce sort ou cette capacité. */
+export function kopalaTax(db: CardDb, state: GameState, player: number, targets: Target[]): number {
+  let tax = 0;
+  for (const i of state.battlefield) {
+    const k = state.cards[i];
+    if (!k || k.name !== "Kopala, Warden of Waves" || k.controller === player || abilitiesLost(db, state, k)) continue;
+    if (targets.some((t) => t.kind === "card" && state.cards[t.iid]?.zone === "battlefield" && state.cards[t.iid].controller === k.controller && hasCreatureType(db, state, state.cards[t.iid], "Merfolk"))) tax += 2;
+  }
+  return tax;
 }

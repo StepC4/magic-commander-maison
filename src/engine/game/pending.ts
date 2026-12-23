@@ -196,6 +196,7 @@ defineChoice("chooseType", (_db, state, _player, answer, data) => {
   if (!inst || !type) return;
   inst.chosenType = type;
   log(state, `${inst.name} : type choisi « ${type} ».`);
+  choiceHandler(`typeChosen:${inst.name}`)?.(_db, state, _player, {}, { iid: inst.iid });
 });
 
 defineChoice("readAhead", (_db, state, player, answer, data) => {

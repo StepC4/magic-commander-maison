@@ -31,6 +31,11 @@ export interface GamePlan {
 
 /** Plans des decks de départ, par commandant. */
 export const PLANS: Record<string, GamePlan> = {
+  "Light-Paws, Emperor's Voice": {
+    style: "aggro",
+    summary: "poser Light-Paws tôt, l'habiller d'Auras (chaque Aura lancée en cherche une autre) et attaquer à 21 blessures de commandant",
+    engine: ["Light-Paws, Emperor's Voice", "All That Glitters", "Ethereal Armor", "Daybreak Coronet", "Celestial Mantle", "Mantle of the Ancients", "Brilliant Wings"],
+  },
   "Animar, Soul of Elements": {
     style: "combo",
     summary: "accélérer, poser Animar tôt, enchaîner les créatures de moins en moins chères puis assembler un combo",
@@ -136,6 +141,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer avec les cailloux, garder des contresorts, puis lancer Niv-Mizzet (ou The Locust God) et piocher avec les roues et les éphémères pour blesser ou créer des Insectes",
     engine: ["Niv-Mizzet, Parun", "The Locust God", "Arjun, the Shifting Flame", "Mindmoil", "Veyran, Voice of Duality", "Jace's Archivist", "Archmage Emeritus", "Guttersnipe", "Underworld Breach"],
   },
+  "Edgar Markov": {
+    style: "aggro",
+    summary: "poser des Vampires à bas coût (chaque Vampire lancé crée un jeton), les renforcer avec les seigneurs, lancer Edgar et attaquer en masse ; Exquisite Blood avec Vito ou Sanctum Seeker draine la table",
+    engine: ["Edgar Markov", "Legion Lieutenant", "Captivating Vampire", "Sanctum Seeker", "Vito, Thorn of the Dusk Rose", "Exquisite Blood", "Bloodline Keeper // Lord of Lineage", "Cordial Vampire", "Drana, Liberator of Malakir", "Cathars' Crusade"],
+  },
   "Marchesa, the Black Rose": {
     style: "value",
     summary: "accélérer avec les Signets, poser des créatures qui font quelque chose en arrivant, les rejouer avec Panharmonicon, Conjurer's Closet et Thassa, sacrifier avec Viscera Seer et finir avec Gray Merchant ou les Titans",
@@ -151,10 +161,20 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "poser beaucoup d'Elfes accélérateurs, les renforcer avec les seigneurs, puis drainer avec Lathril (dix Elfes engagés) ou attaquer avec Ezuri",
     engine: ["Lathril, Blade of the Elves", "Ezuri, Renegade Leader", "Elvish Archdruid", "Heritage Druid", "Imperious Perfect", "Canopy Tactician", "Immaculate Magistrate", "Wolverine Riders", "Quest for Renewal", "Parallel Lives"],
   },
+  "Lord Windgrace": {
+    style: "value",
+    summary: "poser des terrains en plus, les faire revenir du cimetière, profiter des atterrissages et garder ses planeswalkers en jeu",
+    engine: ["Lord Windgrace", "Crucible of Worlds", "Captain Kathryn Janeway", "Dryad of the Ilysian Grove", "The Gitrog Monster", "Blossoming Tortoise", "Sapling Nursery", "Valakut Exploration", "Liliana, Dreadhorde General", "Disa the Restless"],
+  },
   "Pantlaza, Sun-Favored": {
     style: "aggro",
     summary: "accélérer le mana, poser Pantlaza puis de gros Dinosaures pour enchaîner les découvertes, faire combattre et attaquer en masse avec Gishath, Ghalta ou Akroma's Memorial",
     engine: ["Pantlaza, Sun-Favored", "Gishath, Sun's Avatar", "Ghalta, Stampede Tyrant", "Akroma's Memorial", "Devil Dinosaur", "Dinosaurs on a Spaceship", "Zacama, Primal Calamity", "Sylvan Library", "Chimil, the Inner Sun", "Vaultborn Tyrant"],
+  },
+  "Hakbal of the Surging Soul": {
+    style: "aggro",
+    summary: "poser des Ondins bon marché, les faire explorer avec Hakbal au début de chaque combat, les renforcer avec les seigneurs, puis attaquer en masse (traversée des îles, pioche)",
+    engine: ["Hakbal of the Surging Soul", "Lord of Atlantis", "Attuma, Atlantean Warlord", "Mist Dancer", "Seafloor Oracle", "Nicanzil, Current Conductor", "Topography Tracker", "Deeproot Waters", "Deeproot Pilgrimage", "Sphere Grid", "Tatyova, Benthic Druid"],
   },
   "The Swarmlord": {
     style: "aggro",
@@ -165,6 +185,11 @@ export const PLANS: Record<string, GamePlan> = {
     style: "value",
     summary: "poser des Zombies et leurs seigneurs, les sacrifier pour piocher avec Wilhelt, drainer à chaque mort puis submerger avec les jetons",
     engine: ["Wilhelt, the Rotcleaver", "Diregraf Captain", "Vengeful Dead", "Plague Belcher", "Undead Augur", "Headless Rider", "Death Baron", "Lord of the Accursed", "Diregraf Colossus", "Rooftop Storm", "Necroduality", "Graveborn Muse"],
+  },
+  "Giada, Font of Hope": {
+    style: "aggro",
+    summary: "poser Giada tôt, enchaîner des Anges de plus en plus gros et frapper dans les airs en gagnant des points de vie",
+    engine: ["Giada, Font of Hope", "Lyra Dawnbringer", "Righteous Valkyrie", "Archangel of Thune", "Herald of War", "Exemplar of Light", "Sephara, Sky's Blade", "Emeria Shepherd", "Serra's Emissary"],
   },
   "Isshin, Two Heavens as One": {
     style: "aggro",

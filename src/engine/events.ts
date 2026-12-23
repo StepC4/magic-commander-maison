@@ -159,6 +159,20 @@ export function processEvents(db: CardDb, state: GameState) {
     }
     // Une créature (jeton compris) est morte ce tour-ci (Barad-dûr).
     if (event.kind === "dies" && event.snapshot && isCreature(cardData(db, event.snapshot))) state.creatureDiedTurn = state.turn;
+    // Adarkar Valkyrie, Together Forever : la créature marquée meurt ce tour-ci, sa carte revient.
+    if (event.kind === "dies" && event.iid && event.snapshot && !event.snapshot.isToken && event.snapshot.deathReturn?.turn === state.turn) {
+      const d = event.snapshot.deathReturn;
+      state.triggers.push(keywordTrigger(state, "deathReturn", d.controller, `${event.snapshot.name} meurt : la carte revient`, event, event.iid));
+    }
+    // Breathkeeper Seraph : la créature appariée qui meurt peut revenir au prochain entretien.
+    if (event.kind === "dies" && event.iid && event.snapshot && !event.snapshot.isToken && event.snapshot.pairedWith) {
+      const mate = diedTogether.get(event.snapshot.pairedWith) ?? state.cards[event.snapshot.pairedWith];
+      if (event.snapshot.name === "Breathkeeper Seraph" || mate?.name === "Breathkeeper Seraph") state.triggers.push(keywordTrigger(state, "seraphReturn", event.snapshot.controller, `${event.snapshot.name} meurt : la renvoyer à ton prochain entretien ?`, event, event.iid));
+    }
+    // Serra Paragon : le permanent joué grâce à elle est exilé quand il va au cimetière, et tu gagnes 2 PV.
+    if (event.kind === "leaves" && event.iid && event.snapshot?.paragon && state.cards[event.iid]?.zone === "graveyard") {
+      state.triggers.push(keywordTrigger(state, "paragonExile", event.snapshot.controller, `${event.snapshot.name} : exilé, tu gagnes 2 PV (Serra Paragon)`, event, event.iid));
+    }
     // L'Anneau : capacités du porteur selon le niveau de son contrôleur.
     ringTriggers(db, state, event);
     // Mishra's Bauble, Urza's Bauble : piocher au début du prochain entretien.
@@ -433,6 +447,13 @@ export function processEvents(db: CardDb, state: GameState) {
         if (ab.event === "timeRemoved" && ab.condition(db, state, card, event)) state.triggers.push(triggerItem(state, card, ab, `${card.name}#t${i}`, event));
       });
     }
+    // Éminence d'Edgar Markov depuis la zone de commandement.
+    if (event.kind === "cast" && event.player !== undefined && event.iid && state.cards[event.iid] && hasCreatureType(db, state, state.cards[event.iid], "Vampire"))
+      for (const iid of state.players[event.player].command)
+        if (iid !== event.iid && state.cards[iid]?.name === "Edgar Markov") state.triggers.push(keywordTrigger(state, "edgarEminence", event.player, "Edgar Markov — éminence : un jeton Vampire 1/1", event, iid));
+    // Folie.
+    if (event.kind === "exiled" && event.from === "hand" && event.iid && state.cards[event.iid]?.madness)
+      state.triggers.push(keywordTrigger(state, "madness", state.cards[event.iid].owner, `${state.cards[event.iid].name} : folie`, event, event.iid));
     // Cascade d'un sort qui a ce mot-clé lui-même.
     if (event.kind === "cast" && event.iid && state.cards[event.iid]) {
       const spell = state.cards[event.iid];

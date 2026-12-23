@@ -26055,50 +26055,6 @@
    "duel": true
   }
  },
- "invasion of dominaria // serra faithkeeper": {
-  "id": "dcbd8b15-e5fd-4f0d-ba2d-06f018b64fb3",
-  "name": "Invasion of Dominaria // Serra Faithkeeper",
-  "manaCost": "{2}{W}",
-  "cmc": 3,
-  "typeLine": "Battle — Siege // Creature — Angel",
-  "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, you gain 4 life and draw a card.\n//\nFlying, vigilance",
-  "colors": [
-   "W"
-  ],
-  "colorIdentity": [
-   "W"
-  ],
-  "keywords": [
-   "Flying",
-   "Vigilance",
-   "Transform"
-  ],
-  "image": "https://cards.scryfall.io/normal/front/7/e/7e784d3d-0c6d-4ce5-beb5-edd2adb32385.jpg?1783917066",
-  "imageSmall": "https://cards.scryfall.io/small/front/7/e/7e784d3d-0c6d-4ce5-beb5-edd2adb32385.jpg?1783917066",
-  "faces": [
-   {
-    "name": "Invasion of Dominaria",
-    "manaCost": "{2}{W}",
-    "typeLine": "Battle — Siege",
-    "oracleText": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, you gain 4 life and draw a card.",
-    "image": "https://cards.scryfall.io/normal/front/7/e/7e784d3d-0c6d-4ce5-beb5-edd2adb32385.jpg?1783917066"
-   },
-   {
-    "name": "Serra Faithkeeper",
-    "manaCost": "",
-    "typeLine": "Creature — Angel",
-    "oracleText": "Flying, vigilance",
-    "power": "4",
-    "toughness": "4",
-    "image": "https://cards.scryfall.io/normal/back/7/e/7e784d3d-0c6d-4ce5-beb5-edd2adb32385.jpg?1783917066"
-   }
-  ],
-  "layout": "transform",
-  "legal": {
-   "commander": true,
-   "duel": true
-  }
- },
  "inventors' fair": {
   "id": "91d4a5fe-fd6d-4b14-a63f-61b4d0ecd9c4",
   "name": "Inventors' Fair",

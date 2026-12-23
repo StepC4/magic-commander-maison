@@ -171,6 +171,7 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
   for (const a of attacks) {
     const inst = state.cards[a.attacker];
     inst.attackedTurn = state.turn;
+    if (!a.planeswalker) inst.activations[`attacked${a.defender}`] = 1; // Angel of Destiny
     if (!hasKeyword(db, state, inst, "Vigilance")) {
       inst.tapped = true;
       state.events.push({ kind: "tapped", iid: a.attacker, player });
@@ -206,7 +207,7 @@ const NUMBER_WORDS: Record<string, number> = { an: 1, one: 1, two: 2, three: 3, 
 /** Nombre de créatures qu'un bloqueur peut bloquer (« can block an additional creature each combat », « any number of creatures »). */
 export function maxBlocks(db: CardDb, state: GameState, inst: CardInstance): number {
   if (abilitiesLost(db, state, inst)) return 1;
-  if (inst.grants.includes("BlockAny")) return Infinity;
+  if (inst.grants.includes("BlockAny") || hasKeyword(db, state, inst, "BlockAny")) return Infinity;
   const text = cardData(db, inst).oracleText;
   if (/can block any number of creatures/i.test(text)) return Infinity;
   const m = /can block (an|one|two|three|four|five) additional creatures? each combat/i.exec(text);

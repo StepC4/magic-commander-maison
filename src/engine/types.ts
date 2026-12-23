@@ -72,6 +72,8 @@ export interface CardInstance {
   typeSwaps?: [string, string][];
   /** Vraska, Betrayal's Sting : le permanent devient un artefact Trésor (il perd ses autres types et capacités). */
   typeOverride?: string;
+  /** Swift Reconfiguration : le permanent est un artefact Véhicule (créature seulement s'il est piloté). */
+  vehicle?: boolean;
   isCommander: boolean;
   isToken: boolean;
   /** Pour un jeton : ses caractéristiques (il n'existe pas dans la base de cartes). */
@@ -84,6 +86,13 @@ export interface CardInstance {
   basePT?: [number, number];
   /** Rebond : joueur qui pourra relancer la carte à son prochain entretien (Ojer Pakpatiq). */
   rebound?: number;
+  /** Adarkar Valkyrie, Together Forever : si elle meurt ce tour-ci, la carte revient (champ de bataille ou main). */
+  deathReturn?: { turn: number; to: "battlefield" | "hand"; controller: number };
+  /** Serra Paragon : sort ou terrain joué depuis le cimetière grâce à elle (sur la pile), puis capacité gagnée par le permanent. */
+  paragonCast?: boolean;
+  paragon?: boolean;
+  /** Serra's Emissary : type de carte choisi à l'arrivée. */
+  chosenCardType?: string;
   /** Écho : joueur dont le coût d'écho a déjà été traité pour ce permanent. */
   echoPaid?: number;
   /** Mots-clés gagnés jusqu'à la fin du tour. */
@@ -94,10 +103,16 @@ export interface CardInstance {
   castMode?: string;
   /** Type de créature choisi en arrivant (Cavern of Souls, Herald's Horn…). */
   chosenType?: string;
+  /** Défaussée avec la folie : en exil, en attente d'être lancée. */
+  madness?: boolean;
   /** Boucliers de régénération jusqu'à la fin du tour. */
   regen?: number;
   /** Exilée « jusqu'à ce que » ce permanent quitte le champ de bataille. */
   exiledBy?: string;
+  /** Capacité d'épuisement (exhaust) déjà activée. */
+  exhausted?: boolean;
+  /** Devenu une Île tant que ce permanent reste sur le champ de bataille (Tide Shaper). */
+  tideIsland?: string;
   /** Sacrifiée au début de la prochaine étape de fin (encore…). */
   sacrificeAtEnd?: boolean;
   /** Doit attaquer ce joueur ce tour-ci si elle le peut. */
@@ -201,6 +216,16 @@ export interface CardInstance {
   eotControl?: number;
   /** Carte transformable retournée sur sa face arrière (convertir : Blitzwing). */
   transformed?: boolean;
+  /** Lancé pour son coût d'imminence (pas une créature tant qu'il a des marqueurs « temps »). */
+  impending?: boolean;
+  /** Lancé avec l'octroi : une aura tant qu'il est attaché. */
+  bestowed?: boolean;
+  /** Revenu comme artefact (Tom, Bert et William) : ce n'est plus une créature. */
+  artifactOnly?: boolean;
+  /** Préparé : la copie du sort de préparation peut être lancée. */
+  prepared?: boolean;
+  /** Valakut Exploration qui a exilé cette carte. */
+  valakutBy?: string;
   /** Zone d'où ce sort a été lancé (Apex of Power, Increasing Vengeance). */
   castFrom?: ZoneName;
   /** Biomancer's Familiar : tour pendant lequel sa prochaine adaptation ignore ses marqueurs +1/+1. */
@@ -249,6 +274,8 @@ export interface Playable {
   creatureOnly?: boolean;
   /** Seulement des sorts (pas de terrain) : Apex of Power, Vance's Blasting Cannons. */
   spellOnly?: boolean;
+  /** Coût de mana à payer à la place du coût imprimé (soulevé : {2}). */
+  cost?: string;
   /** Du mana de n'importe quel type peut payer ce sort (Hostage Taker). */
   anyMana?: boolean;
   /** The Tomb of Aclazotz : la créature arrive avec un marqueur de finalité et c'est un Vampire en plus. */
@@ -264,6 +291,10 @@ export interface RestrictedMana {
 }
 
 export interface Player {
+  /** Flare of Fortitude : le total de points de vie ne peut pas changer ce tour-ci. */
+  lifeLockTurn?: number;
+  /** Avacyn : blessures des sources de ces couleurs prévenues ce tour-ci. */
+  preventColors?: { turn: number; colors: string[] };
   /** Mana de la réserve venu de sources neige, par couleur (pour payer {S}). */
   snowPool?: Partial<Record<ManaColor, number>>;
   /** Tour où un permanent de ce joueur a quitté le champ de bataille (révolte). */
@@ -274,6 +305,10 @@ export interface Player {
   lostReason?: string;
   /** Ne peut pas lancer de sorts non-créature jusqu'au prochain tour de ce joueur (Hope of Ghirapur). */
   noncreatureLock?: number;
+  /** Saving Grace : ce tour-ci, les blessures à ce joueur et à ses permanents vont à cette créature. */
+  grace?: { turn: number; iid: string };
+  /** Avatar's Wrath : ne peut lancer de sorts que depuis sa main avant ce tour. */
+  handOnly?: number;
   id: number;
   name: string;
   life: number;
@@ -343,6 +378,8 @@ export interface Player {
   growMana?: number;
   /** Mana de Barracks of the Thousand encore dans la réserve. */
   barracksMana?: number;
+  /** Mana de Tecutlan restant dans la réserve. */
+  tecutlanMana?: number;
   /** Mana d'Opal Palace encore dans la réserve : dépensé pour lancer le commandant, il arrive avec des marqueurs en plus. */
   palaceMana?: number;
   /** Abundance : la pioche en cours reste une vraie pioche (le joueur a refusé de la remplacer). */

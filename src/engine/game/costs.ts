@@ -28,6 +28,27 @@ export function useMuldrotha(db: CardDb, state: GameState, player: number, inst:
   p.muldrotha = { turn: state.turn, types: [...(p.muldrotha?.turn === state.turn ? p.muldrotha.types : []), type] };
 }
 
+/** Serra Paragon : la Paragon (pas encore utilisée ce tour) qui permet de jouer cette carte depuis le cimetière, ou null. */
+export function paragonFor(db: CardDb, state: GameState, player: number, inst: CardInstance): CardInstance | null {
+  if (inst.zone !== "graveyard" || inst.owner !== player || state.activePlayer !== player) return null;
+  const card = cardData(db, inst);
+  if (!isLand(card) && (!isPermanentCard(card) || card.cmc > 3)) return null;
+  return battlefieldOf(state, player).find((i) => i.name === "Serra Paragon" && !i.activations.paragon && !abilitiesLost(db, state, i)) ?? null;
+}
+
+export function useParagon(db: CardDb, state: GameState, player: number, inst: CardInstance) {
+  const p = paragonFor(db, state, player, inst);
+  if (p) p.activations.paragon = 1;
+}
+
+/** Brisela : les adversaires ne lancent pas de sorts de valeur de mana 3 ou moins. */
+export function brisealaLocks(state: GameState, player: number): boolean {
+  return state.battlefield.some((i) => {
+    const c = state.cards[i];
+    return !!c && !c.suppressed && c.copied?.name === "Brisela, Voice of Nightmares" && isOpponent(state, c.controller, player);
+  });
+}
+
 export function commanderTax(state: GameState, inst: CardInstance): number {
   return inst.zone === "command" ? 2 * (state.players[inst.owner].commanderCasts[inst.iid] ?? 0) : 0;
 }
@@ -134,6 +155,7 @@ export function foretellAlt(db: CardDb, card: Card): AltCost {
 /** Coût de lancement d'un sort, selon le mode choisi (surcharge…). */
 export function spellManaCost(db: CardDb, inst: CardInstance, mode?: string): string {
   if (inst.zone === "exile" && inst.playable?.free && !mode) return ""; // complot : sans payer son coût
+  if (inst.zone === "exile" && inst.playable?.cost && !mode) return inst.playable.cost;
   const card = cardData(db, inst);
   const alt = findAlt(db, card, mode);
   if (!alt && scriptFor(db, card).spell?.baseCost) return scriptFor(db, card).spell!.baseCost!;
@@ -226,6 +248,9 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
   );
   if (fromYard && graveyardCastAlt(db, state, player, inst)) own.push(...yardcastAlts(db, card));
   if (fromYard) own.push(...breachAlts(db, state, player, inst));
+  // Six : pendant ton tour, les cartes de permanent non-terrain de ton cimetière ont le rappel.
+  if (fromYard && inst.owner === player && state.activePlayer === player && !isLand(card) && isPermanentCard(card) && card.manaCost && battlefieldOf(state, player).some((i) => cardData(db, i).name === "Six" && !abilitiesLost(db, state, i)))
+    own.push({ key: "retraceSix", label: `Rappel ${card.manaCost.split(" // ")[0]}, défausser un terrain (Six)`, cost: card.manaCost.split(" // ")[0], targets: scriptFor(db, card).spell?.targets ?? [], fromGraveyard: true, retrace: true, additional: { label: "une carte de terrain", zone: "hand", discard: true, filter: (d, _s, i) => isLand(cardData(d, i)) } });
   const aluren = !fromYard && isCreature(card) && card.cmc <= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Aluren" && !abilitiesLost(db, state, state.cards[i]));
   const tamiyo = inst.zone === "hand" && !isLand(card) && !!state.players[player].emblems?.includes("tamiyoFree");
   // Ashling, the Limitless : les sorts de permanent Élémental lancés de la main ont l'évocation {4}.
@@ -309,7 +334,7 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   const aftermath = inst.zone === "graveyard" && !!mode && (inst.owner === player || yardcast) && altModes(db, state, player, inst).some((a) => a.key === mode);
   const foretold = inst.zone === "exile" && inst.foretoldTurn !== undefined;
   if (foretold && mode !== "foretell") return false;
-  const fromExile = ((inst.zone === "exile" || inst.zone === "graveyard") && playableBy(state, player, inst)) || (!mode && !!muldrothaType(db, state, player, inst)) || aftermath || (foretold && altModes(db, state, player, inst).length > 0);
+  const fromExile = ((inst.zone === "exile" || inst.zone === "graveyard") && playableBy(state, player, inst)) || (!mode && (!!muldrothaType(db, state, player, inst) || !!paragonFor(db, state, player, inst))) || aftermath || (foretold && altModes(db, state, player, inst).length > 0);
   if (!fromExile && (!(inst.zone === "hand" || (inst.zone === "command" && inst.isCommander) || fromTop) || inst.owner !== player)) return false;
   const card = cardData(db, inst);
   // Terrain avec une aventure (Zanarkand // Lasting Fayth) : seule l'aventure se lance.
@@ -318,6 +343,8 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   // Rituel légendaire : seulement si l'on contrôle une créature ou un planeswalker légendaire.
   if (isLegendary(card) && isSorcery(card) && !battlefieldOf(state, player).some((i) => isLegendary(cardData(db, i)) && (isCreature(cardData(db, i)) || isPlaneswalker(cardData(db, i))))) return false;
   if (barracudaLocked(db, state, player)) return false;
+  if (inst.zone !== "hand" && state.turn < (state.players[player].handOnly ?? 0)) return false;
+  if (card.cmc <= 3 && !/\{X\}/.test(card.manaCost) && brisealaLocks(state, player)) return false;
   // « Ne lancez ce sort que pendant… » (Illusionist's Gambit).
   const castable = scriptFor(db, card).spell?.castable;
   if (castable && !castable(db, state, player)) return false;

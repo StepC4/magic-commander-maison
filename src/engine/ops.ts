@@ -2,6 +2,7 @@
 // Elles modifient l'état passé en paramètre (le moteur travaille sur une copie).
 import type { CardDb } from "../shared/cards.ts";
 import type { Card } from "../shared/cards.ts";
+import { emissaryProtects } from "./characteristics.ts";
 import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isLand, isPlaneswalker, isSliverCard, power as powerOf, protectedFrom } from "./characteristics.ts";
 import { TOKEN_IMAGES, TOKEN_IMAGES_BY_NAME } from "../shared/tokenImages.ts";
 import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
@@ -101,6 +102,9 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     (state.delayed ??= []).push({ key: "returnFromExile", controller: inst.controller, data: { iids: [iid] } });
   }
   // Commandant au cimetière ou en exil : son propriétaire peut le remettre dans la zone de commandement (on lui demande).
+  // Folie (Markov Baron) : une carte défaussée part en exil, d'où elle peut être lancée.
+  const madness = fromZone === "hand" && to === "graveyard" && inst.name === "Markov Baron";
+  if (madness) to = "exile";
   const commanderChoice = inst.isCommander && (to === "graveyard" || to === "exile") && !inst.flickering;
 
   // Une carte qui change de zone redevient un nouvel objet.
@@ -112,12 +116,24 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.baseXY;
   delete inst.baseToughness;
   inst.grants = [];
+  delete inst.exhausted;
+  delete inst.tideIsland;
   inst.activations = {};
   inst.sick = true;
   inst.controller = inst.owner;
   delete inst.attachedTo;
   delete inst.echoPaid;
+  delete inst.deathReturn;
+  delete inst.paragonCast;
+  delete inst.paragon;
+  delete inst.chosenCardType;
   delete inst.chosenType;
+  delete inst.prepared;
+  delete inst.impending;
+  delete inst.bestowed;
+  delete inst.artifactOnly;
+  delete inst.valakutBy;
+  delete inst.madness;
   delete inst.chosenNumber;
   delete inst.basePT;
   if (to !== "exile") delete inst.rebound;
@@ -160,6 +176,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.mutatedNames;
   delete inst.typeSwaps;
     delete inst.typeOverride;
+  delete inst.vehicle;
   delete inst.mergedInto;
   delete inst.enchantmentOnly;
   delete inst.doors;
@@ -250,6 +267,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
       }
     }
   }
+  if (madness) inst.madness = true;
   if (to === "exile") state.events.push({ kind: "exiled", iid, player: inst.owner, from: fromZone });
   if (to === "graveyard") {
     state.events.push({ kind: "toGraveyard", iid, player: inst.owner, from: fromZone });
@@ -694,10 +712,12 @@ export function drawCards(state: GameState, player: number, n = 1, then?: { key:
     const top = p.library[0];
     // The Necrobloom : les cartes de terrain du cimetière ont le dragage 2 (on peut en reprendre une au lieu de piocher).
     if (p.dredgeSkip) p.dredgeSkip = false;
-    else if (opsDb && p.library.length >= 2 && state.battlefield.some((b) => state.cards[b]?.name === "The Necrobloom" && state.cards[b].controller === player && !state.cards[b].suppressed)) {
-      const lands = p.graveyard.filter((g) => isLand(cardData(opsDb!, state.cards[g])));
-      if (lands.length) {
-        const ask = { kind: "choosePermanents" as const, player, prompt: "The Necrobloom : draguer un terrain (meuler 2) au lieu de piocher ? (aucun = piocher)", options: lands, min: 0, max: 1, key: "doDredge", data: { rest: n - i - 1, then: then ?? null } };
+    else if (opsDb && p.library.length >= 2) {
+      // Dragage : les terrains avec The Necrobloom (dragage 2), Life from the Loam (dragage 3).
+      const necro = state.battlefield.some((b) => state.cards[b]?.name === "The Necrobloom" && state.cards[b].controller === player && !state.cards[b].suppressed);
+      const options = p.graveyard.filter((g) => (necro && isLand(cardData(opsDb!, state.cards[g]))) || (p.library.length >= 3 && state.cards[g].name === "Life from the Loam"));
+      if (options.length) {
+        const ask = { kind: "choosePermanents" as const, player, prompt: "Draguer une carte (meuler 2 pour un terrain, 3 pour Life from the Loam) au lieu de piocher ? (aucun = piocher)", options, min: 0, max: 1, key: "doDredge", data: { rest: n - i - 1, then: then ?? null } };
         if (state.pending) state.queue.push(ask);
         else state.pending = ask;
         return true;
@@ -749,8 +769,19 @@ function scionHost(state: GameState, player: number): CardInstance | undefined {
 }
 
 /** Un joueur gagne la partie (Laboratory Maniac, Approach of the Second Sun…) : tous les autres la perdent. */
+/** Herald of Eternal Dawn : le joueur (et son équipe) ne peut pas perdre la partie. */
+export function cantLose(state: GameState, player: number): boolean {
+  const team = teamOf(state, player);
+  return state.battlefield.some((i) => {
+    const c = state.cards[i];
+    return !!c && !c.suppressed && c.name === "Herald of Eternal Dawn" && team.includes(c.controller);
+  });
+}
+
 export function winGame(state: GameState, player: number, source: string) {
   if (state.players[player]?.lost) return;
+  // Herald of Eternal Dawn : les adversaires de son contrôleur ne peuvent pas gagner.
+  if (state.players.some((q) => isOpponent(state, q.id, player) && !q.lost && cantLose(state, q.id))) return;
   log(state, `${playerName(state, player)} gagne la partie grâce à ${source} !`);
   for (const q of state.players) if (isOpponent(state, q.id, player) && !q.lost) q.lostReason = `${playerName(state, player)} gagne la partie (${source})`;
 }
@@ -797,7 +828,7 @@ export function opponents(state: GameState, player: number): number[] {
 export function lifeLocked(state: GameState, player: number): boolean {
   // Troll à deux têtes : si le total d'un joueur ne peut pas changer, celui de l'équipe non plus (810.9g-h).
   const team = teamOf(state, player);
-  if (team.some((id) => state.players[id]?.protectedUntilNextTurn)) return true;
+  if (team.some((id) => state.players[id]?.protectedUntilNextTurn || state.players[id]?.lifeLockTurn === state.turn)) return true;
   return state.battlefield.some((i) => {
     const c = state.cards[i];
     return c?.name === "Platinum Emperion" && team.includes(c.controller) && !c.suppressed;
@@ -926,6 +957,7 @@ export function becomeMonarch(state: GameState, player: number) {
 /** Inflige des blessures d'une source à une cible (joueur, créature ou planeswalker). */
 export function dealDamage(state: GameState, db: CardDb, source: CardInstance | null, target: Target, amount: number, combat = false, unpreventable = false) {
   if (amount <= 0) return;
+  target = redirectDamage(state, db, target);
   amount = modifyDamage(state, db, source, target, amount, combat);
   // Inkshield : les blessures de combat infligées à ce joueur sont prévenues ; un Encrier 2/1 volant par blessure prévenue.
   if (!unpreventable && combat && target.kind === "player" && state.players[target.player]?.inkshield === state.turn) {
@@ -1008,6 +1040,38 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
   }
 }
 
+/** Pariah et Saving Grace : les blessures sont infligées à la créature enchantée à la place. */
+function redirectDamage(state: GameState, db: CardDb, target: Target): Target {
+  const player = target.kind === "player" ? target.player : state.cards[target.iid]?.zone === "battlefield" ? state.cards[target.iid].controller : undefined;
+  if (player === undefined) return target;
+  const creature = (iid: string | undefined) => (iid && state.cards[iid]?.zone === "battlefield" && state.battlefield.includes(iid) && isCreature(cardData(db, state.cards[iid])) ? iid : undefined);
+  const grace = state.players[player]?.grace;
+  if (grace?.turn === state.turn) {
+    const host = creature(grace.iid);
+    if (host) return { kind: "card", iid: host };
+  }
+  if (target.kind === "player") {
+    for (const i of state.battlefield) {
+      const a = state.cards[i];
+      if (a?.name !== "Pariah" || a.controller !== player || a.suppressed) continue;
+      const host = creature(a.attachedTo);
+      if (host) return { kind: "card", iid: host };
+    }
+  }
+  return target;
+}
+
+/** Armure de fétiche : à la place de la destruction, on retire les blessures et on détruit l'Aura. */
+export function umbraSaves(state: GameState, db: CardDb, inst: CardInstance): boolean {
+  const aura = state.battlefield.map((i) => state.cards[i]).find((a) => a.attachedTo === inst.iid && !a.suppressed && cardData(db, a).keywords.includes("Umbra armor"));
+  if (!aura) return false;
+  inst.damage = 0;
+  inst.deathtouched = false;
+  log(state, `${aura.name} (armure de fétiche) est détruite à la place de ${inst.name}.`);
+  moveCard(state, aura.iid, "graveyard");
+  return true;
+}
+
 /**
  * Blessures modifiées par des effets de remplacement : Dictate of the Twin Gods (doublées), Fiery Emancipation (triplées),
  * Solphim, Mayhem Dominus (doublées, hors combat, aux adversaires), Artist's Talent niveau 3 (+2, hors combat, aux adversaires).
@@ -1077,6 +1141,12 @@ function damagePrevented(state: GameState, db: CardDb, source: CardInstance | nu
   // Serene Sunset : les blessures de combat que ces créatures infligeraient sont prévenues ce tour-ci.
   if (combat && source?.grants.includes("NoCombatDamageDealt")) return true;
   if (combat && active(source, "Fog Bank")) return true;
+  // Avacyn : blessures des sources d'une couleur choisie prévenues.
+  const holder = target.kind === "player" ? state.players[target.player]?.preventColors : state.cards[target.iid]?.grants.filter((g) => g.startsWith("PreventColor:")).map((g) => g.slice(13));
+  const stopped = Array.isArray(holder) ? holder : holder?.turn === state.turn ? holder.colors : [];
+  if (source && stopped.length && cardData(db, source).colors.some((c) => stopped.includes(c))) return true;
+  // Serra's Emissary : protection contre un type de carte.
+  if (source && emissaryProtects(db, state, target.kind === "player" ? target.player : state.cards[target.iid]!, source)) return true;
   if (target.kind === "player") return state.players[target.player]?.preventTurn === state.turn; // The Needs of the Many
   if (target.kind !== "card") return false;
   const inst = state.cards[target.iid];
@@ -1089,6 +1159,7 @@ function damagePrevented(state: GameState, db: CardDb, source: CardInstance | nu
       if (g.name === "Iroas, God of Victory" || (combat && g.name === "Dolmen Gate")) return true;
     }
   }
+  if (source && inst.zone === "battlefield" && hasKeyword(db, state, inst, "Protection from creatures") && isCreature(cardData(db, source))) return true;
   // Protection contre une couleur : les blessures d'une source de cette couleur sont prévenues.
   if (source && inst.zone === "battlefield" && protectedFrom(db, inst, cardData(db, source).colors, state)) return true;
   if (combat && (active(inst, "Fog Bank") || active(inst, "Guard Gomazoa"))) return true;
@@ -1112,6 +1183,7 @@ export function destroy(state: GameState, db: CardDb, iid: string, noRegen = fal
     log(state, `${inst.name} perd un marqueur bouclier au lieu d'être détruit.`);
     return false;
   }
+  if (umbraSaves(state, db, inst)) return false;
   if (!noRegen && regenerate(state, inst)) return false;
   moveCard(state, iid, "graveyard");
   return true;

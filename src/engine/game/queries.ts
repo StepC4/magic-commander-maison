@@ -7,7 +7,7 @@ import { hasPriority } from "../teams.ts";
 import type { GameState, ManaColor } from "../types.ts";
 import { landFaces } from "./actions.ts";
 import { isSorcerySpeed, landLimit, landSourceOk, revoked, manaOptions, manaQualifies } from "./lands.ts";
-import { playableBy, muldrothaType, type PayOpts, reducedCost, anyTypeForCreatures, spellManaCost, genericAdjustment, coloredReduction, takePhyLife } from "./costs.ts";
+import { playableBy, muldrothaType, paragonFor, type PayOpts, reducedCost, anyTypeForCreatures, spellManaCost, genericAdjustment, coloredReduction, takePhyLife } from "./costs.ts";
 
 // ───────────────────────── Aides pour l'interface ─────────────────────────
 
@@ -28,7 +28,7 @@ export function playableLands(db: CardDb, state: GameState, player: number): str
 export function playableExile(state: GameState, player: number, db?: CardDb): string[] {
   return state.players
     .flatMap((q) => [...q.exile, ...q.graveyard])
-    .filter((iid) => playableBy(state, player, state.cards[iid]) || (!!db && !!muldrothaType(db, state, player, state.cards[iid])) || (state.cards[iid].foretoldTurn !== undefined && state.cards[iid].owner === player && state.cards[iid].zone === "exile"));
+    .filter((iid) => playableBy(state, player, state.cards[iid]) || (!!db && (!!muldrothaType(db, state, player, state.cards[iid]) || !!paragonFor(db, state, player, state.cards[iid]))) || (state.cards[iid].foretoldTurn !== undefined && state.cards[iid].owner === player && state.cards[iid].zone === "exile"));
 }
 
 export function manaSources(db: CardDb, state: GameState, player: number): { iid: string; colors: ManaColor[] }[] {

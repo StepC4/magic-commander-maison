@@ -38,7 +38,6 @@
 1 Herald of War
 1 Idyllic Grange
 1 Inspiring Overseer
-1 Invasion of Dominaria // Serra Faithkeeper
 1 Karmic Guide
 1 Karoo
 1 Kor Haven
@@ -51,7 +50,7 @@
 1 Ondu Inversion // Ondu Skyruins
 1 Path to Exile
 1 Pearl Medallion
-22 Plains
+23 Plains
 1 Righteous Valkyrie
 1 Sanctuary Warden
 1 Sejiri Shelter // Sejiri Glacier
