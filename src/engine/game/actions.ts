@@ -89,7 +89,7 @@ export function counterItem(db: CardDb, state: GameState, item: StackItem): bool
   const spell = item.iid && !item.ability ? state.cards[item.iid] : undefined;
   // Flashback : la carte est exilée même contrecarrée (l'évasion, elle, va au cimetière).
   const alt = spell?.castMode ? findAlt(db, cardData(db, spell), spell.castMode) : undefined;
-  if (spell && spell.zone === "stack") moveCard(state, spell.iid, alt?.fromGraveyard && !alt.escape ? "exile" : "graveyard");
+  if (spell && spell.zone === "stack") moveCard(state, spell.iid, alt?.fromGraveyard && !alt.escape && !alt.retrace ? "exile" : "graveyard");
   log(state, `${item.label} est contrecarré.`);
   return true;
 }

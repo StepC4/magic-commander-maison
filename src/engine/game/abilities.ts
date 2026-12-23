@@ -3,6 +3,7 @@ import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { loyaltyGain } from "../ops.ts";
 import { type ActivatedAbility, scriptFor, emblemAbility, costOf, defineChoice } from "../cardScripts.ts";
 import { subtypes, abilitiesLost, hasCreatureType, cardData, grantsFor, battlefieldOf, isCreature, hasKeyword, power, isLand, isPlaneswalker } from "../characteristics.ts";
+import { kopalaTax } from "../ward.ts";
 import { emit } from "../events.ts";
 import { parseCost } from "../mana.ts";
 import { lifeLocked, canBeSacrificed, addCounters, log, playerName, payLife, moveSacrificed, moveCard, describeTarget } from "../ops.ts";
@@ -131,6 +132,7 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
   if (ab.sorcery && !isSorcerySpeed(state, player)) return "Seulement pendant ta phase principale, pile vide.";
   // Birgi, God of Storytelling : les créatures peuvent se vanter (boast) deux fois par tour au lieu d'une.
   const timesPerTurn = ab.label.startsWith("Vantardise") && battlefieldOf(state, inst.controller).some((o) => o.name.startsWith("Birgi, God of Storytelling") && !o.backFace && !abilitiesLost(db, state, o)) ? 2 : 1;
+  if (ab.exhaust && inst.exhausted) return "Épuisement : cette capacité a déjà été activée.";
   if (ab.oncePerTurn && (inst.activations[`a${index}`] ?? 0) >= timesPerTurn) return "Une seule fois par tour.";
   if (c.life && (state.players[player].life < c.life || lifeLocked(state, player))) return "Pas assez de points de vie.";
   if (c.removeCounters && (inst.counters[c.removeCounters.kind] ?? 0) < c.removeCounters.n) return "Pas assez de marqueurs.";
@@ -228,7 +230,11 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   const costProblem = ab.checkCost?.(db, state, inst, targets, costMv);
   if (costProblem) throw new RuleError(costProblem);
   const poolBefore = { ...state.players[player].manaPool };
-  if (c.mana) payMana(db, state, player, anyColorCost(db, state, inst, c.mana), parseCost(c.mana).x * (action.x ?? 0), inst.name, { abilitySource: inst, abilityX: parseCost(c.mana).x > 0 });
+  // Kopala, Warden of Waves : les capacités adverses qui ciblent un Ondin coûtent {2} de plus.
+  const wardens = kopalaTax(db, state, player, targets);
+  if (c.mana) payMana(db, state, player, anyColorCost(db, state, inst, c.mana), parseCost(c.mana).x * (action.x ?? 0) + wardens, inst.name, { abilitySource: inst, abilityX: parseCost(c.mana).x > 0 });
+  else if (wardens) payMana(db, state, player, "{0}", wardens, inst.name, { abilitySource: inst });
+  if (ab.exhaust) inst.exhausted = true;
   const spentColors = (Object.keys(poolBefore) as ManaColor[]).filter((k) => poolBefore[k] > state.players[player].manaPool[k]);
   if (c.tap) {
     inst.tapped = true;

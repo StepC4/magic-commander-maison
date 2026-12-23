@@ -96,6 +96,11 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
     const advCmc = [...adv.manaCost.matchAll(/\{([^}]+)\}/g)].reduce((n, m) => n + (/^\d+$/.test(m[1]) ? parseInt(m[1], 10) : m[1] === "X" ? 0 : 1), 0);
     card = { ...card, typeLine: adv.typeLine, oracleText: adv.oracleText, manaCost: adv.manaCost, cmc: advCmc, colors: [...advColors] as never, power: undefined, toughness: undefined, keywords: [], faces: undefined };
   }
+  // Grist : hors du champ de bataille, c'est aussi une créature Insecte 1/1.
+  if (card.name === "Grist, the Hunger Tide" && inst.zone !== "battlefield" && inst.zone !== "stack") card = { ...card, typeLine: "Legendary Planeswalker Creature — Grist Insect", power: "1", toughness: "1" };
+  if (inst.artifactOnly) card = { ...card, typeLine: card.typeLine.replace(/Creature — .*/, "").replace("Legendary ", "Legendary Artifact ").trim(), power: undefined, toughness: undefined };
+  if (inst.impending && (inst.counters.time ?? 0) > 0) card = { ...card, typeLine: card.typeLine.replace(" Creature", ""), power: undefined, toughness: undefined };
+  if (inst.bestowed && inst.attachedTo) card = { ...card, typeLine: "Enchantment — Aura", power: undefined, toughness: undefined };
   if (painterColor && !card.colors.includes(painterColor as never)) card = { ...card, colors: [...card.colors, painterColor as never] };
   if (inst.zone === "battlefield" && allColorsFor.has(inst.controller) && !card.typeLine.includes("Land")) card = { ...card, colors: ["W", "U", "B", "R", "G"] };
   if (notCreature.has(inst.iid) && !inst.animated) card = { ...card, typeLine: card.typeLine.replace(" Creature", ""), power: undefined, toughness: undefined };
@@ -107,6 +112,11 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
   // Liege of the Tangle : un terrain avec un marqueur d'éveil est aussi une créature Élémental verte 8/8.
   if (inst.zone === "battlefield" && (inst.counters.awakening ?? 0) > 0 && card.typeLine.includes("Land") && !inst.animated)
     return { ...card, typeLine: `${card.typeLine.split(" // ")[0].split(" — ")[0]} Creature — Elemental`, power: "8", toughness: "8", colors: ["G"] };
+  if (inst.vehicle && inst.zone === "battlefield") {
+    const supers = card.typeLine.split(" // ")[0].split(" — ")[0].split(" ").filter((w) => ["Legendary", "Snow", "Basic", "World"].includes(w));
+    card = { ...card, typeLine: [...supers, "Artifact — Vehicle"].join(" ") };
+    if (!inst.animated) return { ...card, faces: undefined };
+  }
   if (!inst.animated) return card;
   // Permanent devenu créature jusqu'à la fin du tour.
   const a = inst.animated;
@@ -179,6 +189,13 @@ export function subtypes(card: Card): string[] {
 }
 
 /** La carte a-t-elle ce type de créature (avec Changelin = tous les types) ? */
+/** Type de terrain de base imposé à un permanent (Elsewhere Flask, Reef Shaman, Tide Shaper), sinon undefined. */
+export function landTypeOverride(state: GameState, inst: CardInstance): string | undefined {
+  const g = inst.grants.find((x) => x.startsWith("LandType:"));
+  if (g) return g.slice(9);
+  return inst.tideIsland && state.cards[inst.tideIsland]?.zone === "battlefield" ? "Island" : undefined;
+}
+
 export function hasCreatureType(db: CardDb, state: GameState | null, inst: CardInstance, type: string): boolean {
   const card = cardData(db, inst);
   // Amoeboid Changeling : la créature a gagné ou perdu tous les types de créature jusqu'à la fin du tour.
@@ -285,7 +302,7 @@ export function isForest(db: CardDb, state: GameState | null, inst: CardInstance
 export function addedLandTypes(db: CardDb, state: GameState | null, inst: CardInstance): string[] {
   if (!state || inst.zone !== "battlefield" || !cardData(db, inst).typeLine.includes("Land")) return [];
   const live = (name: string, ctrl?: number) => state.battlefield.some((i) => state.cards[i]?.name === name && (ctrl === undefined || state.cards[i].controller === ctrl) && !abilitiesLost(db, state, state.cards[i]));
-  if (live("Prismatic Omen", inst.controller) || live("Leyline of the Guildpact", inst.controller)) return ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+  if (live("Prismatic Omen", inst.controller) || live("Leyline of the Guildpact", inst.controller) || live("Dryad of the Ilysian Grove", inst.controller)) return ["Plains", "Island", "Swamp", "Mountain", "Forest"];
   return live("Urborg, Tomb of Yawgmoth") ? ["Swamp"] : [];
 }
 
@@ -449,6 +466,20 @@ export function rhonasHeld(db: CardDb, state: GameState | null, inst: CardInstan
   return !battlefieldOf(state, inst.controller).some((o) => o.iid !== inst.iid && isCreature(cardData(db, o)) && power(db, state, o) >= 4);
 }
 
+/** Serra's Emissary : ce joueur (ou cette créature) est-il protégé contre la source par le type de carte choisi ? */
+export function emissaryProtects(db: CardDb, state: GameState, who: number | CardInstance, source: CardInstance): boolean {
+  let player: number;
+  if (typeof who === "number") player = who;
+  else {
+    if (who.zone !== "battlefield" || !isCreature(cardData(db, who))) return false;
+    player = who.controller;
+  }
+  return state.battlefield.some((i) => {
+    const e = state.cards[i];
+    return !!e && e.name === "Serra's Emissary" && e.controller === player && !e.suppressed && !!e.chosenCardType && isType(cardData(db, source), e.chosenCardType);
+  });
+}
+
 export function canBlock(db: CardDb, state: GameState | null, blocker: CardInstance, attacker: CardInstance): boolean {
   if (blocker.tapped || blocker.stolenBy || blocker.grants.includes("CantBlock")) return false;
   // L'Anneau (niveau 1) : le porteur ne peut pas être bloqué par des créatures de force supérieure.
@@ -459,7 +490,7 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   // « Ce jeton ne peut pas bloquer » (Mite de Mirrex).
   if (/^(?:This (?:token|creature)|Skrelv) can't block(?: and can't be blocked)?\.$/m.test(cardData(db, blocker).oracleText) && !blocker.suppressed) return false;
   // Traversée (Mountainwalk…) : imblocable si le défenseur contrôle un terrain du type voulu (810.7d : en Troll à deux têtes, toute l'équipe qui défend).
-  if (state) for (const [walk, type] of [["Plainswalk", "Plains"], ["Islandwalk", "Island"], ["Swampwalk", "Swamp"], ["Mountainwalk", "Mountain"], ["Forestwalk", "Forest"]] as const) if (hasKeyword(db, state, attacker, walk) && teamOf(state, blocker.controller).some((p) => battlefieldOf(state, p).some((o) => cardData(db, o).typeLine.includes(type)))) return false;
+  if (state) for (const [walk, type] of [["Plainswalk", "Plains"], ["Islandwalk", "Island"], ["Swampwalk", "Swamp"], ["Mountainwalk", "Mountain"], ["Forestwalk", "Forest"]] as const) if (hasKeyword(db, state, attacker, walk) && teamOf(state, blocker.controller).some((p) => battlefieldOf(state, p).some((o) => isLandType(db, state, o, type)))) return false;
   // Brazen Borrower : ne peut bloquer que des créatures avec le vol.
   if (/can block only creatures with flying/.test(cardData(db, blocker).oracleText) && !blocker.suppressed && !hasKeyword(db, state, attacker, "Flying")) return false;
   // Ombre : une créature avec l'ombre ne peut bloquer que des créatures avec l'ombre.
@@ -470,6 +501,8 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (hasKeyword(db, state, attacker, "Shadow") && !hasKeyword(db, state, blocker, "Shadow")) return false;
   if (/can't be blocked\.?$/m.test(cardData(db, attacker).oracleText) && !/can't be blocked except/i.test(cardData(db, attacker).oracleText)) return false;
   if (protectedFrom(db, attacker, cardData(db, blocker).colors, state)) return false;
+  if (state && hasKeyword(db, state, attacker, "Protection from creatures")) return false;
+  if (state && emissaryProtects(db, state, attacker, blocker)) return false;
   // Skrelv : « ne peut pas être bloquée par des créatures de cette couleur ce tour-ci ».
   if (attacker.grants.some((g) => g.startsWith("NoBlockBy:") && (cardData(db, blocker).colors as string[]).includes(g.slice(10)))) return false;
   // Tetsuko Umezawa : les créatures de force ou d'endurance 1 ou moins ne peuvent pas être bloquées.
@@ -513,6 +546,8 @@ export function hasDefender(db: CardDb, inst: CardInstance): boolean {
 /** La créature inflige-t-elle ses blessures de combat égales à son endurance plutôt qu'à sa force ? */
 export function assignsToughness(db: CardDb, state: GameState, inst: CardInstance): boolean {
   if (inst.grants.includes("AssignsToughness")) return true;
+  // Solid Footing : « tant que la créature enchantée a la vigilance ».
+  if (hasKeyword(db, state, inst, "AssignsToughnessIfVigilant") && hasKeyword(db, state, inst, "Vigilance")) return true;
   // Doran, the Siege Tower : toutes les créatures, des deux côtés.
   if (state.battlefield.some((i) => state.cards[i]?.name === "Doran, the Siege Tower" && !state.cards[i].suppressed)) return true;
   const p = inst.controller;
@@ -532,4 +567,10 @@ export function ignoresDefender(db: CardDb, state: GameState, inst: CardInstance
   if (inst.grants.includes("CanAttackDefender")) return true;
   const p = inst.controller;
   return controlsNamed(state, p, "High Alert") || controlsNamed(state, p, "Ghalta the Immovable") || controlsNamed(state, p, "Arcades, the Strategist");
+}
+
+/** Le permanent a-t-il ce type de terrain (un type imposé remplace les types imprimés) ? */
+export function isLandType(db: CardDb, state: GameState, inst: CardInstance, type: string): boolean {
+  const forced = landTypeOverride(state, inst);
+  return forced ? forced === type : cardData(db, inst).typeLine.includes(type);
 }

@@ -1470,12 +1470,14 @@ setActivationCostHook((db, state, inst, cost, ab) => {
   const zirda = ab.isMana || ab.anyPlayer ? 0 : named("Zirda, the Dawnwaker");
   // Heartstone : les capacités activées de toutes les créatures coûtent {1} de moins (même plancher).
   const heartstones = onField && isCreature(cardData(db, inst)) ? state.battlefield.filter((i) => state.cards[i] && cardData(db, state.cards[i]).name === "Heartstone" && !state.cards[i].suppressed).length : 0;
-  const n = 2 * (grounds + powers + zirda) + heartstones;
+  // Blossoming Tortoise : les capacités des terrains de son contrôleur coûtent {1} de moins.
+  const tortoise = onField && isLand(cardData(db, inst)) ? named("Blossoming Tortoise") : 0;
+  const n = 2 * (grounds + powers + zirda) + heartstones + tortoise;
   if (!n) return cost;
   const symbols = cost.mana.match(/\{[^}]+\}/g) ?? [];
   const generic = symbols.filter((s) => /^\{\d+\}$/.test(s)).reduce((a, s) => a + parseInt(s.slice(1), 10), 0);
   const others = symbols.filter((s) => !/^\{\d+\}$/.test(s) && s !== "{X}").length;
-  const cut = Math.min(n, generic, generic + others - 1);
+  const cut = Math.min(n, generic, generic + others - (tortoise ? 0 : 1));
   if (cut <= 0) return cost;
   const rest = generic - cut;
   const mana = (rest > 0 ? `{${rest}}` : "") + symbols.filter((s) => !/^\{\d+\}$/.test(s)).join("");

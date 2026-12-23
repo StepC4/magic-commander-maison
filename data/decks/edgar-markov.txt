@@ -1,0 +1,100 @@
+// NOM DU DECK : Edgar Markov
+1 Edgar Markov [Commander]
+1 Agadeem's Awakening // Agadeem, the Undercrypt
+1 Akroma's Will
+1 Anguished Unmaking
+1 Arid Mesa
+1 Banner of Kinship
+1 Black Market Connections
+1 Blazemire Verge
+1 Bleachbone Verge
+1 Blood Crypt
+1 Bloodletter of Aclazotz
+1 Bloodline Keeper // Lord of Lineage
+1 Bloodstained Mire
+1 Bloodthirsty Conqueror
+1 Captivating Vampire
+1 Cathars' Crusade
+1 Caves of Koilos
+1 Champion of Dusk
+1 Changeling Outcast
+1 Charismatic Conqueror
+1 City of Brass
+1 Coat of Arms
+1 Command Tower
+1 Cordial Vampire
+1 Cover of Darkness
+1 Creeping Bloodsucker
+1 Crippling Fear
+1 Demonic Tutor
+1 Drana, Liberator of Malakir
+1 Duskborne Skymarcher
+1 Edgar, Charmed Groom // Edgar Markov's Coffin
+1 Exquisite Blood
+1 Fell the Profane // Fell Mire
+1 Flooded Strand
+1 Gifted Aetherborn
+1 Godless Shrine
+1 Haunted Ridge
+1 Indulgent Aristocrat
+1 Insatiable Avarice
+1 Isolated Chapel
+1 Kindred Dominance
+1 Legion Lieutenant
+1 Legion's Landing // Adanto, the First Fort
+1 Luxury Suite
+1 Marauding Blight-Priest
+1 Markov Baron
+1 Marsh Flats
+1 Minas Tirith
+1 Necropotence
+1 Nighthawk Scavenger
+1 Olivia's Bloodsworn
+1 Olivia's Wrath
+1 Pact of the Serpent
+1 Painful Truths
+1 Path of Ancestry
+1 Path to Exile
+1 Phyrexian Arena
+1 Plains
+1 Polluted Delta
+1 Qarsi Revenant
+1 Ruinous Ultimatum
+1 Ruthless Lawbringer
+1 Sacred Foundry
+1 Sanctum Seeker
+1 Savai Triome
+1 Scalding Tarn
+1 Scheming Silvertongue // Sign in Blood
+1 Scrubland
+1 Shared Animosity
+1 Shattered Sanctum
+1 Silent Clearing
+1 Sol Ring
+1 Spectator Seating
+1 Stinging Study
+1 Stromkirk Captain
+1 Sundering Eruption // Volcanic Fissure
+2 Swamp
+1 Swamp
+1 Swords to Plowshares
+1 Takenuma, Abandoned Mire
+1 Tarnation Vista
+1 Teferi's Protection
+1 Three Tree City
+1 Trouble in Pairs
+1 Turbulent Moor
+1 Twilight Prophet
+1 Urborg, Tomb of Yawgmoth
+1 Vampire Nighthawk
+1 Vampire Nocturnus
+1 Vault of Champions
+1 Verdant Catacombs
+1 Verrak, Warped Sengir
+1 Vindicate
+1 Vito, Thorn of the Dusk Rose
+1 Voldaren Bloodcaster // Bloodbat Summoner
+1 Voldaren Estate
+1 Welcoming Vampire
+1 Winds of Abandon
+1 Wooded Foothills

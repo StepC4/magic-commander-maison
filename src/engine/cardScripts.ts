@@ -60,6 +60,8 @@ export interface AdditionalCost {
   zone: "battlefield" | "hand";
   /** Cartes de la main défaussées (au cimetière) au lieu d'être exilées. */
   discard?: boolean;
+  /** Permanent engagé au lieu d'être sacrifié (Sephara). */
+  tap?: boolean;
   /** Permanent exilé au lieu d'être sacrifié (« apercevoir et exiler » : Champion of the Path). */
   exile?: boolean;
   /** Nombre de cartes à choisir (1 par défaut). */
@@ -79,6 +81,8 @@ export interface ActivatedAbility {
   /** Zone d'où la capacité s'active (champ de bataille par défaut). */
   zone?: "battlefield" | "graveyard" | "hand" | "exile";
   oncePerTurn?: boolean;
+  /** Épuisement (exhaust) : une seule activation tant que la carte reste sur le champ de bataille. */
+  exhaust?: boolean;
   /** Capacité de mana : se résout tout de suite, sans passer par la pile. */
   isMana?: boolean;
   /** Action spéciale (complot) : se résout tout de suite, sans passer par la pile. */
@@ -158,6 +162,8 @@ export type EventKind =
   | "landPlayed"
   /** Début de la première phase principale (player = joueur actif). */
   | "mainPhase"
+  /** Début de la deuxième phase principale (player = joueur actif). */
+  | "secondMain"
   /** L'Anneau tente un joueur (player). */
   | "ringTempts"
   /** Un joueur gagne un affrontement (player). */
@@ -183,7 +189,9 @@ export type EventKind =
   /** Un joueur gagne des points de vie (player, amount) : South Wind Avatar. */
   | "lifeGained"
   /** Un marqueur de temps est retiré d'une carte suspendue en exil (iid). */
-  | "timeRemoved";
+  | "timeRemoved"
+  /** Une créature a exploré (iid, player = son contrôleur, amount = 1 si la carte révélée était un terrain). */
+  | "explored";
 
 export interface GameEvent {
   kind: EventKind;
@@ -206,6 +214,8 @@ export interface GameEvent {
   treasure?: boolean;
   /** Du mana de Barracks of the Thousand a servi à lancer ce sort. */
   barracks?: boolean;
+  /** Du mana de Tecutlan a servi à lancer ce sort (découverte). */
+  discover?: boolean;
   /** Nombre de manas produits par des créatures et dépensés pour lancer ce sort (Inga and Esika). */
   creatureMana?: number;
   /** La capacité activée est une capacité de loyauté (événement activated). */
@@ -289,6 +299,8 @@ export interface AltCost {
   life?: number;
   /** Suite (aftermath) : ce mode se lance seulement depuis le cimetière, puis la carte est exilée. */
   fromGraveyard?: boolean;
+  /** Rappel (retrace) : lancé depuis le cimetière en défaussant un terrain, la carte y retourne ensuite. */
+  retrace?: boolean;
 }
 
 /** Sort à modes : l'interface propose une liste de modes à cocher ; chaque combinaison permise est un mode de lancement. */
@@ -355,8 +367,12 @@ export interface EtbRules {
   counters?: (db: CardDb, state: GameState, inst: CardInstance, x: number) => number;
   /** « En arrivant, choisissez un type de créature. » */
   chooseType?: boolean;
+  /** « En arrivant, choisissez un type de carte. » (Serra's Emissary) */
+  chooseCardType?: boolean;
   /** Saga : nombre de chapitres. */
   saga?: number;
+  /** « Cette créature arrive préparée » (Emeritus of Abundance). */
+  prepared?: boolean;
   /** « En arrivant, vous pouvez révéler une carte de ce type de votre main, sinon il arrive engagé » (Foreboding Ruins). */
   reveal?: string[];
   /** Marqueurs (autres que +1/+1) posés à l'arrivée (Saprazzan Skerry : deux marqueurs d'épuisement). */
@@ -365,6 +381,8 @@ export interface EtbRules {
 
 /** Effet d'une aura sur la créature enchantée (stateBased.ts : syncHostEffects). */
 export interface HostEffect {
+  /** La créature enchantée devient un artefact Véhicule (Swift Reconfiguration). */
+  vehicle?: boolean;
   /** La créature enchantée est provoquée (par le contrôleur de l'aura). */
   goad?: boolean;
   /** La créature enchantée devient ceci (type, force/endurance de base, couleurs, capacités). */

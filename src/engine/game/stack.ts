@@ -13,7 +13,8 @@ import type { GameState, Target, ManaColor, RestrictedMana, CardInstance, StackI
 import { RuleError } from "./setup.ts";
 import { getCard } from "./actions.ts";
 import { askYesNo, isSorcerySpeed, applyEtbRules } from "./lands.ts";
-import { canCastNow, findAlt, additionalCost, commanderTax, payMana, spellManaCost, genericAdjustment, coloredReduction, barracudaLocked, trinisphere, autoPay, useMuldrotha } from "./costs.ts";
+import { canCastNow, findAlt, additionalCost, commanderTax, payMana, spellManaCost, genericAdjustment, coloredReduction, barracudaLocked, trinisphere, autoPay, useMuldrotha, paragonFor, useParagon, brisealaLocks } from "./costs.ts";
+import { kopalaTax } from "../ward.ts";
 import { planManaPayment } from "./queries.ts";
 
 export function castSpell(db: CardDb, state: GameState, player: number, iid: string, x: number, targets: Target[], mode?: string, costChoices: string[] = [], phyLife = 0) {
@@ -69,6 +70,7 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   specs.forEach((spec, i) => {
     if (!isValidTarget(state, db, spec, targets[i], player, iid)) throw new RuleError(`Cible invalide : ${spec.label}`);
   });
+  if (/\{X\}/.test(spellManaCost(db, inst, mode)) && brisealaLocks(state, player) && cardData(db, inst).cmc + x * (spellManaCost(db, inst, mode).match(/\{X\}/g)?.length ?? 0) <= 3) throw new RuleError("Brisela : tu ne peux pas lancer de sorts de valeur de mana 3 ou moins.");
   // Coût supplémentaire : sacrifier un permanent ou exiler une carte de sa main.
   const extra = additionalCost(db, inst, mode);
   if (extra) {
@@ -94,13 +96,15 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   const fromTop = inst.zone === "library";
   const treasureBefore = p.treasureMana ?? 0;
   const barracksBefore = p.barracksMana ?? 0;
+  const tecutlanBefore = p.tecutlanMana ?? 0;
   const palaceBefore = p.palaceMana ?? 0;
   const creatureBefore = p.creatureMana ?? 0;
   const growBefore = p.growMana ?? 0;
   const poolBefore = { ...p.manaPool };
   const restrictedBefore = p.restricted.map((r) => ({ ...r }));
   // Delve : chaque carte exilée paie {1} du coût générique.
-  const baseAdjust = genericAdjustment(db, state, player, inst, x, mode);
+  // Kopala, Warden of Waves : les sorts adverses qui ciblent un Ondin coûtent {2} de plus.
+  const baseAdjust = genericAdjustment(db, state, player, inst, x, mode) + kopalaTax(db, state, player, targets);
   const delveUsed = Math.min(delveCards.length, Math.max(0, parseCost(spellManaCost(db, inst, mode)).generic + baseAdjust));
   const lifePaid = payMana(db, state, player, spellManaCost(db, inst, mode), baseAdjust - delveUsed - (exileHand ? exiledToCast.length * exileHand.each : 0) - (counterCost ? counterTotal * counterCost.each : 0), inst.name, {
     spell: inst,
@@ -120,6 +124,8 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   const usedTreasure = treasureBefore > (p.treasureMana ?? 0);
   p.barracksMana = Math.min(barracksBefore, poolTotal(p.manaPool));
   const usedBarracks = barracksBefore > (p.barracksMana ?? 0);
+  p.tecutlanMana = Math.min(tecutlanBefore, poolTotal(p.manaPool));
+  const usedTecutlan = tecutlanBefore > (p.tecutlanMana ?? 0);
   // Opal Palace : du mana de ce terrain dépensé pour lancer son commandant → des marqueurs +1/+1 à l'arrivée (applyEtbRules).
   p.palaceMana = Math.min(palaceBefore, poolTotal(p.manaPool));
   if (palaceBefore > (p.palaceMana ?? 0) && inst.isCommander) inst.palaceSpent = true;
@@ -158,6 +164,11 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   if (extra) {
     for (const id of costChoices) {
       const c = state.cards[id];
+      if (extra.tap) {
+        c.tapped = true;
+        log(state, `${p.name} engage ${c.name} (coût).`);
+        continue;
+      }
       log(state, `${p.name} ${extra.zone === "battlefield" && !extra.exile ? "sacrifie" : extra.discard ? "défausse" : "exile"} ${c.name} (coût supplémentaire).`);
       moveCard(state, c.iid, (extra.zone === "battlefield" && !extra.exile) || extra.discard ? "graveyard" : "exile");
     }
@@ -190,6 +201,7 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   if (p.improviseTurn === state.turn) delete p.improviseTurn;
   if (creatureSpent > 0) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.creatureMana = creatureSpent;
   if (usedBarracks) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.barracks = true;
+  if (usedTecutlan) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.discover = true;
   offerReplicate(db, state, player, inst);
   offerSplice(db, state, player, inst, item);
 }
@@ -259,6 +271,10 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
   if (i >= 0) from.splice(i, 1);
   if (inst.zone === "graveyard") useMuldrotha(db, state, player, inst);
   inst.castFrom = inst.zone;
+  if (inst.zone === "graveyard" && !mode && paragonFor(db, state, player, inst)) {
+    useParagon(db, state, player, inst);
+    inst.paragonCast = true;
+  }
   inst.zone = "stack";
   inst.castMode = mode;
   // Face arrière d'une carte double jouée comme sort (Harnfel, Horn of Bounty) : la carte est cette face dès la pile.
@@ -497,7 +513,7 @@ export function resolveTop(db: CardDb, state: GameState) {
   const specs = inst.castMode ? (alt?.targets ?? []) : (script.spell?.targets ?? []);
   if (specs.length) {
     const stillValid = item.targets.filter((t, i) => isValidTarget(state, db, specs[i], t, item.controller, inst.iid));
-    if (stillValid.length === 0) {
+    if (stillValid.length === 0 && inst.castMode !== "bestow") {
       log(state, `${item.name} est contrecarré : sa cible n'est plus valide.`);
       leaveStack(state, inst, "graveyard");
       return;
@@ -543,7 +559,21 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
   const script = scriptFor(db, card);
   const offTiming = inst.offTiming;
   const backCast = inst.castMode === "back";
+  const mode = inst.castMode;
+  const bestowOn = mode === "bestow" && item.targets[0]?.kind === "card" ? state.cards[item.targets[0].iid] : undefined;
+  const castFrom = inst.castFrom;
+  const paragon = inst.paragonCast;
   leaveStack(state, inst, "battlefield");
+  inst.castFrom = castFrom;
+  if (paragon) inst.paragon = true;
+  if (bestowOn?.zone === "battlefield" && isCreature(cardData(db, bestowOn))) {
+    inst.bestowed = true;
+    inst.attachedTo = bestowOn.iid;
+  }
+  if (mode === "impending") {
+    inst.impending = true;
+    addCounters(state, inst.iid, "time", 5, true);
+  }
   if (backCast) inst.backFace = true; // face arrière jouée comme sort (Harnfel) : le permanent reste cette face
 
   if (offTiming) inst.offTiming = true;

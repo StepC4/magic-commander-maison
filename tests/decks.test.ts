@@ -23,7 +23,7 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 39 decks", () => {
+  it("contient les 44 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Alela's Pesky Faeries",
       "Anim Pakal, Thousandth Moon",
@@ -33,8 +33,11 @@ describe("decks de départ", () => {
       "Brago, King Eternal",
       "Bristly Bill, Spine Sower",
       "Daretti, Scrap Savant",
+      "Edgar Markov",
       "Electro, Assaulting Battery",
       "Excava, the Risen Past",
+      "Giada, Font of Hope",
+      "Hakbal of the Surging Soul",
       "Isshin, Two Heavens as One",
       "Jan Jansen, Chaos Crafter",
       "Jhoira, Ageless Innovator",
@@ -43,6 +46,8 @@ describe("decks de départ", () => {
       "Killian, Decisive Mentor",
       "Kykar, Wind's Fury",
       "Lathril, Blade of the Elves",
+      "Light-Paws, Emperor's Voice",
+      "Lord Windgrace",
       "Marchesa, the Black Rose",
       "Niv-Mizzet, Parun",
       "Organic Free-Range Aristocrats",

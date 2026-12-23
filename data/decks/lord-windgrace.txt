@@ -1,0 +1,93 @@
+// NOM DU DECK : Lord Windgrace
+1 Lord Windgrace [Commander]
+1 Altar of Dementia
+1 Assassin's Trophy
+1 Avenger of Zendikar
+1 Barrowgoyf
+1 Bitterblossom
+1 Blasphemous Act
+1 Blasphemous Edict
+1 Blood Crypt
+1 Bloodstained Mire
+1 Blossoming Tortoise
+1 Bojuka Bog
+1 Boseiju, Who Endures
+1 Brass's Tunnel-Grinder // Tecutlan, the Searing Rift
+1 Captain Kathryn Janeway
+1 Cauldron of Essence
+1 Commercial District
+1 Crop Rotation
+1 Crucible of Worlds
+1 Damnation
+1 Dancing from Dark to Dawn
+1 Demolition Field
+1 Dina, Essence Brewer
+1 Disa the Restless
+1 Disciple of Freyalise // Garden of Freyalise
+1 Dread Presence
+1 Dryad Arbor
+1 Dryad of the Ilysian Grove
+1 Emeritus of Abundance // Regrowth
+1 Endurance
+1 Fable of the Mirror-Breaker // Reflection of Kiki-Jiki
+1 Fabled Passage
+1 Faithless Looting
+1 Fecund Greenshell
+1 Fell the Profane // Fell Mire
+1 Field of the Dead
+1 Flare of Cultivation
+1 Force of Vigor
+3 Forest
+1 Formless Genesis
+1 Gladiolus Amicitia
+1 Goblin Bombardment
+1 Grist, the Hunger Tide
+1 Harrow
+1 Hedge Shredder
+1 Hit It!
+1 Icetill Explorer
+1 Life from the Loam
+1 Liliana, Dreadhorde General
+2 Mountain
+1 Nissa of Shadowed Boughs
+1 Omnath, Locus of Rage
+1 Overgrown Tomb
+1 Overlord of the Balemurk
+1 Planar Engineering
+1 Purphoros, God of the Forge
+1 Rakdos Charm
+1 Raucous Theater
+1 Realms Uncharted
+1 Reanimate
+1 Riveteers Overlook
+1 Roiling Canopy
+1 Sapling Nursery
+1 Shifting Woodland
+1 Six
+1 Smuggler's Surprise
+2 Snow-Covered Forest
+2 Snow-Covered Mountain
+2 Snow-Covered Swamp
+1 Springheart Nantuko
+1 Stomping Ground
+1 Survey Mechan
+3 Swamp
+1 Takenuma, Abandoned Mire
+1 Tarmogoyf Nest
+1 Tear Asunder
+1 The Gitrog Monster
+1 Three Visits
+1 Tom, Bert, and William
+1 Toxic Deluge
+1 Traverse the Ulvenwald
+1 Twisted Landscape
+1 Underground Mortuary
+1 Urborg, Tomb of Yawgmoth
+1 Urza's Cave
+1 Valakut Awakening // Valakut Stoneforge
+1 Valakut Exploration
+1 Verdant Catacombs
+1 Wight of the Reliquary
+1 Witherbloom Command
+1 Wooded Foothills
+1 Yavimaya, Cradle of Growth

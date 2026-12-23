@@ -1,7 +1,7 @@
 // Moteur : terrains joués et production de mana.
 import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { scriptFor, defineChoice } from "../cardScripts.ts";
-import { isMoonLand, isToxicLand, cardData, subtypes, battlefieldOf, abilitiesLost, grantsFor, isCreature, power, isLegendary, hasKeyword, isArtifact, isLand, isPlaneswalker, addedLandTypes, hasCreatureType, isForest, isSliverCard, isInstant, isSorcery, cardHasType } from "../characteristics.ts";
+import { isMoonLand, isToxicLand, cardData, subtypes, battlefieldOf, abilitiesLost, grantsFor, isCreature, power, isLegendary, hasKeyword, isArtifact, isLand, isPlaneswalker, addedLandTypes, hasCreatureType, isForest, isSliverCard, isInstant, isSorcery, cardHasType, landTypeOverride } from "../characteristics.ts";
 import { ask as askChoice } from "../effects.ts";
 import { type ManaAbility, manaAbilities } from "../mana.ts";
 import { addCounters, log, playerName, moveCard, lifeLocked, payLife, gainLife, dealDamage, moveSacrificed } from "../ops.ts";
@@ -9,7 +9,7 @@ import { isActive, isOpponent } from "../teams.ts";
 import type { GameState, Pending, CardInstance, ManaColor } from "../types.ts";
 import { RuleError } from "./setup.ts";
 import { getCard, landFaces, landBack } from "./actions.ts";
-import { playableBy, muldrothaType, useMuldrotha } from "./costs.ts";
+import { playableBy, muldrothaType, useMuldrotha, paragonFor, useParagon } from "./costs.ts";
 
 // ───────────────────────── Terrains et mana ─────────────────────────
 
@@ -19,6 +19,19 @@ export function isSorcerySpeed(state: GameState, player: number): boolean {
 
 /** Règles d'arrivée sur le champ de bataille (engagé, shockland, marqueurs). */
 export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: number, forcedTapped = false) {
+  const chooser = state.cards[iid];
+  // Giada, Font of Hope : chaque autre Ange arrive avec un marqueur +1/+1 de plus par Ange déjà contrôlé.
+  if (chooser && isCreature(cardData(db, chooser)) && hasCreatureType(db, state, chooser, "Angel")) {
+    const mine = battlefieldOf(state, chooser.controller).filter((o) => o.iid !== iid);
+    const giadas = mine.filter((o) => o.name === "Giada, Font of Hope" && !abilitiesLost(db, state, o)).length;
+    const n = mine.filter((o) => isCreature(cardData(db, o)) && hasCreatureType(db, state, o, "Angel")).length;
+    if (giadas && n) addCounters(state, iid, "+1/+1", n * giadas);
+  }
+  if (chooser && scriptFor(db, cardData(db, chooser)).etb.chooseCardType) {
+    const types = ["Creature", "Instant", "Sorcery", "Artifact", "Enchantment", "Planeswalker", "Land", "Battle"];
+    const names = ["Créature", "Éphémère", "Rituel", "Artefact", "Enchantement", "Planeswalker", "Terrain", "Bataille"];
+    askChoice(state, { kind: "chooseMode", player: chooser.controller, prompt: `${chooser.name} : choisis un type de carte.`, modes: names, key: "chooseCardType", data: { iid, types } });
+  }
   const inst = state.cards[iid];
   if (isMoonLand(db, state, inst) || isToxicLand(db, state, inst)) return; // Magus of the Moon, Toxicrene : plus aucune capacité
   const rules = scriptFor(db, cardData(db, inst)).etb;
@@ -34,6 +47,7 @@ export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: numb
       state.events.push({ kind: "lore", iid, player: inst.controller, amount: 1 });
     }
   }
+  if (rules.prepared) inst.prepared = true;
   if (rules.withCounters) for (const [k, n] of Object.entries(rules.withCounters)) addCounters(state, iid, k, n);
   if (rules.counters) {
     const n = rules.counters(db, state, inst, x);
@@ -132,7 +146,7 @@ export function landSourceOk(db: CardDb, state: GameState, player: number, inst:
   if (inst.zone === "exile") return playableBy(state, player, inst);
   const grants = grantsFor(db, state, inst).filter((g) => g.grantor.controller === player);
   if (inst.zone === "library") return inst.owner === player && state.players[player].library[0] === inst.iid && grants.some((g) => g.st.landFromTop);
-  if (inst.zone === "graveyard") return inst.owner === player && (grants.some((g) => g.st.landFromGraveyard) || !!muldrothaType(db, state, player, inst));
+  if (inst.zone === "graveyard") return inst.owner === player && (grants.some((g) => g.st.landFromGraveyard) || !!muldrothaType(db, state, player, inst) || !!paragonFor(db, state, player, inst));
   return false;
 }
 
@@ -147,8 +161,12 @@ export function playLand(db: CardDb, state: GameState, player: number, iid: stri
   if (!faces.includes(back)) throw new RuleError(back ? "La face arrière de cette carte n'est pas un terrain." : "La face avant de cette carte n'est pas un terrain.");
   if (!isSorcerySpeed(state, player)) throw new RuleError("Un terrain se joue pendant ta phase principale, pile vide.");
   if (p.landsPlayed >= landLimit(db, state, player)) throw new RuleError("Tu as déjà joué tous tes terrains ce tour-ci.");
-  if (inst.zone === "graveyard" && !grantsFor(db, state, inst).some((g) => g.grantor.controller === player && g.st.landFromGraveyard)) useMuldrotha(db, state, player, inst);
+  const otherWay = grantsFor(db, state, inst).some((g) => g.grantor.controller === player && g.st.landFromGraveyard) || inst.zone !== "graveyard";
+  const paragon = !otherWay && !muldrothaType(db, state, player, inst) && !!paragonFor(db, state, player, inst);
+  if (paragon) useParagon(db, state, player, inst);
+  else if (!otherWay) useMuldrotha(db, state, player, inst);
   moveCard(state, iid, "battlefield");
+  if (paragon) state.cards[iid].paragon = true;
   state.cards[iid].sick = false;
   state.cards[iid].controller = player;
   p.landsPlayed++;
@@ -188,9 +206,9 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
   const card = cardData(db, inst);
   const out: ManaAbility[] = [...manaAbilities(card)];
   // Elsewhere Flask : le terrain est du type de base choisi (il produit seulement ce mana).
-  const landType = inst.grants.find((g) => g.startsWith("LandType:"));
+  const landType = landTypeOverride(state, inst);
   if (landType) {
-    const color = ({ Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G" } as Record<string, ManaColor>)[landType.slice(9)];
+    const color = ({ Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G" } as Record<string, ManaColor>)[landType];
     return color ? [{ colors: [color], amount: 1 }] : out;
   }
   const text = card.faces ? card.faces[0].oracleText : card.oracleText;
@@ -266,6 +284,8 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       // Axebane Guardian : X mana répartis comme on veut entre les couleurs.
       const x = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasKeyword(db, state, i, "Defender")).length;
       if (x > 0) out.push({ colors: WUBRG, amount: x, combo: true });
+    } else if (/^\{T\}: Add \{W\}\. Spend this mana only to cast an Angel spell\./.test(line)) {
+      out.push({ colors: ["W"], amount: 1, only: "type:Angel" });
     } else if (/^\{T\}: Add two mana in any combination of colors\. Spend this mana only to cast creature spells or activate abilities of creature sources\./.test(line)) {
       // Gwenna, Eyes of Gaea : deux mana répartis comme on veut, pour des sorts de créature ou des capacités de créatures.
       out.push({ colors: WUBRG, amount: 2, combo: true, only: "creatureOrAbility" });
@@ -277,6 +297,8 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     } else if (/^\{T\}: Add \{G\} for each creature with power 4 or greater you control\./.test(line)) {
       const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && power(db, state, i) >= 4).length;
       if (n > 0) out.push({ colors: ["G"], amount: n });
+    } else if (/^\{T\}, Pay 1 life: Add one mana of any color\. Spend this mana only to cast a Vampire spell\./.test(line)) {
+      out.push({ colors: WUBRG, amount: 1, life: 1, only: "type:Vampire" });
     } else if (/^\{T\}, Pay 1 life: Add one mana of any color\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, life: 1 });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a spell of the chosen type or activate an ability of a source of the chosen type\./.test(line) && inst.chosenType) {
@@ -501,7 +523,7 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
 
 /** Phyrexian Revoker : les capacités activées des sources du nom choisi ne peuvent pas être activées. */
 export function revoked(db: CardDb, state: GameState, inst: CardInstance, mana = true): boolean {
-  if (karnLocked(db, state, inst) || myrelLocked(db, state, inst)) return true;
+  if (karnLocked(db, state, inst) || myrelLocked(db, state, inst) || linvalaLocked(db, state, inst)) return true;
   const name = cardData(db, inst).name;
   return state.battlefield.some((i) => {
     const r = state.cards[i];
@@ -516,6 +538,15 @@ export function myrelLocked(db: CardDb, state: GameState, inst: CardInstance): b
   return state.battlefield.some((i) => {
     const m = state.cards[i];
     return !!m && m.name === "Myrel, Shield of Argive" && isActive(state, m.controller) && isOpponent(state, m.controller, inst.controller) && !abilitiesLost(db, state, m);
+  });
+}
+
+/** Linvala, Keeper of Silence : les capacités activées des créatures adverses ne peuvent pas être activées. */
+export function linvalaLocked(db: CardDb, state: GameState, inst: CardInstance): boolean {
+  if (inst.zone !== "battlefield" || !isCreature(cardData(db, inst))) return false;
+  return state.battlefield.some((i) => {
+    const l = state.cards[i];
+    return !!l && l.name === "Linvala, Keeper of Silence" && isOpponent(state, l.controller, inst.controller) && !abilitiesLost(db, state, l);
   });
 }
 
@@ -594,6 +625,7 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
   if (/If this mana is spent to cast a creature spell, that creature enters with an additional \+1\/\+1 counter on it\./.test(card.oracleText)) p.growMana = (p.growMana ?? 0) + ability.amount;
   if (inst.name === "Path of Ancestry") p.ancestry = (p.ancestry ?? 0) + 1;
   if (card.name === "Barracks of the Thousand" || (card.faces && inst.transformed && card.faces[1]?.name === "Barracks of the Thousand")) p.barracksMana = (p.barracksMana ?? 0) + ability.amount;
+  if (inst.transformed && card.faces?.[1]?.name === "Tecutlan, the Searing Rift") p.tecutlanMana = (p.tecutlanMana ?? 0) + ability.amount;
   state.events.push({ kind: "tapped", iid, player });
   state.events.push({ kind: "manaTapped", iid, player });
   // Mana supplémentaire : Wild Growth, Utopia Sprawl ; The Great Henge fait gagner 2 PV.
@@ -664,4 +696,11 @@ export function askLandManaBonus(db: CardDb, state: GameState, player: number, t
 defineChoice("landManaBonus", (db, state, player, answer, data) => {
   const types = data.types as ManaColor[];
   landManaBonus(db, state, player, types[answer.mode ?? 0] ?? types[0]);
+});
+
+defineChoice("chooseCardType", (_db, state, _p, answer, data) => {
+  const inst = state.cards[data.iid as string];
+  if (!inst) return;
+  inst.chosenCardType = (data.types as string[])[answer.mode ?? 0];
+  log(state, `${inst.name} : type choisi, ${inst.chosenCardType}.`);
 });

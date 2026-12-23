@@ -134,6 +134,8 @@ export function manaAbilities(card: Card): ManaAbility[] {
     const m = /^\(?\{T\}: Add (.+?)\.\)?$/.exec(line.trim());
     if (!m) continue;
     const what = m[1];
+    // Giada : mana réservé aux sorts d'Ange (lands.ts).
+    if (/only to cast an Angel spell/.test(what)) continue;
     if (/ for each |^an amount of /.test(what)) continue;
     // Glittering Stockpile : la capacité pose aussi un marqueur (programmée à la main).
     if (/Put a stash counter/.test(what)) continue;

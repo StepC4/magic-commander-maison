@@ -559,9 +559,10 @@ defineChoice("doDredge", (db, state, player, answer, data) => {
   const then = data.then as { key: string; data?: Record<string, unknown> } | null;
   const dredged = !!iid && state.cards[iid]?.zone === "graveyard";
   if (dredged) {
-    mill(state, player, 2);
+    const n = state.cards[iid!].name === "Life from the Loam" ? 3 : 2;
+    mill(state, player, n);
     moveCard(state, iid!, "hand");
-    log(state, `${playerName(state, player)} drague ${state.cards[iid!].name} (deux cartes meulées) au lieu de piocher.`);
+    log(state, `${playerName(state, player)} drague ${state.cards[iid!].name} (${n} cartes meulées) au lieu de piocher.`);
   } else state.players[player].dredgeSkip = true;
   const interrupted = drawCards(state, player, rest + (dredged ? 0 : 1), then ?? undefined);
   if (!interrupted && then) choiceHandler(then.key)?.(db, state, player, {}, then.data ?? {});
