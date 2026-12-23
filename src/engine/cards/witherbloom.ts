@@ -712,6 +712,7 @@ function seasonOfLoss(): SpellScript {
   const base = modalSpell({
     cost: "{3}{B}{B}",
     pick: 1,
+    repeat: true,
     combos,
     summary: "Choisis jusqu'à cinq {P} de modes (le même plusieurs fois possible) : {P} chaque joueur sacrifie une créature ; {P}{P} tu pioches une carte par créature morte sous ton contrôle ce tour ; {P}{P}{P} chaque adversaire perd X PV, X étant le nombre de cartes de créature dans ton cimetière.",
     modes: [

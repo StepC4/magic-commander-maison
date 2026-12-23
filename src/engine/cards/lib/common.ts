@@ -132,8 +132,9 @@ export function modalSpell(opts: {
     resolve: run(combos[0]),
     modal: {
       modes: modes.map((m) => m.name),
-      min: opts.pick === "any" ? 1 : opts.pick,
-      max: opts.pick === "any" ? modes.length : opts.pick,
+      // Bornes d'après les combinaisons : « les deux si… » permet plus que `pick`.
+      min: Math.min(...combos.map((c) => c.length)),
+      max: Math.max(...combos.map((c) => c.length)),
       repeat: !!opts.repeat,
       entries: combos.map((combo, k) => ({ combo, key: k === 0 ? undefined : `modes${k}` })),
     },

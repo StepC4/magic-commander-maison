@@ -28,4 +28,14 @@ describe("sorts à modes : sélection dans une liste", () => {
     expect(modalCastKey(m, [1, 3])?.key).toBeTruthy();
     expect(modalCastKey(m, [1, 1])).toBeNull();
   });
+  it("toute combinaison permise est cochable dans la liste", () => {
+    for (const card of Object.values(cards)) {
+      const m = scriptFor(cards, card).spell?.modal;
+      for (const { combo } of m?.entries ?? []) {
+        expect(combo.length, card.name).toBeGreaterThanOrEqual(m!.min);
+        expect(combo.length, card.name).toBeLessThanOrEqual(m!.max);
+        if (new Set(combo).size < combo.length) expect(m!.repeat, card.name).toBe(true);
+      }
+    }
+  });
 });
