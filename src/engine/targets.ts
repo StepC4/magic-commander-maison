@@ -14,6 +14,8 @@ export type TargetKind =
   | "creatureOrPlaneswalker"
   /** Une bataille. */
   | "battle"
+  /** Une bataille ou un adversaire (Invasion of Regatha). */
+  | "opponentOrBattle"
   | "nonblackCreature"
   | "creatureYouControl"
   | "artifact"
@@ -77,7 +79,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     if (p.hexproofTurn === state.turn && isOpponent(state, caster, t.player)) return false; // The Needs of the Many
     // Crystal Barricade : son contrôleur a la défense talismanique.
     if (isOpponent(state, caster, t.player) && state.battlefield.some((i) => state.cards[i]?.name === "Crystal Barricade" && state.cards[i].controller === t.player && !state.cards[i].suppressed)) return false;
-    if (spec.kind === "opponent" || spec.kind === "opponentOrPlaneswalker" || spec.kind === "opponentOrOpponentPermanent") return isOpponent(state, caster, t.player);
+    if (spec.kind === "opponent" || spec.kind === "opponentOrPlaneswalker" || spec.kind === "opponentOrOpponentPermanent" || spec.kind === "opponentOrBattle") return isOpponent(state, caster, t.player);
     return spec.kind === "any" || spec.kind === "player" || spec.kind === "playerOrPlaneswalker" || spec.kind === "creatureOrPlayer";
   }
   const inst = state.cards[t.iid];
@@ -126,6 +128,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     case "creatureOrPlaneswalker":
       return isCreature(card) || isPlaneswalker(card);
     case "battle":
+    case "opponentOrBattle":
       return isBattle(card);
     case "creature":
     case "creatureOrPlayer":

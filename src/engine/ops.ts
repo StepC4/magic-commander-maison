@@ -1162,6 +1162,8 @@ function modifyDamage(state: GameState, db: CardDb, source: CardInstance | null,
     else if (name === "Fiery Emancipation" && ctrl === p.controller) mult *= 3;
     else if (name === "Solphim, Mayhem Dominus" && toOpponent) mult *= 2;
     else if (name === "Artist's Talent" && (p.classLevel ?? 1) >= 3 && toOpponent) add += 2;
+    // Disciples of the Inferno : les sources non-créatures de son contrôleur infligent 2 de plus à une créature, une bataille ou un adversaire.
+    else if (name === "Disciples of the Inferno" && source && ctrl === p.controller && !isCreature(cardData(db, source)) && (target.kind === "player" ? isOpponent(state, p.controller, target.player) : !!state.cards[target.iid] && (isCreature(cardData(db, state.cards[target.iid])) || isBattle(cardData(db, state.cards[target.iid]))))) add += 2;
   }
   let total = amount * mult + add;
   // Ojer Axonil : ses sources rouges infligent au moins sa force (hors combat, aux adversaires).
