@@ -1,0 +1,83 @@
+// NOM DU DECK : Millicent, Restless Revenant
+1 Millicent, Restless Revenant [Commander]
+1 Abandoned Air Temple
+1 Accursed Duneyard
+1 Adarkar Wastes
+1 Akroma's Will
+1 An Offer You Can't Refuse
+1 Andúril, Flame of the West
+1 Ao, the Dawn Sky
+1 Arcane Denial
+1 Archaeomancer's Map
+1 Aura of Silence
+1 Authority of the Consuls
+1 Banner of Kinship
+1 Cathars' Crusade
+1 Clarion Spirit
+1 Clever Concealment
+1 Command Tower
+1 Counterspell
+1 Crystal Vein
+1 Curiosity Crafter
+1 Darksteel Mutation
+1 Deserted Beach
+1 Distant Melody
+1 Dorothea, Vengeful Victim // Dorothea's Retribution
+1 Dreamshackle Geist
+1 Drogskol Captain
+1 Drogskol Reaver
+1 Drumbellower
+1 Elesh Norn, Grand Cenobite
+1 Empyrean Eagle
+1 Enduring Innocence
+1 Everything Comes to Dust
+1 Faithbound Judge // Sinner's Judgment
+1 Farewell
+1 Final-Word Phantom
+1 Floodfarm Verge
+1 Force of Will
+1 Geist of Saint Thalia
+1 Glacial Fortress
+1 Guardian of Faith
+1 Hallowed Fountain
+1 Herald's Horn
+10 Island
+1 Kairi, the Swirling Sky
+1 Kami of False Hope
+1 Katilda, Dawnhart Martyr // Katilda's Rising Dawn
+1 Keiga, the Tide Star
+1 Kindred Discovery
+1 Kira, Great Glass-Spinner
+1 Land Tax
+1 Mausoleum Wanderer
+1 Maze of Ith
+1 Metallic Mimic
+1 Mirrorhall Mimic // Ghastly Mimicry
+1 Mystic Gate
+1 Nimbus Maze
+1 Patchwork Banner
+1 Path to Exile
+1 Patrician Geist
+10 Plains
+1 Pongify
+1 Port Town
+1 Prairie Stream
+1 Propaganda
+1 Rattlechains
+1 Sapphire Medallion
+1 Seachrome Coast
+1 Selfless Spirit
+1 Sheltered by Ghosts
+1 Skullclamp
+1 Skyclave Apparition
+1 Smothering Tithe
+1 Sol Ring
+1 Spell Queller
+1 Staff of the Storyteller
+1 Supreme Phantom
+1 Swords to Plowshares
+1 Talisman of Progress
+1 Three Tree City
+1 Titan of Littjara
+1 Wall of Reverence
+1 Winds of Abandon

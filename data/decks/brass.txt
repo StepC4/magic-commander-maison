@@ -1,0 +1,98 @@
+// NOM DU DECK : Admiral Brass, Unsinkable
+1 Admiral Brass, Unsinkable [Commander]
+1 Admiral Beckett Brass
+1 Agadeem's Awakening // Agadeem, the Undercrypt
+1 Aggravated Assault
+1 Amphin Mutineer
+1 An Offer You Can't Refuse
+1 Angrath's Marauders
+1 Arcane Signet
+1 Bident of Thassa
+1 Big Score
+1 Black Market Connections
+1 Blightstep Pathway // Searstep Pathway
+1 Bloodstained Mire
+1 Bojuka Bog
+1 Brass's Tunnel-Grinder // Tecutlan, the Searing Rift
+1 Breeches, Brazen Plunderer
+1 Breeches, Eager Pillager
+1 Broadside Bombardiers
+1 Cavern of Souls
+1 City of Brass
+1 Clearwater Pathway // Murkwater Pathway
+1 Coastline Marauders
+1 Coercive Recruiter
+1 Command Tower
+1 Corsair Captain
+1 Cover of Darkness
+1 Darkness
+1 Dire Fleet Daredevil
+1 Dire Fleet Neckbreaker
+1 Dire Fleet Poisoner
+1 Eaten by Piranhas
+1 Echoing Deeps
+1 Fabled Passage
+1 Faithless Looting
+1 Feed the Swarm
+1 Fell the Profane // Fell Mire
+1 Francisco, Fowl Marauder
+1 Gathering Stone
+1 Glint-Horn Buccaneer
+1 Great Train Heist
+1 Hostage Taker
+2 Island
+1 Kindred Discovery
+1 Kindred Dominance
+1 Kitesail Larcenist
+1 Lightning Greaves
+1 Luxury Suite
+1 Malakir Rebirth // Malakir Mire
+1 Malcolm, Alluring Scoundrel
+1 Malcolm, Keen-Eyed Navigator
+1 Marauding Mako
+1 Mary Read and Anne Bonny
+1 Merchant Raiders
+1 Morphic Pool
+3 Mountain
+1 Nephalia Drownyard
+1 Nesting Grounds
+1 Otawara, Soaring City
+1 Patchwork Banner
+1 Path of Ancestry
+1 Pirated Copy
+1 Pitiless Plunderer
+1 Polluted Delta
+1 Port Razer
+1 Power Conduit
+1 Ragavan, Nimble Pilferer
+1 Ramirez DePietro, Pillager
+1 Reanimate
+1 Reflecting Pool
+1 Ripples of Undeath
+1 Riverglide Pathway // Lavaglide Pathway
+1 Scalding Tarn
+1 Secluded Courtyard
+1 Shared Animosity
+1 Shipwreck Marsh
+1 Shivan Reef
+1 Sink into Stupor // Soporific Springs
+1 Siren Stormtamer
+1 Skeleton Crew
+1 Sol Ring
+1 Stormcarved Coast
+1 Sunken Hollow
+1 Swamp
+1 Talisman of Creativity
+1 Talisman of Dominance
+1 The Indomitable
+1 Three Steps Ahead
+1 Timestream Navigator
+1 Toxic Deluge
+1 Underground River
+1 Victimize
+1 Warkite Marauder
+1 Watery Grave
+1 Windfall
+1 Withering Torment
+1 Xander's Lounge
+1 Zara, Renegade Recruiter
