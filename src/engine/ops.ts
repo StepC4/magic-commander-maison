@@ -89,6 +89,8 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
       return;
     }
   }
+  // Perturbation : la face arrière qui devrait aller au cimetière est exilée à la place.
+  if (to === "graveyard" && (inst.transformed || inst.castMode === "transformed") && /^(Dorothea, |Faithbound Judge|Katilda, |Mirrorhall Mimic)/.test(inst.name)) to = "exile";
   const snapshot: CardInstance = structuredClone(inst);
   const from = zoneList(state, inst);
   if (from) {
@@ -133,6 +135,17 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   inst.boost = [0, 0];
   delete inst.baseXY;
   delete inst.baseToughness;
+  delete inst.heldTapped;
+  delete inst.treasured;
+  if (fromZone === "battlefield") {
+    // Kitesail Larcenist parti : les permanents devenus des Trésors redeviennent eux-mêmes.
+    for (const c of state.battlefield.map((i) => state.cards[i])) {
+      if (c?.treasured?.by !== iid) continue;
+      if (c.treasured.previous) c.copied = c.treasured.previous;
+      else delete c.copied;
+      delete c.treasured;
+    }
+  }
   inst.grants = [];
   delete inst.exhausted;
   delete inst.tideIsland;
@@ -626,6 +639,7 @@ function extraCounters(state: GameState, inst: CardInstance): number {
     const src = state.cards[sid];
     if (!src || src.controller !== inst.controller || src.suppressed) continue;
     if (src.name === "Hardened Scales" && creature) n++;
+    if (src.name === "Conclave Mentor" && creature) n++;
     if (src.name === "Ozolith, the Shattered Spire" && (creature || card.typeLine.includes("Artifact"))) n++;
     if (src.name === "Michelangelo, Weirdness to 11" && creature) n++;
     // Kami of Whispered Hopes : un marqueur de plus sur n'importe quel permanent.
@@ -775,6 +789,15 @@ export function drawCards(state: GameState, player: number, n = 1, then?: { key:
       log(state, `Hullbreacher : au lieu que ${p.name} pioche, ${playerName(state, breacher.controller)} crée un Trésor.`);
       continue;
     }
+    // Uba Mask et Urabrask : la carte est exilée face visible au lieu d'être piochée, et jouable ce tour-ci.
+    if (p.library.length && (p.urabraskDraw === state.turn || state.battlefield.some((b) => state.cards[b]?.name === "Uba Mask" && !state.cards[b].suppressed))) {
+      delete p.urabraskDraw;
+      const exiled = p.library[0];
+      moveCard(state, exiled, "exile");
+      state.cards[exiled].playable = { player, until: state.turn };
+      log(state, `${p.name} exile ${state.cards[exiled].name} au lieu de la piocher (jouable ce tour-ci).`);
+      continue;
+    }
     const top = p.library[0];
     // The Necrobloom : les cartes de terrain du cimetière ont le dragage 2 (on peut en reprendre une au lieu de piocher).
     if (p.dredgeSkip) p.dredgeSkip = false;
@@ -914,6 +937,11 @@ export function gainLife(state: GameState, player: number, amount: number) {
   if (cantGainLife(state, player)) {
     log(state, `${state.players[player].name} ne peut pas gagner de points de vie (Grievous Wound).`);
     return;
+  }
+  if (amount > 0) {
+    // Cleric Class (un PV de plus) puis Rhox Faithmender (le double) : l'ordre le plus favorable au joueur.
+    const mine = (name: string) => state.battlefield.filter((i) => state.cards[i]?.name === name && state.cards[i].controller === player && !state.cards[i].suppressed).length;
+    amount = (amount + mine("Cleric Class")) * 2 ** mine("Rhox Faithmender");
   }
   changeLife(state, player, amount);
   if (amount > 0) {
@@ -1070,6 +1098,11 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
       victim.commanderDamage[source.iid] = (victim.commanderDamage[source.iid] ?? 0) + amount;
     }
     if (combat && source) state.events.push({ kind: "combatDamagePlayer", iid: source.iid, player: target.player, amount });
+    // Admiral Beckett Brass : on retient les Pirates qui ont blessé ce joueur.
+    if (combat && source && hasCreatureType(db, state, source, "Pirate")) {
+      const before = victim.pirateHits?.turn === state.turn ? victim.pirateHits.iids : [];
+      victim.pirateHits = { turn: state.turn, iids: before.includes(source.iid) ? before : [...before, source.iid] };
+    }
     if (combat && source) {
       const card = cardData(db, source);
       const types = card.keywords.includes("Changeling") ? ["*"] : (card.typeLine.split("—")[1]?.trim().split(" ") ?? []);
@@ -1160,6 +1193,7 @@ function modifyDamage(state: GameState, db: CardDb, source: CardInstance | null,
     const toOpponent = !combat && ctrl === p.controller && victim !== undefined && victim !== p.controller;
     if (name === "Dictate of the Twin Gods") mult *= 2;
     else if (name === "Fiery Emancipation" && ctrl === p.controller) mult *= 3;
+    else if (name === "Angrath's Marauders" && source && ctrl === p.controller) mult *= 2;
     else if (name === "Solphim, Mayhem Dominus" && toOpponent) mult *= 2;
     else if (name === "Artist's Talent" && (p.classLevel ?? 1) >= 3 && toOpponent) add += 2;
     // Disciples of the Inferno : les sources non-créatures de son contrôleur infligent 2 de plus à une créature, une bataille ou un adversaire.

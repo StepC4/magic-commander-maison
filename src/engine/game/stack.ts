@@ -41,6 +41,8 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   if (targets.length !== specs.length) throw new RuleError(specs.map((t) => t.label).join(" ; "));
   // Open the Way : X ne peut pas dépasser une limite.
   if (spell?.maxX && x > spell.maxX(state)) throw new RuleError(`X ne peut pas dépasser ${spell.maxX(state)}.`);
+  const xProblem = !mode ? spell?.checkTargets?.(db, state, targets, x) : null;
+  if (xProblem) throw new RuleError(xProblem);
   // Delve : le joueur choisit les cartes de son cimetière à exiler (une seule fois, avant de payer).
   const delveCards = spell?.delve && !mode ? costChoices.filter((c) => p.graveyard.includes(c) && c !== iid) : [];
   if (spell?.delve && !mode && state.delveAsked !== iid && p.graveyard.filter((c) => c !== iid).length) {
@@ -214,6 +216,7 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   if (growSpent > 0) item.data = { ...item.data, grow: growSpent };
   if (costChoices.length && extra) item.data = { ...item.data, costChoices, costMv: costChoices.map((c) => (state.cards[c] ? cardData(db, state.cards[c]).cmc : 0)), costPower };
   if (sacrificed.length) item.data = { ...item.data, sacrificed: sacrificed.length };
+  if (usedTreasure) item.data = { ...item.data, treasureSpent: treasureBefore - (p.treasureMana ?? 0) };
   if (usedTreasure) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.treasure = true;
   if (p.improviseTurn === state.turn) delete p.improviseTurn;
   if (creatureSpent > 0) for (const e of state.events) if (e.kind === "cast" && e.iid === iid) e.creatureMana = creatureSpent;
@@ -458,7 +461,10 @@ function leaveStack(state: GameState, inst: CardInstance, to: "graveyard" | "bat
   delete inst.exileInstead;
   inst.zone = "hand";
   state.players[inst.owner].hand.push(inst.iid);
+  const seen = state.events.length;
   moveCard(state, inst.iid, to);
+  // La carte vient de la pile, pas de la main : ce n'est pas une défausse.
+  for (const e of state.events.slice(seen)) if (e.iid === inst.iid && (e.kind === "toGraveyard" || e.kind === "exiled") && e.from === "hand") e.from = "stack";
 }
 
 export function ctxFor(db: CardDb, state: GameState, item: StackItem): EffectCtx {
@@ -613,6 +619,9 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
   applyEtbRules(db, state, inst.iid, item.x);
   // Torgal, A Fine Hound : le Humain arrive avec un marqueur +1/+1 de plus par Chien et/ou Loup que l'on contrôle.
   if (typeof item.data?.grow === "number") addCounters(state, inst.iid, "+1/+1", item.data.grow);
+  // Kalain : un marqueur +1/+1 de plus par mana de Trésor dépensé pour le lancer.
+  if (typeof item.data?.treasureSpent === "number" && isCreature(cardData(db, inst)) && state.battlefield.some((i) => i !== inst.iid && state.cards[i]?.name === "Kalain, Reclusive Painter" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])))
+    addCounters(state, inst.iid, "+1/+1", item.data.treasureSpent);
   if (item.data?.torgal) {
     const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && (hasCreatureType(db, state, i, "Dog") || hasCreatureType(db, state, i, "Wolf"))).length;
     if (n > 0) addCounters(state, inst.iid, "+1/+1", n);

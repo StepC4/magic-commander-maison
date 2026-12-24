@@ -1,5 +1,5 @@
 // IA : coups candidats (sorts, capacités, mana disponible).
-import { isActive, sameTeam } from "../teams.ts";
+import { isActive, sameTeam, isOpponent } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
 import { toughness, battlefieldOf, isCreature, cardData, isLand, hasKeyword, power } from "../characteristics.ts";
 import { planAutoTap, abilityList, cannotActivate, manaOptions, planManaPayment, altModes, playableExile, canAttack, canCastNow, spellManaCost, additionalCost, stackItemSpecs } from "../game.ts";
@@ -53,7 +53,9 @@ export function targetOptions(db: CardDb, s: GameState, me: number, specs: Targe
   const text = sourceText(db, s, sourceIid);
   const harmful = HARMFUL.test(text);
   const perSpec = specs.map((spec) => {
-    const all = safe(() => possibleTargets(s, db, spec, me, sourceIid), [] as Target[]);
+    let all = safe(() => possibleTargets(s, db, spec, me, sourceIid), [] as Target[]);
+    // Sinner's Judgment : le joueur enchanté perd la partie, jamais soi-même.
+    if (sourceIid && s.cards[sourceIid]?.name.startsWith("Faithbound Judge")) all = all.filter((t) => t.kind !== "player" || isOpponent(s, me, t.player));
     // On garde les meilleures dans les deux sens (nuisible / bénéfique) : la simulation tranchera.
     const reserve = pendingCost(db, s, sourceIid);
     const bite = biteSource(spec, text);
@@ -325,8 +327,11 @@ export function castCandidates(db: CardDb, s: GameState, me: number, instantOnly
       const cost = safe(() => spellManaCost(db, inst, mode), "");
       const hasX = safe(() => parseCost(cost).x > 0, false);
       const spellBoosts = safe(() => handTapBoosts(db, s, me, iid, boosts), boosts);
-      const x = hasX ? Math.max(...spellBoosts.map((b) => maxX(db, b.state, me, iid, mode))) : 0;
-      if (hasX && x === 0) continue;
+      let x = hasX ? Math.max(...spellBoosts.map((b) => maxX(db, b.state, me, iid, mode))) : 0;
+      // Stargaze fait perdre X PV et pioche 2X cartes : l'IA garde de la marge. Mind into Matter : pas plus que la bibliothèque.
+      if (inst.name === "Stargaze") x = Math.min(x, p.life - 6, Math.floor(p.library.length / 2) - 2);
+      if (inst.name === "Mind into Matter") x = Math.min(x, p.library.length - 3);
+      if (hasX && x <= 0) continue;
       const taps = payWith(spellBoosts, (t) => planAutoTap(db, t, me, iid, x, mode)?.map((m): Action => ({ type: "tapForMana", player: me, iid: m.iid, color: m.color })) ?? null);
       if (!taps) continue;
       let costChoices: string[] | undefined;

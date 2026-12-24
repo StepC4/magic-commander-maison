@@ -136,10 +136,20 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer avec les Signets, jouer des éphémères et des rituels peu chers pour déclencher Kykar, Guttersnipe, Archmage Emeritus et Storm-Kiln Artist (Esprits, Trésors, jetons, blessures), puis finir avec les blessures et les gros Requins",
     engine: ["Kykar, Wind's Fury", "Guttersnipe", "Archmage Emeritus", "Storm-Kiln Artist", "Vivi Ornitier", "Shark Typhoon", "Jeskai Ascendancy", "Whirlwind of Thought", "Rhystic Study", "Birgi, God of Storytelling // Harnfel, Horn of Bounty", "Harmonic Prodigy", "Narset, Enlightened Exile"],
   },
+  "Admiral Brass, Unsinkable": {
+    style: "aggro",
+    summary: "lancer des Pirates tôt, attaquer pour générer des Trésors et voler des permanents, garder Admiral Brass pour relancer chaque combat le meilleur Pirate du cimetière, puis finir avec les bonus de Pirates, les combats supplémentaires et le Great Train Heist",
+    engine: ["Admiral Brass, Unsinkable", "Admiral Beckett Brass", "Corsair Captain", "Malcolm, Keen-Eyed Navigator", "Breeches, Brazen Plunderer", "Angrath's Marauders", "Port Razer", "Glint-Horn Buccaneer", "Pitiless Plunderer", "Aggravated Assault", "Great Train Heist", "Ragavan, Nimble Pilferer"],
+  },
   "Yuriko, the Tiger's Shadow": {
     style: "aggro",
     summary: "attaquer tôt avec de petites créatures évasives, puis les échanger contre des Ninjas par ninjutsu (Yuriko en priorité) pour faire perdre des PV et piocher",
     engine: ["Yuriko, the Tiger's Shadow", "Ingenious Infiltrator", "Ninja of the Deep Hours", "Prosperous Thief", "Silver-Fur Master", "Satoru, the Infiltrator", "Kaito, Bane of Nightmares", "Thousand-Faced Shadow"],
+  },
+  "Prosper, Tome-Bound": {
+    style: "value",
+    summary: "accélérer avec les Trésors, lancer Prosper, jouer les cartes depuis l'exil (chaque fois un Trésor) et finir avec Mayhem Devil, Delayed Blast Fireball et les blessures répétées",
+    engine: ["Prosper, Tome-Bound", "Mayhem Devil", "Grim Hireling", "Urabrask, Heretic Praetor", "Ob Nixilis, Captive Kingpin", "Unstable Amulet", "Shadow of the Goblin", "Magda, Brazen Outlaw", "Interdimensional Web Watch", "Kalain, Reclusive Painter"],
   },
   "Niv-Mizzet, Parun": {
     style: "value",
@@ -151,10 +161,20 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer avec les cailloux, poser Underworld Dreams, Sheoldred ou Liliana's Caress, puis lancer Nekusar et faire tourner les roues pour que chaque pioche et défausse adverse blesse",
     engine: ["Nekusar, the Mindrazer", "Sheoldred, the Apocalypse", "Underworld Dreams", "Liliana's Caress", "Waste Not", "Spiteful Visions", "Teferi's Puzzle Box", "Niv-Mizzet, Visionary", "Orcish Bowmasters", "Geth's Grimoire"],
   },
+  "Millicent, Restless Revenant": {
+    style: "aggro",
+    summary: "poser des Esprits volants, les renforcer (Supreme Phantom, Patrician Geist, Empyrean Eagle), lancer Millicent à prix réduit et attaquer par les airs ; garder les Esprits à flash pour répondre",
+    engine: ["Millicent, Restless Revenant", "Supreme Phantom", "Patrician Geist", "Empyrean Eagle", "Drogskol Reaver", "Kira, Great Glass-Spinner", "Drumbellower", "Spell Queller", "Rattlechains", "Curiosity Crafter"],
+  },
   "Chatterfang, Squirrel General": {
     style: "value",
     summary: "créer beaucoup de jetons (Chatterfang les double en Écureuils), sacrifier avec Al Bhed Salvagers, Vraan et Priest of Forgotten Gods, et tuer les créatures adverses en sacrifiant des Écureuils",
     engine: ["Chatterfang, Squirrel General", "Deep Forest Hermit", "Al Bhed Salvagers", "Vraan, Executioner Thane", "Morbid Opportunist", "Insidious Roots", "Hazel of the Rootbloom", "Peregrin Took", "Squirrel Nest", "Priest of Forgotten Gods"],
+  },
+  "Zaxara, the Exemplary": {
+    style: "value",
+    summary: "accélérer le mana, poser Zaxara, puis lancer de gros sorts à {X} pour créer des Hydres (Unbound Flourishing les double), et attaquer avec les Hydres",
+    engine: ["Zaxara, the Exemplary", "Unbound Flourishing", "Doubling Season", "Branching Evolution", "Mana Reflection", "Gargos, Vicious Watcher", "Elementalist's Palette", "Primordial Hydra", "Genesis Hydra", "Bloom Tender"],
   },
   "Edgar Markov": {
     style: "aggro",
@@ -210,6 +230,11 @@ export const PLANS: Record<string, GamePlan> = {
     style: "value",
     summary: "poser des Zombies et leurs seigneurs, les sacrifier pour piocher avec Wilhelt, drainer à chaque mort puis submerger avec les jetons",
     engine: ["Wilhelt, the Rotcleaver", "Diregraf Captain", "Vengeful Dead", "Plague Belcher", "Undead Augur", "Headless Rider", "Death Baron", "Lord of the Accursed", "Diregraf Colossus", "Rooftop Storm", "Necroduality", "Graveborn Muse"],
+  },
+  "Lathiel, the Bounteous Dawn": {
+    style: "aggro",
+    summary: "gagner des points de vie avec les soigneurs, faire grossir les créatures avec des marqueurs +1/+1 (Lathiel en fin de tour), puis attaquer",
+    engine: ["Lathiel, the Bounteous Dawn", "Rhox Faithmender", "Cleric Class", "Conclave Mentor", "Champion of Lambholt", "Essence Warden", "Soul's Attendant", "Gavony Township"],
   },
   "Giada, Font of Hope": {
     style: "aggro",

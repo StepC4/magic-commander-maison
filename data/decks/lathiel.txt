@@ -1,0 +1,92 @@
+// NOM DU DECK : Lathiel, the Bounteous Dawn
+1 Lathiel, the Bounteous Dawn [Commander]
+1 Abzan Battle Priest
+1 Akroma's Will
+1 Archangel of Thune
+1 Arctic Treeline
+1 Augur of Autumn
+1 Auriok Champion
+1 Authority of the Consuls
+1 Avacyn's Pilgrim
+1 Bala Ged Recovery // Bala Ged Sanctuary
+1 Basking Broodscale
+1 Beast Within
+1 Bloombrute
+1 Boseiju, Who Endures
+1 Bountiful Promenade
+1 Branching Evolution
+1 Branchloft Pathway // Boulderloft Pathway
+1 Brushland
+1 Canopy Vista
+1 Champion of Lambholt
+1 Cleric Class
+1 Clever Concealment
+1 Command Beacon
+1 Command Tower
+1 Conclave Mentor
+1 Damning Verdict
+1 Disciple of Freyalise // Garden of Freyalise
+1 Druid of Purification
+1 Dusk Legion Duelist
+1 Duskshell Crawler
+1 Eiganjo, Seat of the Empire
+1 Enduring Innocence
+1 Envoy of the Ancestors
+1 Esper Sentinel
+1 Essence Warden
+1 Eternal Witness
+1 Evolution Witness
+1 Exemplar of Light
+1 Fanatic of Rhonas
+7 Forest
+1 Gala Greeters
+1 Gavony Township
+1 Generous Gift
+1 Generous Pup
+1 Guardian of Faith
+1 Guardian Project
+1 Guide of Souls
+1 Hardened Scales
+1 Heliod, Sun-Crowned
+1 Heliod's Intervention
+1 Hushwood Verge
+1 Incubation Druid
+1 Innkeeper's Talent
+1 Kami of Whispered Hopes
+1 Knight of Autumn
+1 Kodama of the West Tree
+1 Kutzil, Malamet Exemplar
+1 Loran of the Third Path
+1 Ouroboroid
+1 Overgrown Farmland
+4 Plains
+1 Redemption Choir
+1 Rhox Faithmender
+1 Rishkar, Peema Renegade
+1 Rogue's Passage
+1 Scattered Groves
+1 Scavenger Grounds
+1 Scavenging Ooze
+1 Scholar of New Horizons
+1 Sejiri Shelter // Sejiri Glacier
+1 Selesnya Sanctuary
+1 Shamanic Revelation
+1 Silverback Elder
+1 Sol Ring
+1 Soul Warden
+1 Soul's Attendant
+1 Spike Feeder
+1 Sunpetal Grove
+1 Sunscorch Regent
+1 Swords to Plowshares
+1 Sylvan Library
+1 Tangled Florahedron // Tangled Vale
+1 Temple Garden
+1 The Great Henge
+1 Turntimber Symbiosis // Turntimber, Serpentine Wood
+1 Vanquish the Horde
+1 Welcoming Vampire
+1 Windswept Heath
+1 Witch Enchanter // Witch-Blessed Meadow
+1 Wood Elves
+1 Wooded Bastion

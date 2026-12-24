@@ -272,6 +272,10 @@ export interface CardInstance {
   sacrificeAtCleanup?: boolean;
   /** Lancé à un moment où l'on n'aurait pas pu lancer un rituel (Necromancy). */
   offTiming?: boolean;
+  /** Merchant Raiders : ne se dégage pas tant que ce joueur contrôle la source. */
+  heldTapped?: { source: string; player: number };
+  /** Kitesail Larcenist : devenu un Trésor tant que `by` reste sur le champ de bataille (`previous` : la copie d'avant). */
+  treasured?: { by: string; previous?: import("../shared/cards.ts").Card };
   /** Sort lancé par Torrential Gearhulk : exilé à la place d'aller au cimetière. */
   exileInstead?: boolean;
 }
@@ -309,6 +313,10 @@ export interface RestrictedMana {
 }
 
 export interface Player {
+  /** Pirates qui ont infligé des blessures de combat à ce joueur ce tour-ci (Admiral Beckett Brass). */
+  pirateHits?: { turn: number; iids: string[] };
+  /** Great Train Heist : adversaires visés (un Trésor à chaque blessure de combat d'une créature de ce joueur). */
+  heist?: { turn: number; targets: number[] };
   /** Flare of Fortitude : le total de points de vie ne peut pas changer ce tour-ci. */
   lifeLockTurn?: number;
   /** Avacyn : blessures des sources de ces couleurs prévenues ce tour-ci. */
@@ -426,6 +434,8 @@ export interface Player {
   attackedLastTurn?: number[];
   /** Arena of Glory : la prochaine créature lancée ce tour gagne la célérité. */
   hasteMana?: boolean;
+  /** Urabrask : tour pendant lequel la prochaine pioche est remplacée par un exil jouable. */
+  urabraskDraw?: number;
   /** Marqueurs d'énergie. */
   energy?: number;
   /** Saheeli : le prochain sort lancé ce tour-ci a l'affinité pour les artefacts. */

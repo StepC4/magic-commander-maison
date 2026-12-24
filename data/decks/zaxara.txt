@@ -1,0 +1,96 @@
+// NOM DU DECK : Zaxara, the Exemplary
+1 Zaxara, the Exemplary [Commander]
+1 Altered Ego
+1 An Offer You Can't Refuse
+1 Assassin's Trophy
+1 Awaken the Woods
+1 Bala Ged Recovery // Bala Ged Sanctuary
+1 Barkchannel Pathway // Tidechannel Pathway
+1 Birds of Paradise
+1 Bloom Tender
+1 Blue Sun's Twilight
+1 Branching Evolution
+1 Breeding Pool
+1 Carpet of Flowers
+1 Clearwater Pathway // Murkwater Pathway
+1 Combine Chrysalis
+1 Command Tower
+1 Counterspell
+1 Darkbore Pathway // Slitherbore Pathway
+1 Deadly Rollick
+1 Doubling Season
+1 Dreamroot Cascade
+1 Duskshell Crawler
+1 Dust Bowl
+1 Elementalist's Palette
+1 Elvish Mystic
+1 Emerald Medallion
+1 Everflowing Chalice
+1 Evolving Wilds
+1 Exotic Orchard
+1 Fabled Passage
+1 Fanatic of Rhonas
+1 Farseek
+1 Fierce Guardianship
+1 Flooded Grove
+3 Forest
+1 Gargos, Vicious Watcher
+1 Garruk's Uprising
+1 Genesis Hydra
+1 Goldvein Hydra
+1 Gyre Sage
+1 Harrow
+1 Heroic Intervention
+1 Hooded Hydra
+1 Hydroid Krasis
+1 Innkeeper's Talent
+1 Insight
+1 Island
+1 Kalonian Hydra
+1 Kindred Dominance
+1 Kiora's Follower
+1 Lair of the Hydra
+1 Lightning Greaves
+1 Llanowar Wastes
+1 Maelstrom Pulse
+1 Mana Reflection
+1 Mind into Matter
+1 Mistcutter Hydra
+1 Nature's Lore
+1 Neverwinter Hydra
+1 Nyxborn Hydra
+1 Overgrown Tomb
+1 Overwhelming Stampede
+1 Path of Ancestry
+1 Primordial Hydra
+1 Rejuvenating Springs
+1 Reliquary Tower
+1 Repulsive Mutation
+1 Retribution of the Ancients
+1 Revitalizing Repast // Old-Growth Grove
+1 Rishkar's Expertise
+1 Rogue's Passage
+1 Runadi, Behemoth Caller
+1 Season of Gathering
+1 Selvala, Heart of the Wilds
+1 Sol Ring
+1 Stargaze
+1 Steelbane Hydra
+1 Stonecoil Serpent
+4 Swamp
+1 Terrasymbiosis
+1 The Goose Mother
+1 The Ozolith
+1 Three Visits
+1 Turntimber Symbiosis // Turntimber, Serpentine Wood
+1 Twilight Mire
+1 Unbound Flourishing
+1 Underground River
+1 Undergrowth Stadium
+1 Voracious Hydra
+1 Waterlogged Grove
+1 Watery Grave
+1 Whirlwind Denial
+1 Wild Growth
+1 Yavimaya Coast
+1 Zagoth Triome

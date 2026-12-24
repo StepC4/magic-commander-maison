@@ -64,6 +64,15 @@ function matchesScope(db: CardDb, state: GameState, scope: { other: boolean; sub
   const card = cardData(db, other);
   if (!isCreature(card)) return false;
   if (scope.artifact && !isArtifact(card)) return false;
+  // « Créatures modifiées » : un marqueur, un équipement, ou une aura de leur contrôleur (Envoy of the Ancestors).
+  if (scope.subtype === "Modified") {
+    return Object.values(other.counters).some((n) => n > 0) || state.battlefield.some((i) => {
+      const a = state.cards[i];
+      if (a.attachedTo !== other.iid) return false;
+      const types = cardData(db, a).typeLine;
+      return types.includes("Equipment") || (types.includes("Aura") && a.controller === other.controller);
+    });
+  }
   if (scope.subtype && !hasCreatureType(db, state, other, scope.subtype)) return false;
   return true;
 }

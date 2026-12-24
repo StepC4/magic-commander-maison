@@ -60,3 +60,8 @@ import "./sythis.ts";
 import "./chatterfang.ts";
 import "./yuriko.ts";
 import "./battles.ts";
+import "./prosper.ts";
+import "./lathiel.ts";
+import "./zaxara.ts";
+import "./millicent.ts";
+import "./brass.ts";

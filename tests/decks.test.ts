@@ -23,8 +23,9 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 49 decks", () => {
+  it("contient les 54 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
+      "Admiral Brass, Unsinkable",
       "Alela's Pesky Faeries",
       "Anim Pakal, Thousandth Moon",
       "Animar, Soul of Elements",
@@ -46,16 +47,19 @@ describe("decks de départ", () => {
       "Kenrith, the Returned King",
       "Killian, Decisive Mentor",
       "Kykar, Wind's Fury",
+      "Lathiel, the Bounteous Dawn",
       "Lathril, Blade of the Elves",
       "Light-Paws, Emperor's Voice",
       "Lord Windgrace",
       "Marchesa, the Black Rose",
       "Meren of Clan Nel Toth",
+      "Millicent, Restless Revenant",
       "Nekusar, the Mindrazer",
       "Niv-Mizzet, Parun",
       "Organic Free-Range Aristocrats",
       "Pantlaza, Sun-Favored",
       "Pashalik Mons Goblins",
+      "Prosper, Tome-Bound",
       "Sai, Master Thopterist",
       "Superfriends",
       "Sythis, Harvest's Hand",
@@ -71,6 +75,7 @@ describe("decks de départ", () => {
       "Wilhelt, the Rotcleaver",
       "Witherbloom, the Balancer",
       "Yuriko, the Tiger's Shadow",
+      "Zaxara, the Exemplary",
       "Zellix, Sanity Flayer",
       "Zimone, Infinite Analyst",
       "animar-anthony",

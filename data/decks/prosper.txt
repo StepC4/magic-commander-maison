@@ -1,0 +1,83 @@
+// NOM DU DECK : Prosper, Tome-Bound
+1 Prosper, Tome-Bound [Commander]
+1 Academy Manufactor
+1 Ancient Tomb
+1 Arcane Signet
+1 Atsushi, the Blazing Sky
+1 Beseech the Mirror
+1 Birgi, God of Storytelling // Harnfel, Horn of Bounty
+1 Blood Crypt
+1 Bloodstained Mire
+1 Burnt Offering
+1 Canyon Slough
+1 Charforger
+1 Command Beacon
+1 Command Tower
+1 Crime Novelist
+1 Culling the Weak
+1 Dark Ritual
+1 Deadly Dispute
+1 Delayed Blast Fireball
+1 Desperate Ritual
+1 Dismember
+1 Embrace the Unknown
+1 Emergence Zone
+1 Entomb
+1 Fabled Passage
+1 Faithless Looting
+1 Goldspan Dragon
+1 Grim Hireling
+1 Hex Magic
+1 Hoarding Broodlord
+1 Ignite the Future
+1 Inspired Tinkering
+1 Interdimensional Web Watch
+1 Jeska's Will
+1 Kalain, Reclusive Painter
+1 Laelia, the Blade Reforged
+1 Light Up the Stage
+1 Lightning Greaves
+1 Lotus Bloom
+1 Magda, Brazen Outlaw
+1 Marionette Apprentice
+1 Mastermind Plum
+1 Mayhem Devil
+1 Mirkwood Bats
+13 Mountain
+1 Mox Tantalite
+1 Murderous Rider // Swift End
+1 Nadier's Nightblade
+1 Ob Nixilis, Captive Kingpin
+1 Phyrexian Altar
+1 Pinnacle Monk // Mystic Peak
+1 Prismatic Vista
+1 Professional Face-Breaker
+1 Pyretic Ritual
+1 Pyroblast
+1 Rakdos Charm
+1 Raucous Theater
+1 Reanimate
+1 Reckless Fireweaver
+1 Reckless Impulse
+1 Red Elemental Blast
+1 Rite of Flame
+1 Saw in Half
+1 Sensei's Divining Top
+1 Shadow of the Goblin
+1 Smoldering Marsh
+1 Sol Ring
+1 Sol Talisman
+1 Storm-Kiln Artist
+7 Swamp
+1 Swiftfoot Boots
+1 Tibalt's Trickery
+1 Uba Mask
+1 Underworld Breach
+1 Unstable Amulet
+1 Urabrask // The Great Work
+1 Urabrask, Heretic Praetor
+1 Urza's Saga
+1 Vandalblast
+1 Weftstalker Ardent
+1 Wrenn's Resolve
+1 Xorn
