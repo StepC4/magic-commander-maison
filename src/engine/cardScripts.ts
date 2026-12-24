@@ -20,7 +20,11 @@ export interface AbilityCost {
   tap?: boolean;
   mana?: string;
   life?: number;
+  /** Payer {E} (Unstable Amulet). */
+  energy?: number;
   sacrificeSelf?: boolean;
+  /** Mettre ce permanent au-dessous de la bibliothèque de son propriétaire (Timestream Navigator). */
+  bottomSelf?: boolean;
   /** Variation de loyauté (planeswalkers) : +1, -3… */
   loyalty?: number;
   removeCounters?: { kind: string; n: number };
@@ -354,6 +358,8 @@ export interface SpellScript {
   castable?(db: CardDb, state: GameState, player: number): boolean;
   /** Delve : chaque carte exilée de son cimetière paie {1} (le joueur choisit les cartes au lancement). */
   delve?: boolean;
+  /** Vérifie les cibles par rapport à X (Blue Sun's Twilight) ; renvoie la raison du refus, ou null. */
+  checkTargets?(db: CardDb, state: GameState, targets: Target[], x: number): string | null;
   /** Valeur maximale de X (Open the Way : le nombre de joueurs). */
   maxX?(state: GameState): number;
   /**

@@ -152,6 +152,7 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
   if (ab.exhaust && inst.exhausted) return "Épuisement : cette capacité a déjà été activée.";
   if (ab.oncePerTurn && (inst.activations[`a${index}`] ?? 0) >= timesPerTurn) return "Une seule fois par tour.";
   if (c.life && (state.players[player].life < c.life || lifeLocked(state, player))) return "Pas assez de points de vie.";
+  if (c.energy && (state.players[player].energy ?? 0) < c.energy) return "Pas assez d'énergie.";
   if (c.removeCounters && (inst.counters[c.removeCounters.kind] ?? 0) < c.removeCounters.n) return "Pas assez de marqueurs.";
   if (c.removeCounterFrom && !battlefieldOf(state, player).some((i) => hasAnyCounter(i))) return "Aucun permanent à toi n'a de marqueur.";
   if (c.sacrificeSelf && !canBeSacrificed(inst)) return `${inst.name} ne peut pas être sacrifié.`;
@@ -258,6 +259,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
     state.events.push({ kind: "tapped", iid: inst.iid, player });
   }
   if (c.life) payLife(state, player, c.life);
+  if (c.energy) state.players[player].energy = (state.players[player].energy ?? 0) - c.energy;
   if (c.loyalty !== undefined) {
     // Carth the Lion : les capacités de loyauté coûtent un [+1] supplémentaire.
     const extra = carthExtra(db, state, player);
@@ -309,10 +311,12 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   if (ab.isMana && c.tap && isCreature(cardData(db, inst))) badgermole(db, state, player);
   if (c.sacrificeSelf) {
     // Marqueurs gardés pour la résolution (Crowded Crypt).
-    item.data = { ...item.data, selfCounters: { ...inst.counters } };
+    // selfPower : Mausoleum Wanderer (sa force au moment du sacrifice).
+    item.data = { ...item.data, selfCounters: { ...inst.counters }, selfPower: power(db, state, inst) };
     moveSacrificed(state, inst.iid);
   }
   if (c.exileSelf) moveCard(state, inst.iid, "exile");
+  if (c.bottomSelf) moveCard(state, inst.iid, "library", "bottom");
   if (c.discardSelf) moveCard(state, inst.iid, "graveyard");
 
   if (ab.isMana || ab.immediate) {

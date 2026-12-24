@@ -356,6 +356,8 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   // Terrain avec une aventure (Zanarkand // Lasting Fayth) : seule l'aventure se lance.
   if (isLand(card) && !(mode && findAlt(db, card, mode)?.adventure)) return false;
   if (state.players[player].noncreatureLock !== undefined && !isCreature(card)) return false;
+  // Sans coût de mana (Mox Tantalite, Lotus Bloom) : ne se lance pas normalement (suspension, ou sans payer son coût).
+  if (!mode && !fromExile && !card.manaCost) return false;
   // Rituel légendaire : seulement si l'on contrôle une créature ou un planeswalker légendaire.
   if (isLegendary(card) && isSorcery(card) && !battlefieldOf(state, player).some((i) => isLegendary(cardData(db, i)) && (isCreature(cardData(db, i)) || isPlaneswalker(cardData(db, i))))) return false;
   if (barracudaLocked(db, state, player)) return false;
@@ -374,6 +376,8 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
     const instant = typeof alt.instant === "function" ? alt.instant(db, state, player) : alt.instant;
     if (instant) return true;
   }
+  // Final-Word Phantom : flash pendant l'étape de fin de chaque adversaire.
+  if (state.step === "end" && isOpponent(state, player, state.activePlayer) && battlefieldOf(state, player).some((i) => cardData(db, i).name === "Final-Word Phantom" && !abilitiesLost(db, state, i))) return true;
   if (aftermath) return isSorcerySpeed(state, player);
   if (isSorcery(card) && state.players[player].sorceryFlash) return true; // Teferi, Time Raveler (+1)
   if (isSorcery(card) && state.players[player].quickenTurn === state.turn) return true; // Quicken

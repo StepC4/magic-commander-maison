@@ -134,6 +134,8 @@ export function manaAbilities(card: Card): ManaAbility[] {
     const m = /^\(?\{T\}: Add (.+?)\.\)?$/.exec(line.trim());
     if (!m) continue;
     const what = m[1];
+    // Interdimensional Web Watch : mana réservé aux sorts lancés depuis l'exil (lands.ts).
+    if (/only to cast spells from exile/.test(what)) continue;
     // Giada : mana réservé aux sorts d'Ange (lands.ts).
     if (/only to cast an Angel spell/.test(what)) continue;
     if (/ for each |^an amount of /.test(what)) continue;

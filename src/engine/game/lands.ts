@@ -47,6 +47,11 @@ export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: numb
       state.events.push({ kind: "lore", iid, player: inst.controller, amount: 1 });
     }
   }
+  // Echoing Deeps : « vous pouvez le faire arriver engagé comme copie d'une carte de terrain d'un cimetière ».
+  if (inst.name === "Echoing Deeps" && !inst.copied) {
+    const options = state.players.flatMap((p) => p.graveyard).filter((i) => isLand(cardData(db, state.cards[i])));
+    if (options.length) askChoice(state, { kind: "choosePermanents", player: inst.controller, prompt: "Echoing Deeps : copier quel terrain d'un cimetière (engagé) ? Ou aucun.", options, min: 0, max: 1, key: "brDeeps", data: { iid } });
+  }
   if (rules.prepared) inst.prepared = true;
   if (rules.withCounters) for (const [k, n] of Object.entries(rules.withCounters)) addCounters(state, iid, k, n);
   if (rules.counters) {
@@ -167,12 +172,13 @@ export function playLand(db: CardDb, state: GameState, player: number, iid: stri
   const paragon = !otherWay && !muldrothaType(db, state, player, inst) && !!paragonFor(db, state, player, inst);
   if (paragon) useParagon(db, state, player, inst);
   else if (!otherWay) useMuldrotha(db, state, player, inst);
+  const from = inst.zone;
   moveCard(state, iid, "battlefield");
   if (paragon) state.cards[iid].paragon = true;
   state.cards[iid].sick = false;
   state.cards[iid].controller = player;
   p.landsPlayed++;
-  state.events.push({ kind: "landPlayed", iid, player });
+  state.events.push({ kind: "landPlayed", iid, player, from });
   if (back) {
     state.cards[iid].backFace = true;
     const name = lookupCard(db, inst.name)?.faces?.[1]?.name ?? inst.name;
@@ -268,7 +274,7 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
   // Saprazzan Skerry : {U}{U} en retirant un marqueur d'épuisement.
   if (/^\{T\}, Remove a depletion counter from this land: Add \{U\}\{U\}\./m.test(text) && (inst.counters.depletion ?? 0) > 0) out.push({ colors: ["U"], amount: 2, depletion: true });
   // Everflowing Chalice : {C} par marqueur de charge.
-  if (/^\{T\}: Add \{C\} for each charge counter on this artifact\./m.test(text) && (inst.counters.charge ?? 0) > 0) out.push({ colors: ["C"], amount: inst.counters.charge });
+  if (/^\{T\}: Add \{C\} for each charge counter on this artifact\./m.test(text) && (inst.counters.charge ?? 0) > 0) out.push({ colors: ["C"], amount: inst.counters.charge, ...(/Spend this mana only on costs that contain \{X\}/.test(text) ? { only: "xCost" } : {}) });
   // Astral Cornucopia : un mana d'une couleur par marqueur de charge.
   if (/^\{T\}: Choose a color\. Add one mana of that color for each charge counter on this artifact\./m.test(text) && (inst.counters.charge ?? 0) > 0) anyColor(inst.counters.charge);
   // Lotus Bloom : trois manas d'une couleur en se sacrifiant.
@@ -297,6 +303,9 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       // Axebane Guardian : X mana répartis comme on veut entre les couleurs.
       const x = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasKeyword(db, state, i, "Defender")).length;
       if (x > 0) out.push({ colors: WUBRG, amount: x, combo: true });
+    } else if (/^\{T\}: Add two mana in any combination of colors\. Spend this mana only to cast spells from exile\./.test(line)) {
+      // Interdimensional Web Watch.
+      out.push({ colors: WUBRG, amount: 2, combo: true, only: "fromExile" });
     } else if (/^\{T\}: Add \{W\}\. Spend this mana only to cast an Angel spell\./.test(line)) {
       out.push({ colors: ["W"], amount: 1, only: "type:Angel" });
     } else if (/^\{T\}: Add two mana in any combination of colors\. Spend this mana only to cast creature spells or activate abilities of creature sources\./.test(line)) {
@@ -376,6 +385,13 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       return t.includes("Land") && [verge[2], verge[3]].some((x) => t.includes(x) || added.includes(x));
     });
     if (ok) out.push({ colors: [verge[1] as ManaColor], amount: 1 });
+  }
+  // Nimbus Maze : chaque couleur seulement avec le bon type de terrain.
+  if (inst.name === "Nimbus Maze") {
+    for (const m of text.matchAll(/^\{T\}: Add \{([WUBRG])\}\. Activate only if you control an? (Plains|Island)\./gm)) {
+      const ok = battlefieldOf(state, inst.controller).some((o) => cardData(db, o).typeLine.includes(m[2]) || addedLandTypes(db, state, o).includes(m[2]));
+      if (ok) out.push({ colors: [m[1] as ManaColor], amount: 1 });
+    }
   }
   // Tainted Isle, Tainted Peak : deux couleurs seulement si l'on contrôle un terrain de ce type.
   const tainted = /^\{T\}: Add \{([WUBRG])\} or \{([WUBRG])\}\. Activate only if you control an? (Plains|Island|Swamp|Mountain|Forest)\./m.exec(text);
@@ -517,6 +533,7 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
   }
   // Eclipsed Realms : un sort ou la capacité d'une source du type choisi (créature ou non).
   // Jegantha : la restriction (pas de générique) est appliquée au paiement.
+  if (only === "fromExile") return spell?.zone === "exile";
   if (only === "nogeneric") return true;
   if (only.startsWith("kin:")) {
     const src = spell ?? abilitySource;

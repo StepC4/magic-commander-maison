@@ -44,6 +44,11 @@ export function attackBanned(state: GameState, attacker: number, defender: numbe
   return !!state.attackBans?.some((b) => b.attacker === attacker && b.defender === defender);
 }
 
+/** Port Razer ne peut pas attaquer un joueur qu'il a déjà attaqué ce tour-ci. */
+export function alreadyRazed(inst: CardInstance, defender: number): boolean {
+  return inst.name === "Port Razer" && !!inst.activations[`razed${defender}`];
+}
+
 /** Blazing Archon : « Creatures can't attack you. » (le joueur ; ses planeswalkers peuvent être attaqués). */
 export function cantBeAttacked(db: CardDb, state: GameState, defender: number): boolean {
   return battlefieldOf(state, defender).some((i) => /^Creatures can't attack you\.$/m.test(cardData(db, i).oracleText) && !abilitiesLost(db, state, i));
@@ -127,6 +132,7 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
     if (!battle && inst.cantAttack?.includes(a.defender)) throw new RuleError(`${inst.name} ne peut pas attaquer ${def.name} ce combat-ci.`);
     if (!battle && cantAttackOwner(db, state, inst) && a.defender === inst.owner) throw new RuleError(`${inst.name} ne peut pas attaquer son propriétaire ni ses planeswalkers.`);
     if (!battle && attackBanned(state, player, a.defender)) throw new RuleError(`Tes créatures ne peuvent pas attaquer ${def.name} ni ses planeswalkers jusqu'à son prochain tour (Orzhov Advokist).`);
+    if (!a.planeswalker && alreadyRazed(inst, a.defender)) throw new RuleError(`Port Razer a déjà attaqué ${def.name} ce tour-ci.`);
     if (!a.planeswalker && cantBeAttacked(db, state, a.defender)) throw new RuleError(`Les créatures ne peuvent pas attaquer ${def.name} (Blazing Archon).`);
     if (hasKeyword(db, state, inst, "Defender") && !ignoresDefender(db, state, inst) && !sentinelsMayAttack(db, state, inst).includes(a.defender)) {
       throw new RuleError(`${inst.name} ne peut attaquer que les joueurs qui t'ont attaqué pendant leur dernier tour.`);
@@ -216,6 +222,7 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
   state.pending = nextAttacker === undefined ? null : { kind: "declareAttackers", player: nextAttacker };
   state.priority = state.activePlayer;
   state.passes = 0;
+  for (const a of attacks) if (!a.planeswalker && state.cards[a.attacker]?.name === "Port Razer") state.cards[a.attacker].activations[`razed${a.defender}`] = 1;
 }
 
 const NUMBER_WORDS: Record<string, number> = { an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };

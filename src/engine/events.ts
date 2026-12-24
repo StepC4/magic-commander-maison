@@ -149,6 +149,12 @@ export function processEvents(db: CardDb, state: GameState) {
       const c = state.cards[event.iid];
       state.triggers.push(keywordTrigger(state, "drawOnCombatDamage", c.controller, `${c.name} : piocher ${event.amount ?? 0} carte(s)`, event, c.iid));
     }
+    // Great Train Heist : un Trésor engagé par blessure de combat à l'adversaire visé.
+    if (event.kind === "combatDamagePlayer" && event.iid && state.cards[event.iid]) {
+      const who = state.cards[event.iid].controller;
+      const heist = state.players[who]?.heist;
+      if (heist?.turn === state.turn) for (const t of heist.targets) if (t === event.player) state.triggers.push(keywordTrigger(state, "brHeist", who, "Great Train Heist : un Trésor engagé", event, event.iid));
+    }
     // Chiffrement : la créature encodée blesse un joueur en combat.
     if (event.kind === "combatDamagePlayer" && event.iid && state.cards[event.iid]?.encoded?.length) {
       const c = state.cards[event.iid];
@@ -215,6 +221,11 @@ export function processEvents(db: CardDb, state: GameState) {
         log(state, `${state.players[who].name} prend l'initiative.`);
         state.triggers.push(keywordTrigger(state, "undercity", who, "Initiative : s'aventurer dans l'Undercity", event));
       }
+    }
+    // Nombre de fois que ce permanent a été ciblé ce tour (Kira : « pour la première fois »).
+    if (event.kind === "targeted" && event.iid && state.cards[event.iid]) {
+      const a = state.cards[event.iid].activations;
+      event.amount = a.targeted = (a.targeted ?? 0) + 1;
     }
     // Ward : un adversaire cible ce permanent → contrecarré à moins qu'il paie.
     if (event.kind === "targeted" && event.iid && state.cards[event.iid]?.zone === "battlefield" && event.controller !== undefined) {

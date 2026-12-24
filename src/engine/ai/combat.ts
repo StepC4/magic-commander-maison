@@ -3,7 +3,7 @@ import { weightsFor } from "./weights.ts";
 import { sameTeam } from "../teams.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import { withFrozenState, toughness, battlefieldOf, isCreature, cardData, abilitiesLost, hasKeyword, power, isLand, isPlaneswalker, canBlock } from "../characteristics.ts";
-import { cantBeAttacked, attackTaxFor, attackBanned, canAttack } from "../game.ts";
+import { alreadyRazed, cantBeAttacked, attackTaxFor, attackBanned, canAttack } from "../game.ts";
 import type { GameState, Attack, CardInstance, Block } from "../types.ts";
 import { attackableBattles } from "../battles.ts";
 import { now, ABILITY_MIN_GAIN } from "./settings.ts";
@@ -141,7 +141,7 @@ export function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: nu
   const options = (inst: CardInstance): (string | null)[] => {
     const forced = forcedDefender(s, inst, me);
     if (forced !== undefined) return [`p${forced}`];
-    const players = foes.filter((q) => !inst.cantAttack?.includes(q.id) && !safe(() => cantBeAttacked(db, s, q.id), false) && !attackBanned(s, me, q.id));
+    const players = foes.filter((q) => !inst.cantAttack?.includes(q.id) && !safe(() => cantBeAttacked(db, s, q.id), false) && !attackBanned(s, me, q.id) && !alreadyRazed(inst, q.id));
     const pws = walkers.filter((w) => (w.protector !== undefined ? inst.goadedBy === undefined : !inst.cantAttack?.includes(w.controller) && inst.goadedBy !== w.controller && !attackBanned(s, me, w.controller)));
     return [null, ...players.map((q) => `p${q.id}`), ...pws.map((w) => `w${w.iid}`)];
   };

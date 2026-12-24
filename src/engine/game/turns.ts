@@ -174,6 +174,12 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
           if (/doesn't untap during your untap step/i.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst)) continue;
           // Dance of the Dead : la créature enchantée ne se dégage pas.
           if (isCreature(cardData(db, inst)) && state.battlefield.some((i) => state.cards[i]?.name === "Dance of the Dead" && state.cards[i].attachedTo === inst.iid && !state.cards[i].suppressed)) continue;
+          // Merchant Raiders : reste engagée tant que son contrôleur garde la source.
+          if (inst.heldTapped) {
+            const src = state.cards[inst.heldTapped.source];
+            if (src?.zone === "battlefield" && src.controller === inst.heldTapped.player) continue;
+            delete inst.heldTapped;
+          }
           if (inst.frozen) {
             delete inst.frozen; // Frostwalk Bastion
             continue;
@@ -223,7 +229,9 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
           const own = (inst.name === "Bender's Waterskin" || /^Untap this artifact during each other player's untap step\.$/m.test(cardData(db, inst).oracleText)) && !abilitiesLost(db, state, inst);
           // Quest for Renewal (quatre marqueurs de quête ou plus) : les créatures se dégagent aussi.
           const quest = isCreature(cardData(db, inst)) && battlefieldOf(state, q.id).some((i) => i.name === "Quest for Renewal" && (i.counters.quest ?? 0) >= 4 && !abilitiesLost(db, state, i));
-          if (muse || own || quest || (clock && isArtifact(cardData(db, inst)))) {
+          // Drumbellower : les créatures de son contrôleur se dégagent aussi.
+          const drum = isCreature(cardData(db, inst)) && battlefieldOf(state, q.id).some((i) => i.name === "Drumbellower" && !abilitiesLost(db, state, i));
+          if (muse || own || quest || drum || (clock && isArtifact(cardData(db, inst)))) {
             inst.tapped = false;
             state.events.push({ kind: "untapped", iid: inst.iid, player: q.id });
           }

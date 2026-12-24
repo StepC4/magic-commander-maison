@@ -460,8 +460,12 @@ export function hasFlash(db: CardDb, state: GameState | null, inst: CardInstance
 
 /** Yawgmoth : « Protection from Humans ». */
 export function protectedFromSource(db: CardDb, state: GameState, inst: CardInstance, source: CardInstance): boolean {
-  if (inst.zone !== "battlefield" || inst.name !== "Yawgmoth, Thran Physician" || abilitiesLost(db, state, inst)) return false;
-  return hasCreatureType(db, state, source, "Human");
+  if (inst.zone !== "battlefield") return false;
+  if (inst.name === "Yawgmoth, Thran Physician") return !abilitiesLost(db, state, inst) && hasCreatureType(db, state, source, "Human");
+  // Protection contre les Vampires : Katilda (hors face arrière) ou son aura.
+  const katilda = inst.name.startsWith("Katilda, Dawnhart Martyr") && !inst.transformed && inst.castMode !== "transformed";
+  const aura = state.battlefield.some((i) => state.cards[i]?.attachedTo === inst.iid && state.cards[i].name.startsWith("Katilda, Dawnhart Martyr"));
+  return (katilda || aura) && hasCreatureType(db, state, source, "Vampire");
 }
 
 /** Protection contre une couleur ("Protection from white and from black"). */
@@ -469,6 +473,8 @@ export function protectedFrom(db: CardDb, inst: CardInstance, sourceColors: stri
   const granted = [...(state ? staticMods(db, state, inst).keywords : []), ...inst.grants].filter((k) => k.startsWith("Protection from")).join(". ");
   const text = `${cardData(db, inst).oracleText}\n${granted}`;
   const names: Record<string, string> = { W: "white", U: "blue", B: "black", R: "red", G: "green" };
+  // Stonecoil Serpent : protection contre les sources multicolores.
+  if (sourceColors.length > 1 && /[Pp]rotection from [^.\n]*\bmulticolored\b/.test(text)) return true;
   // Giver of Runes : protection contre les sources incolores.
   if (sourceColors.length === 0 && /[Pp]rotection from [^.\n]*\bcolorless\b/.test(text)) return true;
   return sourceColors.some((c) => new RegExp(`[Pp]rotection from [^.\\n]*\\b${names[c]}\\b`).test(text));
@@ -505,10 +511,15 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   // L'Anneau (niveau 1) : le porteur ne peut pas être bloqué par des créatures de force supérieure.
   if (state && isRingBearer(state, attacker) && (state.players[attacker.controller].ringLevel ?? 0) >= 1 && power(db, state, blocker) > power(db, state, attacker)) return false;
   if (rhonasHeld(db, state, blocker)) return false;
+  // Champion of Lambholt : les créatures de force inférieure à la sienne ne bloquent pas celles de son contrôleur.
+  if (state && state.battlefield.some((i) => {
+    const c = state.cards[i];
+    return c?.name === "Champion of Lambholt" && c.controller === attacker.controller && !c.suppressed && power(db, state, blocker) < power(db, state, c);
+  })) return false;
   if (/can't be blocked by creatures with flying\./.test(cardData(db, attacker).oracleText) && !attacker.suppressed && hasKeyword(db, state, blocker, "Flying")) return false;
   if (!isCreature(cardData(db, blocker))) return false;
   // « Ce jeton ne peut pas bloquer » (Mite de Mirrex).
-  if (/^(?:This (?:token|creature)|Skrelv) can't block(?: and can't be blocked)?\.$/m.test(cardData(db, blocker).oracleText) && !blocker.suppressed) return false;
+  if (/^(?:This (?:token|creature)|Skrelv|Francisco) can't block(?: and can't be blocked)?\.$/m.test(cardData(db, blocker).oracleText) && !blocker.suppressed) return false;
   // Traversée (Mountainwalk…) : imblocable si le défenseur contrôle un terrain du type voulu (810.7d : en Troll à deux têtes, toute l'équipe qui défend).
   if (state) for (const [walk, type] of [["Plainswalk", "Plains"], ["Islandwalk", "Island"], ["Swampwalk", "Swamp"], ["Mountainwalk", "Mountain"], ["Forestwalk", "Forest"]] as const) if (hasKeyword(db, state, attacker, walk) && teamOf(state, blocker.controller).some((p) => battlefieldOf(state, p).some((o) => isLandType(db, state, o, type)))) return false;
   // Brazen Borrower : ne peut bloquer que des créatures avec le vol.
@@ -588,6 +599,8 @@ export function combatAmount(db: CardDb, state: GameState, inst: CardInstance): 
 /** La créature peut-elle attaquer comme si elle n'avait pas le défenseur ? */
 export function ignoresDefender(db: CardDb, state: GameState, inst: CardInstance): boolean {
   if (inst.grants.includes("CanAttackDefender")) return true;
+  // Faithbound Judge : trois marqueurs de jugement ou plus.
+  if (inst.name.startsWith("Faithbound Judge") && !inst.transformed && (inst.counters.judgment ?? 0) >= 3) return true;
   const p = inst.controller;
   return controlsNamed(state, p, "High Alert") || controlsNamed(state, p, "Ghalta the Immovable") || controlsNamed(state, p, "Arcades, the Strategist");
 }
