@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createGame } from "../src/engine/game.ts";
+import { decidePending } from "../src/engine/ai/pending.ts";
 import { canBlock, hasKeyword, power } from "../src/engine/characteristics.ts";
 import { gainLife, addCounters } from "../src/engine/ops.ts";
 import { checkStateBased } from "../src/engine/game.ts";
@@ -60,5 +62,14 @@ describe("deck Lathiel", () => {
     s = settle(act(s, { type: "cast", player: 0, iid: spike, x: 0, targets: [] } as never));
     expect(s.cards[spike].counters["+1/+1"]).toBe(2);
     expect(named(s, 0, "Spike Feeder")).toHaveLength(1);
+  });
+});
+
+describe("IA : boucle facultative sans fin", () => {
+  it("refuse de créer encore un Rejeton après trente déclenchements dans le tour", () => {
+    const g = createGame(cards, [{ name: "A", deck: { name: "a", commanders: [], cards: [] } }, { name: "B", deck: { name: "b", commanders: [], cards: [] } }], "duel", 1);
+    const s = { ...g, log: Array.from({ length: 31 }, () => ({ turn: g.turn, text: "Déclenchement : Basking Broodscale : Marqueurs +1/+1 sur elle." })) } as typeof g;
+    const answer = decidePending(cards, s, { kind: "yesNo", player: 0, prompt: "Basking Broodscale : créer un Rejeton eldrazi ?", key: "laSpawn", data: {} }, Infinity);
+    expect(answer).toEqual([{ type: "choose", player: 0, yes: false }]);
   });
 });

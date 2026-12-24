@@ -69,6 +69,14 @@ export function pendingCandidates(db: CardDb, s: GameState, p: Pending): Action[
   return out;
 }
 
+/** La carte qui pose la question (« Nom : … ») s'est-elle déjà déclenchée plus de trente fois ce tour ? */
+function endlessTrigger(s: GameState, prompt: string): boolean {
+  const start = `Déclenchement : ${prompt.split(" : ")[0]} :`;
+  let n = 0;
+  for (let i = s.log.length - 1; i >= 0 && s.log[i].turn === s.turn; i--) if (s.log[i].text.startsWith(start) && ++n > 30) return true;
+  return false;
+}
+
 /** Choix en attente pour lequel on simule les réponses possibles. */
 export function decidePending(db: CardDb, s: GameState, p: Pending, deadline: number): Action[] {
   const me = p.player;
@@ -88,6 +96,9 @@ export function decidePending(db: CardDb, s: GameState, p: Pending, deadline: nu
   }
   if (p.kind === "declareAttackers") return [{ type: "declareAttackers", player: me, attacks: chooseAttacks(db, s, me, deadline) }];
   if (p.kind === "declareBlockers") return [{ type: "declareBlockers", player: me, blocks: chooseBlocks(db, s, me, deadline) }];
+  // Boucle facultative sans fin (Basking Broodscale + Heliod + Soul Warden : un Rejeton à chaque tour de boucle) :
+  // après trente déclenchements de la même carte dans le tour, on répond non.
+  if (p.kind === "yesNo" && endlessTrigger(s, p.prompt)) return [{ type: "choose", player: me, yes: false }];
   const depth = s.stack.length;
   const tried: { actions: Action[]; end: GameState; score: number }[] = [];
   for (const actions of pendingCandidates(db, s, p)) {
