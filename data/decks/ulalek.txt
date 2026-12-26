@@ -1,0 +1,101 @@
+// NOM DU DECK : Ulalek, Fused Atrocity
+1 Ulalek, Fused Atrocity [Commander]
+1 Abstruse Appropriation
+1 Adarkar Wastes
+1 Anticausal Vestige
+1 Arcane Signet
+1 Arena of Glory
+1 Awakening Zone
+1 Bala Ged Recovery // Bala Ged Sanctuary
+1 Battlefield Forge
+1 Beast Whisperer
+1 Benthic Anomaly
+1 Black Market Connections
+1 Bountiful Landscape
+1 Breeding Pool
+1 Brushland
+1 Chittering Dispatcher
+1 Chromatic Lantern
+1 Chromatic Orrery
+1 Command Tower
+1 Corrupted Crossroads
+1 Deceptive Landscape
+1 Decimator of the Provinces
+1 Deepfathom Skulker
+1 Devourer of Destiny
+1 Drowner of Truth // Drowned Jungle
+1 Echoes of Eternity
+1 Eldrazi Linebreaker
+1 Eldrazi Temple
+1 Eldritch Immunity
+1 Emrakul, the World Anew
+1 Endbringer
+1 Everflowing Chalice
+1 Eye of Ugin
+1 Flooded Grove
+1 Forest
+1 Forsaken Monument
+1 Glaring Fleshraker
+1 Glimpse the Impossible
+1 Grand Coliseum
+1 Hedron Archive
+1 Herald of Kozilek
+1 Hideous Taskmaster
+1 Island
+1 It That Heralds the End
+1 Karplusan Forest
+1 Ketria Triome
+1 Kindred Discovery
+1 Kozilek, the Broken Reality
+1 Kozilek's Command
+1 Kozilek's Unsealing
+1 Llanowar Wastes
+1 Mana Drain
+1 Mana Echoes
+1 Mind Stone
+1 Misty Rainforest
+1 Nulldrifter
+1 Path of Annihilation
+1 Reflections of Littjara
+1 Reliquary Tower
+1 Scalding Tarn
+1 Secluded Courtyard
+1 Shivan Reef
+1 Sire of Stagnation
+1 Skittering Cicada
+1 Sol Ring
+1 Sol Talisman
+1 Sowing Mycospawn
+1 Spawnbed Protector
+1 Spire of Industry
+1 Starting Town
+1 Steam Vents
+1 Stomping Ground
+1 Sulfurous Springs
+1 Swords to Plowshares
+1 Talisman of Creativity
+1 Talisman of Curiosity
+1 Talisman of Dominance
+1 Talisman of Impulse
+1 Talisman of Resilience
+1 Thief of Existence
+1 Thran Dynamo
+1 Twilight Mire
+1 Ugin, Eye of the Storms
+1 Ugin, the Ineffable
+1 Ugin, the Spirit Dragon
+1 Ugin's Binding
+1 Ugin's Labyrinth
+1 Ulamog, the Defiler
+1 Unclaimed Territory
+1 Underground River
+1 Up the Beanstalk
+1 Urza's Incubator
+1 Urza's Saga
+1 Valakut Awakening // Valakut Stoneforge
+1 Vanquisher's Banner
+1 Wastescape Battlemage
+1 Wooded Bastion
+1 World Breaker
+1 Yavimaya Coast
+1 Zendikar Resurgent

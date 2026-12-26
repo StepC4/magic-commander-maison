@@ -23,14 +23,16 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 54 decks", () => {
+  it("contient les 59 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Admiral Brass, Unsinkable",
       "Alela's Pesky Faeries",
       "Anim Pakal, Thousandth Moon",
       "Animar, Soul of Elements",
+      "Arahbo, Roar of the World",
       "Arcades, the Strategist",
       "Ashling Elementals",
+      "Atraxa, Praetors' Voice",
       "Brago, King Eternal",
       "Bristly Bill, Spine Sower",
       "Chatterfang, Squirrel General",
@@ -47,6 +49,7 @@ describe("decks de départ", () => {
       "Kenrith, the Returned King",
       "Killian, Decisive Mentor",
       "Kykar, Wind's Fury",
+      "Kynaios and Tiro of Meletis",
       "Lathiel, the Bounteous Dawn",
       "Lathril, Blade of the Elves",
       "Light-Paws, Emperor's Voice",
@@ -61,6 +64,7 @@ describe("decks de départ", () => {
       "Pashalik Mons Goblins",
       "Prosper, Tome-Bound",
       "Sai, Master Thopterist",
+      "Sidar Jabari of Zhalfir",
       "Superfriends",
       "Sythis, Harvest's Hand",
       "The First Sliver",
@@ -69,6 +73,7 @@ describe("decks de départ", () => {
       "Theory Vraska",
       "Treefolk Doran",
       "Tyranid Swarm",
+      "Ulalek, Fused Atrocity",
       "Urza, Lord High Artificer",
       "Voja, Jaws of the Conclave",
       "Vorel of the Hull Clade",

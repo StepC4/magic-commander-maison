@@ -13,8 +13,8 @@ import type { GameState, CardInstance, Pending, Action, ManaColor, StackItem } f
 import { RuleError } from "./setup.ts";
 import { getCard } from "./actions.ts";
 import { elixir } from "./turns.ts";
-import { isSorcerySpeed, revoked, badgermole, askLandManaBonus, reflectMana } from "./lands.ts";
-import { payMana } from "./costs.ts";
+import { isSorcerySpeed, revoked, badgermole, askLandManaBonus, reflectMana, monumentBonus } from "./lands.ts";
+import { splitSecond, payMana } from "./costs.ts";
 import { ctxFor, emitTargeted } from "./stack.ts";
 
 // ───────────────────────── Capacités activées ─────────────────────────
@@ -146,6 +146,7 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
     if (loyaltyUsed(inst) >= loyaltyAllowed(state, inst)) return "Une seule capacité de loyauté par tour.";
     if (c.loyalty < 0 && (inst.counters.loyalty ?? 0) + carthExtra(db, state, player) < -c.loyalty) return "Pas assez de loyauté.";
   }
+  if (!ab.isMana && splitSecond(db, state)) return "Fraction de seconde : seules les capacités de mana sont permises.";
   if (ab.sorcery && !isSorcerySpeed(state, player)) return "Seulement pendant ta phase principale, pile vide.";
   // Birgi, God of Storytelling : les créatures peuvent se vanter (boast) deux fois par tour au lieu d'une.
   const timesPerTurn = ab.label.startsWith("Vantardise") && battlefieldOf(state, inst.controller).some((o) => o.name.startsWith("Birgi, God of Storytelling") && !o.backFace && !abilitiesLost(db, state, o)) ? 2 : 1;
@@ -154,7 +155,8 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
   if (c.life && (state.players[player].life < c.life || lifeLocked(state, player))) return "Pas assez de points de vie.";
   if (c.energy && (state.players[player].energy ?? 0) < c.energy) return "Pas assez d'énergie.";
   if (c.removeCounters && (inst.counters[c.removeCounters.kind] ?? 0) < c.removeCounters.n) return "Pas assez de marqueurs.";
-  if (c.removeCounterFrom && !battlefieldOf(state, player).some((i) => hasAnyCounter(i))) return "Aucun permanent à toi n'a de marqueur.";
+  if (c.removeCounterFrom && !c.removeCounterFrom.n && !battlefieldOf(state, player).some((i) => hasAnyCounter(i))) return "Aucun permanent à toi n'a de marqueur.";
+  if (c.removeCounterFrom?.n && battlefieldOf(state, player).filter((i) => i.iid !== inst.iid && (c.removeCounterFrom!.filter?.(db, state, i) ?? true)).reduce((n, i) => n + counterTotal(i), 0) < c.removeCounterFrom.n) return "Pas assez de marqueurs.";
   if (c.sacrificeSelf && !canBeSacrificed(inst)) return `${inst.name} ne peut pas être sacrifié.`;
   if (c.sacrifice) {
     const opts = battlefieldOf(state, player).filter((i) => (c.sacrifice!.toHand || canBeSacrificed(i)) && c.sacrifice!.filter(db, state, i, inst));
@@ -200,6 +202,19 @@ defineChoice("removeCounterKind", (_db, state, player, answer, data) => {
 
 /** Le permanent porte-t-il au moins un marqueur (de n'importe quelle sorte) ? */
 export const hasAnyCounter = (inst: CardInstance) => Object.values(inst.counters).some((n) => n > 0);
+const counterTotal = (inst: CardInstance) => Object.values(inst.counters).reduce((k, v) => k + Math.max(0, v), 0);
+
+/** Retire n marqueurs, un à un à tour de rôle sur les permanents choisis (de la sorte la plus nombreuse). */
+function removeSpread(state: GameState, player: number, iids: string[], n: number) {
+  for (let left = n, i = 0; left > 0 && i < n * (iids.length + 1); i++) {
+    const inst = state.cards[iids[i % iids.length]];
+    const kind = Object.entries(inst.counters).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (!kind) continue;
+    addCounters(state, inst.iid, kind, -1, true);
+    log(state, `${playerName(state, player)} retire un marqueur ${kind} de ${inst.name}.`);
+    left--;
+  }
+}
 
 export function activateAbility(db: CardDb, state: GameState, action: Extract<Action, { type: "activate" }>) {
   const inst = getCard(state, action.iid);
@@ -223,7 +238,11 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
     const ok = (c.sacrifice.any ? choices.length >= c.sacrifice.n : choices.length === c.sacrifice.n) && new Set(choices).size === choices.length && choices.every((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && (c.sacrifice!.toHand || canBeSacrificed(state.cards[i])) && c.sacrifice!.filter(db, state, state.cards[i], inst));
     if (!ok) throw new RuleError(`Choisis ${c.sacrifice.label} à sacrifier.`);
   }
-  if (c.removeCounterFrom) {
+  if (c.removeCounterFrom?.n) {
+    const { n, filter } = c.removeCounterFrom;
+    const ok = new Set(choices).size === choices.length && choices.every((i) => i !== inst.iid && state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && (filter?.(db, state, state.cards[i]) ?? true)) && choices.reduce((k, i) => k + counterTotal(state.cards[i]), 0) >= n;
+    if (!ok) throw new RuleError(`${c.removeCounterFrom.label}.`);
+  } else if (c.removeCounterFrom) {
     const t = state.cards[choices[0] ?? ""];
     if (choices.length !== 1 || !t || t.zone !== "battlefield" || t.controller !== player || !hasAnyCounter(t)) throw new RuleError(`${c.removeCounterFrom.label}.`);
   }
@@ -282,7 +301,8 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
     moveCard(state, i, "hand");
   }
   else if (c.sacrifice) for (const i of choices) moveSacrificed(state, i);
-  if (c.removeCounterFrom) removeOneCounter(state, player, choices[0]);
+  if (c.removeCounterFrom?.n) removeSpread(state, player, choices, c.removeCounterFrom.n);
+  else if (c.removeCounterFrom) removeOneCounter(state, player, choices[0]);
   if (c.discard) for (const i of choices) moveCard(state, i, "graveyard");
   if (c.discardHand) {
     const hand = [...state.players[player].hand];
@@ -324,6 +344,8 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
     const poolMid = { ...state.players[player].manaPool };
     ab.resolve(ctxFor(db, state, item));
     if (ab.isMana && c.tap) reflectMana(db, state, player, poolMid);
+    // Forsaken Monument.
+    if (ab.isMana && c.tap && state.players[player].manaPool.C > poolMid.C) state.players[player].manaPool.C += monumentBonus(db, state, player);
     // Mana Flare, Heartbeat of Spring : terrain engagé pour du mana par une capacité de mana écrite à la main.
     if (ab.isMana && c.tap && isLand(cardData(db, inst))) {
       const after = state.players[player].manaPool;

@@ -17,6 +17,13 @@ import { alive, choose, creaturesOf } from "./base.ts";
 
 /** Proliférer : le joueur choisit les permanents ; les adversaires empoisonnés reçoivent un marqueur de plus. */
 export function proliferate(state: GameState, player: number) {
+  // Tekuthal, Inquiry Dominus : « si vous deviez proliférer, proliférez deux fois ».
+  const times = 2 ** state.battlefield.filter((i) => state.cards[i]?.controller === player && state.cards[i].name === "Tekuthal, Inquiry Dominus" && !state.cards[i].suppressed).length;
+  for (let k = 0; k < times; k++) proliferateOnce(state, player);
+}
+
+function proliferateOnce(state: GameState, player: number) {
+  state.events.push({ kind: "proliferated", player });
   for (const o of opponents(state, player)) {
     if (state.players[o].poison > 0) {
       addPoison(state, o, player, 1);

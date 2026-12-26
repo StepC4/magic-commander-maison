@@ -226,7 +226,7 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
         for (const inst of battlefieldOf(state, q.id)) {
           if (!inst.tapped) continue;
           // Victory Chimes : « Untap this artifact during each other player's untap step. »
-          const own = (inst.name === "Bender's Waterskin" || /^Untap this artifact during each other player's untap step\.$/m.test(cardData(db, inst).oracleText)) && !abilitiesLost(db, state, inst);
+          const own = (inst.name === "Bender's Waterskin" || /^Untap this (?:artifact|creature) during each other player's untap step\.$/m.test(cardData(db, inst).oracleText)) && !abilitiesLost(db, state, inst);
           // Quest for Renewal (quatre marqueurs de quête ou plus) : les créatures se dégagent aussi.
           const quest = isCreature(cardData(db, inst)) && battlefieldOf(state, q.id).some((i) => i.name === "Quest for Renewal" && (i.counters.quest ?? 0) >= 4 && !abilitiesLost(db, state, i));
           // Drumbellower : les créatures de son contrôleur se dégagent aussi.

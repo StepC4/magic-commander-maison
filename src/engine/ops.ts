@@ -113,7 +113,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   }
   // Commandant au cimetière ou en exil : son propriétaire peut le remettre dans la zone de commandement (on lui demande).
   // Folie (Markov Baron) : une carte défaussée part en exil, d'où elle peut être lancée.
-  const madness = fromZone === "hand" && to === "graveyard" && inst.name === "Markov Baron";
+  const madness = fromZone === "hand" && to === "graveyard" && (inst.name === "Markov Baron" || inst.name === "Emrakul, the World Anew");
   if (madness) to = "exile";
   // Valgavoth : une carte qu'un adversaire de Valgavoth ne contrôle pas pour lui et qui irait dans le cimetière d'un adversaire est exilée.
   let eater: CardInstance | undefined;
@@ -165,6 +165,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.artifactOnly;
   delete inst.valakutBy;
   delete inst.madness;
+  if (fromZone !== "stack") delete inst.thiefGift;
   delete inst.encoded;
   delete inst.chosenNumber;
   delete inst.basePT;
@@ -185,6 +186,8 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.monstrous;
   delete inst.goadedBy;
   delete inst.cantAttack;
+  delete inst.vowTo;
+  delete inst.viaKodama;
   delete inst.lasting;
   delete inst.castX;
   delete inst.linked;
@@ -238,6 +241,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.controlSource;
   delete inst.sacrificeAtCleanup;
   delete inst.offTiming;
+  delete inst.zantetsuken;
   if (fromZone === "battlefield") delete inst.manaSpent;
   if (to === "battlefield") inst.enteredTurn = state.turn;
   delete inst.diedTurn;
@@ -310,6 +314,12 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     }
   }
   if (madness) inst.madness = true;
+  // Library of Leng : une carte défaussée à cause d'un effet peut aller sur le dessus de la bibliothèque.
+  if (fromZone === "hand" && to === "graveyard" && !state.payingCost && state.battlefield.some((i) => state.cards[i]?.name === "Library of Leng" && state.cards[i].controller === inst.owner && !state.cards[i].suppressed)) {
+    const ask = { kind: "yesNo" as const, player: inst.owner, prompt: `Library of Leng : mettre ${inst.name} sur le dessus de ta bibliothèque ?`, key: "kyLeng", data: { iid } };
+    if (state.pending) state.queue.push(ask);
+    else state.pending = ask;
+  }
   if (eater && to === "exile") inst.playable = { player: eater.controller, byLife: eater.iid, anyMana: true };
   if (to === "exile") state.events.push({ kind: "exiled", iid, player: inst.owner, from: fromZone });
   if (to === "graveyard") {
@@ -765,7 +775,7 @@ export function drawCards(state: GameState, player: number, n = 1, then?: { key:
   if (n > 0 && p.hand.length <= 1) n += state.battlefield.filter((i) => state.cards[i]?.name === "Quantum Riddler" && state.cards[i].controller === player && !state.cards[i].suppressed).length;
   // Teferi's Ageless Insight : chaque pioche (sauf la première de l'étape de pioche) devient deux pioches.
   // Les pioches ajoutées ainsi ne sont pas remplacées une seconde fois par le même effet.
-  const insights = state.battlefield.filter((i) => state.cards[i]?.name === "Teferi's Ageless Insight" && state.cards[i].controller === player && !state.cards[i].suppressed).length;
+  const insights = state.battlefield.filter((i) => ["Teferi's Ageless Insight", "Alhammarret's Archive"].includes(state.cards[i]?.name ?? "") && state.cards[i].controller === player && !state.cards[i].suppressed).length;
   let originals = n;
   for (let i = 0; i < n; i++) {
     const original = originals > 0;
@@ -781,7 +791,7 @@ export function drawCards(state: GameState, player: number, n = 1, then?: { key:
     if (original && !drawStep && insights > 0) {
       const extra = 2 ** insights - 1;
       n += extra;
-      log(state, `Teferi's Ageless Insight : ${p.name} pioche ${extra + 1} cartes au lieu d'une.`);
+      log(state, `Pioche doublée : ${p.name} pioche ${extra + 1} cartes au lieu d'une.`);
     }
     const breacher = drawStep ? undefined : state.battlefield.map((b) => state.cards[b]).find((c) => c?.name === "Hullbreacher" && !c.suppressed && isOpponent(state, c.controller, player));
     if (breacher) {
@@ -833,9 +843,9 @@ export function drawCards(state: GameState, player: number, n = 1, then?: { key:
     }
     if (!top) {
       // Laboratory Maniac : piocher dans une bibliothèque vide fait gagner la partie à la place.
-      const maniac = state.battlefield.map((b) => state.cards[b]).find((c) => c?.controller === player && !c.suppressed && (opsDb ? cardData(opsDb, c).name : c.name) === "Laboratory Maniac");
+      const maniac = state.battlefield.map((b) => state.cards[b]).find((c) => c?.controller === player && !c.suppressed && ["Laboratory Maniac", "Jace, Wielder of Mysteries"].includes(opsDb ? cardData(opsDb, c).name : c.name));
       if (maniac) {
-        winGame(state, player, "Laboratory Maniac");
+        winGame(state, player, maniac.name);
         return false;
       }
       p.drewFromEmpty = true;
@@ -860,6 +870,7 @@ function scionHost(state: GameState, player: number): CardInstance | undefined {
 /** Un joueur gagne la partie (Laboratory Maniac, Approach of the Second Sun…) : tous les autres la perdent. */
 /** Herald of Eternal Dawn : le joueur (et son équipe) ne peut pas perdre la partie. */
 export function cantLose(state: GameState, player: number): boolean {
+  if (state.livesTurn === state.turn) return true; // Everybody Lives!
   const team = teamOf(state, player);
   return state.battlefield.some((i) => {
     const c = state.cards[i];
@@ -868,6 +879,7 @@ export function cantLose(state: GameState, player: number): boolean {
 }
 
 export function winGame(state: GameState, player: number, source: string) {
+  if (state.livesTurn === state.turn) return void log(state, `${source} : personne ne peut gagner la partie ce tour-ci (Everybody Lives!).`);
   if (state.players[player]?.lost) return;
   // Herald of Eternal Dawn : les adversaires de son contrôleur ne peuvent pas gagner.
   if (state.players.some((q) => isOpponent(state, q.id, player) && !q.lost && cantLose(state, q.id))) return;
@@ -928,6 +940,8 @@ export function lifeLocked(state: GameState, player: number): boolean {
 export function cantGainLife(state: GameState, player: number): boolean {
   return state.battlefield.some((i) => {
     const c = state.cards[i];
+    // Knight of Dusk's Shadow : les adversaires de son contrôleur ne gagnent pas de points de vie.
+    if (c?.name === "Knight of Dusk's Shadow" && !c.suppressed && isOpponent(state, c.controller, player)) return true;
     return !!c && !c.suppressed && c.enchantedPlayer !== undefined && teamOf(state, player).includes(c.enchantedPlayer) && (opsDb ? cardData(opsDb, c).name : c.name) === "Grievous Wound";
   });
 }
@@ -935,13 +949,13 @@ export function cantGainLife(state: GameState, player: number): boolean {
 export function gainLife(state: GameState, player: number, amount: number) {
   if (lifeLocked(state, player)) return;
   if (cantGainLife(state, player)) {
-    log(state, `${state.players[player].name} ne peut pas gagner de points de vie (Grievous Wound).`);
+    log(state, `${state.players[player].name} ne peut pas gagner de points de vie.`);
     return;
   }
   if (amount > 0) {
     // Cleric Class (un PV de plus) puis Rhox Faithmender (le double) : l'ordre le plus favorable au joueur.
     const mine = (name: string) => state.battlefield.filter((i) => state.cards[i]?.name === name && state.cards[i].controller === player && !state.cards[i].suppressed).length;
-    amount = (amount + mine("Cleric Class")) * 2 ** mine("Rhox Faithmender");
+    amount = (amount + mine("Cleric Class")) * 2 ** (mine("Rhox Faithmender") + mine("Alhammarret's Archive"));
   }
   changeLife(state, player, amount);
   if (amount > 0) {
@@ -1003,7 +1017,7 @@ function lossMultiplier(state: GameState, player: number): number {
 
 /** Perte de points de vie (effet ou blessures). Renvoie les points de vie réellement perdus. */
 export function loseLife(state: GameState, player: number, amount: number): number {
-  if (amount <= 0 || lifeLocked(state, player)) return 0;
+  if (amount <= 0 || lifeLocked(state, player) || state.livesTurn === state.turn) return 0;
   amount *= lossMultiplier(state, player);
   changeLife(state, player, -amount);
   recordLoss(state, player, amount);
@@ -1112,7 +1126,7 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
     // Joueurs blessés en combat par cette créature ce tour-ci (Steel Hellkite).
     if (combat && source && state.cards[source.iid]) state.cards[source.iid].activations[`hit${target.player}`] = 1;
     if (combat && source && hasCreatureType(db, state, source, "Rogue")) state.players[source.controller].rogueHit = state.turn;
-    if (combat && source && hasKeyword(db, state, source, "Toxic")) addPoison(state, target.player, source.controller, 1);
+    if (combat && source && hasKeyword(db, state, source, "Toxic")) addPoison(state, target.player, source.controller, Number(/\bToxic (\d+)/i.exec(cardData(db, source).oracleText)?.[1] ?? 1));
   } else {
     const inst = state.cards[target.iid];
     if (!inst || inst.zone !== "battlefield") return;
@@ -1237,6 +1251,8 @@ function preventSome(db: CardDb, state: GameState, target: Target, amount: numbe
 function damagePrevented(state: GameState, db: CardDb, source: CardInstance | null, target: Target, combat: boolean): boolean {
   const active = (inst: CardInstance | null | undefined, name: string) => !!inst && inst.name === name && !inst.suppressed && inst.zone === "battlefield";
   if (combat && state.combatFog === state.turn) return true; // Fog
+  // Suppressor Skyguard : les blessures de combat infligées à ce joueur sont prévenues pendant ce combat.
+  if (combat && target.kind === "player" && state.combat?.shielded?.includes(target.player)) return true;
   // Maze of Ith : les blessures de combat infligées à cette créature et par elle sont prévenues ce tour-ci.
   if (combat && (source?.grants.includes("NoCombatDamage") || (target.kind === "card" && state.cards[target.iid]?.grants.includes("NoCombatDamage")))) return true;
   // Arachnogenesis : les créatures qui ne sont pas des Araignées n'infligent pas de blessures de combat ce tour-ci.

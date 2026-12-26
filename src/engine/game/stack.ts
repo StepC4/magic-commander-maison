@@ -3,7 +3,7 @@ import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { entryLoyalty } from "../ops.ts";
 import { scriptFor, defineChoice, type EffectCtx, type TriggeredAbility } from "../cardScripts.ts";
 import { ask } from "../effects.ts";
-import { power, cardData, hasCreatureType, abilitiesLost, isCreature, grantsFor, subtypes, cardHasType, isInstant, isSorcery, isLand, isSliverCard, battlefieldOf, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
+import { isPhyrexianCard, power, cardData, hasCreatureType, abilitiesLost, isCreature, grantsFor, subtypes, cardHasType, isInstant, isSorcery, isLand, isSliverCard, battlefieldOf, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
 import { emit, abilityByKey } from "../events.ts";
 import { parseCost, poolTotal } from "../mana.ts";
 import { canBeSacrificed, moveSacrificed, lifeLocked, payLife, addCounters, log, moveCard, describeTarget, playerName, createToken } from "../ops.ts";
@@ -13,7 +13,7 @@ import type { GameState, Target, ManaColor, RestrictedMana, CardInstance, StackI
 import { RuleError } from "./setup.ts";
 import { getCard } from "./actions.ts";
 import { askYesNo, isSorcerySpeed, applyEtbRules } from "./lands.ts";
-import { canCastNow, findAlt, additionalCost, commanderTax, payMana, spellManaCost, genericAdjustment, coloredReduction, barracudaLocked, trinisphere, autoPay, useMuldrotha, paragonFor, useParagon, brisealaLocks } from "./costs.ts";
+import { splitSecond, canCastNow, findAlt, additionalCost, commanderTax, payMana, spellManaCost, genericAdjustment, coloredReduction, barracudaLocked, trinisphere, autoPay, useMuldrotha, paragonFor, useParagon, brisealaLocks } from "./costs.ts";
 import { kopalaTax } from "../ward.ts";
 import { planManaPayment } from "./queries.ts";
 
@@ -301,6 +301,7 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
   if (mode === "back") inst.backFace = true;
   p.spellsCast++;
   const spellCard = cardData(db, inst);
+  if (!isPhyrexianCard(spellCard)) p.nonPhyrexianCast = state.turn;
   if (isInstant(spellCard) || isSorcery(spellCard)) p.instantSorceryCast = p.instantSorceryCast?.turn === state.turn ? { turn: state.turn, n: p.instantSorceryCast.n + 1 } : { turn: state.turn, n: 1 };
   if (/\{X\}/.test(spellCard.manaCost.split(" // ")[0])) p.xSpellCast = { turn: state.turn, n: (p.xSpellCast?.turn === state.turn ? p.xSpellCast.n : 0) + 1 };
   if (isCreature(spellCard)) p.creatureCast = { turn: state.turn, n: (p.creatureCast?.turn === state.turn ? p.creatureCast.n : 0) + 1 };
@@ -320,6 +321,12 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
     label: inst.name + (mode ? ` (${findAlt(db, cardData(db, inst), mode)?.label ?? mode})` : "") + (x ? ` (X=${x})` : "") + (targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""),
     ...(fromHand || tomb ? { data: { ...(fromHand ? { fromHand: true } : {}), ...(tomb ? { tomb: true } : {}) } } : {}),
   };
+  if (spellCard.colors.length >= 2) p.multicolorCast = { turn: state.turn, n: (p.multicolorCast?.turn === state.turn ? p.multicolorCast.n : 0) + 1 };
+  const shield = p.nextUncounterable;
+  if (shield?.turn === state.turn && (shield.any || isInstant(spellCard) || isSorcery(spellCard))) {
+    item.data = { ...item.data, uncounterable: true };
+    delete p.nextUncounterable;
+  }
   state.stack.push(item);
   log(state, `${p.name} lance ${item.label}${note}.`);
   emit(state, { kind: "cast", iid: inst.iid, player });
@@ -340,6 +347,9 @@ export function castWithoutPaying(db: CardDb, state: GameState, player: number, 
     log(state, `${inst.name} n'est pas lancé : Tidal Barracuda empêche ${playerName(state, player)} de lancer des sorts pendant ce tour.`);
     return false;
   }
+  // Deafening Silence et fraction de seconde valent aussi pour les sorts lancés sans payer.
+  const spent = state.players[player].noncreatureCast;
+  if (splitSecond(db, state) || (!isCreature(card) && spent?.turn === state.turn && spent.n >= 1 && state.battlefield.some((i) => state.cards[i]?.name === "Deafening Silence" && !state.cards[i].suppressed))) return false;
   const specs = scriptFor(db, card).spell?.targets ?? [];
   if (specs.some((spec) => !possibleTargets(state, db, spec, player, iid).length)) {
     log(state, `${inst.name} n'a aucune cible possible : il n'est pas lancé.`);
@@ -616,6 +626,7 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
   if (isPlaneswalker(card)) inst.counters.loyalty = entryLoyalty(state, inst.controller, parseInt(card.loyalty ?? "0", 10) || 0);
   // Compleated (Vraska, Betrayal's Sting) : si l'on a payé des PV pour un symbole phyrexian, elle arrive avec deux marqueurs de moins.
   if (isPlaneswalker(card) && item.data?.phyLife && /Compleated/.test(card.oracleText)) inst.counters.loyalty = Math.max(0, (inst.counters.loyalty ?? 0) - 2);
+  if (mode === "compleat") inst.counters.loyalty = Math.max(0, (inst.counters.loyalty ?? 0) - 2);
   applyEtbRules(db, state, inst.iid, item.x);
   // Torgal, A Fine Hound : le Humain arrive avec un marqueur +1/+1 de plus par Chien et/ou Loup que l'on contrôle.
   if (typeof item.data?.grow === "number") addCounters(state, inst.iid, "+1/+1", item.data.grow);

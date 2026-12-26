@@ -56,7 +56,7 @@ function addAttackers(state: GameState, ids: string[], spot: Spot) {
 }
 
 /** Engage ces jetons et les fait attaquer ; s'il y a plusieurs défenseurs possibles, leur contrôleur choisit. */
-function sendToAttack(db: CardDb, state: GameState, player: number, ids: string[], only?: number) {
+export function sendToAttack(db: CardDb, state: GameState, player: number, ids: string[], only?: number) {
   for (const iid of ids) if (state.cards[iid]) state.cards[iid].tapped = true;
   if (!ids.length || !inCombat(state)) return;
   const options = spots(db, state, player, only);
@@ -242,7 +242,7 @@ defineCard("Aurelia, the Warleader", {
 });
 
 // Myriade : une copie engagée et attaquante par autre adversaire, exilée à la fin du combat.
-function myriadNext(db: CardDb, state: GameState, player: number, source: string, rest: number[]) {
+export function myriadNext(db: CardDb, state: GameState, player: number, source: string, rest: number[]) {
   const [d, ...more] = rest;
   if (d === undefined) return;
   askYesNo(state, player, `Myriade : créer une copie qui attaque ${playerName(state, d)} ?`, "isMyriad", { source, d, rest: more });

@@ -160,7 +160,20 @@ function trackUntaps(state: GameState) {
   state.tappedMemo = now;
 }
 
+/** « Chaque fois que cet équipement se détache d'un permanent, sacrifiez ce permanent » (Grafted Exoskeleton). */
+function checkGrafted(state: GameState) {
+  for (const inst of Object.values(state.cards)) {
+    if (inst.name !== "Grafted Exoskeleton") continue;
+    const host = inst.zone === "battlefield" && !inst.suppressed ? inst.attachedTo : undefined;
+    const old = inst.graftedOn;
+    if (old && old !== host && state.cards[old]?.zone === "battlefield")
+      state.triggers.push(keywordTrigger(state, "atxGrafted", state.cards[old].controller, "Grafted Exoskeleton détaché : sacrifier ce permanent", { kind: "leaves", iid: old }, inst.iid));
+    inst.graftedOn = host;
+  }
+}
+
 export function checkStateBased(db: CardDb, state: GameState) {
+  checkGrafted(state);
   let changed = true;
   let guard = 0;
   while (changed && guard++ < 20) {

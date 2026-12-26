@@ -76,7 +76,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
     if (p.protectedUntilNextTurn || p.ringProtection) return false; // protection contre tout
     if (state.battlefield.some((i) => state.cards[i]?.name === "Solitary Confinement" && state.cards[i].controller === t.player && !state.cards[i].suppressed)) return false; // linceul du joueur
     if (sourceIid && state.cards[sourceIid] && emissaryProtects(db, state, t.player, state.cards[sourceIid])) return false;
-    if (p.hexproofTurn === state.turn && isOpponent(state, caster, t.player)) return false; // The Needs of the Many
+    if ((p.hexproofTurn === state.turn || state.livesTurn === state.turn) && isOpponent(state, caster, t.player)) return false; // The Needs of the Many, Everybody Lives!
     // Crystal Barricade : son contrôleur a la défense talismanique.
     if (isOpponent(state, caster, t.player) && state.battlefield.some((i) => state.cards[i]?.name === "Crystal Barricade" && state.cards[i].controller === t.player && !state.cards[i].suppressed)) return false;
     if (spec.kind === "opponent" || spec.kind === "opponentOrPlaneswalker" || spec.kind === "opponentOrOpponentPermanent" || spec.kind === "opponentOrBattle") return isOpponent(state, caster, t.player);

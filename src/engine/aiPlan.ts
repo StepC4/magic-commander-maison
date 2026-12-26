@@ -31,6 +31,11 @@ export interface GamePlan {
 
 /** Plans des decks de départ, par commandant. */
 export const PLANS: Record<string, GamePlan> = {
+  "Atraxa, Praetors' Voice": {
+    style: "value",
+    summary: "poser tôt des créatures toxiques ou avec l'infection, donner du poison (sorts et attaques), poser Atraxa puis proliférer (Inexorable Tide, Evolution Sage, Staff of Compleation, planeswalkers) jusqu'à dix marqueurs poison",
+    engine: ["Inexorable Tide", "Evolution Sage", "Tekuthal, Inquiry Dominus", "Ezuri, Stalker of Spheres", "Contaminant Grafter", "Necrogen Rotpriest", "Phyrexian Swarmlord", "Skrelv's Hive", "Staff of Compleation", "Vishgraz, the Doomhive", "Grafted Exoskeleton"],
+  },
   "Light-Paws, Emperor's Voice": {
     style: "aggro",
     summary: "poser Light-Paws tôt, l'habiller d'Auras (chaque Aura lancée en cherche une autre) et attaquer à 21 blessures de commandant",
@@ -141,6 +146,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "lancer des Pirates tôt, attaquer pour générer des Trésors et voler des permanents, garder Admiral Brass pour relancer chaque combat le meilleur Pirate du cimetière, puis finir avec les bonus de Pirates, les combats supplémentaires et le Great Train Heist",
     engine: ["Admiral Brass, Unsinkable", "Admiral Beckett Brass", "Corsair Captain", "Malcolm, Keen-Eyed Navigator", "Breeches, Brazen Plunderer", "Angrath's Marauders", "Port Razer", "Glint-Horn Buccaneer", "Pitiless Plunderer", "Aggravated Assault", "Great Train Heist", "Ragavan, Nimble Pilferer"],
   },
+  "Ulalek, Fused Atrocity": {
+    style: "value",
+    summary: "accélérer avec les Engeances et les terrains, lancer de gros Eldrazi incolores (effets au lancement), et garder {C}{C} pour qu'Ulalek copie le sort et ses capacités, surtout avec Echoes of Eternity",
+    engine: ["Ulalek, Fused Atrocity", "Echoes of Eternity", "Forsaken Monument", "Glaring Fleshraker", "Kozilek's Unsealing", "Eye of Ugin", "Ugin's Labyrinth", "Zendikar Resurgent", "Path of Annihilation", "Emrakul, the World Anew", "Ulamog, the Defiler", "Kozilek, the Broken Reality"],
+  },
   "Yuriko, the Tiger's Shadow": {
     style: "aggro",
     summary: "attaquer tôt avec de petites créatures évasives, puis les échanger contre des Ninjas par ninjutsu (Yuriko en priorité) pour faire perdre des PV et piocher",
@@ -175,6 +185,11 @@ export const PLANS: Record<string, GamePlan> = {
     style: "value",
     summary: "accélérer le mana, poser Zaxara, puis lancer de gros sorts à {X} pour créer des Hydres (Unbound Flourishing les double), et attaquer avec les Hydres",
     engine: ["Zaxara, the Exemplary", "Unbound Flourishing", "Doubling Season", "Branching Evolution", "Mana Reflection", "Gargos, Vicious Watcher", "Elementalist's Palette", "Primordial Hydra", "Genesis Hydra", "Bloom Tender"],
+  },
+  "Sidar Jabari of Zhalfir": {
+    style: "aggro",
+    summary: "déployer des Chevaliers et attaquer chaque tour (l'éminence pioche et garnit le cimetière), les renforcer avec les seigneurs, lancer Sidar pour ramener un Chevalier à chaque coup au but ; Knights' Charge, Corpse Knight et Moonshaker Cavalry concluent",
+    engine: ["Sidar Jabari of Zhalfir", "Knights' Charge", "Haytham Kenway", "Marshal of Zhalfir", "Corpse Knight", "Moonshaker Cavalry", "Haakon, Stromgald Scourge", "The Council of Four", "Exsanguinator Cavalry", "Summon: Knights of Round", "Virtue of Loyalty // Ardenvale Fealty"],
   },
   "Edgar Markov": {
     style: "aggro",
@@ -230,6 +245,11 @@ export const PLANS: Record<string, GamePlan> = {
     style: "value",
     summary: "poser des Zombies et leurs seigneurs, les sacrifier pour piocher avec Wilhelt, drainer à chaque mort puis submerger avec les jetons",
     engine: ["Wilhelt, the Rotcleaver", "Diregraf Captain", "Vengeful Dead", "Plague Belcher", "Undead Augur", "Headless Rider", "Death Baron", "Lord of the Accursed", "Diregraf Colossus", "Rooftop Storm", "Necroduality", "Graveborn Muse"],
+  },
+  "Arahbo, Roar of the World": {
+    style: "aggro",
+    summary: "Déployer les Chats et leurs seigneurs, profiter de l'éminence d'Arahbo, puis payer pour doubler l'attaquant avec piétinement.",
+    engine: ["Arahbo, the First Fang", "Regal Caracal", "King of the Pride", "Feline Sovereign", "Brimaz, King of Oreskos", "Unnatural Growth", "Sovereign Okinec Ahau"],
   },
   "Lathiel, the Bounteous Dawn": {
     style: "aggro",
@@ -295,6 +315,11 @@ export const PLANS: Record<string, GamePlan> = {
     style: "hug",
     summary: "aider tout le monde (group hug) et gagner par une victoire alternative",
     engine: ["Kenrith, the Returned King", "Howling Mine", "Rites of Flourishing", "Laboratory Maniac", "Revel in Riches"],
+  },
+  "Kynaios and Tiro of Meletis": {
+    style: "hug",
+    summary: "faire piocher et poser des terrains à toute la table, punir les attaques et les pioches adverses, finir avec Jace ou des Serpents",
+    engine: ["Kynaios and Tiro of Meletis", "Font of Mythos", "Xyris, the Writhing Storm", "Kodama of the East Tree", "Gleaming Splendor", "Jace, Wielder of Mysteries"],
   },
 };
 

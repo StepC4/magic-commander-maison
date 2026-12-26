@@ -131,9 +131,11 @@ export function manaAbilities(card: Card): ManaAbility[] {
   // Joraga Treespeaker : ses capacités de mana dépendent de son niveau (lands.ts).
   if (card.name === "Joraga Treespeaker") return out;
   for (const line of text.split("\n")) {
-    const m = /^\(?\{T\}: Add (.+?)\.\)?$/.exec(line.trim());
+    const m = /^\(?\{T\}: Add (.+?)\.\)?$/.exec(line.trim().replace(/ \([^()]*\)$/, "")); // texte de rappel en fin de ligne ignoré
     if (!m) continue;
     const what = m[1];
+    // Ugin's Labyrinth : un ou deux {C} selon la carte exilée (lands.ts).
+    if (/^\{C\}\. If a card is exiled with this land/.test(what)) continue;
     // Interdimensional Web Watch : mana réservé aux sorts lancés depuis l'exil (lands.ts).
     if (/only to cast spells from exile/.test(what)) continue;
     // Giada : mana réservé aux sorts d'Ange (lands.ts).
