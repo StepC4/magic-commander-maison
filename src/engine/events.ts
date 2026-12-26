@@ -69,6 +69,8 @@ export function processEvents(db: CardDb, state: GameState) {
   const diedTogether = new Map<string, CardInstance>();
   for (const e of state.events) if (e.kind === "dies" && e.snapshot && e.iid) diedTogether.set(e.iid, e.snapshot);
   if (state.reflection && (state.reflection.used || state.reflection.turn !== state.turn)) delete state.reflection;
+  const firstNew = state.triggers.length;
+  const departed = new Set(state.events.filter((e) => e.kind === "leaves" || e.kind === "dies").map((e) => e.iid));
   while (state.events.length) {
     const event = state.events.shift()!;
     if (event.kind === "dies" && event.snapshot && event.iid) diedTogether.set(event.iid, event.snapshot);
@@ -231,6 +233,9 @@ export function processEvents(db: CardDb, state: GameState) {
     if (event.kind === "targeted" && event.iid && state.cards[event.iid]?.zone === "battlefield" && event.controller !== undefined) {
       const t = state.cards[event.iid];
       const { mana: ward, life: wardLife, discard: ownDiscard, sacrifice: ownSacrifice, sacrificeThree } = wardCost(db, state, t);
+      if (wardCost(db, state, t).sacrificeTwo && isOpponent(state, event.controller, t.controller)) {
+        state.triggers.push({ ...keywordTrigger(state, "ulWardTwo", t.controller, `${t.name} : ward (sacrifier deux permanents)`, event, t.iid), data: { event } });
+      }
       if (sacrificeThree && isOpponent(state, event.controller, t.controller)) {
         state.triggers.push({ ...keywordTrigger(state, "wardThree", t.controller, `${t.name} : ward (sacrifier trois permanents non-terrain)`, event, t.iid), data: { event } });
       }
@@ -246,6 +251,19 @@ export function processEvents(db: CardDb, state: GameState) {
       if (ownSacrifice && event.controller !== undefined && isOpponent(state, event.controller, t.controller)) {
         state.triggers.push({ ...keywordTrigger(state, "ward", t.controller, `${t.name} : ward (sacrifier un artefact ou une créature légendaire)`, event, t.iid), data: { event, wardSacrifice: true } });
       }
+    }
+    // Annihilateur gagné jusqu'à la fin du tour (Hideous Taskmaster) : une capacité par exemplaire.
+    if (event.kind === "attacks" && event.iid && event.defender !== undefined) {
+      const a = state.cards[event.iid];
+      for (const g of a?.grants ?? []) if (g === "Annihilator 1") state.triggers.push(keywordTrigger(state, "ulAnnihilate", a.controller, `${a.name} : annihilateur 1`, event, a.iid));
+    }
+    // Ugin's Binding, au cimetière : un sort incolore de valeur de mana 7 ou plus est lancé.
+    if (event.kind === "cast" && event.player !== undefined && event.iid && state.cards[event.iid]) {
+      const c = cardData(db, state.cards[event.iid]);
+      const x = state.stack.find((s) => s.iid === event.iid)?.x ?? 0;
+      if (!c.colors.length && c.cmc + x * (c.manaCost.match(/\{X\}/g)?.length ?? 0) >= 7)
+        for (const iid of state.players[event.player].graveyard)
+          if (state.cards[iid]?.name === "Ugin's Binding") state.triggers.push(keywordTrigger(state, "ulBinding", event.player, "Ugin's Binding : l'exiler du cimetière ?", event, iid));
     }
     // Legolas's Quick Reflexes : la créature engagée inflige des blessures égales à sa force.
     if (event.kind === "tapped" && event.iid && state.cards[event.iid]?.grants.includes("Legolas")) {
@@ -452,7 +470,7 @@ export function processEvents(db: CardDb, state: GameState) {
     };
     for (const iid of [...state.battlefield]) if (state.cards[iid]) check(state.cards[iid]);
     // « Au début de votre entretien » ou de la première phase principale depuis le cimetière (Squee, Goblin Nabob, Old One Eye).
-    if ((event.kind === "upkeep" || event.kind === "landfall" || event.kind === "mainPhase") && event.player !== undefined)
+    if ((event.kind === "upkeep" || event.kind === "landfall" || event.kind === "mainPhase" || event.kind === "proliferated") && event.player !== undefined)
       for (const iid of [...state.players[event.player].graveyard]) {
         const card = state.cards[iid];
         scriptFor(db, cardData(db, card)).triggered.forEach((ab, i) => {
@@ -470,9 +488,20 @@ export function processEvents(db: CardDb, state: GameState) {
     if (event.kind === "cast" && event.player !== undefined && event.iid && state.cards[event.iid] && hasCreatureType(db, state, state.cards[event.iid], "Vampire"))
       for (const iid of state.players[event.player].command)
         if (iid !== event.iid && state.cards[iid]?.name === "Edgar Markov") state.triggers.push(keywordTrigger(state, "edgarEminence", event.player, "Edgar Markov — éminence : un jeton Vampire 1/1", event, iid));
+    // Éminence de Sidar Jabari depuis la zone de commandement.
+    if (event.kind === "attackersDeclared" && event.player !== undefined && event.iids?.some((i) => state.cards[i] && hasCreatureType(db, state, state.cards[i], "Knight")))
+      for (const iid of state.players[event.player].command)
+        if (state.cards[iid]?.name === "Sidar Jabari of Zhalfir") state.triggers.push(keywordTrigger(state, "jabEminence", event.player, "Sidar Jabari — éminence : pioche puis défausse", event, iid));
+    // Éminence d'Arahbo, Roar of the World depuis la zone de commandement.
+    if (event.kind === "beginCombat" && event.player !== undefined)
+      for (const iid of state.players[event.player].command)
+        if (state.cards[iid]?.name === "Arahbo, Roar of the World") state.triggers.push(keywordTrigger(state, "arahboEminence", event.player, "Arahbo — éminence : un autre Chat gagne +3/+3", event, iid));
+    // Strength of Will : « quand cette créature subit des blessures ».
+    if (event.kind === "damage" && event.target && state.cards[event.target]?.grants.includes("StrengthOfWill"))
+      for (const g of state.cards[event.target].grants) if (g === "StrengthOfWill") state.triggers.push(keywordTrigger(state, "strengthOfWill", state.cards[event.target].controller, "Strength of Will : des marqueurs +1/+1", event, event.target));
     // Folie.
     if (event.kind === "exiled" && event.from === "hand" && event.iid && state.cards[event.iid]?.madness)
-      state.triggers.push(keywordTrigger(state, "madness", state.cards[event.iid].owner, `${state.cards[event.iid].name} : folie`, event, event.iid));
+      state.triggers.push(keywordTrigger(state, state.cards[event.iid].name === "Emrakul, the World Anew" ? "ulMadness" : "madness", state.cards[event.iid].owner, `${state.cards[event.iid].name} : folie`, event, event.iid));
     // Cascade d'un sort qui a ce mot-clé lui-même.
     if (event.kind === "cast" && event.iid && state.cards[event.iid]) {
       const spell = state.cards[event.iid];
@@ -563,6 +592,27 @@ export function processEvents(db: CardDb, state: GameState) {
         queueTrigger(db, state, snap, ab, `${snap.name}#t${i}`, event);
       });
     }
+  }
+  echoesOfEternity(db, state, firstNew, departed);
+}
+
+/**
+ * Echoes of Eternity : une capacité déclenchée d'un sort incolore ou d'un autre permanent incolore que l'on
+ * contrôle se déclenche une fois de plus (une fois par Echoes, quel que soit le nombre d'autres doubleurs).
+ */
+function echoesOfEternity(db: CardDb, state: GameState, firstNew: number, departed: Set<string | undefined>) {
+  const echoes = state.battlefield.map((i) => state.cards[i]).filter((c) => c?.name === "Echoes of Eternity" && !abilitiesLost(db, state, c));
+  if (!echoes.length) return;
+  const done: { source: string; ability: string; event: unknown }[] = [];
+  for (const item of state.triggers.slice(firstNew)) {
+    const src = item.source ? state.cards[item.source] : undefined;
+    if (!src || !item.ability) continue;
+    const onField = src.zone === "battlefield" || src.zone === "stack";
+    if (!onField && !departed.has(src.iid)) continue;
+    if (cardData(db, src).colors.length) continue;
+    if (done.some((d) => d.source === src.iid && d.ability === item.ability && d.event === item.data?.event)) continue;
+    done.push({ source: src.iid, ability: item.ability, event: item.data?.event });
+    for (const e of echoes) if (e.iid !== src.iid && e.controller === item.controller) state.triggers.push({ ...item, id: `s${state.nextId++}`, targets: [] });
   }
 }
 

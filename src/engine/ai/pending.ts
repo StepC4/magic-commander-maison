@@ -2,6 +2,7 @@
 import { isActive } from "../teams.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import { stackItemSpecs } from "../game.ts";
+import { lureBlocks, mirriAttacks } from "../game/combat.ts";
 import type { TargetSpec } from "../targets.ts";
 import { saiComboPending } from "../aiSai.ts";
 import { sliverTypeChoice } from "../aiSliver.ts";
@@ -92,10 +93,10 @@ export function decidePending(db: CardDb, s: GameState, p: Pending, deadline: nu
   if (p.kind === "declareAttackers") {
     // Une attaque qui tue tous les adversaires (armée de copies de Kiki-Jiki…).
     const lethal = safe(() => comboAttacks(db, s, me), null);
-    if (lethal) return [{ type: "declareAttackers", player: me, attacks: lethal }];
+    if (lethal) return [{ type: "declareAttackers", player: me, attacks: mirriAttacks(db, s, lethal) }];
   }
-  if (p.kind === "declareAttackers") return [{ type: "declareAttackers", player: me, attacks: chooseAttacks(db, s, me, deadline) }];
-  if (p.kind === "declareBlockers") return [{ type: "declareBlockers", player: me, blocks: chooseBlocks(db, s, me, deadline) }];
+  if (p.kind === "declareAttackers") return [{ type: "declareAttackers", player: me, attacks: mirriAttacks(db, s, chooseAttacks(db, s, me, deadline)) }];
+  if (p.kind === "declareBlockers") return [{ type: "declareBlockers", player: me, blocks: lureBlocks(db, s, me, chooseBlocks(db, s, me, deadline)) }];
   // Boucle facultative sans fin (Basking Broodscale + Heliod + Soul Warden : un Rejeton à chaque tour de boucle) :
   // après trente déclenchements de la même carte dans le tour, on répond non.
   if (p.kind === "yesNo" && endlessTrigger(s, p.prompt)) return [{ type: "choose", player: me, yes: false }];

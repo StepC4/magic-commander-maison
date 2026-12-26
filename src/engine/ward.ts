@@ -15,10 +15,14 @@ export interface WardCost {
   sacrifice: boolean;
   /** Ward—Sacrifiez trois permanents non-terrain (Valgavoth). */
   sacrificeThree?: boolean;
+  /** Ward—Sacrifiez deux permanents (Ulamog, the Defiler). */
+  sacrificeTwo?: boolean;
 }
 
 /** Coûts de ward d'un permanent (texte de la carte et capacités données par d'autres permanents). */
 export function wardCost(db: CardDb, state: GameState, t: CardInstance): WardCost {
+  // Shay Cormac : le ward est perdu.
+  if (t.grants.includes("Stripped")) return { mana: 0, life: 0, discard: false, sacrifice: false, sacrificeThree: false };
   const text = cardData(db, t).oracleText;
   const own = /(?:^|, )[Ww]ard \{(\d+)\}/m.exec(text);
   const ownLife = /^Ward—Pay (\d+) life\./m.exec(text);
@@ -32,11 +36,12 @@ export function wardCost(db: CardDb, state: GameState, t: CardInstance): WardCos
     discard: !lost && /^Ward—Discard a card\./m.test(text),
     sacrifice: !lost && /^Ward—Sacrifice a legendary artifact or legendary creature\./m.test(text),
     sacrificeThree: !lost && /^Ward—Sacrifice three nonland permanents\./m.test(text),
+    sacrificeTwo: !lost && /^Ward—Sacrifice two permanents\./m.test(text),
   };
 }
 
 export function hasWard(w: WardCost): boolean {
-  return w.mana > 0 || w.life > 0 || w.discard || w.sacrifice || !!w.sacrificeThree;
+  return w.mana > 0 || w.life > 0 || w.discard || w.sacrifice || !!w.sacrificeThree || !!w.sacrificeTwo;
 }
 
 /** Kopala, Warden of Waves : {2} de plus par Kopala adverse dont un Ondin est ciblé par ce sort ou cette capacité. */

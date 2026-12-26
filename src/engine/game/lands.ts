@@ -1,7 +1,7 @@
 // Moteur : terrains joués et production de mana.
 import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { scriptFor, defineChoice } from "../cardScripts.ts";
-import { isMoonLand, isToxicLand, cardData, subtypes, battlefieldOf, abilitiesLost, grantsFor, isCreature, power, isLegendary, hasKeyword, isArtifact, isLand, isPlaneswalker, addedLandTypes, hasCreatureType, isForest, isSliverCard, isInstant, isSorcery, cardHasType, landTypeOverride } from "../characteristics.ts";
+import { isMoonLand, isToxicLand, censorInPlay, cardData, subtypes, battlefieldOf, abilitiesLost, grantsFor, isCreature, power, isLegendary, hasKeyword, isArtifact, isLand, isPlaneswalker, addedLandTypes, hasCreatureType, isForest, isSliverCard, isInstant, isSorcery, cardHasType, landTypeOverride } from "../characteristics.ts";
 import { ask as askChoice } from "../effects.ts";
 import { type ManaAbility, manaAbilities } from "../mana.ts";
 import { addCounters, log, playerName, moveCard, lifeLocked, payLife, gainLife, dealDamage, moveSacrificed } from "../ops.ts";
@@ -85,6 +85,8 @@ export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: numb
   }
   // Blind Obedience : les artefacts et créatures d'un adversaire arrivent engagés.
   if ((isCreature(cardData(db, inst)) || isArtifact(cardData(db, inst))) && state.battlefield.some((i) => state.cards[i]?.name === "Blind Obedience" && !state.cards[i].suppressed && isOpponent(state, state.cards[i].controller, inst.controller))) inst.tapped = true;
+  // Phyrexian Censor : les créatures non-Phyrexian arrivent engagées.
+  if (isCreature(cardData(db, inst)) && !hasCreatureType(db, state, inst, "Phyrexian") && censorInPlay(state)) inst.tapped = true;
   // Authority of the Consuls : les créatures d'un adversaire arrivent engagées.
   if (isCreature(cardData(db, inst)) && state.battlefield.some((i) => state.cards[i]?.name === "Authority of the Consuls" && !state.cards[i].suppressed && isOpponent(state, state.cards[i].controller, inst.controller))) inst.tapped = true;
   if (rules.tapped && !(rules.untappedIf && rules.untappedIf(db, state, inst.controller))) inst.tapped = true;
@@ -229,6 +231,7 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     }
   // New Horizons : le terrain enchanté a « {T} : Ajoutez deux mana d'une même couleur ».
   if (isLand(card) && state.battlefield.some((i) => state.cards[i]?.name === "New Horizons" && state.cards[i].attachedTo === inst.iid && !abilitiesLost(db, state, state.cards[i]))) anyColor(2);
+  if (card.name === "Glistening Sphere" && state.players.some((q) => !q.lost && isOpponent(state, inst.controller, q.id) && q.poison >= 3)) anyColor(3);
   // Sanctum Weaver : X manas d'une même couleur, X = nombre d'enchantements contrôlés.
   if (card.name === "Sanctum Weaver") {
     const n = battlefieldOf(state, inst.controller).filter((i) => cardData(db, i).typeLine.includes("Enchantment")).length;
@@ -319,10 +322,19 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     } else if (/^\{T\}: Add \{G\} for each creature with power 4 or greater you control\./.test(line)) {
       const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && power(db, state, i) >= 4).length;
       if (n > 0) out.push({ colors: ["G"], amount: n });
+    } else if (/^\{T\}, Pay 1 life: Add one mana of any color\. Spend this mana only to cast a spell with devoid\./.test(line)) {
+      out.push({ colors: WUBRG, amount: 1, life: 1, only: "devoid" });
+    } else if (/^\{T\}: Add one mana of any color\. This land deals 1 damage to you\./.test(line)) {
+      // Grand Coliseum.
+      out.push({ colors: WUBRG, amount: 1, pain: 1 });
+    } else if (/^\{T\}: Add \{C\}\. If a card is exiled with this land, add \{C\}\{C\} instead\./.test(line)) {
+      // Ugin's Labyrinth.
+      out.push({ colors: ["C"], amount: (inst.linked ?? []).some((i) => state.cards[i]?.zone === "exile") ? 2 : 1 });
     } else if (/^\{T\}, Pay 1 life: Add one mana of any color\. Spend this mana only to cast a Vampire spell\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, life: 1, only: "type:Vampire" });
-    } else if (/^\{T\}, Pay 1 life: Add one mana of any color\./.test(line)) {
-      out.push({ colors: WUBRG, amount: 1, life: 1 });
+    } else if (/^\{T\}, Pay \d+ life: Add one mana of any color\./.test(line)) {
+      // Aussi Myr Convert et Staff of Compleation (2 PV).
+      out.push({ colors: WUBRG, amount: 1, life: Number(/Pay (\d+) life/.exec(line)![1]) });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a spell of the chosen type or activate an ability of a source of the chosen type\./.test(line) && inst.chosenType) {
       out.push({ colors: WUBRG, amount: 1, only: `kin:${inst.chosenType}` });
     } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a Sliver spell\./.test(line)) {
@@ -524,6 +536,8 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
   if (only === "xCost") return spell ? /\{X\}/.test(cardData(db, spell).manaCost.split(" // ")[0]) : !!abilityX;
   // Powerstone : paie les capacités et les sorts d'artefact.
   if (only === "powerstone") return !spell || isArtifact(cardData(db, spell));
+  // Corrupted Crossroads : sorts avec le vide (devoid).
+  if (only === "devoid") return !!spell && cardData(db, spell).keywords.includes("Devoid");
   // Castle Garenbrig : sorts de créature et capacités activées de créatures.
   if (only === "creatureOrAbility") return spell ? isCreature(cardData(db, spell)) : !!abilitySource && isCreature(cardData(db, abilitySource));
   // Sorcerer Class : éphémères, rituels, ou gagner un niveau de Classe.
@@ -670,6 +684,11 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
     }
   // Mana Reflection : le permanent produit deux fois ce mana.
   reflectMana(db, state, player, beforeTap, restrictedBefore);
+  // Forsaken Monument : un permanent engagé pour {C} donne un {C} de plus.
+  if (!sacOnly) {
+    const colorless = (rs: { color: ManaColor; n: number }[]) => rs.filter((r) => r.color === "C").reduce((n, r) => n + r.n, 0);
+    if (p.manaPool.C > beforeTap.C || colorless(p.restricted) > colorless(restrictedBefore)) p.manaPool.C += monumentBonus(db, state, player);
+  }
   if (isCreature(card)) p.creatureMana = (p.creatureMana ?? 0) + ability.amount;
   // Magus Lucea Kane : le prochain sort ou la prochaine capacité avec {X} ce tour-ci sera copié.
   if (/When you next cast a spell with \{X\} in its mana cost or activate an ability with \{X\} in its activation cost this turn, copy that spell or ability\./.test(card.oracleText)) (state.xCopyWatch ??= []).push({ turn: state.turn, controller: player, source: iid });
@@ -731,10 +750,15 @@ export function reflectMana(db: CardDb, state: GameState, player: number, before
   for (const r of state.players[player].restricted) r.n += Math.max(0, r.n - (restricted.find((b) => b.color === r.color && b.only === r.only)?.n ?? 0)) * (2 ** n - 1);
 }
 
+/** Forsaken Monument : {C} de plus par permanent engagé pour {C}. */
+export function monumentBonus(db: CardDb, state: GameState, player: number): number {
+  return battlefieldOf(state, player).filter((c) => c.name === "Forsaken Monument" && !abilitiesLost(db, state, c)).length;
+}
+
 /** Nombre de Mana Flare / Heartbeat of Spring en jeu (« Whenever a player taps a land for mana… »). */
 export function landManaDoublers(db: CardDb, state: GameState, player?: number): number {
   // Mirari's Wake : seulement pour les terrains de son contrôleur.
-  const wakes = player === undefined ? 0 : battlefieldOf(state, player).filter((c) => c.name === "Mirari's Wake" && !abilitiesLost(db, state, c)).length;
+  const wakes = player === undefined ? 0 : battlefieldOf(state, player).filter((c) => (c.name === "Mirari's Wake" || c.name === "Zendikar Resurgent") && !abilitiesLost(db, state, c)).length;
   return wakes + state.battlefield.filter((i) => {
     const c = state.cards[i];
     return !!c && !abilitiesLost(db, state, c) && /^Whenever a player taps a land for mana, that player adds one mana of any type that land produced\.$/m.test(cardData(db, c).oracleText);

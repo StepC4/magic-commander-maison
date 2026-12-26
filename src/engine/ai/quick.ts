@@ -2,7 +2,8 @@
 import { isOpponent, sameTeam } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
 import { withFrozenState, cardData, isLand, battlefieldOf, isCreature, power, hasKeyword, canBlock, toughness, isLegendary, isArtifact } from "../characteristics.ts";
-import { cantBeAttacked, attackTaxFor, attackBanned, canAttack, requiredDefenders, cantAttackOwner, stackItemSpecs, autoAssignDamage, planManaPayment } from "../game.ts";
+import { lureBlocks, mirriAttacks } from "../game/combat.ts";
+import { cantBeAttacked, attackTaxFor, attackBanned, canAttack, requiredDefenders, cantAttackOwner, capAttacks, vowed, stackItemSpecs, autoAssignDamage, planManaPayment } from "../game.ts";
 import { canBeSacrificed } from "../ops.ts";
 import { wardCost, hasWard } from "../ward.ts";
 import { type TargetSpec, possibleTargets } from "../targets.ts";
@@ -50,6 +51,11 @@ export function wardTax(db: CardDb, s: GameState, me: number, inst: CardInstance
   if (w.discard) {
     if (p.hand.length <= (reserve > 0 ? 1 : 0)) return null;
     tax += 2.5;
+  }
+  if (w.sacrificeTwo) {
+    const fodder = battlefieldOf(s, me).filter((i) => canBeSacrificed(i)).map((i) => permanentValue(db, s, i)).sort((a, b) => a - b);
+    if (fodder.length < 2) return null;
+    tax += fodder[0] + fodder[1];
   }
   if (w.sacrificeThree) {
     const fodder = battlefieldOf(s, me).filter((i) => canBeSacrificed(i) && safe(() => !isLand(cardData(db, i)), false)).map((i) => permanentValue(db, s, i)).sort((a, b) => a - b);
@@ -444,6 +450,7 @@ export function forcedDefender(s: GameState, inst: CardInstance, me: number): nu
     (q) =>
       q.id !== barred &&
       !inst.cantAttack?.includes(q.id) &&
+      !vowed(inst, q.id) &&
       !attackBanned(s, me, q.id) &&
       (!db || (!safe(() => cantBeAttacked(db, s, q.id), false) && safe(() => attackTaxFor(db, s, q.id), 0) === 0)),
   );
@@ -484,9 +491,9 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
     case "discard":
       return [{ type: "discard", player: me, iids: worstCards(db, s, me, s.players[me].hand, p.count) }];
     case "declareAttackers":
-      return [{ type: "declareAttackers", player: me, attacks: quickAttacks(db, s, me) }];
+      return [{ type: "declareAttackers", player: me, attacks: mirriAttacks(db, s, capAttacks(s, quickAttacks(db, s, me))) }];
     case "declareBlockers":
-      return [{ type: "declareBlockers", player: me, blocks: quickBlocks(db, s, me) }];
+      return [{ type: "declareBlockers", player: me, blocks: lureBlocks(db, s, me, quickBlocks(db, s, me)) }];
     case "assignDamage":
       return [{ type: "assignDamage", player: me, assign: autoAssignDamage(db, s, p.source, p.recipients, p.amount, p.trample, p.deathtouch) }];
     case "search": {
@@ -516,6 +523,10 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
       return [{ type: "choose", player: me, targets: t ?? [] }];
     }
     case "yesNo":
+      // Brazen Bluff : laisser le sort exilé nous coûte plus que le sort gratuit de l'adversaire ne rapporte, sauf rare exception.
+      if (p.key === "kyBluff") return [{ type: "choose", player: me, yes: false }];
+      // Merciful Mandate : terminer le combat seulement pendant le tour d'un adversaire.
+      if (p.key === "kyEndCombat") return [{ type: "choose", player: me, yes: s.activePlayer !== me }];
       if (p.key === "ozolithMove") return [{ type: "choose", player: me, yes: ozolithWantsMove(s, me, p.data) }];
       return [{ type: "choose", player: me, yes: true }];
     case "chooseMode":
@@ -527,6 +538,8 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
       );
     case "choosePermanents": {
       // Défausse depuis sa main : les cartes les moins utiles (gros artefacts à ramener, terrains en trop), jamais les meilleurs sorts.
+      // Proliférer : ses permanents dont les marqueurs aident, ceux des adversaires dont les marqueurs gênent.
+      if (p.key === "proliferate") return [{ type: "choose", player: me, iids: p.options.filter((i) => counterBalance(s.cards[i]) * (s.cards[i]?.controller === me || sameTeam(s, me, s.cards[i]?.controller ?? me) ? 1 : -1) > 0) }];
       if (isHandDiscard(s, p)) return [{ type: "choose", player: me, iids: handDiscardChoice(db, s, me, p.options, p.min, p.min > 0 ? p.min : p.max, LOOT_KEYS.has(p.key)) }];
       // Seuls ses propres permanents en jeu se sacrifient ; une carte de son cimetière à reprendre se choisit au mieux.
       const own = p.options.filter((i) => s.cards[i]?.controller === me && s.cards[i]?.zone === "battlefield");

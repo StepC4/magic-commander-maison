@@ -454,7 +454,20 @@ export function abilityCandidates(db: CardDb, s: GameState, me: number, instantO
         costChoices = pick;
       }
       // Power Conduit : retirer un marqueur d'un de ses permanents (ceux où il coûte le moins ; la simulation tranche).
-      const choiceSets = cost.removeCounterFrom ? safe(() => counterSources(db, s, me, permanentValue), [] as string[]).map((i) => [i]) : [costChoices];
+      const spread = cost.removeCounterFrom?.n;
+      const spreadSet: string[] = [];
+      if (spread) {
+        let got = 0;
+        for (const i of safe(() => counterSources(db, s, me, permanentValue, 99), [] as string[])) {
+          if (got >= spread) break;
+          const c = s.cards[i];
+          if (i === inst.iid || !(cost.removeCounterFrom!.filter?.(db, s, c) ?? true)) continue;
+          spreadSet.push(i);
+          got += Object.values(c.counters).reduce((k, v) => k + Math.max(0, v), 0);
+        }
+        if (got < spread) return;
+      }
+      const choiceSets = spread ? [spreadSet] : cost.removeCounterFrom ? safe(() => counterSources(db, s, me, permanentValue), [] as string[]).map((i) => [i]) : [costChoices];
       const taps = manaActions;
       const creature = (iid: string) => safe(() => isCreature(cardData(db, s.cards[iid])), false);
       const lastMoment =

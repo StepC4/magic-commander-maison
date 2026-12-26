@@ -1,7 +1,7 @@
 // Moteur : coûts des sorts (taxe du commandant, réductions, coûts alternatifs) et paiement du mana.
 import type { CardDb, Card } from "../../shared/cards.ts";
 import { scriptFor, type AltCost } from "../cardScripts.ts";
-import { subtypes, hasCreatureType, abilitiesLost, cardData, battlefieldOf, isArtifact, isInstant, isSorcery, isLand, isPermanentCard, grantsFor, isCreature, isLegendary, isPlaneswalker, hasFlash } from "../characteristics.ts";
+import { subtypes, hasCreatureType, censorInPlay, isPhyrexianCard, abilitiesLost, cardData, battlefieldOf, isArtifact, isInstant, isSorcery, isLand, isPermanentCard, grantsFor, isCreature, isLegendary, isPlaneswalker, hasFlash } from "../characteristics.ts";
 import { parseCost, type ParsedCost, payCost } from "../mana.ts";
 import { log, lifeLocked, payLife } from "../ops.ts";
 import { hasPriority, isOpponent, activeTeam } from "../teams.ts";
@@ -98,6 +98,7 @@ export function findAlt(db: CardDb, card: Card, mode: string | undefined): AltCo
   if (mode === "emblemFree") return emblemFreeAlt(db, card);
   if (mode === "defiler") return defilerAlt(db, card);
   if (mode === "citadel") return citadelAlt(db, card);
+  if (mode === "haakon") return haakonAlt(db, card);
   if (mode === "ashlingEvoke") return ashlingEvoke(db, card);
   if ((mode === "yardcast" || mode.startsWith("yardcast:")) && (isInstant(card) || isSorcery(card))) return yardcastAlts(db, card).find((a) => a.key === mode);
   if (mode === "breach" || mode.startsWith("breach:")) return breachModes(db, card, isInstant(card)).find((a) => a.key === mode);
@@ -236,6 +237,17 @@ function citadelAlt(db: CardDb, card: Card): AltCost {
   return { key: "citadel", label: `Bolas's Citadel : payer ${card.cmc} PV au lieu de son coût de mana`, cost: "", life: card.cmc, targets: scriptFor(db, card).spell?.targets ?? [] };
 }
 
+function haakonAlt(db: CardDb, card: Card): AltCost {
+  const cost = card.manaCost.split(" // ")[0];
+  return { key: "haakon", label: `Depuis le cimetière ${cost} (Haakon)`, cost, targets: scriptFor(db, card).spell?.targets ?? [], fromGraveyard: true, retrace: true, instant: isInstant(card) || card.keywords.includes("Flash") };
+}
+
+/** Haakon, Stromgald Scourge : ce sort se lance-t-il depuis le cimetière grâce à lui ? */
+function haakonAllows(db: CardDb, state: GameState, player: number, inst: CardInstance): boolean {
+  if (cardData(db, inst).name === "Haakon, Stromgald Scourge") return true;
+  return hasCreatureType(db, state, inst, "Knight") && battlefieldOf(state, player).some((i) => cardData(db, i).name === "Haakon, Stromgald Scourge" && !abilitiesLost(db, state, i));
+}
+
 /** Modes de lancement possibles pour cette carte (sans compter le mode normal). */
 export function altModes(db: CardDb, state: GameState, player: number, inst: CardInstance): AltCost[] {
   // Carte présagée : seulement pour son coût de présage, à partir du tour suivant.
@@ -250,6 +262,10 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
   );
   if (fromYard && graveyardCastAlt(db, state, player, inst)) own.push(...yardcastAlts(db, card));
   if (fromYard) own.push(...breachAlts(db, state, player, inst));
+  // Haakon se lance depuis son cimetière ; tant qu'il est en jeu, les sorts de Chevalier aussi.
+  if (fromYard && inst.owner === player && !isLand(card) && card.manaCost && haakonAllows(db, state, player, inst)) {
+    own.push(haakonAlt(db, card));
+  }
   // Six : pendant ton tour, les cartes de permanent non-terrain de ton cimetière ont le rappel.
   if (fromYard && inst.owner === player && state.activePlayer === player && !isLand(card) && isPermanentCard(card) && card.manaCost && battlefieldOf(state, player).some((i) => cardData(db, i).name === "Six" && !abilitiesLost(db, state, i)))
     own.push({ key: "retraceSix", label: `Rappel ${card.manaCost.split(" // ")[0]}, défausser un terrain (Six)`, cost: card.manaCost.split(" // ")[0], targets: scriptFor(db, card).spell?.targets ?? [], fromGraveyard: true, retrace: true, additional: { label: "une carte de terrain", zone: "hand", discard: true, filter: (d, _s, i) => isLand(cardData(d, i)) } });
@@ -338,11 +354,18 @@ function yardcastAlts(db: CardDb, card: Card): AltCost[] {
   return [base, ...modes];
 }
 
+/** Un sort avec la fraction de seconde est sur la pile. */
+export function splitSecond(db: CardDb, state: GameState): boolean {
+  return state.stack.some((s) => !s.ability && !!s.iid && !!state.cards[s.iid] && cardData(db, state.cards[s.iid]).keywords.includes("Split second"));
+}
+
 export function canCastNow(db: CardDb, state: GameState, player: number, inst: CardInstance, mode?: string): boolean {
   if (state.pending || !hasPriority(state, player)) return false;
   // Irencrag Feat : plus qu'un seul sort ce tour-ci.
   const limit = state.players[player].castLimit;
   if (limit?.turn === state.turn && state.players[player].spellsCast >= limit.n) return false;
+  // Phyrexian Censor : chaque joueur ne peut lancer qu'un sort non-Phyrexian par tour.
+  if (state.players[player].nonPhyrexianCast === state.turn && censorInPlay(state) && !isPhyrexianCard(cardData(db, inst))) return false;
   // Weathered Runestone : personne ne lance de sorts depuis un cimetière ni une bibliothèque.
   if ((inst.zone === "graveyard" || inst.zone === "library") && state.battlefield.some((i) => state.cards[i]?.name === "Weathered Runestone" && !state.cards[i].suppressed)) return false;
   const fromTop = castableFromTop(db, state, player, inst) || (mode === "citadel" && citadelTop(db, state, player, inst));
@@ -353,9 +376,16 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   const fromExile = ((inst.zone === "exile" || inst.zone === "graveyard") && playableBy(state, player, inst)) || (!mode && (!!muldrothaType(db, state, player, inst) || !!paragonFor(db, state, player, inst))) || aftermath || (foretold && altModes(db, state, player, inst).length > 0);
   if (!fromExile && (!(inst.zone === "hand" || (inst.zone === "command" && inst.isCommander) || fromTop) || inst.owner !== player)) return false;
   const card = cardData(db, inst);
+  // Haakon ne se lance que depuis un cimetière.
+  if (card.name === "Haakon, Stromgald Scourge" && inst.zone !== "graveyard") return false;
   // Terrain avec une aventure (Zanarkand // Lasting Fayth) : seule l'aventure se lance.
   if (isLand(card) && !(mode && findAlt(db, card, mode)?.adventure)) return false;
   if (state.players[player].noncreatureLock !== undefined && !isCreature(card)) return false;
+  // Deafening Silence : un seul sort non-créature par joueur et par tour.
+  const spent = state.players[player].noncreatureCast;
+  if (!isCreature(card) && spent?.turn === state.turn && spent.n >= 1 && state.battlefield.some((i) => state.cards[i]?.name === "Deafening Silence" && !state.cards[i].suppressed)) return false;
+  // Fraction de seconde (Stonewood Invocation) : personne ne lance de sort tant que ce sort est sur la pile.
+  if (splitSecond(db, state)) return false;
   // Sans coût de mana (Mox Tantalite, Lotus Bloom) : ne se lance pas normalement (suspension, ou sans payer son coût).
   if (!mode && !fromExile && !card.manaCost) return false;
   // Rituel légendaire : seulement si l'on contrôle une créature ou un planeswalker légendaire.
@@ -436,6 +466,12 @@ export function anyTypeForCreatures(db: CardDb, state: GameState, player: number
   // Chromatic Orrery : on dépense le mana comme de n'importe quelle couleur (sorts et capacités).
   const orrery = battlefieldOf(state, player).some((i) => i.name === "Chromatic Orrery" && !abilitiesLost(db, state, i));
   if (!spell && !orrery) return;
+  if (spell?.playable?.colorlessAsAny) {
+    // Chaque symbole coloré peut aussi être payé avec {C}.
+    for (const [c, n] of Object.entries(cost.colored) as [ManaColor, number][]) if (c !== "C") for (let k = 0; k < n; k++) cost.hybrid.push([c, "C"]);
+    cost.colored = cost.colored.C ? { C: cost.colored.C } : {};
+    cost.hybrid = cost.hybrid.map((o) => (o.includes("C") ? o : [...o, "C"]));
+  }
   // Hostage Taker : du mana de n'importe quel type paie la carte exilée.
   const hostage = orrery || !!spell?.playable?.anyMana;
   if (!hostage && spell) {

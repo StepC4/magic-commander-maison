@@ -183,6 +183,10 @@ export function keepHand(db: CardDb, state: GameState, player: number) {
   for (const q of state.players) {
     const gem = !isActive(state, q.id) ? q.hand.find((i) => state.cards[i].name === "Gemstone Caverns") : undefined;
     if (gem) askYesNo(state, q.id, "Gemstone Caverns : le mettre sur le champ de bataille avec un marqueur de chance (en exilant une carte de ta main) ?", "gemstone", { iid: gem });
+    // Devourer of Destiny : le révéler depuis sa main de départ (effet au premier entretien).
+    for (const dev of q.hand.filter((i) => /^You may reveal this card from your opening hand\. If you do, at the beginning of your first upkeep/m.test(cardData(db, state.cards[i]).oracleText))) {
+      askYesNo(state, q.id, `${state.cards[dev].name} : le révéler depuis ta main de départ ?`, "ulDevReveal", { iid: dev });
+    }
     // Leyline : un joueur peut commencer la partie avec elle sur le champ de bataille.
     for (const ley of q.hand.filter((i) => /^If this card is in your opening hand, you may begin the game with it on the battlefield\./m.test(cardData(db, state.cards[i]).oracleText))) {
       askYesNo(state, q.id, `${state.cards[ley].name} : commencer la partie avec elle sur le champ de bataille ?`, "leylineStart", { iid: ley });

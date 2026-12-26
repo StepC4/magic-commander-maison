@@ -6,7 +6,7 @@ import { lifeLocked } from "../ops.ts";
 import { hasPriority } from "../teams.ts";
 import type { GameState, ManaColor } from "../types.ts";
 import { landFaces } from "./actions.ts";
-import { isSorcerySpeed, landLimit, landSourceOk, revoked, manaOptions, manaQualifies } from "./lands.ts";
+import { isSorcerySpeed, landLimit, landSourceOk, revoked, manaOptions, manaQualifies, monumentBonus } from "./lands.ts";
 import { playableBy, muldrothaType, paragonFor, type PayOpts, reducedCost, anyTypeForCreatures, spellManaCost, genericAdjustment, coloredReduction, takePhyLife } from "./costs.ts";
 
 // ───────────────────────── Aides pour l'interface ─────────────────────────
@@ -74,6 +74,7 @@ export function planManaPayment(
   const pool = { ...p.manaPool };
   for (const r of p.restricted) if (manaQualifies(db, r.only, opts.spell, opts.abilitySource, opts.abilityX)) pool[r.color] += r.n;
   const used = new Set<string>();
+  const monuments = monumentBonus(db, state, player);
   // La source de la capacité ne se paie elle-même qu'en dernier recours (Mishra's Factory engagée ne pourrait plus attaquer).
   // À égalité, on garde les sources des couleurs que demandent les autres cartes de la main
   // (Animar payé avec Volcanic Island plutôt qu'avec Taiga quand des elfes à {G} attendent).
@@ -92,6 +93,7 @@ export function planManaPayment(
     used.add(s.iid);
     plan.push({ iid: s.iid, color });
     pool[color] += s.abilities.find((a) => a.colors.includes(color))?.amount ?? 1;
+    if (color === "C" && !s.sac) pool.C += monuments;
     return true;
   };
   const need: Partial<Record<ManaColor, number>> = { ...cost.colored };
@@ -103,7 +105,7 @@ export function planManaPayment(
     if (pool[c] < need[c]!) take(c);
   }
   for (const options of cost.hybrid) {
-    const colors = options.filter((o) => /^[WUBRG]$/.test(o)) as ManaColor[];
+    const colors = options.filter((o) => /^[WUBRGC]$/.test(o)) as ManaColor[];
     if (!colors.some((c) => pool[c] > (need[c] ?? 0)) && !colors.some((c) => take(c)) && !options.includes("2")) return null;
   }
   // {S} : il faut du mana venu de sources neige.

@@ -22,7 +22,7 @@ export function canAttack(db: CardDb, state: GameState, inst: CardInstance): boo
   if (hasKeyword(db, state, inst, "Defender") && !ignoresDefender(db, state, inst) && !sentinelsMayAttack(db, state, inst).length) return false;
   if (/^This creature can't attack\.?$/m.test(cardData(db, inst).oracleText)) return false;
   // Twisted Caverns : ne peut pas attaquer jusqu'au prochain tour d'un joueur.
-  if (inst.lasting?.keywords.includes("CantAttack")) return false;
+  if (inst.lasting?.keywords.includes("CantAttack") || inst.grants.includes("CantAttack")) return false;
   if (rhonasHeld(db, state, inst)) return false;
   if (inst.sick && !hasKeyword(db, state, inst, "Haste")) return false;
   // Ensnaring Bridge : les créatures de force supérieure au nombre de cartes en main de son contrôleur ne peuvent pas attaquer.
@@ -92,7 +92,7 @@ export function publicEnemies(db: CardDb, state: GameState): number[] {
 /** Joueurs que cette créature doit attaquer si elle le peut (Public Enemy), en tenant compte de ses interdits. */
 export function requiredDefenders(db: CardDb, state: GameState, inst: CardInstance): number[] {
   return publicEnemies(db, state).filter(
-    (d) => isOpponent(state, d, inst.controller) && !inst.cantAttack?.includes(d) && !(cantAttackOwner(db, state, inst) && d === inst.owner) && !cantBeAttacked(db, state, d) && attackTaxFor(db, state, d) === 0 && !attackBanned(state, inst.controller, d),
+    (d) => isOpponent(state, d, inst.controller) && !inst.cantAttack?.includes(d) && !vowed(inst, d) && !(cantAttackOwner(db, state, inst) && d === inst.owner) && !cantBeAttacked(db, state, d) && attackTaxFor(db, state, d) === 0 && !attackBanned(state, inst.controller, d),
   );
 }
 
@@ -102,7 +102,33 @@ export function isBattleAttack(db: CardDb, state: GameState, a: Attack): boolean
   return !!t && isBattle(cardData(db, t));
 }
 
+/** Promise of Loyalty : la créature a un marqueur serment et ne peut pas attaquer ce joueur ni ses planeswalkers. */
+export function vowed(inst: CardInstance, defender: number): boolean {
+  return (inst.counters.vow ?? 0) > 0 && !!inst.vowTo?.includes(defender);
+}
+
+/** Crawlspace : pas plus de deux créatures ne peuvent attaquer ce joueur à chaque combat. */
+export function crawlLimit(state: GameState, defender: number): number {
+  return state.battlefield.some((i) => state.cards[i]?.name === "Crawlspace" && state.cards[i].controller === defender && !state.cards[i].suppressed) ? 2 : Infinity;
+}
+
+/** Retire d'une liste d'attaques celles qui dépasseraient Crawlspace (les premières sont gardées). */
+export function capAttacks(state: GameState, attacks: Attack[]): Attack[] {
+  const n = new Map<number, number>();
+  return attacks.filter((a) => {
+    if (a.planeswalker) return true;
+    n.set(a.defender, (n.get(a.defender) ?? 0) + 1);
+    return n.get(a.defender)! <= crawlLimit(state, a.defender);
+  });
+}
+
 export function declareAttackers(db: CardDb, state: GameState, player: number, attacks: Attack[]) {
+  // Crawlspace : attaques déjà déclarées (coéquipier) comprises.
+  const earlier = state.combat!.declaredBy?.length ? state.combat!.attacks : [];
+  const aimed = (d: number) => [...earlier, ...attacks].filter((a) => !a.planeswalker && a.defender === d).length;
+  for (const d of new Set(attacks.map((a) => a.defender))) {
+    if (aimed(d) > crawlLimit(state, d)) throw new RuleError(`Deux créatures au plus peuvent attaquer ${playerName(state, d)} (Crawlspace).`);
+  }
   const seen = new Set<string>();
   attacks = attacks.map((a) => ({ ...a }));
   for (const a of attacks) {
@@ -131,6 +157,7 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
     if (!def || def.lost || !isOpponent(state, a.defender, player)) throw new RuleError("Joueur attaqué invalide.");
     if (!battle && inst.cantAttack?.includes(a.defender)) throw new RuleError(`${inst.name} ne peut pas attaquer ${def.name} ce combat-ci.`);
     if (!battle && cantAttackOwner(db, state, inst) && a.defender === inst.owner) throw new RuleError(`${inst.name} ne peut pas attaquer son propriétaire ni ses planeswalkers.`);
+    if (!battle && vowed(inst, a.defender)) throw new RuleError(`${inst.name} a fait serment : il ne peut pas attaquer ${def.name} ni ses planeswalkers.`);
     if (!battle && attackBanned(state, player, a.defender)) throw new RuleError(`Tes créatures ne peuvent pas attaquer ${def.name} ni ses planeswalkers jusqu'à son prochain tour (Orzhov Advokist).`);
     if (!a.planeswalker && alreadyRazed(inst, a.defender)) throw new RuleError(`Port Razer a déjà attaqué ${def.name} ce tour-ci.`);
     if (!a.planeswalker && cantBeAttacked(db, state, a.defender)) throw new RuleError(`Les créatures ne peuvent pas attaquer ${def.name} (Blazing Archon).`);
@@ -139,7 +166,7 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
     }
     // Provocation : un autre joueur que celui qui a provoqué, s'il y en a un qu'on peut vraiment attaquer (pas protégé par Blazing Archon, Orzhov Advokist, Ghostly Prison…).
     const others = livingPlayers(state).filter(
-      (q) => isOpponent(state, q.id, player) && q.id !== inst.goadedBy && !inst.cantAttack?.includes(q.id) && !(cantAttackOwner(db, state, inst) && q.id === inst.owner) && !cantBeAttacked(db, state, q.id) && attackTaxFor(db, state, q.id) === 0 && !attackBanned(state, player, q.id),
+      (q) => isOpponent(state, q.id, player) && q.id !== inst.goadedBy && !inst.cantAttack?.includes(q.id) && !vowed(inst, q.id) && aimed(q.id) < crawlLimit(state, q.id) && !(cantAttackOwner(db, state, inst) && q.id === inst.owner) && !cantBeAttacked(db, state, q.id) && attackTaxFor(db, state, q.id) === 0 && !attackBanned(state, player, q.id),
     );
     // Une créature provoquée doit attaquer un autre joueur que celui qui l'a provoquée : attaquer une bataille ne compte pas.
     if ((inst.goadedBy === a.defender || (battle && inst.goadedBy !== undefined)) && others.length) {
@@ -164,21 +191,26 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
       (/attacks each combat if able(?:\.| and)/.test(cardData(db, inst).oracleText.replace(/\([^)]*\)/g, "")) && !/^Delirium/m.test(cardData(db, inst).oracleText) && !abilitiesLost(db, state, inst));
     // Une attaque qui demande de payer un coût (Ghostly Prison) n'est jamais obligatoire.
     const foes = livingPlayers(state).filter(
-      (q) => isOpponent(state, q.id, player) && !inst.cantAttack?.includes(q.id) && !(cantAttackOwner(db, state, inst) && q.id === inst.owner) && !cantBeAttacked(db, state, q.id) && attackTaxFor(db, state, q.id) === 0 && !attackBanned(state, player, q.id),
+      (q) => isOpponent(state, q.id, player) && !inst.cantAttack?.includes(q.id) && !vowed(inst, q.id) && aimed(q.id) < crawlLimit(state, q.id) && !(cantAttackOwner(db, state, inst) && q.id === inst.owner) && !cantBeAttacked(db, state, q.id) && attackTaxFor(db, state, q.id) === 0 && !attackBanned(state, player, q.id),
     );
     if (must && foes.length) throw new RuleError(`${inst.name} doit attaquer ce combat-ci.`);
   }
   // Public Enemy : les créatures qui attaquent doivent attaquer le contrôleur de la créature enchantée si elles le peuvent.
   for (const a of attacks) {
     const req = requiredDefenders(db, state, state.cards[a.attacker]);
-    if (req.length && (!req.includes(a.defender) || isBattleAttack(db, state, a))) throw new RuleError(`${state.cards[a.attacker].name} doit attaquer ${req.map((d) => playerName(state, d)).join(" ou ")} (Public Enemy).`);
+    if (req.length && req.some((d) => !vowed(state.cards[a.attacker], d) && aimed(d) < crawlLimit(state, d)) && (!req.includes(a.defender) || isBattleAttack(db, state, a))) throw new RuleError(`${state.cards[a.attacker].name} doit attaquer ${req.map((d) => playerName(state, d)).join(" ou ")} (Public Enemy).`);
   }
   for (const inst of battlefieldOf(state, player)) {
     if (inst.mustAttack === undefined || state.players[inst.mustAttack]?.lost || !canAttack(db, state, inst)) continue;
-    if (cantBeAttacked(db, state, inst.mustAttack) || attackTaxFor(db, state, inst.mustAttack) > 0 || attackBanned(state, player, inst.mustAttack)) continue;
+    if (vowed(inst, inst.mustAttack) || aimed(inst.mustAttack) >= crawlLimit(state, inst.mustAttack) || cantBeAttacked(db, state, inst.mustAttack) || attackTaxFor(db, state, inst.mustAttack) > 0 || attackBanned(state, player, inst.mustAttack)) continue;
     if (!attacks.some((a) => a.attacker === inst.iid && a.defender === inst.mustAttack && !isBattleAttack(db, state, a))) {
       throw new RuleError(`${inst.name} doit attaquer ${playerName(state, inst.mustAttack)} ce tour-ci.`);
     }
+  }
+  // Mirri, Weatherlight Duelist engagée : une seule créature peut attaquer son contrôleur.
+  for (const q of state.players) {
+    if (!mirriGuards(db, state, q.id)) continue;
+    if (attacks.filter((a) => a.defender === q.id && !a.planeswalker).length > 1) throw new RuleError(`Une seule créature peut attaquer ${q.name} (Mirri).`);
   }
   const combat = state.combat!;
   combat.attacks = [...(combat.declaredBy?.length ? combat.attacks : []), ...attacks];
@@ -240,6 +272,32 @@ export function maxBlocks(db: CardDb, state: GameState, inst: CardInstance): num
   return 1 + extra;
 }
 
+/** Mirri, Weatherlight Duelist engagée protège ce joueur. */
+export function mirriGuards(db: CardDb, state: GameState, player: number): boolean {
+  return battlefieldOf(state, player).some((c) => c.name === "Mirri, Weatherlight Duelist" && c.tapped && !abilitiesLost(db, state, c));
+}
+
+/** IA : retire les attaques interdites par Mirri (la plus forte reste). */
+export function mirriAttacks(db: CardDb, state: GameState, attacks: Attack[]): Attack[] {
+  const kept: Attack[] = [];
+  for (const a of [...attacks].sort((x, y) => power(db, state, state.cards[y.attacker]) - power(db, state, state.cards[x.attacker])))
+    if (a.planeswalker || !mirriGuards(db, state, a.defender) || !kept.some((k) => k.defender === a.defender && !k.planeswalker)) kept.push(a);
+  return attacks.filter((a) => kept.includes(a));
+}
+
+/** IA : respecte Mirri (un seul bloqueur) et Nacatl War-Pride (doit être bloquée si possible). */
+export function lureBlocks(db: CardDb, state: GameState, player: number, blocks: { blocker: string; attacker: string }[]) {
+  const one = state.combat?.oneBlocker?.includes(player);
+  const out = one ? blocks.filter((b) => b.blocker === blocks[0].blocker) : [...blocks];
+  for (const a of state.combat?.attacks ?? []) {
+    if (state.cards[a.attacker]?.name !== "Nacatl War-Pride" || !sameTeam(state, a.defender, player) || out.some((b) => b.attacker === a.attacker)) continue;
+    if (one && out.length) break;
+    const free = battlefieldOf(state, player).find((c) => !out.some((b) => b.blocker === c.iid) && canBlock(db, state, c, state.cards[a.attacker]));
+    if (free) out.push({ blocker: free.iid, attacker: a.attacker });
+  }
+  return out;
+}
+
 export function declareBlockers(db: CardDb, state: GameState, player: number, blocks: { blocker: string; attacker: string }[]) {
   const combat = state.combat!;
   const used = new Map<string, number>();
@@ -255,6 +313,13 @@ export function declareBlockers(db: CardDb, state: GameState, player: number, bl
     const attack = combat.attacks.find((a) => a.attacker === b.attacker);
     if (!attack || !sameTeam(state, attack.defender, player)) throw new RuleError(`${attacker.name} ne t'attaque pas.`);
     if (!canBlock(db, state, blocker, attacker)) throw new RuleError(`${blocker.name} ne peut pas bloquer ${attacker.name}.`);
+  }
+  if (combat.oneBlocker?.includes(player) && used.size > 1) throw new RuleError("Mirri : une seule créature peut bloquer ce combat.");
+  // Nacatl War-Pride : doit être bloquée par exactement une créature si c'est possible.
+  for (const a of combat.attacks) {
+    if (state.cards[a.attacker]?.name !== "Nacatl War-Pride" || !sameTeam(state, a.defender, player) || blocks.some((b) => b.attacker === a.attacker) || combat.blocks.some((b) => b.attacker === a.attacker)) continue;
+    if (combat.oneBlocker?.includes(player) && used.size) continue;
+    if (battlefieldOf(state, player).some((c) => !used.has(c.iid) && canBlock(db, state, c, state.cards[a.attacker]))) throw new RuleError("Nacatl War-Pride doit être bloquée.");
   }
   // Troll à deux têtes : les bloqueurs des deux défenseurs comptent ensemble pour la menace ; le premier peut bloquer seul si son coéquipier n'a pas encore déclaré.
   const teammateLater = defendersToAsk(state).some((d) => d !== player && sameTeam(state, d, player));

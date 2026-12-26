@@ -73,6 +73,8 @@ function matchesScope(db: CardDb, state: GameState, scope: { other: boolean; sub
       return types.includes("Equipment") || (types.includes("Aura") && a.controller === other.controller);
     });
   }
+  // « Colorless creatures … » n'est pas un type de créature (Forsaken Monument).
+  if (scope.subtype?.toLowerCase() === "colorless") return card.colors.length === 0;
   if (scope.subtype && !hasCreatureType(db, state, other, scope.subtype)) return false;
   return true;
 }

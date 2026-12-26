@@ -47,6 +47,8 @@ export const STEP_LABELS: Record<Step, string> = {
 };
 
 export interface CardInstance {
+  /** Grafted Exoskeleton : dernier permanent auquel il était attaché. */
+  graftedOn?: string;
   /** Emblème de Tyvar Kell : ce sort d'Elfe a la célérité jusqu'à la fin de ce tour. */
   tyvarHaste?: number;
   /** Identifiant unique de cet exemplaire dans la partie. */
@@ -105,6 +107,8 @@ export interface CardInstance {
   chosenType?: string;
   /** Défaussée avec la folie : en exil, en attente d'être lancée. */
   madness?: boolean;
+  /** Thief of Existence : a gagné « quand il quitte le champ de bataille, un adversaire pioche ». */
+  thiefGift?: boolean;
   /** Cartes chiffrées sur cette créature (Whispering Madness). */
   encoded?: string[];
   /** Boucliers de régénération jusqu'à la fin du tour. */
@@ -146,10 +150,16 @@ export interface CardInstance {
   monstrous?: boolean;
   /** Provoquée par ce joueur (jusqu'à son prochain tour). */
   goadedBy?: number;
+  /** Promise of Loyalty : joueurs que la créature ne peut pas attaquer tant qu'elle a un marqueur serment. */
+  vowTo?: number[];
+  /** Kodama of the East Tree : mise sur le champ de bataille par sa capacité. */
+  viaKodama?: boolean;
   /** Ne peut pas attaquer ces joueurs ce combat-ci (Chaos Dragon). */
   cantAttack?: number[];
   /** Mots-clés gardés jusqu'au prochain tour d'un joueur (salle du trône). */
   lasting?: { until: number; keywords: string[]; boost?: [number, number] };
+  /** Summon: Primal Odin, chapitre II : blesser un joueur au combat lui fait perdre la partie. */
+  zantetsuken?: boolean;
   /** Valeur de X payée pour lancer ce permanent. */
   castX?: number;
   /** Tour où le permanent est arrivé sur le champ de bataille. */
@@ -300,6 +310,8 @@ export interface Playable {
   cost?: string;
   /** Du mana de n'importe quel type peut payer ce sort (Hostage Taker). */
   anyMana?: boolean;
+  /** Le mana incolore se dépense comme du mana de n'importe quelle couleur (Abstruse Appropriation). */
+  colorlessAsAny?: boolean;
   /** The Tomb of Aclazotz : la créature arrive avec un marqueur de finalité et c'est un Vampire en plus. */
   tomb?: boolean;
 }
@@ -313,6 +325,10 @@ export interface RestrictedMana {
 }
 
 export interface Player {
+  /** Zenith Chronicler : sorts multicolores lancés ce tour-ci. */
+  multicolorCast?: { turn: number; n: number };
+  /** Overmaster, Mistrise Village : le prochain sort (any) ou éphémère/rituel lancé ce tour ne peut pas être contrecarré. */
+  nextUncounterable?: { turn: number; any: boolean };
   /** Pirates qui ont infligé des blessures de combat à ce joueur ce tour-ci (Admiral Beckett Brass). */
   pirateHits?: { turn: number; iids: string[] };
   /** Great Train Heist : adversaires visés (un Trésor à chaque blessure de combat d'une créature de ce joueur). */
@@ -366,6 +382,8 @@ export interface Player {
   redNoncombat?: { turn: number; n: number };
   /** Sorts lancés ce tour. */
   spellsCast: number;
+  /** Tour du dernier sort non-Phyrexian lancé (Phyrexian Censor). */
+  nonPhyrexianCast?: number;
   /** Osteomancer Adept : tour pendant lequel les créatures du cimetière peuvent être lancées en fourrageant. */
   forageTurn?: number;
   /** Marqueurs d'expérience (Otharri). */
@@ -566,8 +584,12 @@ export interface Combat {
   attackersDeclared: boolean;
   /** Troll à deux têtes : joueurs actifs qui ont déjà déclaré leurs attaquants (chacun déclare les siens). */
   declaredBy?: number[];
+  /** Mirri, Weatherlight Duelist : ces joueurs ne bloquent qu'avec une créature ce combat. */
+  oneBlocker?: number[];
   /** Créatures ayant infligé des dégâts à l'étape d'initiative. */
   struckFirst: string[];
+  /** Joueurs dont les blessures de combat sont prévenues pendant ce combat (Suppressor Skyguard). */
+  shielded?: number[];
   /** Répartition des blessures choisie par le joueur pour une créature qui en blesse plusieurs (iid de la créature blessée ou "defender" → blessures), par iid de la source. */
   assigned?: Record<string, Record<string, number>>;
 }
@@ -657,6 +679,10 @@ export interface GameState {
   phased: string[];
   /** Fog : tour pendant lequel toutes les blessures de combat sont prévenues. */
   combatFog?: number;
+  /** Everybody Lives! : ce tour-ci, personne ne perd de PV ni ne perd ou gagne la partie. */
+  livesTurn?: number;
+  /** Un coût est en train d'être payé (Library of Leng ne concerne que les défausses causées par un effet). */
+  payingCost?: boolean;
   /** Equal Treatment : tour où toute blessure d'au moins 1 devient 2. */
   equalTreatment?: number;
   /** Joueur qui a l'initiative. */

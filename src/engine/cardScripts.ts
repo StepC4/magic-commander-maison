@@ -41,7 +41,7 @@ export interface AbilityCost {
   /** Défausser cette carte (cyclage). */
   discardSelf?: boolean;
   /** Retirer un marqueur (de la sorte de son choix) d'un permanent que l'on contrôle (Power Conduit) : le permanent est choisi comme un sacrifice. */
-  removeCounterFrom?: { label: string };
+  removeCounterFrom?: { label: string; /** Retirer n marqueurs répartis entre les permanents choisis (Tekuthal). */ n?: number; filter?(db: CardDb, state: GameState, inst: CardInstance): boolean };
   /** Exiler des cartes de son cimetière (les plus anciennes). */
   exileFromGraveyard?: number;
   /** Les cartes exilées du cimetière doivent remplir cette condition (« exilez une carte Sylvin »). */
@@ -198,6 +198,8 @@ export type EventKind =
   | "lifeGained"
   /** Un marqueur de temps est retiré d'une carte suspendue en exil (iid). */
   | "timeRemoved"
+  /** Un joueur prolifère (player). */
+  | "proliferated"
   /** Une créature a exploré (iid, player = son contrôleur, amount = 1 si la carte révélée était un terrain). */
   | "explored";
 

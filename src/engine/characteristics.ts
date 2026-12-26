@@ -431,7 +431,8 @@ export function keywords(db: CardDb, state: GameState | null, inst: CardInstance
   const card = cardData(db, inst);
   const printed = inst.suppressed || slimed(db, state, inst) ? (inst.animated?.keywords ?? []) : card.keywords;
   // Etali, Primal Conqueror : l'indestructible listé par Scryfall appartient à la face arrière.
-  const own = card.name.startsWith("Etali, Primal Conqueror //") ? printed.filter((k) => k !== "Indestructible") : printed;
+  // Dion : le vol listé par Scryfall appartient à Bahamut (face arrière).
+  const own = card.name.startsWith("Etali, Primal Conqueror //") ? printed.filter((k) => k !== "Indestructible") : card.name.startsWith("Dion, Bahamut's Dominant //") ? printed.filter((k) => k !== "Flying") : printed;
   const all = [...own, ...inst.grants, ...(inst.lasting?.keywords ?? []), ...staticMods(db, state, inst).keywords];
   // Marqueurs de mot-clé (vol…).
   for (const [k, kw] of Object.entries(COUNTER_KEYWORDS)) if ((inst.counters[k] ?? 0) > 0) all.push(kw);
@@ -443,7 +444,19 @@ export function keywords(db: CardDb, state: GameState | null, inst: CardInstance
   // Anger : depuis un cimetière, si son propriétaire contrôle une Montagne, ses créatures ont la célérité.
   if (state && inst.zone === "battlefield" && state.players[inst.controller]?.graveyard.some((i) => state.cards[i]?.name === "Anger") && battlefieldOf(state, inst.controller).some((o) => cardData(db, o).typeLine.includes("Mountain")) && isCreature(card)) all.push("Haste");
   if (inst.name === "Thrun, Breaker of Silence" && state && isActive(state, inst.controller) && !inst.suppressed) all.push("Indestructible");
+  // Shay Cormac : plus de défense talismanique, d'indestructible, de protection, de linceul ni de ward.
+  if (inst.grants.includes("Stripped")) return all.filter((k) => !/^(Hexproof|Indestructible|Shroud|Ward|Protection)/i.test(k));
   return all;
+}
+
+/** Phyrexian Censor est en jeu (avec ses capacités). */
+export function censorInPlay(state: GameState): boolean {
+  return state.battlefield.some((i) => state.cards[i]?.name === "Phyrexian Censor" && !state.cards[i].suppressed);
+}
+
+/** La carte est un Phyrexian (type ou Changelin). */
+export function isPhyrexianCard(card: Card): boolean {
+  return /—.*\bPhyrexian\b/.test(card.typeLine) || card.keywords.includes("Changeling");
 }
 
 export function hasKeyword(db: CardDb, state: GameState | null, inst: CardInstance, keyword: string): boolean {
@@ -460,8 +473,19 @@ export function hasFlash(db: CardDb, state: GameState | null, inst: CardInstance
 
 /** Yawgmoth : « Protection from Humans ». */
 export function protectedFromSource(db: CardDb, state: GameState, inst: CardInstance, source: CardInstance): boolean {
-  if (inst.zone !== "battlefield") return false;
+  if (inst.zone !== "battlefield" || inst.grants.includes("Stripped")) return false;
+  // Emrakul, the World Anew : protection contre les sorts et contre les permanents lancés ce tour-ci.
+  if (inst.name === "Emrakul, the World Anew" && !abilitiesLost(db, state, inst)) {
+    if (source.zone === "battlefield") return !!source.wasCast && source.enteredTurn === state.turn;
+    if (source.zone === "stack") return true;
+    const c = cardData(db, source);
+    return isInstant(c) || isSorcery(c) || /\bAura\b/.test(c.typeLine);
+  }
+  // Haytham Kenway et les Chevaliers à qui il la donne : protection contre les Assassins.
+  if (((inst.name === "Haytham Kenway" && !abilitiesLost(db, state, inst)) || staticMods(db, state, inst).keywords.includes("Protection from Assassins")) && hasCreatureType(db, state, source, "Assassin")) return true;
   if (inst.name === "Yawgmoth, Thran Physician") return !abilitiesLost(db, state, inst) && hasCreatureType(db, state, source, "Human");
+  // Feline Sovereign : les autres Chats de son contrôleur sont protégés contre les Chiens.
+  if (state.battlefield.some((i) => i !== inst.iid && state.cards[i]?.name === "Feline Sovereign" && state.cards[i].controller === inst.controller && !state.cards[i].suppressed) && hasCreatureType(db, state, inst, "Cat") && hasCreatureType(db, state, source, "Dog")) return true;
   // Protection contre les Vampires : Katilda (hors face arrière) ou son aura.
   const katilda = inst.name.startsWith("Katilda, Dawnhart Martyr") && !inst.transformed && inst.castMode !== "transformed";
   const aura = state.battlefield.some((i) => state.cards[i]?.attachedTo === inst.iid && state.cards[i].name.startsWith("Katilda, Dawnhart Martyr"));
@@ -470,6 +494,7 @@ export function protectedFromSource(db: CardDb, state: GameState, inst: CardInst
 
 /** Protection contre une couleur ("Protection from white and from black"). */
 export function protectedFrom(db: CardDb, inst: CardInstance, sourceColors: string[], state: GameState | null = null): boolean {
+  if (inst.grants.includes("Stripped")) return false;
   const granted = [...(state ? staticMods(db, state, inst).keywords : []), ...inst.grants].filter((k) => k.startsWith("Protection from")).join(". ");
   const text = `${cardData(db, inst).oracleText}\n${granted}`;
   const names: Record<string, string> = { W: "white", U: "blue", B: "black", R: "red", G: "green" };

@@ -65,12 +65,14 @@ export function landFaces(db: CardDb, inst: CardInstance): boolean[] {
 /** Le sort ou la capacité ne peut pas être contrecarré(e) (Destiny Spinner, Hexing Squelcher, Spider-Punk, Root Sliver). */
 export function cantBeCountered(db: CardDb, state: GameState, item: StackItem): boolean {
   const live = (name: string, ctrl?: number) => state.battlefield.some((i) => state.cards[i]?.name === name && (ctrl === undefined || state.cards[i].controller === ctrl) && !abilitiesLost(db, state, state.cards[i]));
+  if (item.data?.uncounterable) return true; // Overmaster, Mistrise Village
   if (live("Spider-Punk")) return true;
   if (!item.ability && live("Chimil, the Inner Sun", item.controller)) return true;
   const spell = item.iid && !item.ability ? state.cards[item.iid] : undefined;
   if (!spell) return false;
   const card = cardData(db, spell);
   if (/^This spell can't be countered\./m.test(card.oracleText)) return true;
+  if (isCreature(card) && live("Prowling Serpopard", item.controller)) return true;
   if (card.name === "Banefire" && item.x >= 5) return true;
   if (live("Hexing Squelcher", item.controller)) return true;
   if (live("Destiny Spinner", item.controller) && (isCreature(card) || card.typeLine.includes("Enchantment"))) return true;
@@ -201,10 +203,14 @@ function applyCore(db: CardDb, prev: GameState, action: Action): GameState {
       settle(db, state);
       return state;
     case "cast":
+      state.payingCost = true;
       castSpell(db, state, action.player, action.iid, action.x ?? 0, action.targets ?? [], action.mode, action.costChoices, action.phyLife);
+      delete state.payingCost;
       break;
     case "activate":
+      state.payingCost = true;
       activateAbility(db, state, action);
+      delete state.payingCost;
       break;
     default:
       throw new RuleError("Action impossible maintenant.");
