@@ -25,7 +25,14 @@ import { DeckOverview } from "./DeckOverview.tsx";
 import { ColorPips } from "./Mana.tsx";
 import { commanderIdentity, deckSize } from "../shared/deckValidation.ts";
 
+const isPre = (d: Deck) => d.id.startsWith("starter-");
+const sameContent = (a: Deck, b: Deck) => {
+  const key = (d: Deck) => JSON.stringify([d.commanders, [...d.cards].map((c) => `${c.count} ${c.name}`).sort()]);
+  return key(a) === key(b);
+};
+
 export function App() {
+  const [deckTab, setDeckTab] = useState<"pre" | "players">("pre");
   const [decks, setDecks] = useState<Deck[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
@@ -69,16 +76,31 @@ export function App() {
 
   useEffect(() => {
     loadDecks().then((saved) => {
-      const initial = saved && saved.length ? saved.map((d) => canonicalizeDeck(db, d)) : starterDecks(db);
+      // Les préconstruits viennent toujours du logiciel (jamais enregistrés) : les nouveaux decks arrivent à chaque version.
+      const pre = starterDecks(db);
+      const players: Deck[] = [];
+      for (const d0 of saved ?? []) {
+        const d = canonicalizeDeck(db, d0);
+        if (!d.id.startsWith("starter-")) {
+          players.push(d);
+          continue;
+        }
+        // Ancienne version : un préconstruit enregistré. Identique à l'original → on l'abandonne ; modifié → il devient un deck de joueur.
+        const orig = pre.find((p) => p.id === d.id);
+        if (orig && sameContent(orig, canonicalizeDeck(db, d))) continue;
+        if (d.name || d.cards.length) players.push({ ...d, id: newDeckId() });
+      }
+      const initial = [...pre, ...players];
       setDecks(initial);
-      setSelectedId(initial[0]?.id ?? null);
+      setSelectedId((saved?.length ? players[0] : pre[0])?.id ?? pre[0]?.id ?? null);
+      setDeckTab(saved?.length && players.length ? "players" : "pre");
       loaded.current = true;
     });
   }, []);
 
   // Sauvegarde automatique à chaque modification.
   useEffect(() => {
-    if (loaded.current && decks) saveDecks(decks);
+    if (loaded.current && decks) saveDecks(decks.filter((d) => !isPre(d)));
   }, [decks]);
 
   // Échap : retour au menu d'accueil (nouveau look), sauf pendant une partie.
@@ -95,16 +117,32 @@ export function App() {
   // Passage au look classique : il n'a pas d'accueil.
   const shownTab = !isNewLook && tab === "home" ? "decks" : tab;
 
+  const selectTab = (t: "pre" | "players") => {
+    setDeckTab(t);
+    setEditing(false);
+    const first = decks?.find((d) => isPre(d) === (t === "pre"));
+    setSelectedId(first?.id ?? null);
+  };
   const selected = useMemo(() => decks?.find((d) => d.id === selectedId) ?? null, [decks, selectedId]);
 
   if (!decks) return <div className="loading">Chargement…</div>;
 
-  const updateDeck = (deck: Deck) =>
+  const updateDeck = (deck: Deck) => {
+    // Un préconstruit ne change pas : la première modification en crée une copie dans « Mes decks ».
+    if (isPre(deck)) {
+      const copy = { ...deck, id: newDeckId(), updatedAt: new Date().toISOString() };
+      setDecks((all) => [...all!, copy]);
+      setSelectedId(copy.id);
+      setDeckTab("players");
+      return;
+    }
     setDecks((all) => all!.map((d) => (d.id === deck.id ? { ...deck, updatedAt: new Date().toISOString() } : d)));
+  };
 
   const addDeck = (deck: Deck) => {
     setDecks((all) => [...all!, deck]);
     setSelectedId(deck.id);
+    setDeckTab("players");
     setEditing(true);
   };
 
@@ -112,6 +150,7 @@ export function App() {
     addDeck({ id: newDeckId(), name: "Nouveau deck", format: "duel", commanders: [], cards: [], updatedAt: new Date().toISOString() });
 
   const deleteDeck = (id: string) => {
+    if (id.startsWith("starter-")) return;
     const rest = decks.filter((d) => d.id !== id);
     setDecks(rest);
     setSelectedId(rest[0]?.id ?? null);
@@ -230,8 +269,16 @@ export function App() {
           {isNewLook && (
             <input className="deck-filter" type="search" placeholder="Rechercher un deck ou un commandant" value={deckFilter} onChange={(e) => setDeckFilter(e.target.value)} />
           )}
+          <div className="deck-tabs" style={{ display: "flex", gap: 6, margin: "6px 0" }}>
+            <button className={deckTab === "pre" ? "primary" : ""} style={{ flex: 1 }} onClick={() => selectTab("pre")}>
+              Préconstruits ({decks.filter(isPre).length})
+            </button>
+            <button className={deckTab === "players" ? "primary" : ""} style={{ flex: 1 }} onClick={() => selectTab("players")}>
+              Mes decks ({decks.filter((d) => !isPre(d)).length})
+            </button>
+          </div>
           <ul className="deck-list">
-            {decks.filter((d) => !isNewLook || !deckFilter.trim() || [d.name, ...d.commanders].some((n) => n.toLowerCase().includes(deckFilter.trim().toLowerCase()))).map((d) => {
+            {decks.filter((d) => isPre(d) === (deckTab === "pre")).filter((d) => !isNewLook || !deckFilter.trim() || [d.name, ...d.commanders].some((n) => n.toLowerCase().includes(deckFilter.trim().toLowerCase()))).map((d) => {
               const cmd = d.commanders[0] ? lookupCard(db, d.commanders[0]) : undefined;
               return (
                 <li key={d.id} className={d.id === selectedId ? "active" : ""} onClick={() => (setSelectedId(d.id), setEditing(false))}>
@@ -258,6 +305,11 @@ export function App() {
           </ul>
         </aside>
         <section className="content">
+          {selected && isPre(selected) && (
+            <div className="deck-meta" style={{ padding: "6px 12px" }}>
+              Deck préconstruit : il est mis à jour avec le logiciel. Toute modification crée une copie dans « Mes decks ».
+            </div>
+          )}
           {selected && isNewLook && !editing ? (
             <DeckOverview
               key={selected.id}
