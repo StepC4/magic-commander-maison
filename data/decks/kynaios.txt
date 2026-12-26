@@ -1,0 +1,95 @@
+// NOM DU DECK : Kynaios and Tiro of Meletis
+1 Kynaios and Tiro of Meletis [Commander]
+1 Abundance
+1 Alhammarret's Archive
+1 Amulet of Vigor
+1 Arcane Denial
+1 Arcane Signet
+1 Azusa, Lost but Seeking
+1 Borne Upon a Wind
+1 Boseiju, Who Endures
+1 Brazen Bluff
+1 Breeding Pool
+1 Burgeoning
+1 Cerebral Vortex
+1 Coastal Peak
+1 Command Tower
+1 Constant Mists
+1 Counterspell
+1 Crawlspace
+1 Crop Rotation
+1 Cultivator Colossus
+1 Dawn's Truce
+1 Decimate
+1 Dictate of Kruphix
+1 Dryad of the Ilysian Grove
+1 Esper Sentinel
+1 Everybody Lives!
+1 Exploration
+1 Fabled Passage
+1 Field of Ruin
+1 Font of Mythos
+1 Forced Fruition
+2 Forest
+1 Fractured Identity
+1 Frontier Bivouac
+1 Gamble
+1 Ghostly Prison
+1 Gleaming Splendor
+1 Glittering Massif
+1 Heartwood Storyteller
+1 Horn of Greed
+1 Howling Mine
+1 Irrigated Farmland
+3 Island
+1 Izzet Boilerworks
+1 Jace, Wielder of Mysteries
+1 Jace's Archivist
+1 Kazuul, Tyrant of the Cliffs
+1 Kodama of the East Tree
+1 Laboratory Maniac
+1 Library of Leng
+1 Lush Portico
+1 Mana Breach
+1 Maze of Ith
+1 Merciful Mandate
+1 Minds Aglow
+1 Mistrise Village
+3 Mountain
+1 Mystic Monastery
+1 Otawara, Soaring City
+1 Overmaster
+2 Plains
+1 Promise of Loyalty
+1 Propaganda
+1 Prosperity
+1 Psychic Corrosion
+1 Psychosis Crawler
+1 Razorkin Needlehead
+1 Reliquary Tower
+1 Rhystic Study
+1 Rites of Flourishing
+1 Scrawling Crawler
+1 Simic Growth Chamber
+1 Sol Ring
+1 Spire Garden
+1 Steam Vents
+1 Stomping Ground
+1 Supreme Verdict
+1 Swords to Plowshares
+1 Tangle
+1 Teferi's Ageless Insight
+1 Temple Bell
+1 Temple Garden
+1 Temple of Enlightenment
+1 Temple of Epiphany
+1 Temple of Triumph
+1 The Locust God
+1 The Theorist, Jace Beleren
+1 Tolarian Winds
+1 Trouble in Pairs
+1 Wedding Ring
+1 Windfall
+1 Windswept Heath
+1 Xyris, the Writhing Storm
+1 Zenith Chronicler

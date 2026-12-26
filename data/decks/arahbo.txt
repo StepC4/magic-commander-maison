@@ -1,0 +1,79 @@
+// NOM DU DECK : Arahbo, Roar of the World
+1 Arahbo, Roar of the World [Commander]
+1 Adorned Pouncer
+1 Arahbo, the First Fang
+1 Aura Shards
+1 Beast Within
+1 Blind Obedience
+1 Branchloft Pathway // Boulderloft Pathway
+1 Brimaz, King of Oreskos
+1 Bronzehide Lion
+1 Brushland
+1 Canopy Vista
+1 Choose Your Weapon
+1 Collective Resistance
+1 Command Tower
+1 Craterhoof Behemoth
+1 Deafening Silence
+1 Elvish Spirit Guide
+1 Farseek
+1 Felidar Retreat
+1 Feline Sovereign
+1 Fleecemane Lion
+13 Forest
+1 Fortified Village
+1 Generous Gift
+1 Jazal Goldmane
+1 Keeper of Fables
+1 Kenrith's Transformation
+1 King of the Pride
+1 Kutzil, Malamet Exemplar
+1 Leonin Warleader
+1 Lightning Greaves
+1 Lignify
+1 Lion Sash
+1 Loam Lion
+1 Lost Leonin
+1 Mirari's Wake
+1 Mirri, Weatherlight Duelist
+1 Mosswort Bridge
+1 Nacatl War-Pride
+1 Nature's Claim
+1 Nature's Lore
+1 Ocelot Pride
+1 Overprotect
+1 Paradise Mantle
+1 Patchwork Banner
+1 Path to Exile
+11 Plains
+1 Pride Sovereign
+1 Primal Bellow
+1 Prowling Serpopard
+1 Qasali Pridemage
+1 Qasali Slingers
+1 Rampant Growth
+1 Rancor
+1 Rebuff the Wicked
+1 Regal Caracal
+1 Relic of Legends
+1 Safewright Quest
+1 Selesnya Signet
+1 Sevinne's Reclamation
+1 Shared Roots
+1 Skyhunter Skirmisher
+1 Sol Ring
+1 Sovereign Okinec Ahau
+1 Springleaf Drum
+1 Stonewood Invocation
+1 Strength of the Harvest // Haven of the Harvest
+1 Strength of Will
+1 Sunpetal Grove
+1 Swiftfoot Boots
+1 Sword of the Animist
+1 Swords to Plowshares
+1 Tribute to the World Tree
+1 Unnatural Growth
+1 Utopia Sprawl
+1 Vanquisher's Banner
+1 Wild Growth
+1 Wrap in Vigor

@@ -65,3 +65,8 @@ import "./lathiel.ts";
 import "./zaxara.ts";
 import "./millicent.ts";
 import "./brass.ts";
+import "./arahbo.ts";
+import "./atraxa.ts";
+import "./ulalek.ts";
+import "./kynaios.ts";
+import "./jabari.ts";
