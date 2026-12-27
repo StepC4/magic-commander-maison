@@ -333,3 +333,29 @@
 .look-new .board-new .stack-window { max-height: calc(100% - 24px); }
 .look-new .board-new .player-panel { overflow-y: auto; min-height: 0; }
 .look-new .board-new .player-panel > * { flex-shrink: 0; }
+
+/* ── Nouvelle partie : choix du mode en grosses cartes, réglages avancés repliés, deck à cliquer ── */
+.look-new .setup-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.look-new .setup-modes button { height: auto; padding: 14px 16px; text-align: left; display: flex; flex-direction: column; gap: 4px; border-radius: 12px; }
+.look-new .setup-modes .mode-sub { font-size: 12px; font-weight: 400; opacity: 0.75; }
+.setup-modes .mode-sub { display: none; }
+.look-new .setup-modes .mode-sub { display: block; }
+.look-new .setup-advanced { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+.look-new .setup-advanced summary { cursor: pointer; font-weight: 600; }
+.look-new .setup-advanced summary small { font-weight: 400; opacity: 0.7; margin-left: 6px; }
+.look-new .setup-advanced .row { margin-top: 10px; }
+.look-new .setup-cmd.clickable { cursor: pointer; transition: transform 0.15s; }
+.look-new .setup-cmd.clickable:hover { transform: translateY(-3px) scale(1.03); }
+.look-new .setup-launch { position: sticky; bottom: 0; display: flex; align-items: center; gap: 16px; padding: 12px 0; background: linear-gradient(transparent, var(--bg, #0E0B14) 30%); }
+.look-new .setup-summary { opacity: 0.8; font-size: 13px; }
+.setup-launch { display: contents; }
+.look-new .setup-launch { display: flex; }
+.deck-picker { width: min(980px, 94vw); max-height: 88vh; display: flex; flex-direction: column; }
+.deck-picker-head { display: flex; gap: 12px; align-items: center; }
+.deck-picker-head h2 { margin: 0; flex: none; }
+.deck-picker-head input { flex: 1; }
+.deck-picker-grid { margin-top: 14px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.deck-pick { display: flex; flex-direction: column; gap: 6px; padding: 8px; height: auto; text-align: center; border-radius: 10px; }
+.deck-pick img { width: 100%; border-radius: 6px; }
+.deck-pick.on { outline: 2px solid var(--accent, #D9A441); }
+.deck-pick span { font-size: 12px; }

@@ -1,5 +1,5 @@
 // Carte de choix de deck (commandant en grand dans le nouveau look) : écran de partie locale, salons réseau, salle de fin de partie.
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { db } from "../db.ts";
 import { validateDeck, type Deck } from "../../shared/deckValidation.ts";
 import { lookupCard } from "../../shared/cards.ts";
@@ -8,9 +8,40 @@ export function randomDeckId(decks: Deck[]): string {
   return decks[Math.floor(Math.random() * decks.length)]?.id ?? "";
 }
 
-export function SetupCommander({ deck }: { deck?: Deck }) {
+export function SetupCommander({ deck, onClick }: { deck?: Deck; onClick?(): void }) {
   const card = deck?.commanders[0] ? lookupCard(db, deck.commanders[0]) : undefined;
-  return card?.image ? <img className="setup-cmd" src={card.image} alt={card.name} draggable={false} /> : <div className="setup-cmd empty" />;
+  const click = onClick ? { onClick, title: "Cliquer pour choisir un autre deck", role: "button", className: "setup-cmd clickable" } : { className: "setup-cmd" };
+  return card?.image ? <img {...click} src={card.image} alt={card.name} draggable={false} /> : <div {...click} className={`${click.className} empty`} />;
+}
+
+/** Fenêtre « Choisir un deck » : grille de commandants à cliquer, avec recherche (nouveau look). */
+export function DeckPicker({ decks, current, onPick, onClose }: { decks: Deck[]; current?: string; onPick(id: string): void; onClose(): void }) {
+  const [q, setQ] = useState("");
+  const f = q.trim().toLowerCase();
+  const shown = decks.filter((d) => !f || [d.name, ...d.commanders].some((n) => n.toLowerCase().includes(f)));
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal deck-picker" onClick={(e) => e.stopPropagation()}>
+        <div className="deck-picker-head">
+          <h2>Choisir un deck</h2>
+          <input autoFocus type="search" placeholder="Rechercher un deck ou un commandant" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onClose()} />
+          <button onClick={onClose}>Fermer</button>
+        </div>
+        <div className="deck-picker-grid">
+          {shown.map((d) => {
+            const card = d.commanders[0] ? lookupCard(db, d.commanders[0]) : undefined;
+            return (
+              <button key={d.id} className={`deck-pick ${d.id === current ? "on" : ""}`} onClick={() => (onPick(d.id), onClose())}>
+                {card?.imageSmall ? <img src={card.imageSmall} alt="" draggable={false} /> : <div className="noart" />}
+                <span>{d.name}</span>
+              </button>
+            );
+          })}
+          {!shown.length && <p className="hint">Aucun deck ne correspond.</p>}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /** Options d'une liste de decks : « Mes decks » d'abord, puis les préconstruits (sans groupes s'il n'y en a qu'un). */

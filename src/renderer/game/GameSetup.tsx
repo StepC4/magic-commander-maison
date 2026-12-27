@@ -7,7 +7,8 @@ import type { NetSession } from "../net/session.ts";
 import type { SavedGame } from "../../shared/savedGame.ts";
 import { ResumeGame } from "./ResumeGame.tsx";
 import { NetHost, NetJoin } from "./NetLobby.tsx";
-import { DeckOptions, SetupCommander, randomDeckId } from "./DeckChoice.tsx";
+import { DeckOptions, DeckPicker, SetupCommander, randomDeckId } from "./DeckChoice.tsx";
+import { useLook } from "../look.ts";
 
 interface Props {
   decks: Deck[];
@@ -29,6 +30,8 @@ export { randomDeckId };
 
 export function GameSetup({ decks, firstDeckId, saved, onDiscardSaved, onResume, onStart, onNetStart }: Props) {
   const playable = decks.filter((d) => d.commanders.length > 0);
+  const nouveau = useLook().look === "nouveau";
+  const [picking, setPicking] = useState<number | null>(null);
   const [setupMode, setSetupMode] = useState<SetupMode>("local");
   const [count, setCount] = useState(2);
   const [names, setNames] = useState(DEFAULT_NAMES);
@@ -78,13 +81,14 @@ export function GameSetup({ decks, firstDeckId, saved, onDiscardSaved, onResume,
       <div className="setup-modes">
         {(
           [
-            ["local", "Sur cet ordinateur"],
-            ["host", "Héberger une partie en réseau"],
-            ["join", "Rejoindre une partie"],
+            ["local", "Sur cet ordinateur", "Seul contre l'ordinateur, ou à plusieurs sur le même écran"],
+            ["host", "Héberger une partie en réseau", "Tes amis se connectent chez toi"],
+            ["join", "Rejoindre une partie", "Tu te connectes chez un ami"],
           ] as const
-        ).map(([m, label]) => (
+        ).map(([m, label, sub]) => (
           <button key={m} className={setupMode === m ? "primary" : ""} onClick={() => setSetupMode(m)}>
             {label}
+            <small className="mode-sub">{sub}</small>
           </button>
         ))}
       </div>
@@ -115,14 +119,19 @@ export function GameSetup({ decks, firstDeckId, saved, onDiscardSaved, onResume,
                 {n}
               </button>
             ))}
-            <select value={format} onChange={(e) => setFormat(e.target.value as Format)}>
+          </div>
+          <details className="setup-advanced" key={String(nouveau)} open={!nouveau}>
+            <summary>Réglages avancés <small>({FORMAT_LABELS[format]}{thg ? ", Troll à deux têtes" : ""})</small></summary>
+            <div className="row">
+              <span>Format :</span>
+              <select value={format} onChange={(e) => setFormat(e.target.value as Format)}>
               {Object.entries(FORMAT_LABELS).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
               ))}
             </select>
-          </div>
+            </div>
           {count === 4 && (
             <div className="row">
               <label title="Deux équipes de deux : 60 points de vie partagés par équipe, les coéquipiers jouent leur tour ensemble.">
@@ -131,12 +140,13 @@ export function GameSetup({ decks, firstDeckId, saved, onDiscardSaved, onResume,
               </label>
             </div>
           )}
+          </details>
           {thg && <p className="hint">Choisis l'équipe de chaque joueur : deux joueurs par équipe. Chaque équipe a 60 points de vie partagés.</p>}
           <div className="setup-players">
             {Array.from({ length: count }, (_, i) => (
               <div key={i} className="setup-player">
                 {/* Nouveau look seulement (caché en classique) : le commandant du deck choisi. */}
-                <SetupCommander deck={playable.find((d) => d.id === deckIds[i])} />
+                <SetupCommander deck={playable.find((d) => d.id === deckIds[i])} onClick={nouveau ? () => setPicking(i) : undefined} />
                 <input value={names[i]} onChange={(e) => setNames((n) => n.map((x, j) => (j === i ? e.target.value : x)))} />
                 {thg && (
                   <select value={teams[i]} onChange={(e) => setTeams((t) => t.map((x, j) => (j === i ? Number(e.target.value) : x)))} title="Équipe">
@@ -176,9 +186,18 @@ export function GameSetup({ decks, firstDeckId, saved, onDiscardSaved, onResume,
           <button type="button" onClick={() => setDeckIds((d) => d.map((x, j) => (j < count ? randomDeckId(playable) : x)))}>
             🎲 Tous les decks au hasard
           </button>
-          <button className="primary big" disabled={!ready} onClick={start}>
-            Lancer la partie
-          </button>
+          <div className="setup-launch">
+            <button className="primary big" disabled={!ready} onClick={start}>
+              Lancer la partie
+            </button>
+            <span className="setup-summary">
+              {count} joueurs · {ai.slice(0, count).filter(Boolean).length} ordinateur{ai.slice(0, count).filter(Boolean).length > 1 ? "s" : ""}
+              {problems.slice(0, count).some((p) => p.length) ? " · ⚠ un deck a un problème de construction" : ""}
+            </span>
+          </div>
+          {picking !== null && (
+            <DeckPicker decks={playable} current={deckIds[picking]} onClose={() => setPicking(null)} onPick={(id) => setDeckIds((d) => d.map((x, j) => (j === picking ? id : x)))} />
+          )}
         </>
       )}
     </div>
