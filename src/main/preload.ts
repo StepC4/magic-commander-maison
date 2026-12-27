@@ -9,6 +9,15 @@ contextBridge.exposeInMainWorld("api", {
   saveGame: (save: unknown) => ipcRenderer.invoke("game:save", save),
   clearGame: () => ipcRenderer.invoke("game:clear"),
   fetchArchidekt: (id: string) => ipcRenderer.invoke("archidekt:fetch", id),
+  fullscreen: {
+    get: () => ipcRenderer.invoke("window:fullscreen:get"),
+    toggle: () => ipcRenderer.invoke("window:fullscreen:toggle"),
+    onChange: (cb: (on: boolean) => void) => {
+      const h = (_: IpcRendererEvent, on: boolean) => cb(on);
+      ipcRenderer.on("window:fullscreen", h);
+      return () => ipcRenderer.removeListener("window:fullscreen", h);
+    },
+  },
   net: {
     host: (port: number) => ipcRenderer.invoke("net:host", port),
     stop: () => ipcRenderer.invoke("net:stop"),

@@ -22,6 +22,16 @@ function createWindow() {
       sandbox: true,
     },
   });
+  // Plein écran : F11 (même quand une zone de texte a le focus) ; Échap ne sort jamais du plein écran.
+  win.webContents.on("before-input-event", (e, input) => {
+    if (input.type === "keyDown" && input.key === "F11") {
+      e.preventDefault();
+      win.setFullScreen(!win.isFullScreen());
+    }
+  });
+  const sendFs = () => !win.isDestroyed() && win.webContents.send("window:fullscreen", win.isFullScreen());
+  win.on("enter-full-screen", sendFs);
+  win.on("leave-full-screen", sendFs);
   // Les liens externes s'ouvrent dans le navigateur, pas dans l'app.
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
@@ -30,6 +40,14 @@ function createWindow() {
   if (process.env.VITE_DEV_SERVER_URL) win.loadURL(process.env.VITE_DEV_SERVER_URL);
   else win.loadFile(join(__dirname, "..", "renderer", "index.html"));
 }
+
+ipcMain.handle("window:fullscreen:get", (e) => BrowserWindow.fromWebContents(e.sender)?.isFullScreen() ?? false);
+ipcMain.handle("window:fullscreen:toggle", (e) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (!w) return false;
+  w.setFullScreen(!w.isFullScreen());
+  return !w.isFullScreen();
+});
 
 ipcMain.handle("decks:load", async () => {
   try {
