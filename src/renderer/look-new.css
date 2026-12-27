@@ -379,3 +379,11 @@
 .shortcut-table kbd { background: var(--panel-2); border: 1px solid var(--border-2); border-radius: 5px; padding: 2px 8px; font-family: inherit; }
 .shortcut-help-btn { left: 10px; bottom: 12px; width: 26px; height: 26px; }
 .action-bar { padding-left: 44px; }
+
+/* Fenêtres de choix : titre et boutons toujours visibles, validation à droite, Annuler à gauche. */
+.look-new .modal.wide { overflow-y: auto; }
+.look-new .modal.wide > .row:last-child, .look-new .modal.shown-card > .row:last-child {
+  position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 12px 20px;
+  justify-content: flex-end; background: var(--panel); border-top: 1px solid var(--border); border-radius: 0 0 14px 14px;
+}
+.look-new .modal.wide > .row:last-child > button:not(.primary):first-child:not(:only-child) { margin-right: auto; }
