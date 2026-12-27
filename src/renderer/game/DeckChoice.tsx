@@ -13,6 +13,24 @@ export function SetupCommander({ deck }: { deck?: Deck }) {
   return card?.image ? <img className="setup-cmd" src={card.image} alt={card.name} draggable={false} /> : <div className="setup-cmd empty" />;
 }
 
+/** Options d'une liste de decks : « Mes decks » d'abord, puis les préconstruits (sans groupes s'il n'y en a qu'un). */
+export function DeckOptions({ decks }: { decks: Deck[] }) {
+  const pre = decks.filter((d) => d.id.startsWith("starter-"));
+  const mine = decks.filter((d) => !d.id.startsWith("starter-"));
+  const opt = (d: Deck) => (
+    <option key={d.id} value={d.id}>
+      {d.name}
+    </option>
+  );
+  if (!pre.length || !mine.length) return <>{decks.map(opt)}</>;
+  return (
+    <>
+      <optgroup label="Mes decks">{mine.map(opt)}</optgroup>
+      <optgroup label="Préconstruits">{pre.map(opt)}</optgroup>
+    </>
+  );
+}
+
 /** Une carte « joueur » : commandant du deck choisi, champs en plus (nom…) puis liste des decks + 🎲. */
 export function DeckChoice({ decks, deckId, onChange, disabled, children, after }: {
   decks: Deck[];
@@ -32,11 +50,7 @@ export function DeckChoice({ decks, deckId, onChange, disabled, children, after 
       {children}
       <div className="row">
         <select value={deckId} onChange={(e) => onChange(e.target.value)} disabled={disabled} title="Deck">
-          {decks.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
+          <DeckOptions decks={decks} />
         </select>
         <button type="button" title="Deck au hasard" disabled={disabled} onClick={() => onChange(randomDeckId(decks) || deckId)}>
           🎲

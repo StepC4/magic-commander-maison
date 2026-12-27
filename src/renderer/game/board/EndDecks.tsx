@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Deck } from "../../../shared/deckValidation.ts";
 import type { DeckInput, GameState } from "../../../engine/types.ts";
+import { DeckOptions } from "../DeckChoice.tsx";
 import type { NetSession } from "../../net/session.ts";
 
 const toInput = (d: Deck): DeckInput => ({ name: d.name, commanders: d.commanders, cards: d.cards });
@@ -43,13 +44,9 @@ export function EndDecks({ state, net, decks, deckNames, aiSeats, onReplay }: {
             canPick(i) ? (
               <label key={i} title={`Deck de ${p.name} pour la prochaine partie`}>
                 {p.name} :{" "}
-                <select value={playable.find((d) => d.name === nameOf(i))?.id ?? ""} onChange={(e) => choose(i, playable.find((d) => d.id === e.target.value))}>
+                <select value={picked[i]?.id ?? playable.find((d) => d.name === nameOf(i))?.id ?? ""} onChange={(e) => choose(i, playable.find((d) => d.id === e.target.value))}>
                   {!playable.some((d) => d.name === nameOf(i)) && <option value="">{nameOf(i) || "—"}</option>}
-                  {playable.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
+                  <DeckOptions decks={playable} />
                 </select>
                 <button type="button" title="Deck au hasard" onClick={() => choose(i, rand(playable))}>
                   🎲
