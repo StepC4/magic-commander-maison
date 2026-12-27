@@ -369,3 +369,4 @@
 .look-new .menu-fold > summary { cursor: pointer; font-size: 12px; color: var(--accent); padding: 4px 0; }
 .look-new .menu-fold[open] { display: flex; flex-direction: column; gap: 4px; }
 .options-tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
+.options-choice label.check { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
