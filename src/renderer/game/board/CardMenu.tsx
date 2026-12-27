@@ -1,5 +1,6 @@
 // Table de jeu : menu d'une carte (sorts, capacités, outils manuels).
 import { db } from "../../db.ts";
+import { getLook } from "../../look.ts";
 import { activatedAbilities, cannotActivate, manaOptions } from "../../../engine/game.ts";
 import { cardData, isPlaneswalker, isCreature } from "../../../engine/characteristics.ts";
 import { knownTokens, tokensForCard } from "../../../engine/ops.ts";
@@ -161,12 +162,14 @@ export function makeMenuContent(b: Board) {
     const related = tokensForCard(card, state);
     const others = state.players.filter((q) => !q.lost && q.id !== inst.controller);
     const style = menu.centered ? undefined : { left: menu.x, top: Math.min(menu.y, window.innerHeight - 520) };
+    // Nouveau look : les sections rares sont repliées (la carte garde en haut Engager / Déplacer), classique : tout déplié comme avant.
+    const open = getLook() === "classique";
     return (
       <div className={`menu manual-menu ${menu.centered ? "centered" : ""}`} style={style}>
         <div className="menu-title">{inst.name} (outils manuels)</div>
         {onField && <button onClick={() => (dispatch({ type: "manualTap", player: viewer, iid: inst.iid }), close())}>{inst.tapped ? "Dégager" : "Engager"}</button>}
         {onField && inst.damage > 0 && <button onClick={() => (dispatch({ type: "manualHeal", player: viewer, iid: inst.iid }), close())}>Retirer les blessures ({inst.damage})</button>}
-        <details>
+        <details key="move" className="menu-fold">
           <summary>Déplacer la carte</summary>
           {inst.zone !== "battlefield" && <button onClick={() => move("battlefield")}>Mettre sur le champ de bataille</button>}
           {inst.zone !== "hand" && <button onClick={() => move("hand")}>Renvoyer en main</button>}
@@ -177,8 +180,8 @@ export function makeMenuContent(b: Board) {
           {inst.isCommander && inst.zone !== "command" && <button onClick={() => move("command")}>Zone de commandement</button>}
         </details>
         {onField && (
-          <div className="counter-grid">
-            <div className="menu-sub">Marqueurs</div>
+          <details className="counter-grid menu-fold" key={`c${open}`} open={open}>
+            <summary className="menu-sub">Marqueurs</summary>
             <div className="row">
               <span style={{ minWidth: 110 }}>Par clic</span>
               {[1, 5, 10].map((n) => (
@@ -200,11 +203,14 @@ export function makeMenuContent(b: Board) {
               <input placeholder="Autre marqueur (ex. poison, oil)" value={otherCounter} onChange={(e) => setOtherCounter(e.target.value)} style={{ width: 150 }} />
               <button disabled={!otherCounter.trim()} onClick={() => (counter(otherCounter.trim(), 1), setOtherCounter(""))}>Ajouter {counterQty > 1 ? `×${counterQty}` : ""}</button>
             </div>
-          </div>
+          </details>
         )}
-        <div className="menu-sub">Mana</div>
+        <details className="menu-fold" key={`m${open}`} open={open}>
+        <summary className="menu-sub">Mana</summary>
         <button onClick={() => (setManaQty(1), setMenu({ x: 0, y: 0, iid: `addmana:${viewer}`, centered: true }))}>Ajouter du mana à ma réserve…</button>
-        <div className="menu-sub">Jetons</div>
+        </details>
+        <details className="menu-fold" key={`j${open}`} open={open}>
+        <summary className="menu-sub">Jetons</summary>
         <div className="row">
           <span>Quantité</span>
           <button onClick={() => setTokenCount(Math.max(1, tokenCount - 1))}>−</button>
@@ -218,15 +224,16 @@ export function makeMenuContent(b: Board) {
           </button>
         ))}
         <button onClick={() => (setTokenQuery(""), setTokenCount(1), setMenu({ x: 0, y: 0, iid: `tokens:${viewer}`, centered: true }))}>Autre jeton…</button>
+        </details>
         {onField && others.length > 0 && (
-          <>
-            <div className="menu-sub">Contrôle</div>
+          <details className="menu-fold" key={`k${open}`} open={open}>
+            <summary className="menu-sub">Contrôle</summary>
             {others.map((q) => (
               <button key={q.id} onClick={() => (dispatch({ type: "manualControl", player: viewer, iid: inst.iid, to: q.id }), close())}>
                 Donner le contrôle à {q.name}
               </button>
             ))}
-          </>
+          </details>
         )}
         <button onClick={close}>Fermer</button>
       </div>
