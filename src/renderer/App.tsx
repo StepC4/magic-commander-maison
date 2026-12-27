@@ -16,6 +16,7 @@ import type { GameState, PlayerSetup } from "../engine/types.ts";
 import type { Format } from "../shared/deckValidation.ts";
 import type { NetSession } from "./net/session.ts";
 import { useLook } from "./look.ts";
+import { toggleFullscreen, useFullscreen } from "./fullscreen.ts";
 import { HomeScreen } from "./HomeScreen.tsx";
 import { StatsScreen } from "./StatsScreen.tsx";
 import { recordGame } from "./storage.ts";
@@ -40,6 +41,7 @@ export function App() {
   // Nouveau look : on arrive sur l'écran d'accueil (« home »). Look classique : directement sur Mes decks.
   const [tab, setTab] = useState<"home" | "decks" | "play" | "stats">(() => (isNewLook ? "home" : "decks"));
   const [options, setOptions] = useState(false);
+  const fullscreen = useFullscreen();
   /** Nouveau look : fiche du deck d'abord, l'éditeur seulement après « Éditer la liste ». */
   const [editing, setEditing] = useState(false);
   /** Deck choisi avec « Jouer ce deck » : proposé au joueur 1 dans Nouvelle partie. */
@@ -158,11 +160,17 @@ export function App() {
 
   const duplicateDeck = (deck: Deck) => addDeck({ ...deck, id: newDeckId(), name: `${deck.name} (copie)` });
 
+  const fsButton = (
+    <button className="topbar-fs" onClick={toggleFullscreen} title="Plein écran : cache la barre de titre et la barre des tâches (F11)">
+      {fullscreen ? "⤡ Quitter le plein écran" : "⛶ Plein écran"}
+    </button>
+  );
   const optionsDialog = options && <OptionsDialog onClose={() => setOptions(false)} />;
   if (shownTab === "home")
     return (
       <div className="app">
         <HomeScreen decks={decks} onPlay={() => setTab("play")} onDecks={() => setTab("decks")} onStats={() => setTab("stats")} onOptions={() => setOptions(true)} />
+        <div className="home-fs">{fsButton}</div>
         {optionsDialog}
       </div>
     );
@@ -189,7 +197,8 @@ export function App() {
             Statistiques
           </button>
         </nav>
-        <button className="topbar-options" onClick={() => setOptions(true)} title="Look, animations">
+        <span style={{ marginLeft: "auto" }}>{fsButton}</span>
+        <button className="topbar-options" style={{ marginLeft: 8 }} onClick={() => setOptions(true)} title="Look, animations">
           ⚙ Options
         </button>
         {isNewLook && (
