@@ -58,6 +58,7 @@ export function NetRoom({ net, decks, setups, format: initialFormat, onLaunch, o
                 {p.ai && "🤖 "}
                 {p.name} {i === net.seat && <span className="muted">(toi)</span>}
               </b>
+              {!p.connected && !p.ai && <span className="warn">déconnecté</span>}
             </DeckChoice>
           ) : (
             <div key={i} className="setup-player">
@@ -67,7 +68,7 @@ export function NetRoom({ net, decks, setups, format: initialFormat, onLaunch, o
                 {p.name}
               </b>
               <span className="muted">{p.deckName}</span>
-              {!p.connected && <span className="warn">déconnecté</span>}
+              {!p.connected && !p.ai ? <span className="warn">déconnecté</span> : <span className="ready">✓ connecté</span>}
             </div>
           ),
         )}

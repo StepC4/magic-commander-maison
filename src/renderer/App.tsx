@@ -173,6 +173,11 @@ export function App() {
         <div className="brand" onClick={isNewLook ? () => setTab("home") : undefined} title={isNewLook ? "Menu d'accueil (Échap)" : undefined}>
           Magic Commander Maison
         </div>
+        {isNewLook && (
+          <button className="topbar-home" onClick={() => setTab("home")} title="Retour au menu d'accueil (Échap)">
+            ← Accueil
+          </button>
+        )}
         <nav>
           <button className={`tab ${shownTab === "decks" ? "active" : ""}`} onClick={() => setTab("decks")}>
             Mes decks
@@ -187,6 +192,11 @@ export function App() {
         <button className="topbar-options" onClick={() => setOptions(true)} title="Look, animations">
           ⚙ Options
         </button>
+        {isNewLook && (
+          <button className="topbar-quit" onClick={() => window.close()} title="Fermer le logiciel">
+            Quitter
+          </button>
+        )}
       </header>
       {shownTab === "stats" && (
         <div className="main">

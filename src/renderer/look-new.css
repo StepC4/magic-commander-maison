@@ -333,3 +333,57 @@
 .look-new .board-new .stack-window { max-height: calc(100% - 24px); }
 .look-new .board-new .player-panel { overflow-y: auto; min-height: 0; }
 .look-new .board-new .player-panel > * { flex-shrink: 0; }
+
+/* ── Nouvelle partie : choix du mode en grosses cartes, réglages avancés repliés, deck à cliquer ── */
+.look-new .setup-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.look-new .setup-modes button { height: auto; padding: 14px 16px; text-align: left; display: flex; flex-direction: column; gap: 4px; border-radius: 12px; }
+.look-new .setup-modes .mode-sub { font-size: 12px; font-weight: 400; opacity: 0.75; }
+.setup-modes .mode-sub { display: none; }
+.look-new .setup-modes .mode-sub { display: block; }
+.look-new .setup-advanced { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+.look-new .setup-advanced summary { cursor: pointer; font-weight: 600; }
+.look-new .setup-advanced summary small { font-weight: 400; opacity: 0.7; margin-left: 6px; }
+.look-new .setup-advanced .row { margin-top: 10px; }
+.look-new .setup-cmd.clickable { cursor: pointer; transition: transform 0.15s; }
+.look-new .setup-cmd.clickable:hover { transform: translateY(-3px) scale(1.03); }
+.look-new .setup-launch { position: sticky; bottom: 0; display: flex; align-items: center; gap: 16px; padding: 12px 0; background: linear-gradient(transparent, var(--bg, #0E0B14) 30%); }
+.look-new .setup-summary { opacity: 0.8; font-size: 13px; }
+.setup-launch { display: contents; }
+.look-new .setup-launch { display: flex; }
+.deck-picker { width: min(980px, 94vw); max-height: 88vh; display: flex; flex-direction: column; }
+.deck-picker-head { display: flex; gap: 12px; align-items: center; }
+.deck-picker-head h2 { margin: 0; flex: none; }
+.deck-picker-head input { flex: 1; }
+.deck-picker-grid { margin-top: 14px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.deck-pick { display: flex; flex-direction: column; gap: 6px; padding: 8px; height: auto; text-align: center; border-radius: 10px; }
+.deck-pick img { width: 100%; border-radius: 6px; }
+.deck-pick.on { outline: 2px solid var(--accent, #D9A441); }
+.deck-pick span { font-size: 12px; }
+
+/* Barre du haut : « ← Accueil » toujours à gauche, Options et Quitter toujours à droite. */
+.look-new .topbar-home, .look-new .topbar-quit { background: transparent; color: var(--muted-2); }
+.look-new .topbar-quit { margin-left: 8px; }
+
+/* Menu d'outils d'une carte : sections repliées, titre cliquable avec flèche. */
+.look-new .menu-fold { border-top: 1px solid var(--border); padding-top: 4px; }
+.look-new .menu-fold > summary { cursor: pointer; font-size: 12px; color: var(--accent); padding: 4px 0; }
+.look-new .menu-fold[open] { display: flex; flex-direction: column; gap: 4px; }
+.options-tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
+.options-choice label.check { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.look-new .ready { color: #4CAE6E; font-size: 12px; } .look-new .copy-address { height: 26px; padding: 0 8px; font-size: 12px; }
+
+/* Aide des raccourcis clavier */
+.shortcut-help-btn { position: fixed; left: 12px; bottom: 12px; z-index: 30; width: 30px; height: 30px; padding: 0; border-radius: 50%; opacity: 0.6; }
+.shortcut-help-btn:hover { opacity: 1; }
+.shortcut-table td { padding: 4px 10px 4px 0; font-size: 14px; }
+.shortcut-table kbd { background: var(--panel-2); border: 1px solid var(--border-2); border-radius: 5px; padding: 2px 8px; font-family: inherit; }
+.shortcut-help-btn { left: 10px; bottom: 12px; width: 26px; height: 26px; }
+.action-bar { padding-left: 44px; }
+
+/* Fenêtres de choix : titre et boutons toujours visibles, validation à droite, Annuler à gauche. */
+.look-new .modal.wide { overflow-y: auto; }
+.look-new .modal.wide > .row:last-child, .look-new .modal.shown-card > .row:last-child {
+  position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 12px 20px;
+  justify-content: flex-end; background: var(--panel); border-top: 1px solid var(--border); border-radius: 0 0 14px 14px;
+}
+.look-new .modal.wide > .row:last-child > button:not(.primary):first-child:not(:only-child) { margin-right: auto; }
