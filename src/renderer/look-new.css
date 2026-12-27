@@ -370,3 +370,12 @@
 .look-new .menu-fold[open] { display: flex; flex-direction: column; gap: 4px; }
 .options-tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
 .options-choice label.check { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.look-new .ready { color: #4CAE6E; font-size: 12px; } .look-new .copy-address { height: 26px; padding: 0 8px; font-size: 12px; }
+
+/* Aide des raccourcis clavier */
+.shortcut-help-btn { position: fixed; left: 12px; bottom: 12px; z-index: 30; width: 30px; height: 30px; padding: 0; border-radius: 50%; opacity: 0.6; }
+.shortcut-help-btn:hover { opacity: 1; }
+.shortcut-table td { padding: 4px 10px 4px 0; font-size: 14px; }
+.shortcut-table kbd { background: var(--panel-2); border: 1px solid var(--border-2); border-radius: 5px; padding: 2px 8px; font-family: inherit; }
+.shortcut-help-btn { left: 10px; bottom: 12px; width: 26px; height: 26px; }
+.action-bar { padding-left: 44px; }

@@ -312,6 +312,19 @@ export function useBoard({ initial, net, onQuit, onProgress, onReplay, onRoom, d
         undo();
         return;
       }
+      // Échap : ferme la fenêtre ou le menu ouvert (bouton « Annuler » / « Fermer »), sinon annule l'action en cours.
+      if (e.key === "Escape" && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        const el = document.activeElement as HTMLElement | null;
+        if (el && el.tagName === "SELECT") return;
+        const visible = (b: HTMLElement) => b.offsetParent !== null || getComputedStyle(b).position === "fixed";
+        const scope = document.querySelector(".modal-backdrop, .menu") ? ".modal button, .menu button" : ".action-bar button";
+        const btn = [...document.querySelectorAll<HTMLButtonElement>(scope)].find((b) => !b.disabled && visible(b) && /^(annuler|fermer)/i.test(b.textContent?.trim() ?? ""));
+        if (btn) {
+          e.preventDefault();
+          btn.click();
+        }
+        return;
+      }
       // M : engager tous ses permanents pour produire le maximum de mana.
       if (e.key.toLowerCase() === "m" && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) {
         const el = document.activeElement as HTMLElement | null;

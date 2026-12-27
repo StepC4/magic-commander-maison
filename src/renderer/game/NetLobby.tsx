@@ -147,7 +147,10 @@ export function NetHost({ decks, onStart }: Props) {
             <ul className="net-addresses">
               {session.info?.addresses.map((a) => (
                 <li key={a.address}>
-                  <code>{a.address}</code> <span className="muted">{addressLabel(a.address, a.name)}</span>
+                  <code>{a.address}</code> <span className="muted">{addressLabel(a.address, a.name)}</span>{" "}
+                  <button type="button" className="copy-address" onClick={(e) => { const b = e.currentTarget; void navigator.clipboard?.writeText(a.address); b.textContent = "✓ Copié"; setTimeout(() => (b.textContent = "📋 Copier"), 1500); }}>
+                    📋 Copier
+                  </button>
                 </li>
               ))}
               {!session.info?.addresses.length && <li className="warn">Aucune adresse réseau trouvée : vérifie ta connexion.</li>}

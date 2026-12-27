@@ -17,6 +17,7 @@ import { StackWindow } from "./board/StackWindow.tsx";
 import { useLook } from "../look.ts";
 import { useTableFx } from "./board/tableFx.ts";
 import { BugReportButton } from "./board/BugReport.tsx";
+import { ShortcutHelp } from "./board/ShortcutHelp.tsx";
 import { Chat } from "./board/Chat.tsx";
 import { AiRecap } from "./board/AiRecap.tsx";
 import { makeSearchModal, makeShownCardModal, makeGraveTargetModal, makeChooseCardsModal, makeZoneModal, makeAssignDamageModal, makeOrderTriggersModal, makeModalPickModal } from "./board/Modals.tsx";
@@ -271,6 +272,7 @@ export function GameBoard(props: Props) {
         </div>
       </aside>
       {menuContent()}
+      <ShortcutHelp />
       {zoneModal()}
       {searchModal()}
       {chooseCardsModal()}

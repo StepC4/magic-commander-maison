@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { db } from "../db.ts";
 import { validateDeck, type Deck } from "../../shared/deckValidation.ts";
 import { lookupCard } from "../../shared/cards.ts";
+import { useLook } from "../look.ts";
 
 export function randomDeckId(decks: Deck[]): string {
   return decks[Math.floor(Math.random() * decks.length)]?.id ?? "";
@@ -74,10 +75,13 @@ export function DeckChoice({ decks, deckId, onChange, disabled, children, after 
   after?: ReactNode;
 }) {
   const deck = decks.find((d) => d.id === deckId);
+  const nouveau = useLook().look === "nouveau";
+  const [picking, setPicking] = useState(false);
   const problems = deck ? validateDeck(db, deck).filter((p) => p.level === "error") : [];
   return (
     <div className="setup-player">
-      <SetupCommander deck={deck} />
+      <SetupCommander deck={deck} onClick={nouveau && !disabled ? () => setPicking(true) : undefined} />
+      {picking && <DeckPicker decks={decks} current={deckId} onClose={() => setPicking(false)} onPick={onChange} />}
       {children}
       <div className="row">
         <select value={deckId} onChange={(e) => onChange(e.target.value)} disabled={disabled} title="Deck">
