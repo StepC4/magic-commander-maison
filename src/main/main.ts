@@ -29,9 +29,10 @@ function createWindow() {
       win.setFullScreen(!win.isFullScreen());
     }
   });
-  const sendFs = () => !win.isDestroyed() && win.webContents.send("window:fullscreen", win.isFullScreen());
-  win.on("enter-full-screen", sendFs);
-  win.on("leave-full-screen", sendFs);
+  // L'événement dit lui-même le nouvel état (isFullScreen() peut encore renvoyer l'ancien à ce moment sous Windows).
+  const sendFs = (on: boolean) => !win.isDestroyed() && win.webContents.send("window:fullscreen", on);
+  win.on("enter-full-screen", () => sendFs(true));
+  win.on("leave-full-screen", () => sendFs(false));
   // Les liens externes s'ouvrent dans le navigateur, pas dans l'app.
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);

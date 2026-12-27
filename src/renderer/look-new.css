@@ -393,3 +393,13 @@
 .home-fs { position: fixed; top: 14px; right: 16px; z-index: 5; }
 .look-new .setup-modes .mode-sub { font-size: 13px; opacity: 0.85; }
 .look-new .setup-modes button.primary .mode-sub { color: inherit; opacity: 1; font-weight: 500; }
+
+/* Accueil sur écran peu haut : rien ne s'écrase (le bouton doré gardait moins de hauteur que les autres). */
+.look-new .home-left > *, .look-new .home-menu > *, .look-new .home-title > * { flex-shrink: 0; }
+.look-new .home-left { justify-content: safe center; overflow-y: auto; }
+.look-new .home-btn, .look-new .home-btn.main { flex: none; } /* « .main » (zone de contenu) donnait flex:1 au bouton doré */
+@media (max-height: 820px) {
+  .look-new .home-left { gap: 20px; }
+  .look-new .home p { font-size: 16px; }
+  .look-new .home-btn.main { height: 52px; }
+}
