@@ -7,7 +7,7 @@ import type { NetSession } from "../net/session.ts";
 import type { SavedGame } from "../../shared/savedGame.ts";
 import { ResumeGame } from "./ResumeGame.tsx";
 import { NetHost, NetJoin } from "./NetLobby.tsx";
-import { SetupCommander, randomDeckId } from "./DeckChoice.tsx";
+import { DeckOptions, SetupCommander, randomDeckId } from "./DeckChoice.tsx";
 
 interface Props {
   decks: Deck[];
@@ -162,11 +162,7 @@ export function GameSetup({ decks, firstDeckId, saved, onDiscardSaved, onResume,
                   <input type="checkbox" checked={ai[i]} onChange={() => toggleAi(i)} /> 🤖 Ordinateur
                 </label>
                 <select value={deckIds[i]} onChange={(e) => setDeckIds((d) => d.map((x, j) => (j === i ? e.target.value : x)))}>
-                  {playable.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
+                  <DeckOptions decks={playable} />
                 </select>
                 <button type="button" title="Deck au hasard" onClick={() => setDeckIds((d) => d.map((x, j) => (j === i ? randomDeckId(playable) : x)))}>
                   🎲
