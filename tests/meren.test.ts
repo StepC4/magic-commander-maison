@@ -90,6 +90,20 @@ describe("deck Meren", () => {
     s = settle(act(s, { type: "activate", player: 0, iid: j, ability: ab(s, j, "Sacrifier un Marais"), costChoices: [sw, fo] }));
     expect(s.cards[j].zone).toBe("hand");
   });
+  it("Ripples of Undeath : paie {1} et 3 PV en engageant un terrain, puis reprend une carte", () => {
+    let s = setup(1);
+    take(s, 0, "Ripples of Undeath", "battlefield");
+    s.players[0].manaPool = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+    s.events.push({ kind: "mainPhase", player: 0 } as never);
+    s = untilChoice(settle0(s));
+    expect(s.pending?.kind).toBe("yesNo");
+    s = answer(s, { yes: true });
+    expect(s.players[0].life).toBe(37);
+    expect((s.pending as { options: string[] }).options.length).toBeGreaterThan(0);
+    const pick = (s.pending as { options: string[] }).options[0];
+    s = answer(s, { iids: [pick] });
+    expect(s.cards[pick].zone).toBe("hand");
+  });
 });
 
 /** Traite la mort sans résoudre la pile. */
