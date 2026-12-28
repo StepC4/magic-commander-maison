@@ -186,6 +186,9 @@ export function makePlayerPanel(b: Board) {
           {p.poison > 0 && <span title="Poison">☠ {p.poison}</span>}
           {state.monarch === pid && <span title="Monarque : pioche une carte de plus à la fin de son tour">👑</span>}
           {(p.energy ?? 0) > 0 && <span title="Énergie">⚡ {p.energy}</span>}
+          {(p.experience ?? 0) > 0 && <span title="Marqueurs d'expérience">✨ {p.experience} XP</span>}
+          {(p.rad ?? 0) > 0 && <span title="Marqueurs de radiation">☢ {p.rad}</span>}
+          {p.spellsCast > 0 && <span title="Sorts lancés ce tour (compteur de tempête)">🌪 {p.spellsCast} sort{p.spellsCast > 1 ? "s" : ""}</span>}
           {p.dungeonRoom !== undefined && p.dungeonRoom >= 0 && (
             <span title={`Donjon (${DUNGEON_LABELS[p.dungeon ?? "mine"]?.[0] ?? ""}) : salle atteinte`}>
               🏰 {p.dungeonRoom + 1}/{DUNGEON_LABELS[p.dungeon ?? "mine"]?.[1] ?? "?"}
@@ -214,6 +217,11 @@ export function makePlayerPanel(b: Board) {
                 {n}
               </span>
             ))}
+          {p.restricted.filter((r) => r.n > 0).map((r, i) => (
+            <span key={`r${i}`} className={`pip pip-${r.color}`} title={`Mana réservé (${COLOR_LABEL[r.color]}) : ${restrictedLabel(r.only)} seulement`} style={{ outline: "1px dashed currentColor" }}>
+              {r.n}*
+            </span>
+          ))}
           {pid === viewer && (
             <button className="tap-all" title="Engager tous tes permanents qui produisent du mana (raccourci : M)" onClick={(e) => (e.stopPropagation(), tapAll())}>
               ⚡ Tout le mana (M)
@@ -289,4 +297,16 @@ export function makeOppArea(b: Board) {
     </div>
   );
   return oppArea;
+}
+
+/** Texte lisible de la restriction d'un mana réservé. */
+function restrictedLabel(only: string): string {
+  const known: Record<string, string> = {
+    sliver: "Sliver", creature: "sorts de créature", creatureOrAbility: "sorts de créature ou capacités", instantSorcery: "éphémères et rituels",
+    instantSorceryClass: "éphémères, rituels et classes", legendary: "sorts légendaires", elemental: "sorts d'Élémentaire", devoid: "sorts sans couleur (devoid)",
+    auraEquipment: "Auras et Équipements", fromExile: "sorts lancés depuis l'exil", nogeneric: "coût coloré seulement",
+  };
+  if (known[only]) return known[only];
+  if (only.startsWith("type:")) return `sorts de ${only.slice(5)}`;
+  return only;
 }
