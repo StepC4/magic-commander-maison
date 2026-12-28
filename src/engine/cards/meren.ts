@@ -7,7 +7,7 @@ import { defineCard, defineChoice, defineKeywordAbility, type TriggeredAbility }
 import { battlefieldOf, cardData, hasCreatureType, hasLandType, isArtifact, isCreature, isEnchantment, isLand, isPlaneswalker, subtypes } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
 import { counterItem } from "../game.ts";
-import { payMana } from "../game/costs.ts";
+import { autoPay } from "../game/costs.ts";
 import { addCounters, destroy, drawCards, gainLife, log, loseLife, mill, moveCard, payLife, playerName, shuffle, tokenDef } from "../ops.ts";
 import { isOpponent } from "../teams.ts";
 import type { CardInstance, GameState } from "../types.ts";
@@ -693,11 +693,7 @@ defineChoice("ripplesPay", (db, state, player, answer, d) => {
   if (!answer.yes || state.players[player].life < 3) return;
   const list = (d.milled as string[]).filter((i) => state.cards[i]?.zone === "graveyard");
   if (!list.length) return;
-  try {
-    payMana(db, state, player, "{1}", 0, "Ripples of Undeath");
-  } catch {
-    return;
-  }
+  if (!autoPay(db, state, player, "{1}")) return;
   payLife(state, player, 3);
   choose(state, player, "Ripples of Undeath : quelle carte mettre en main ?", list, 1, 1, "ripplesTake");
 });
