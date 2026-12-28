@@ -123,7 +123,7 @@ function checkPermanents(db: CardDb, state: GameState): boolean {
       const host = state.cards[inst.attachedTo];
       const aura = card.typeLine.includes("Aura");
       const illegal =
-        protectedFrom(db, host, card.colors, state) ||
+        (!(inst.name === "Flickering Ward" || inst.name === "Benevolent Blessing") && protectedFrom(db, host, card.colors, state)) || // « cet effet ne retire pas cette Aura »
         (inst.name === "Daybreak Coronet" && !state.battlefield.some((i) => i !== iid && state.cards[i].attachedTo === host.iid && cardData(db, state.cards[i]).typeLine.includes("Aura"))) ||
         (host.vehicle && !isCreature(cardData(db, host)) && inst.name !== "Swift Reconfiguration");
       if (illegal) {

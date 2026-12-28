@@ -219,4 +219,20 @@ describe("Rôles, provocation, créatures", () => {
     void isCreature;
     void moveCard;
   });
+
+  it("Flickering Ward : choisir blanc ne retire pas l'Aura", () => {
+    let s = ready();
+    const c = take(s, 0, "Mesa Enchantress", "battlefield");
+    const a = take(s, 0, "Flickering Ward", "hand");
+    addMana(s, { W: 1, C: 1 });
+    s = untilChoice(cast(s, a, { targets: target(c) }));
+    if (s.pending?.kind === "yesNo") s = untilChoice(answer(s, { yes: false }));
+    expect(s.pending?.kind).toBe("chooseMode");
+    s = answer(s, { mode: 0 }); // blanc
+    s = settle(s);
+    expect(s.cards[a].chosenColor).toBe("W");
+    expect(s.cards[a].zone).toBe("battlefield");
+    expect(s.cards[a].attachedTo).toBe(c);
+    expect(kw(s, c, "Protection from white")).toBe(true);
+  });
 });
