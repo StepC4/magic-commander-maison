@@ -354,6 +354,8 @@
 .deck-picker-head { display: flex; gap: 12px; align-items: center; }
 .deck-picker-head h2 { margin: 0; flex: none; }
 .deck-picker-head input { flex: 1; }
+.deck-picker-colors { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 13px; }
+.deck-picker-colors label { display: flex; gap: 4px; align-items: center; margin-left: 8px; }
 .deck-picker-grid { margin-top: 14px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .deck-pick { display: flex; flex-direction: column; gap: 6px; padding: 8px; height: auto; text-align: center; border-radius: 10px; }
 .deck-pick img { width: 100%; border-radius: 6px; }
