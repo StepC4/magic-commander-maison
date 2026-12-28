@@ -1,8 +1,8 @@
 // Carte de choix de deck (commandant en grand dans le nouveau look) : écran de partie locale, salons réseau, salle de fin de partie.
 import { useState, type ReactNode } from "react";
 import { db } from "../db.ts";
-import { validateDeck, type Deck } from "../../shared/deckValidation.ts";
-import { lookupCard } from "../../shared/cards.ts";
+import { commanderIdentity, validateDeck, type Deck } from "../../shared/deckValidation.ts";
+import { COLORS, COLOR_NAMES, lookupCard, type Color } from "../../shared/cards.ts";
 import { useLook } from "../look.ts";
 
 export function randomDeckId(decks: Deck[]): string {
@@ -19,7 +19,16 @@ export function SetupCommander({ deck, onClick }: { deck?: Deck; onClick?(): voi
 export function DeckPicker({ decks, current, onPick, onClose }: { decks: Deck[]; current?: string; onPick(id: string): void; onClose(): void }) {
   const [q, setQ] = useState("");
   const f = q.trim().toLowerCase();
-  const shown = decks.filter((d) => !f || [d.name, ...d.commanders].some((n) => n.toLowerCase().includes(f)));
+  const [colors, setColors] = useState<Set<Color | "C">>(new Set());
+  const [exact, setExact] = useState(false);
+  const toggle = (c: Color | "C") => setColors((s) => { const n = new Set(s); if (!n.delete(c)) n.add(c); return n; });
+  const matchColors = (d: Deck) => {
+    if (!colors.size) return true;
+    const id = commanderIdentity(db, d.commanders);
+    const have = new Set<Color | "C">(id.size ? id : ["C"]);
+    return exact ? have.size === colors.size && [...have].every((c) => colors.has(c)) : [...colors].every((c) => have.has(c));
+  };
+  const shown = decks.filter((d) => (!f || [d.name, ...d.commanders].some((n) => n.toLowerCase().includes(f))) && matchColors(d));
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal deck-picker" onClick={(e) => e.stopPropagation()}>
@@ -27,6 +36,18 @@ export function DeckPicker({ decks, current, onPick, onClose }: { decks: Deck[];
           <h2>Choisir un deck</h2>
           <input autoFocus type="search" placeholder="Rechercher un deck ou un commandant" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onClose()} />
           <button onClick={onClose}>Fermer</button>
+        </div>
+        <div className="deck-picker-colors">
+          <span>Couleurs du commandant :</span>
+          {[...COLORS, "C" as const].map((c) => (
+            <button key={c} className={`color-toggle pip pip-${c} ${colors.has(c) ? "on" : ""}`} title={c === "C" ? "Incolore" : COLOR_NAMES[c]} onClick={() => toggle(c)}>
+              {c === "C" ? "◇" : ""}
+            </button>
+          ))}
+          <label title="Coché : exactement ces couleurs. Décoché : au moins ces couleurs.">
+            <input type="checkbox" checked={exact} onChange={(e) => setExact(e.target.checked)} /> Exactement
+          </label>
+          {colors.size > 0 && <button onClick={() => setColors(new Set())}>Effacer</button>}
         </div>
         <div className="deck-picker-grid">
           {shown.map((d) => {
