@@ -15,7 +15,7 @@
 //
 // Les pièces sont connues de l'IA (COMBOS dans ai.ts) : elle les garde en main et les cherche
 // avec ses tuteurs (Whir of Invention, Tezzeret, Arcum Dagsson, Trinket Mage, Tolaria West…).
-import { isActive, isOpponent } from "./teams.ts";
+import { isActive, isOpponent, sameTeam } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, power } from "./characteristics.ts";
 import { abilityList, applyAction, planManaPayment } from "./game.ts";
@@ -121,13 +121,13 @@ function livingOpponents(s: GameState, me: number): number[] {
   return s.players.filter((q) => isOpponent(s, me, q.id) && !q.lost).map((q) => q.id);
 }
 
-/** Adversaires dans l'ordre où ils jouent après `me`. */
+/** Adversaires dans l'ordre où ils jouent après `me` (jamais le coéquipier en Troll à deux têtes). */
 function opponentsInTurnOrder(s: GameState, me: number): number[] {
   const n = s.players.length;
   const out: number[] = [];
   for (let k = 1; k < n; k++) {
     const id = (me + k) % n;
-    if (!s.players[id].lost) out.push(id);
+    if (!s.players[id].lost && isOpponent(s, me, id)) out.push(id);
   }
   return out;
 }
@@ -320,7 +320,8 @@ function grindstoneStep(db: CardDb, s: GameState, me: number): Action[] | null {
   if (!grind || grind.tapped || !painterActive(s, me)) return null;
   // Pendant sa phase principale, ou à la fin du tour de l'adversaire qui joue juste avant nous (Grindstone se dégage aussitôt).
   const main = isActive(s, me) && (s.step === "main1" || s.step === "main2");
-  const lastEnd = !isActive(s, me) && s.step === "end" && opponentsInTurnOrder(s, s.activePlayer)[0] === me;
+  const next = opponentsInTurnOrder(s, s.activePlayer)[0];
+  const lastEnd = !isActive(s, me) && s.step === "end" && next !== undefined && sameTeam(s, next, me);
   if (!main && !lastEnd) return null;
   const idx = abilityIndex(db, s, grind, /meule/);
   if (idx < 0) return null;

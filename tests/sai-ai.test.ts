@@ -4,6 +4,8 @@ import db from "../data/cards.json";
 import type { CardDb } from "../src/shared/cards.ts";
 import { applyAction, createGame, whoMustAct } from "../src/engine/game.ts";
 import { aiDecide } from "../src/engine/ai.ts";
+import { targetOptions } from "../src/engine/ai/candidates.ts";
+import { damagePlan } from "../src/engine/ai/choices.ts";
 import { saiComboValue } from "../src/engine/aiSai.ts";
 import { autoAction } from "../src/engine/autoPass.ts";
 import type { Action, GameState } from "../src/engine/types.ts";
@@ -15,9 +17,9 @@ const run = (s: GameState, actions: Action[]) => actions.reduce(act, s);
 const foe = (name: string) => ({ name, commanders: ["Bristly Bill, Spine Sower"], cards: [{ name: "Forest", count: 60 }] });
 
 /** Partie à quatre, phase principale d'Alice (Sai), mains et champ de bataille vidés. */
-function table(extra: string[], seed = 7): GameState {
+function table(extra: string[], seed = 7, teams?: number[]): GameState {
   const deck = { name: "Sai", commanders: ["Sai, Master Thopterist"], cards: [{ name: "Island", count: 30 }, ...extra.map((name) => ({ name, count: 1 }))] };
-  let s = createGame(cards, [{ name: "Alice", deck, ai: true }, { name: "Bob", deck: foe("Bob"), ai: true }, { name: "Carl", deck: foe("Carl"), ai: true }, { name: "Dana", deck: foe("Dana"), ai: true }], "multi", seed);
+  let s = createGame(cards, [{ name: "Alice", deck, ai: true }, { name: "Bob", deck: foe("Bob"), ai: true }, { name: "Carl", deck: foe("Carl"), ai: true }, { name: "Dana", deck: foe("Dana"), ai: true }].map((p, i) => (teams ? { ...p, team: teams[i] } : p)), "multi", seed);
   while (s.pending?.kind === "mulligan") s = act(s, { type: "keep", player: s.pending.player });
   let guard = 200;
   while ((s.activePlayer !== 0 || s.step !== "main1") && guard-- > 0) {
@@ -111,6 +113,38 @@ describe("IA Sai : Painter's Servant + Grindstone", () => {
     const empty = s.players.filter((p) => p.id !== 0 && p.library.length === 0).length;
     expect(empty).toBe(2);
   }, 120_000);
+});
+
+describe("IA Sai en Troll à deux têtes : jamais la bibliothèque du coéquipier", () => {
+  // Bob, coéquipier d'Alice, est assis juste après elle ; Carl et Dana sont les adversaires.
+  const teams = [0, 0, 1, 1];
+  it("Painter's Servant + Grindstone (et la copie de Rings) vident les deux adversaires", () => {
+    const s0 = table(["Painter's Servant", "Grindstone", "Rings of Brighthearth"], 7, teams);
+    s0.cards[put(s0, "Painter's Servant", "battlefield")].chosenColor = "U";
+    put(s0, "Grindstone", "battlefield");
+    put(s0, "Rings of Brighthearth", "battlefield");
+    for (let i = 0; i < 6; i++) put(s0, "Island", "battlefield");
+    const before = s0.players[1].library.length;
+    const s = aiPlay(s0, (t) => t.step !== "main1");
+    expect(s.players[1].library.length).toBe(before);
+    expect(s.players[2].library.length).toBe(0);
+    expect(s.players[3].library.length).toBe(0);
+  }, 120_000);
+
+  it("Grindstone seule : le coéquipier n'est pas une cible proposée", () => {
+    const s0 = table(["Grindstone"], 7, teams);
+    const grind = put(s0, "Grindstone", "battlefield");
+    const targets = targetOptions(cards, s0, 0, [{ kind: "player", label: "" }], grind).flat();
+    expect(targets).toContainEqual({ kind: "player", player: 2 });
+    expect(targets).not.toContainEqual({ kind: "player", player: 1 });
+  });
+
+  it("répartir des blessures : rien sur le coéquipier, même facile à tuer", () => {
+    const s0 = table([], 7, teams);
+    const plan = damagePlan(cards, s0, 0, [0, 1, 2, 3].map((player) => ({ kind: "player" as const, player })), new Map(), 80, 1);
+    expect(plan.length).toBeGreaterThan(0);
+    expect(plan.every((t) => t.kind === "player" && t.player >= 2)).toBe(true);
+  });
 });
 
 describe("IA Sai : chercher la pièce qui manque", () => {

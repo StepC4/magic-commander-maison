@@ -190,7 +190,7 @@ spell("Abrupt Decay", {
 });
 
 spell("Assassin's Trophy", {
-  targets: [{ kind: "permanent", label: "Cible : un permanent d'un adversaire", where: (state, _db, iid, src) => !!src && state.cards[iid].controller !== state.cards[src]?.owner }],
+  targets: [{ kind: "permanent", label: "Cible : un permanent d'un adversaire", where: (state, _db, iid, src) => !!src && !!state.cards[src] && isOpponent(state, state.cards[src].owner, state.cards[iid].controller) }],
   summary: "Détruit un permanent adverse ; son contrôleur peut chercher un terrain de base.",
   resolve: ({ db, state, targets }) => {
     const t = targetCard(targets[0]);
