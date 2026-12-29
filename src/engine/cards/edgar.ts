@@ -8,6 +8,7 @@ import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isLan
 import { ask, grantUntilEndOfTurn, pump, searchLibrary } from "../effects.ts";
 import { abilityOf } from "../events.ts";
 import { applyEtbRules, askCreatureType, askYesNo, autoPay, castWithoutPaying, copySpell, newInstance, offerNewTargets } from "../game.ts";
+import { isOpponent } from "../teams.ts";
 import { addCounters, dealDamage, destroy, drawCards, gainLife, lifeGainedThisTurn, log, loseLife, moveCard, payLife, playerName, sacrifice, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
 import { alive, choose, delay, make, self, spell, targetCard, targetOptions } from "./lib/base.ts";
@@ -27,7 +28,7 @@ const myVamps = (db: CardDb, state: GameState, me: CardInstance, o: CardInstance
 const otherVamps = (db: CardDb, state: GameState, me: CardInstance, o: CardInstance) => o.iid !== me.iid && myVamps(db, state, me, o);
 const lord = (n: number): StaticAbility => ({ label: `Les autres Vampires ont +${n}/+${n}`, power: n, toughness: n, appliesTo: otherVamps });
 const yourUpkeep = (_db: CardDb, _s: GameState, me: CardInstance, e: { player?: number }) => e.player === me.controller;
-const foes = (state: GameState, p: number) => state.players.filter((q) => q.id !== p && !q.lost && !(state.teams && state.teams[q.id] === state.teams[p])).map((q) => q.id);
+const foes = (state: GameState, p: number) => state.players.filter((q) => !q.lost && isOpponent(state, p, q.id)).map((q) => q.id);
 const counterEach = (db: CardDb, state: GameState, p: number) => vampires(db, state, p).filter((i) => isCreature(cardData(db, state.cards[i]))).forEach((i) => addCounters(state, i, "+1/+1", 1));
 const transform = (state: GameState, iid: string, back: boolean) => {
   const c = state.cards[iid];
@@ -841,7 +842,7 @@ const windsExile = (db: CardDb, state: GameState, iids: string[]) => {
 };
 spell("Winds of Abandon", {
   summary: "Exile une créature adverse (surcharge : toutes) ; son contrôleur cherche un terrain de base.",
-  targets: [{ kind: "creature", label: "Cible : une créature que tu ne contrôles pas", where: (s, _db, iid, src) => !src || foes(s, s.cards[src].controller).includes(s.cards[iid].controller) }],
+  targets: [{ kind: "creature", label: "Cible : une créature que tu ne contrôles pas", where: (s, _db, iid, src) => !src || s.cards[src].controller !== s.cards[iid].controller }],
   resolve: ({ db, state, targets }) => windsExile(db, state, [targetCard(targets[0]) ?? ""]),
   alt: [
     {
@@ -849,7 +850,7 @@ spell("Winds of Abandon", {
       label: "Surcharge {4}{W}{W} : chaque créature que tu ne contrôles pas",
       cost: "{4}{W}{W}",
       targets: [],
-      resolve: ({ db, state, controller }) => windsExile(db, state, state.battlefield.filter((i) => foes(state, controller).includes(state.cards[i].controller) && isCreature(cardData(db, state.cards[i])))),
+      resolve: ({ db, state, controller }) => windsExile(db, state, state.battlefield.filter((i) => state.cards[i].controller !== controller && isCreature(cardData(db, state.cards[i])))),
     },
   ],
 });

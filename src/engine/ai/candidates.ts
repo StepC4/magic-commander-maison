@@ -47,6 +47,9 @@ function cheapest(db: CardDb, s: GameState, iids: string[], n: number): string[]
   return [...iids].sort((a, b) => cost(a) - cost(b)).slice(0, n);
 }
 
+/** Effets qui font du tort au joueur ciblé (meule, défausse, perte de PV, sacrifice). */
+const HURTS_PLAYER = /target player (mills|discards|loses|sacrifices)/i;
+
 /** Cibles possibles d'un sort ou d'une capacité, élaguées aux plus intéressantes. */
 export function targetOptions(db: CardDb, s: GameState, me: number, specs: TargetSpec[], sourceIid: string | undefined, limit = 10): Target[][] {
   if (!specs.length) return [[]];
@@ -56,6 +59,8 @@ export function targetOptions(db: CardDb, s: GameState, me: number, specs: Targe
     let all = safe(() => possibleTargets(s, db, spec, me, sourceIid), [] as Target[]);
     // Sinner's Judgment : le joueur enchanté perd la partie, jamais soi-même.
     if (sourceIid && s.cards[sourceIid]?.name.startsWith("Faithbound Judge")) all = all.filter((t) => t.kind !== "player" || isOpponent(s, me, t.player));
+    // Troll à deux têtes : jamais son coéquipier pour « target player mills / discards… » s'il y a un adversaire à viser.
+    if (HURTS_PLAYER.test(text) && all.some((t) => t.kind === "player" && isOpponent(s, me, t.player))) all = all.filter((t) => t.kind !== "player" || t.player === me || isOpponent(s, me, t.player));
     // On garde les meilleures dans les deux sens (nuisible / bénéfique) : la simulation tranchera.
     const reserve = pendingCost(db, s, sourceIid);
     const bite = biteSource(spec, text);
@@ -446,7 +451,7 @@ export function abilityCandidates(db: CardDb, s: GameState, me: number, instantO
           if (total < minPower) pick = null;
         } else if (cost.sacrifice?.any) {
           // « Sacrifiez X » (Chatterfang) : juste de quoi tuer la plus grosse créature adverse qu'on peut tuer.
-          const kill = s.battlefield.map((i) => s.cards[i]).filter((c) => c.controller !== me && safe(() => isCreature(cardData(db, c)), false)).map((c) => safe(() => toughness(db, s, c) - c.damage, 0)).filter((t) => t > 0 && t <= options.length);
+          const kill = s.battlefield.map((i) => s.cards[i]).filter((c) => isOpponent(s, me, c.controller) && safe(() => isCreature(cardData(db, c)), false)).map((c) => safe(() => toughness(db, s, c) - c.damage, 0)).filter((t) => t > 0 && t <= options.length);
           pick = kill.length ? cheapest(db, s, options, Math.max(...kill)) : cost.sacrifice.n === 0 ? [] : null;
         } else if (cost.tapCreatures?.any) pick = options.length >= cost.tapCreatures.n ? options : null;
         else pick = cheapest(db, s, options, need);

@@ -7,6 +7,7 @@ import { battlefieldOf, cardData, hasCreatureType, hasKeyword, hasLandType, isCr
 import { grantUntilEndOfTurn, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo } from "../game/lands.ts";
 import { autoPay } from "../game.ts";
+import { isOpponent } from "../teams.ts";
 import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, moveCard, tokenDef } from "../ops.ts";
 import { possibleTargets, type TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState } from "../types.ts";
@@ -348,7 +349,7 @@ defineCard("Mirri, Weatherlight Duelist", {
       condition: self,
       resolve: ({ state, controller }) => {
         if (!state.combat) return;
-        state.combat.oneBlocker = state.players.filter((q) => q.id !== controller && !q.lost && !(state.teams && state.teams[q.id] === state.teams[controller])).map((q) => q.id);
+        state.combat.oneBlocker = state.players.filter((q) => !q.lost && isOpponent(state, controller, q.id)).map((q) => q.id);
       },
     },
   ],

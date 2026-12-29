@@ -58,7 +58,7 @@ export function damagePlan(db: CardDb, s: GameState, me: number, candidates: Tar
     got.set(targetKey(t), (got.get(targetKey(t)) ?? 0) + n * d);
   };
   const left = () => units - plan.length;
-  const foes = cands.filter((t) => t.kind === "player" && t.player !== me);
+  const foes = cands.filter((t) => t.kind === "player" && isOpponent(s, me, t.player));
   // 1. Les adversaires qu'on peut éliminer, du plus facile au plus difficile.
   for (const t of [...foes].sort((a, b) => (need(a) ?? 1e9) - (need(b) ?? 1e9))) {
     const n = need(t);
@@ -153,7 +153,7 @@ export function scriptedChoice(db: CardDb, s: GameState, p: Pending): Action[] |
     // Un adversaire qu'on peut tuer (le meilleur), sinon rien.
     const src = s.cards[(p.data?.src as string) ?? ""];
     const n = src ? safe(() => power(db, s, src), 0) : 0;
-    const kill = strongest(p.options.filter((i) => s.cards[i]?.controller !== me && safe(() => toughness(db, s, s.cards[i]) - (s.cards[i].damage ?? 0) <= n, false)));
+    const kill = strongest(p.options.filter((i) => !!s.cards[i] && isOpponent(s, me, s.cards[i].controller) && safe(() => toughness(db, s, s.cards[i]) - (s.cards[i].damage ?? 0) <= n, false)));
     const best = [...kill].sort((a, b) => valueAnywhere(db, s, b) - valueAnywhere(db, s, a))[0];
     return pick(best ? [best] : p.min > 0 ? p.options.slice(0, p.min) : []);
   }
