@@ -23,7 +23,7 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 59 decks", () => {
+  it("contient les 60 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Admiral Brass, Unsinkable",
       "Alela's Pesky Faeries",
@@ -79,6 +79,7 @@ describe("decks de départ", () => {
       "Vorel of the Hull Clade",
       "Wilhelt, the Rotcleaver",
       "Witherbloom, the Balancer",
+      "Wonderland (Mono-Red Chaos)",
       "Yuriko, the Tiger's Shadow",
       "Zaxara, the Exemplary",
       "Zellix, Sanity Flayer",

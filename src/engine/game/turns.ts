@@ -192,6 +192,11 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
             askYesNo(state, active.id, `Dégager Vedalken Shackles ? Si oui, tu perds le contrôle de ${held.join(", ")}.`, "shacklesUntap", { iid: inst.iid });
             continue;
           }
+          // Lwaxana Troi : son contrôleur peut choisir de ne pas la dégager.
+          if (inst.name === "Lwaxana Troi, Charming Guest" && inst.tapped && !abilitiesLost(db, state, inst)) {
+            askYesNo(state, active.id, "Dégager Lwaxana Troi ? (Sinon, elle reste engagée.)", "lwaxanaUntap", { iid: inst.iid });
+            continue;
+          }
           if (inst.exerted) {
             delete inst.exerted; // épuisé : ne se dégage pas cette fois
             continue;

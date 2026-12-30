@@ -19,7 +19,7 @@ export function whoMustAct(state: GameState): number | null {
 export function playableLands(db: CardDb, state: GameState, player: number): string[] {
   const p = state.players[player];
   if (state.pending || !hasPriority(state, player) || !isSorcerySpeed(state, player) || p.landsPlayed >= landLimit(db, state, player)) return [];
-  const exiled = state.players.flatMap((q) => q.exile).filter((iid) => playableBy(state, player, state.cards[iid]) && !state.cards[iid].playable?.spellOnly);
+  const exiled = state.players.flatMap((q) => [...q.exile, ...q.graveyard]).filter((iid) => playableBy(state, player, state.cards[iid]) && !state.cards[iid].playable?.spellOnly);
   const extra = [...p.library.slice(0, 1), ...p.graveyard].filter((iid) => landSourceOk(db, state, player, state.cards[iid]));
   return [...p.hand, ...exiled, ...extra].filter((iid) => landFaces(db, state.cards[iid]).length > 0);
 }

@@ -155,7 +155,7 @@ export function landSourceOk(db: CardDb, state: GameState, player: number, inst:
   if (inst.zone === "exile") return playableBy(state, player, inst);
   const grants = grantsFor(db, state, inst).filter((g) => g.grantor.controller === player);
   if (inst.zone === "library") return inst.owner === player && state.players[player].library[0] === inst.iid && grants.some((g) => g.st.landFromTop);
-  if (inst.zone === "graveyard") return inst.owner === player && (grants.some((g) => g.st.landFromGraveyard) || !!muldrothaType(db, state, player, inst) || !!paragonFor(db, state, player, inst));
+  if (inst.zone === "graveyard") return (inst.owner === player && playableBy(state, player, inst)) || inst.owner === player && (grants.some((g) => g.st.landFromGraveyard) || !!muldrothaType(db, state, player, inst) || !!paragonFor(db, state, player, inst));
   return false;
 }
 
@@ -170,7 +170,7 @@ export function playLand(db: CardDb, state: GameState, player: number, iid: stri
   if (!faces.includes(back)) throw new RuleError(back ? "La face arrière de cette carte n'est pas un terrain." : "La face avant de cette carte n'est pas un terrain.");
   if (!isSorcerySpeed(state, player)) throw new RuleError("Un terrain se joue pendant ta phase principale, pile vide.");
   if (p.landsPlayed >= landLimit(db, state, player)) throw new RuleError("Tu as déjà joué tous tes terrains ce tour-ci.");
-  const otherWay = grantsFor(db, state, inst).some((g) => g.grantor.controller === player && g.st.landFromGraveyard) || inst.zone !== "graveyard";
+  const otherWay = grantsFor(db, state, inst).some((g) => g.grantor.controller === player && g.st.landFromGraveyard) || inst.zone !== "graveyard" || playableBy(state, player, inst);
   const paragon = !otherWay && !muldrothaType(db, state, player, inst) && !!paragonFor(db, state, player, inst);
   if (paragon) useParagon(db, state, player, inst);
   else if (!otherWay) useMuldrotha(db, state, player, inst);
@@ -431,6 +431,10 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     battlefieldOf(state, inst.controller).some((r) => cardData(db, r).name === "Sorcerer Class" && (r.classLevel ?? 1) >= 2 && !abilitiesLost(db, state, r))
   )
     out.push({ colors: ["U", "R"], amount: 1, only: "instantSorceryClass" });
+  // Tablet of Discovery : {R}{R} à dépenser seulement pour lancer des éphémères et des rituels.
+  if (/^\{T\}: Add \{R\}\{R\}\. Spend this mana only to cast instant and sorcery spells\./m.test(text)) out.push({ colors: ["R"], amount: 2, only: "instantSorcery" });
+  // Temple of the False God : {C}{C} si l'on contrôle cinq terrains ou plus.
+  if (/^\{T\}: Add \{C\}\{C\}\. Activate only if you control five or more lands\./m.test(text) && battlefieldOf(state, inst.controller).filter((i) => isLand(cardData(db, i))).length >= 5) out.push({ colors: ["C"], amount: 2 });
   // The Notary Hobbits : {C} par Halfelin que l'on contrôle.
   if (/^\{T\}: Add \{C\} for each Halfling you control\./m.test(text)) {
     const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasCreatureType(db, state, i, "Halfling")).length;
@@ -540,6 +544,8 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
   if (only === "devoid") return !!spell && cardData(db, spell).keywords.includes("Devoid");
   // Castle Garenbrig : sorts de créature et capacités activées de créatures.
   if (only === "creatureOrAbility") return spell ? isCreature(cardData(db, spell)) : !!abilitySource && isCreature(cardData(db, abilitySource));
+  // Tablet of Discovery : seulement des éphémères et des rituels.
+  if (only === "instantSorcery") return !!spell && (isInstant(cardData(db, spell)) || isSorcery(cardData(db, spell)));
   // Sorcerer Class : éphémères, rituels, ou gagner un niveau de Classe.
   if (only === "instantSorceryClass") {
     if (!spell) return !!abilitySource && cardData(db, abilitySource).typeLine.includes("Class");
@@ -711,6 +717,8 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
     const mixed = mix ? (Object.entries(mix) as [ManaColor, number][]).filter(([, k]) => k > 0).map(([c]) => c) : [];
     landManaBonus(db, state, player, mixed.includes(color) || !mixed.length ? color : mixed[0]);
   }
+  // Extraplanar Lens : un terrain de même nom que la carte exilée produit un mana de plus.
+  if (isLand(card)) lensBonus(db, state, player, inst, color);
   // Nissa, Who Shakes the World : une Forêt engagée pour du mana donne un {G} de plus.
   if (isForest(db, state, inst)) {
     const nissas = battlefieldOf(state, player).filter((i) => cardData(db, i).name === "Nissa, Who Shakes the World" && !abilitiesLost(db, state, i)).length;
@@ -770,6 +778,15 @@ export function landManaBonus(db: CardDb, state: GameState, player: number, type
   const n = landManaDoublers(db, state, player);
   if (!n) return;
   state.players[player].manaPool[type] += n;
+}
+
+/** Extraplanar Lens : un terrain de même nom que la carte exilée avec une Lentille ajoute un mana du type qu'il a produit (à son contrôleur). */
+export function lensBonus(db: CardDb, state: GameState, player: number, land: CardInstance, type: ManaColor) {
+  const n = state.battlefield.filter((i) => {
+    const l = state.cards[i];
+    return !!l && l.name === "Extraplanar Lens" && !abilitiesLost(db, state, l) && (l.linked ?? []).some((x) => state.cards[x]?.zone === "exile" && state.cards[x].name === land.name);
+  }).length;
+  if (n) state.players[player].manaPool[type] += n;
 }
 
 /** Mana Flare avec un terrain qui a produit plusieurs types : le joueur choisit le type du mana ajouté. */

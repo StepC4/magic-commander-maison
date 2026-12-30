@@ -524,6 +524,7 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
     }
     case "yesNo":
       // Brazen Bluff : laisser le sort exilé nous coûte plus que le sort gratuit de l'adversaire ne rapporte, sauf rare exception.
+      if (p.key === "waDance") return [{ type: "choose", player: me, yes: ((p.data.total as number) ?? 0) <= 8 }];
       if (p.key === "kyBluff") return [{ type: "choose", player: me, yes: false }];
       // Merciful Mandate : terminer le combat seulement pendant le tour d'un adversaire.
       if (p.key === "kyEndCombat") return [{ type: "choose", player: me, yes: s.activePlayer !== me }];

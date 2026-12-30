@@ -99,6 +99,8 @@ export function decidePending(db: CardDb, s: GameState, p: Pending, deadline: nu
   if (p.kind === "declareBlockers") return [{ type: "declareBlockers", player: me, blocks: lureBlocks(db, s, me, chooseBlocks(db, s, me, deadline)) }];
   // Boucle facultative sans fin (Basking Broodscale + Heliod + Soul Warden : un Rejeton à chaque tour de boucle) :
   // après trente déclenchements de la même carte dans le tour, on répond non.
+  // Dance with Calamity : continuer d'exiler tant que la valeur totale reste basse.
+  if (p.kind === "yesNo" && p.key === "waDance") return quickChoice(db, s, p);
   if (p.kind === "yesNo" && endlessTrigger(s, p.prompt)) return [{ type: "choose", player: me, yes: false }];
   const depth = s.stack.length;
   const tried: { actions: Action[]; end: GameState; score: number }[] = [];

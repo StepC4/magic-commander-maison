@@ -191,6 +191,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "déployer des Chevaliers et attaquer chaque tour (l'éminence pioche et garnit le cimetière), les renforcer avec les seigneurs, lancer Sidar pour ramener un Chevalier à chaque coup au but ; Knights' Charge, Corpse Knight et Moonshaker Cavalry concluent",
     engine: ["Sidar Jabari of Zhalfir", "Knights' Charge", "Haytham Kenway", "Marshal of Zhalfir", "Corpse Knight", "Moonshaker Cavalry", "Haakon, Stromgald Scourge", "The Council of Four", "Exsanguinator Cavalry", "Summon: Knights of Round", "Virtue of Loyalty // Ardenvale Fealty"],
   },
+  "Plargg and Nassari": {
+    style: "combo",
+    summary: "accélérer avec les rochers rouges, poser Plargg et Nassari (chaque upkeep lance gratuitement des sorts exilés) ; les cartes qui exilent le dessus (Etali, Triple Triad, Wanda's Vision, Dance with Calamity, Call Forth the Tempest) enchaînent des sorts gratuits que Keeper of Secrets, Nalfeshnee et Iraxxa transforment en dégâts, copies et jetons",
+    engine: ["Plargg and Nassari", "Etali, Primal Storm", "Triple Triad", "Wanda's Vision", "Nalfeshnee", "Keeper of Secrets", "Iraxxa, Empress of Mars", "Spider-Verse", "Wild-Magic Sorcerer", "The Fire Crystal", "Passionate Archaeologist"],
+  },
   "Edgar Markov": {
     style: "aggro",
     summary: "poser des Vampires à bas coût (chaque Vampire lancé crée un jeton), les renforcer avec les seigneurs, lancer Edgar et attaquer en masse ; Exquisite Blood avec Vito ou Sanctum Seeker draine la table",

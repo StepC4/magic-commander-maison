@@ -70,3 +70,8 @@ import "./atraxa.ts";
 import "./ulalek.ts";
 import "./kynaios.ts";
 import "./jabari.ts";
+import "./wonderland-a.ts";
+import "./wonderland-b.ts";
+import "./wonderland-c.ts";
+import "./wonderland-d.ts";
+import "./wonderland-e.ts";

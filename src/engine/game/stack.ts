@@ -291,6 +291,7 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
   if (i >= 0) from.splice(i, 1);
   if (inst.zone === "graveyard") useMuldrotha(db, state, player, inst);
   inst.castFrom = inst.zone;
+  if (inst.zone === "exile") p.exileCast = { turn: state.turn, n: (p.exileCast?.turn === state.turn ? p.exileCast.n : 0) + 1 };
   if (inst.zone === "graveyard" && !mode && paragonFor(db, state, player, inst)) {
     useParagon(db, state, player, inst);
     inst.paragonCast = true;
@@ -301,6 +302,7 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
   if (mode === "back") inst.backFace = true;
   p.spellsCast++;
   const spellCard = cardData(db, inst);
+  p.castMv = { turn: state.turn, total: (p.castMv?.turn === state.turn ? p.castMv.total : 0) + spellCard.cmc };
   if (!isPhyrexianCard(spellCard)) p.nonPhyrexianCast = state.turn;
   if (isInstant(spellCard) || isSorcery(spellCard)) p.instantSorceryCast = p.instantSorceryCast?.turn === state.turn ? { turn: state.turn, n: p.instantSorceryCast.n + 1 } : { turn: state.turn, n: 1 };
   if (/\{X\}/.test(spellCard.manaCost.split(" // ")[0])) p.xSpellCast = { turn: state.turn, n: (p.xSpellCast?.turn === state.turn ? p.xSpellCast.n : 0) + 1 };
@@ -528,6 +530,9 @@ export function resolveTop(db: CardDb, state: GameState) {
     log(state, `${item.label} se résout.`);
     if (isPermanentCard(card)) {
       const [tok] = createToken(state, item.controller, card, 1);
+      // Copie qui gagne la célérité et/ou est sacrifiée à la fin du tour (Nalfeshnee, Spider-Verse).
+      if (item.data?.copyHaste) state.cards[tok].grants.push("Haste");
+      if (item.data?.copySacEnd) state.cards[tok].sacrificeAtEnd = true;
       applyEtbRules(db, state, tok, item.x);
     }
     const copyAlt = findAlt(db, card, item.data?.castMode as string | undefined);

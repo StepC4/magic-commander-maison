@@ -170,6 +170,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.chosenNumber;
   delete inst.basePT;
   if (to !== "exile") delete inst.rebound;
+  if (to !== "exile") delete inst.paradigm;
   delete inst.exiledBy;
   delete inst.phasedBy;
   delete inst.solved;

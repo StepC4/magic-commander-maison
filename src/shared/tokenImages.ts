@@ -1,5 +1,6 @@
 // Images des jetons (Scryfall). Fichier généré par `npm run fetch-token-images` : ne pas modifier à la main.
 export const TOKEN_IMAGES: Record<string, string> = {
+ "Alien Warrior|2/2|R|": "https://cards.scryfall.io/normal/front/a/b/aba581b6-1866-4f5c-9785-98a14ec84ebc.jpg?1783914703",
  "Angel|4/4|W|Flying": "https://cards.scryfall.io/normal/front/1/1/1159d02c-0291-42de-91e6-e9a49d5ed968.jpg?1789737317",
  "Ape|3/3|G|": "https://cards.scryfall.io/normal/front/9/f/9fc2b0f6-f126-47a2-8316-febf92e90006.jpg?1793363555",
  "Bear|2/2|G|": "https://cards.scryfall.io/normal/front/3/1/31661af9-a40a-418c-82e3-b74aa14cc7c4.jpg?1785497718",
@@ -173,6 +174,7 @@ export const TOKEN_IMAGES: Record<string, string> = {
 
 /** Image de secours par nom de jeton (quand la clé exacte, avec la force/endurance, est inconnue). */
 export const TOKEN_IMAGES_BY_NAME: Record<string, string> = {
+ "Alien Warrior": "https://cards.scryfall.io/normal/front/a/b/aba581b6-1866-4f5c-9785-98a14ec84ebc.jpg?1783914703",
  "Angel": "https://cards.scryfall.io/normal/front/1/1/1159d02c-0291-42de-91e6-e9a49d5ed968.jpg?1789737317",
  "Ape": "https://cards.scryfall.io/normal/front/9/f/9fc2b0f6-f126-47a2-8316-febf92e90006.jpg?1793363555",
  "Bear": "https://cards.scryfall.io/normal/front/3/1/31661af9-a40a-418c-82e3-b74aa14cc7c4.jpg?1785497718",
