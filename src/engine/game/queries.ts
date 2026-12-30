@@ -96,9 +96,38 @@ export function planManaPayment(
     if (color === "C" && !s.sac) pool.C += monuments;
     return true;
   };
+  // Chemin augmentant : quand aucune source libre ne donne la couleur, on déplace une source déjà prévue vers une autre couleur
+  // (Overgrown Tomb pris pour {G} alors que seule elle donne {B} : un autre terrain prend {G}).
+  const amountOf = (s: (typeof sources)[number], color: ManaColor) => s.abilities.find((a) => a.colors.includes(color))?.amount ?? 1;
+  const takeByReassign = (color: ManaColor): boolean => {
+    const seen = new Set<string>();
+    const place = (c: ManaColor): boolean => {
+      for (const s of sources) {
+        if (seen.has(s.iid) || !s.colors.includes(c)) continue;
+        seen.add(s.iid);
+        const cur = plan.find((e) => e.iid === s.iid);
+        if (!cur) {
+          plan.push({ iid: s.iid, color: c });
+          used.add(s.iid);
+          pool[c] += amountOf(s, c);
+          return true;
+        }
+        const old = cur.color;
+        if (old === c || amountOf(s, old) !== 1 || amountOf(s, c) !== 1) continue;
+        if (place(old)) {
+          cur.color = c;
+          pool[c] += 1;
+          pool[old] -= 1;
+          return true;
+        }
+      }
+      return false;
+    };
+    return place(color);
+  };
   const need: Partial<Record<ManaColor, number>> = { ...cost.colored };
   for (const [color, n] of Object.entries(need) as [ManaColor, number][]) {
-    while (pool[color] < n) if (!take(color)) return null;
+    while (pool[color] < n) if (!take(color) && !takeByReassign(color)) return null;
   }
   for (const c of cost.phyrexian) {
     need[c] = (need[c] ?? 0) + 1;
