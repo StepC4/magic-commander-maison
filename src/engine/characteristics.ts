@@ -108,6 +108,11 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
   if (painterColor && !card.colors.includes(painterColor as never)) card = { ...card, colors: [...card.colors, painterColor as never] };
   if (inst.zone === "battlefield" && allColorsFor.has(inst.controller) && !card.typeLine.includes("Land")) card = { ...card, colors: ["W", "U", "B", "R", "G"] };
   if (notCreature.has(inst.iid) && !inst.animated) card = { ...card, typeLine: card.typeLine.replace(" Creature", ""), power: undefined, toughness: undefined };
+  // Song of the Dryads : un terrain Forêt incolore, sans autre type ni capacité (les supertypes restent).
+  if (inst.songForest && inst.zone === "battlefield") {
+    const supers = card.typeLine.split(" // ")[0].split(" — ")[0].split(" ").filter((w) => ["Legendary", "Snow", "World"].includes(w));
+    return { ...card, typeLine: [...supers, "Land — Forest"].join(" "), power: undefined, toughness: undefined, keywords: [], colors: [], faces: undefined, oracleText: "({T}: Add {G}.)" };
+  }
   if (inst.typeOverride) {
     // Vraska, Betrayal's Sting : un Trésor, sans autre type ni capacité.
     card = { ...card, typeLine: inst.typeOverride, power: undefined, toughness: undefined, keywords: [], faces: undefined, oracleText: "{T}, Sacrifice this artifact: Add one mana of any color." };
@@ -157,7 +162,7 @@ export function isToxicLand(_db: CardDb, state: GameState | null, inst: CardInst
 /** Le permanent a-t-il perdu ses capacités (Opportunistic Dragon, Magus of the Moon, Toxicrene) ? */
 export function abilitiesLost(db: CardDb, state: GameState | null, inst: CardInstance): boolean {
   // « Perd toutes ses capacités jusqu'à la fin du tour » (Primordial Plasm) : marque effacée au nettoyage avec les autres.
-  return !!inst.suppressed || inst.grants?.includes("NoAbilities") || isMoonLand(db, state, inst) || isToxicLand(db, state, inst) || slimed(db, state, inst);
+  return !!inst.suppressed || !!inst.songForest || inst.grants?.includes("NoAbilities") || isMoonLand(db, state, inst) || isToxicLand(db, state, inst) || slimed(db, state, inst);
 }
 
 /** Sludge Monster : les créatures non-Horreur avec un marqueur de vase perdent leurs capacités et sont 2/2 de base. */

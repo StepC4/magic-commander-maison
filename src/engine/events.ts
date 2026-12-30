@@ -514,7 +514,7 @@ export function processEvents(db: CardDb, state: GameState) {
       for (const g of state.cards[event.target].grants) if (g === "StrengthOfWill") state.triggers.push(keywordTrigger(state, "strengthOfWill", state.cards[event.target].controller, "Strength of Will : des marqueurs +1/+1", event, event.target));
     // Folie.
     if (event.kind === "exiled" && event.from === "hand" && event.iid && state.cards[event.iid]?.madness)
-      state.triggers.push(keywordTrigger(state, state.cards[event.iid].name === "Emrakul, the World Anew" ? "ulMadness" : "madness", state.cards[event.iid].owner, `${state.cards[event.iid].name} : folie`, event, event.iid));
+      state.triggers.push(keywordTrigger(state, state.cards[event.iid].name === "Emrakul, the World Anew" ? "ulMadness" : state.cards[event.iid].name === "Shadowgrange Archfiend" ? "sgMadness" : "madness", state.cards[event.iid].owner, `${state.cards[event.iid].name} : folie`, event, event.iid));
     // Cascade d'un sort qui a ce mot-clé lui-même.
     if (event.kind === "cast" && event.iid && state.cards[event.iid]) {
       const spell = state.cards[event.iid];
@@ -557,6 +557,12 @@ export function processEvents(db: CardDb, state: GameState) {
       scriptFor(db, cardData(db, card)).triggered.forEach((ab, i) => {
         if (ab.event === "toGraveyard" && ab.fromGraveyard && ab.condition(db, state, card, event)) state.triggers.push(triggerItem(state, card, ab, `${card.name}#t${i}`, event));
       });
+    }
+    // Dropkick Bomber : la créature désignée est sacrifiée quand elle inflige des blessures de combat (ce tour-ci).
+    if (event.kind === "damage" && event.combat && event.iid && state.cards[event.iid]?.zone === "battlefield" && state.cards[event.iid].activations?.dropkickSac === state.turn) {
+      const t = state.cards[event.iid];
+      delete t.activations.dropkickSac;
+      state.triggers.push(keywordTrigger(state, "dropkickSac", t.controller, `${t.name} : blessures de combat, elle est sacrifiée`, event, t.iid));
     }
     // Phantasmal Image : la copie est sacrifiée quand elle devient la cible d'un sort ou d'une capacité.
     if (event.kind === "targeted" && event.iid && state.cards[event.iid]?.zone === "battlefield" && state.cards[event.iid].copied?.oracleText.includes("When this creature becomes the target of a spell or ability, sacrifice it.")) {

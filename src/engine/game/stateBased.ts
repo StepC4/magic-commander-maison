@@ -414,6 +414,8 @@ function syncHostEffects(db: CardDb, state: GameState) {
     }
     if (effects.some((e) => e.fx!.vehicle)) host.vehicle = true;
     else delete host.vehicle;
+    if (effects.some((e) => e.fx!.forestLand)) host.songForest = true;
+    else delete host.songForest;
     const anim = effects.find((e) => e.fx!.animated);
     if (anim) {
       if (!host.animated || host.auraAnimated) {

@@ -35,14 +35,15 @@ export function updatePainter(state: GameState, db?: CardDb) {
       const phenax = g?.name === "Phenax, God of Deception";
       const thassa = g?.name === "Thassa, Deep-Dwelling";
       const heliod = g?.name === "Heliod, Sun-Crowned";
-      if (!g || (g.name !== "Purphoros, God of the Forge" && !iroas && !phenax && !thassa && !heliod) || g.suppressed) continue;
+      const xenagos = g?.name === "Xenagos, God of Revels";
+      if (!g || (g.name !== "Purphoros, God of the Forge" && !iroas && !phenax && !thassa && !heliod && !xenagos) || g.suppressed) continue;
       // Dévotion : symboles de mana de la couleur dans le coût des permanents (Iroas : rouge et blanc ; Phenax : bleu et noir).
-      const symbol = iroas ? /\{[^}]*[RW][^}]*\}/g : phenax ? /\{[^}]*[UB][^}]*\}/g : thassa ? /\{[^}]*U[^}]*\}/g : heliod ? /\{[^}]*W[^}]*\}/g : /\{[^}]*R[^}]*\}/g;
+      const symbol = xenagos ? /\{[^}]*[RG][^}]*\}/g : iroas ? /\{[^}]*[RW][^}]*\}/g : phenax ? /\{[^}]*[UB][^}]*\}/g : thassa ? /\{[^}]*U[^}]*\}/g : heliod ? /\{[^}]*W[^}]*\}/g : /\{[^}]*R[^}]*\}/g;
       const devotion = state.battlefield
         .map((i) => state.cards[i])
         .filter((c) => c && c.controller === g.controller)
         .reduce((n, c) => n + ((c.copied?.manaCost ?? c.token?.manaCost ?? lookupCard(db, c.name)?.manaCost ?? "").match(symbol)?.length ?? 0), 0);
-      if (devotion < (iroas || phenax ? 7 : 5)) gods.add(iid);
+      if (devotion < (iroas || phenax || xenagos ? 7 : 5)) gods.add(iid);
     }
   }
   setContinuousGlobals(leylines, gods);

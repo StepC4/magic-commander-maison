@@ -96,6 +96,7 @@ export function findAlt(db: CardDb, card: Card, mode: string | undefined): AltCo
   if (mode === "aluren") return alurenAlt(db, card);
   if (mode === "rooftop") return rooftopAlt(db, card);
   if (mode === "emblemFree") return emblemFreeAlt(db, card);
+  if (mode === "hulkFree") return hulkFreeAlt(db, card);
   if (mode === "defiler") return defilerAlt(db, card);
   if (mode === "citadel") return citadelAlt(db, card);
   if (mode === "haakon") return haakonAlt(db, card);
@@ -139,6 +140,11 @@ function rooftopAlt(db: CardDb, card: Card): AltCost {
 /** Emblème de Tamiyo, Field Researcher : lancer un sort de sa main sans payer son coût de mana. */
 function emblemFreeAlt(db: CardDb, card: Card): AltCost {
   return { key: "emblemFree", label: "Emblème de Tamiyo : sans payer son coût de mana", cost: "", targets: scriptFor(db, card).spell?.targets ?? [], instant: isInstant(card) };
+}
+
+/** World War Hulk : le prochain sort de créature rouge ou verte du tour se lance sans payer son coût de mana. */
+function hulkFreeAlt(db: CardDb, card: Card): AltCost {
+  return { key: "hulkFree", label: "World War Hulk : sans payer son coût de mana", cost: "", targets: scriptFor(db, card).spell?.targets ?? [], instant: false };
 }
 
 /** Coût de présage : celui écrit sur la carte, sinon son coût de mana réduit de {2} (Ethereal Valkyrie). */
@@ -223,6 +229,7 @@ export function playableBy(state: GameState, player: number, inst: CardInstance)
   if (!pl || pl.player !== player) return false;
   if (pl.fromTurn !== undefined && state.turn < pl.fromTurn) return false;
   if (pl.until !== undefined && state.turn > pl.until) return false;
+  if (pl.via !== undefined && (state.cards[pl.via]?.zone !== "battlefield" || state.cards[pl.via].controller !== player || state.cards[pl.via].suppressed)) return false;
   if (pl.byLife !== undefined && (state.activePlayer !== player || state.cards[pl.byLife]?.zone !== "battlefield" || state.cards[pl.byLife].controller !== player)) return false;
   return true;
 }
@@ -273,6 +280,7 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
   if (fromYard && inst.owner === player && isCreature(card) && card.manaCost && state.players[player].forageTurn === state.turn) own.push(...forageAlts(db, card));
   const aluren = !fromYard && isCreature(card) && card.cmc <= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Aluren" && !abilitiesLost(db, state, state.cards[i]));
   const tamiyo = inst.zone === "hand" && !isLand(card) && !!state.players[player].emblems?.includes("tamiyoFree");
+  const hulk = inst.zone === "hand" && isCreature(card) && state.players[player].hulkFree?.turn === state.turn && (card.colors.includes("R" as never) || card.colors.includes("G" as never));
   // Ashling, the Limitless : les sorts de permanent Élémental lancés de la main ont l'évocation {4}.
   const ashling = inst.zone === "hand" && !isLand(card) && isPermanentCard(card) && hasCreatureType(db, state, inst, "Elemental") && battlefieldOf(state, player).some((i) => cardData(db, i).name === "Ashling, the Limitless" && !abilitiesLost(db, state, i));
   // Hunting Velociraptor : les sorts de Dinosaure ont la rôde {2}{R}.
@@ -284,7 +292,7 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
     battlefieldOf(state, player).some((i) => cardData(db, i).name === "Hunting Velociraptor" && !abilitiesLost(db, state, i));
   if (prowl) own.push({ key: "prowlDino", label: "Rôde {2}{R} (Hunting Velociraptor)", cost: "{2}{R}", targets: scriptFor(db, card).spell?.targets ?? [] });
   const rooftop = !fromYard && isCreature(card) && hasCreatureType(db, state, inst, "Zombie") && battlefieldOf(state, player).some((i) => cardData(db, i).name === "Rooftop Storm" && !abilitiesLost(db, state, i));
-  return [...(rooftop ? [rooftopAlt(db, card)] : []), ...(ashling ? [ashlingEvoke(db, card)] : []), ...own, ...(aluren ? [alurenAlt(db, card)] : []), ...(tamiyo ? [emblemFreeAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
+  return [...(rooftop ? [rooftopAlt(db, card)] : []), ...(ashling ? [ashlingEvoke(db, card)] : []), ...own, ...(aluren ? [alurenAlt(db, card)] : []), ...(tamiyo ? [emblemFreeAlt(db, card)] : []), ...(hulk ? [hulkFreeAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
 }
 
 /** Fourrager (exiler trois cartes de son cimetière, ou sacrifier une Nourriture) en plus du coût de mana. */
@@ -303,7 +311,9 @@ function breachAlts(db: CardDb, state: GameState, player: number, inst: CardInst
   const cost = card.manaCost.split(" // ")[0];
   if (inst.zone !== "graveyard" || inst.owner !== player || isLand(card) || !cost) return [];
   if (state.players[player].graveyard.filter((i) => i !== inst.iid).length < 3) return [];
-  if (!battlefieldOf(state, player).some((i) => cardData(db, i).name === "Underworld Breach" && !abilitiesLost(db, state, i))) return [];
+  // Jurassic Park : chaque carte de Dinosaure de son cimetière a l'évasion.
+  const park = hasCreatureType(db, state, inst, "Dinosaur") && battlefieldOf(state, player).some((i) => cardData(db, i).name === "Jurassic Park" && !abilitiesLost(db, state, i));
+  if (!park && !battlefieldOf(state, player).some((i) => cardData(db, i).name === "Underworld Breach" && !abilitiesLost(db, state, i))) return [];
   return breachModes(db, card, isInstant(card) || hasFlash(db, state, inst));
 }
 

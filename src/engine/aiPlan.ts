@@ -136,6 +136,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer, lancer des sorts avec {X} pour grossir Zimone et doubler les terrains et les marqueurs (Doubling Season, Unbound Flourishing), puis finir avec de grosses Hydres",
     engine: ["Zimone, Infinite Analyst", "Doubling Season", "Unbound Flourishing", "Guardian Project", "Seedborn Muse", "Wilderness Reclamation", "The Great Henge", "Beast Whisperer", "Walking Ballista"],
   },
+  "Dromoka, the Eternal": {
+    style: "aggro",
+    summary: "poser des Dragons volants et accélérer (Dragon's Hoard), faire grossir les créatures avec les marqueurs +1/+1 (renforcement de Dromoka à chaque attaque d'un Dragon, Loading Zone, Canopy Gargantuan) puis attaquer dans les airs ; Old Gnawbone, Cosmic Cube et Broodcaller Scourge récompensent les blessures de combat",
+    engine: ["Dromoka, the Eternal", "Dragonlord Dromoka", "Dragon's Hoard", "Loading Zone", "Canopy Gargantuan", "Enduring Scalelord", "Old Gnawbone", "Broodcaller Scourge", "Cosmic Cube", "Scalelord Reckoner", "Clarion Conqueror"],
+  },
   "Kykar, Wind's Fury": {
     style: "value",
     summary: "accélérer avec les Signets, jouer des éphémères et des rituels peu chers pour déclencher Kykar, Guttersnipe, Archmage Emeritus et Storm-Kiln Artist (Esprits, Trésors, jetons, blessures), puis finir avec les blessures et les gros Requins",
@@ -151,10 +156,20 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "accélérer avec les Engeances et les terrains, lancer de gros Eldrazi incolores (effets au lancement), et garder {C}{C} pour qu'Ulalek copie le sort et ses capacités, surtout avec Echoes of Eternity",
     engine: ["Ulalek, Fused Atrocity", "Echoes of Eternity", "Forsaken Monument", "Glaring Fleshraker", "Kozilek's Unsealing", "Eye of Ugin", "Ugin's Labyrinth", "Zendikar Resurgent", "Path of Annihilation", "Emrakul, the World Anew", "Ulamog, the Defiler", "Kozilek, the Broken Reality"],
   },
+  "Thromok the Insatiable": {
+    style: "aggro",
+    summary: "poser beaucoup de petites créatures et de jetons (Moloids, Insectes, Saprolings, Élémentaux), lancer Thromok en sacrifiant les jetons pour qu'il arrive énorme, puis finir avec les blessures de créature (Soul's Fire, Chandra's Ignition) et les créatures qui gagnent le piétinement et la célérité",
+    engine: ["Thromok the Insatiable", "Cactusfolk Sureshot", "Mole Man, Moloid Master", "Hornet Nest", "Seasoned Pyromancer", "Generous Patron", "Chandra's Ignition", "Soul's Fire", "Tempt with Vengeance", "Song of Totentanz"],
+  },
   "Yuriko, the Tiger's Shadow": {
     style: "aggro",
     summary: "attaquer tôt avec de petites créatures évasives, puis les échanger contre des Ninjas par ninjutsu (Yuriko en priorité) pour faire perdre des PV et piocher",
     engine: ["Yuriko, the Tiger's Shadow", "Ingenious Infiltrator", "Ninja of the Deep Hours", "Prosperous Thief", "Silver-Fur Master", "Satoru, the Infiltrator", "Kaito, Bane of Nightmares", "Thousand-Faced Shadow"],
+  },
+  "Kaalia of the Vast": {
+    style: "aggro",
+    summary: "accélérer, poser Kaalia (ou Kaalia, Zenith Seeker) puis attaquer avec elle pour mettre en jeu, engagés et attaquants, les Anges, Démons et Dragons les plus gros de la main (Sower of Discord, Rakdos, Vilis, Bloodthirster, Gisela, Balefire Dragon) ; Liliana's Contract et quatre Démons différents gagnent la partie",
+    engine: ["Kaalia of the Vast", "Kaalia, Zenith Seeker", "Gisela, Blade of Goldnight", "Bloodthirster", "Balefire Dragon", "Ancient Copper Dragon", "Ancient Gold Dragon", "Rakdos, Patron of Chaos", "Sower of Discord", "Vilis, Broker of Blood", "Archfiend of Despair", "Liliana's Contract"],
   },
   "Prosper, Tome-Bound": {
     style: "value",
@@ -211,6 +226,11 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "poser beaucoup de Gobelins, les renforcer avec les seigneurs, puis attaquer en masse ou les sacrifier pour blesser (Pashalik, Goblin Bombardment)",
     engine: ["Pashalik Mons", "Krenko, Mob Boss", "Goblin King", "Goblin Trashmaster", "Goblin Chieftain", "Goblin Warchief", "Goblin Bombardment", "Goblin Sharpshooter", "Goblin Rabblemaster", "Rundvelt Hordemaster", "Torbran, Thane of Red Fell"],
   },
+  "Krenko, Mob Boss": {
+    style: "aggro",
+    summary: "poser des Gobelins tôt, lancer Krenko puis l'activer chaque tour pour doubler les Gobelins, renforcer avec les seigneurs et finir avec Burn at the Stake, Goblin War Strike ou une attaque en masse",
+    engine: ["Krenko, Mob Boss", "Dropkick Bomber", "Hobgoblin Bandit Lord", "Howlsquad Heavy", "Searslicer Goblin", "Ardoz, Cobbler of War", "Goblin Recruiter", "City on Fire", "Burn at the Stake", "Goblin War Strike", "Brightstone Ritual"],
+  },
   "Lathril, Blade of the Elves": {
     style: "aggro",
     summary: "poser beaucoup d'Elfes accélérateurs, les renforcer avec les seigneurs, puis drainer avec Lathril (dix Elfes engagés) ou attaquer avec Ezuri",
@@ -265,6 +285,11 @@ export const PLANS: Record<string, GamePlan> = {
     style: "aggro",
     summary: "poser Giada tôt, enchaîner des Anges de plus en plus gros et frapper dans les airs en gagnant des points de vie",
     engine: ["Giada, Font of Hope", "Lyra Dawnbringer", "Righteous Valkyrie", "Archangel of Thune", "Herald of War", "Exemplar of Light", "Sephara, Sky's Blade", "Emeria Shepherd", "Serra's Emissary"],
+  },
+  "Gishath, Sun's Avatar": {
+    style: "aggro",
+    summary: "accélérer le mana, poser Gishath puis des Dinosaures qui piétinent (chaque attaque en ramène d'autres : Gishath, Ghalta and Mavren, Quartzwood Crasher, Rhonas), les équiper avec Embercleave et frapper fort",
+    engine: ["Gishath, Sun's Avatar", "Ghalta and Mavren", "Quartzwood Crasher", "Regisaur Alpha", "Palani's Hatcher", "Bonehoard Dracosaur", "God-Eternal Rhonas", "Embercleave", "Mana Reflection", "Mirari's Wake", "Intrepid Paleontologist", "Regal Behemoth"],
   },
   "Isshin, Two Heavens as One": {
     style: "aggro",

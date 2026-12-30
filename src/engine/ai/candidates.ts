@@ -3,7 +3,7 @@ import { isActive, sameTeam, isOpponent } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
 import { toughness, battlefieldOf, isCreature, cardData, isLand, hasKeyword, power } from "../characteristics.ts";
 import { planAutoTap, abilityList, cannotActivate, manaOptions, planManaPayment, altModes, playableExile, canAttack, canCastNow, spellManaCost, additionalCost, stackItemSpecs } from "../game.ts";
-import { costOf, type AbilityCost } from "../cardScripts.ts";
+import { costOf, scriptFor, type AbilityCost } from "../cardScripts.ts";
 import { parseCost } from "../mana.ts";
 import { type TargetSpec, possibleTargets } from "../targets.ts";
 import { saiForbidden } from "../aiSai.ts";
@@ -337,6 +337,16 @@ export function castCandidates(db: CardDb, s: GameState, me: number, instantOnly
       if (inst.name === "Stargaze") x = Math.min(x, p.life - 6, Math.floor(p.library.length / 2) - 2);
       if (inst.name === "Mind into Matter") x = Math.min(x, p.library.length - 3);
       if (hasX && x <= 0) continue;
+      // Blight X (Soul Immolation) : X marqueurs -1/-1 sur sa créature la plus robuste, qui doit survivre.
+      const blight = !mode && safe(() => !!scriptFor(db, card).spell?.blightX, false);
+      let blightPick: string | undefined;
+      if (blight) {
+        const mine = battlefieldOf(s, me).filter((c) => safe(() => isCreature(cardData(db, c)), false));
+        const best = mine.sort((u, v) => safe(() => toughness(db, s, v) - toughness(db, s, u), 0))[0];
+        x = best ? Math.min(safe(() => toughness(db, s, best), 0) - 1, 6) : 0;
+        if (x < 2) continue;
+        blightPick = best.iid;
+      }
       const taps = payWith(spellBoosts, (t) => planAutoTap(db, t, me, iid, x, mode)?.map((m): Action => ({ type: "tapForMana", player: me, iid: m.iid, color: m.color })) ?? null);
       if (!taps) continue;
       let costChoices: string[] | undefined;
@@ -344,7 +354,7 @@ export function castCandidates(db: CardDb, s: GameState, me: number, instantOnly
       if (extra) {
         const pool = extra.zone === "hand" ? p.hand : battlefieldOf(s, me).map((i) => i.iid);
         const ok = pool.filter((c) => c !== iid && safe(() => extra.filter(db, s, s.cards[c], inst), false));
-        const pick = cheapest(db, s, ok, extra.count ?? 1);
+        const pick = blightPick && ok.includes(blightPick) ? [blightPick] : cheapest(db, s, ok, extra.count ?? 1);
         if (!pick) continue;
         costChoices = pick;
       }

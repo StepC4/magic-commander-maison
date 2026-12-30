@@ -212,6 +212,7 @@ export function commanderIdentity(db: CardDb, state: GameState, player: number):
 export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): ManaAbility[] {
   if (isMoonLand(db, state, inst)) return [{ colors: ["R"], amount: 1 }];
   if (isToxicLand(db, state, inst)) return [{ colors: WUBRG, amount: 1 }]; // Toxicrene
+  if (inst.songForest && inst.zone === "battlefield") return [{ colors: ["G"], amount: 1 }]; // Song of the Dryads : Forêt
   if (inst.suppressed && !inst.typeOverride) return [];
   const card = cardData(db, inst);
   const out: ManaAbility[] = [...manaAbilities(card)];
@@ -237,6 +238,11 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     const n = battlefieldOf(state, inst.controller).filter((i) => cardData(db, i).typeLine.includes("Enchantment")).length;
     if (n > 0) anyColor(n);
   }
+  // Howlsquad Heavy : à vitesse maximale, {T} : {R} par Gobelin que l'on contrôle.
+  if (card.name === "Howlsquad Heavy" && inst.zone === "battlefield" && (state.players[inst.controller].speed ?? 0) >= 4) {
+    const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasCreatureType(db, state, i, "Goblin")).length;
+    if (n > 0) out.push({ colors: ["R"], amount: n });
+  }
   // Ilysian Caryatid : deux manas d'une couleur si on contrôle une créature de force 4 ou plus.
   if (/^\{T\}: Add one mana of any color\. If you control a creature with power 4 or greater, add two/m.test(text)) {
     anyColor(battlefieldOf(state, inst.controller).some((i) => isCreature(cardData(db, i)) && power(db, state, i) >= 4) ? 2 : 1);
@@ -259,6 +265,11 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
   if (perDefender) {
     const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasKeyword(db, state, i, "Defender")).length;
     if (n > 0) out.push({ colors: [perDefender[1] as ManaColor], amount: n });
+  }
+  // Jurassic Park : {G} par Dinosaure que l'on contrôle.
+  if (/^\{T\}: Add \{G\} for each Dinosaur you control\./m.test(text)) {
+    const n = battlefieldOf(state, inst.controller).filter((i) => isCreature(cardData(db, i)) && hasCreatureType(db, state, i, "Dinosaur")).length;
+    if (n > 0) out.push({ colors: ["G"], amount: n });
   }
   // Throne of Eldraine : quatre manas de la couleur choisie, pour des sorts monocolores de cette couleur.
   if (/^\{T\}: Add four mana of the chosen color\. Spend this mana only to cast monocolored spells of that color\./m.test(text) && inst.chosenColor) out.push({ colors: [inst.chosenColor], amount: 4, only: `mono:${inst.chosenColor}` });
@@ -589,7 +600,7 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
 
 /** Phyrexian Revoker : les capacités activées des sources du nom choisi ne peuvent pas être activées. */
 export function revoked(db: CardDb, state: GameState, inst: CardInstance, mana = true): boolean {
-  if (karnLocked(db, state, inst) || myrelLocked(db, state, inst) || linvalaLocked(db, state, inst)) return true;
+  if (karnLocked(db, state, inst) || myrelLocked(db, state, inst) || linvalaLocked(db, state, inst) || clarionLocked(db, state, inst)) return true;
   const name = cardData(db, inst).name;
   return state.battlefield.some((i) => {
     const r = state.cards[i];
@@ -598,12 +609,23 @@ export function revoked(db: CardDb, state: GameState, inst: CardInstance, mana =
   });
 }
 
+/** Clarion Conqueror : les capacités activées des artefacts, créatures et planeswalkers (mana comprises) ne peuvent pas être activées. */
+export function clarionLocked(db: CardDb, state: GameState, inst: CardInstance): boolean {
+  if (inst.zone !== "battlefield") return false;
+  const c = cardData(db, inst);
+  if (!isArtifact(c) && !isCreature(c) && !isPlaneswalker(c)) return false;
+  return state.battlefield.some((i) => {
+    const k = state.cards[i];
+    return !!k && k.name === "Clarion Conqueror" && !abilitiesLost(db, state, k);
+  });
+}
+
 /** Myrel, Shield of Argive : pendant le tour de son contrôleur, les adversaires n'activent pas de capacités d'artefacts, de créatures ou d'enchantements. */
 export function myrelLocked(db: CardDb, state: GameState, inst: CardInstance): boolean {
   if (inst.zone !== "battlefield" || !/Artifact|Creature|Enchantment/.test(cardData(db, inst).typeLine)) return false;
   return state.battlefield.some((i) => {
     const m = state.cards[i];
-    return !!m && m.name === "Myrel, Shield of Argive" && isActive(state, m.controller) && isOpponent(state, m.controller, inst.controller) && !abilitiesLost(db, state, m);
+    return !!m && (m.name === "Myrel, Shield of Argive" || m.name === "Grand Abolisher") && isActive(state, m.controller) && isOpponent(state, m.controller, inst.controller) && !abilitiesLost(db, state, m);
   });
 }
 
@@ -729,6 +751,10 @@ export function tapForMana(db: CardDb, state: GameState, player: number, iid: st
     const gauntlets = state.battlefield.filter((i) => state.cards[i]?.name === "Gauntlet of Power" && state.cards[i].chosenColor === color && !abilitiesLost(db, state, state.cards[i])).length;
     if (gauntlets) p.manaPool[color] += gauntlets;
   }
+  // Regal Behemoth : un terrain engagé pour du mana pendant que son contrôleur est le monarque donne un mana de plus
+  // (de la couleur produite ; le mana de n'importe quelle couleur ne se choisit pas au milieu d'un paiement).
+  if (isLand(card) && state.monarch === player && battlefieldOf(state, player).some((c) => c.name === "Regal Behemoth" && !abilitiesLost(db, state, c)))
+    p.manaPool[color]++;
   if (isCreature(card)) badgermole(db, state, player);
   // High Tide : chaque Île engagée pour du mana donne {U} de plus (par exemplaire résolu ce tour-ci ; ce mana ne vient pas d'une source neige).
   if (state.highTide?.turn === state.turn && isLand(card) && (card.typeLine.includes("Island") || addedLandTypes(db, state, inst).includes("Island"))) {

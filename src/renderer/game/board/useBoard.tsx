@@ -455,7 +455,7 @@ export function useBoard({ initial, net, onQuit, onProgress, onReplay, onRoom, d
       setMode({ kind: "cost", iid: inst.iid, index: -1, n: extra.count ?? 1, zone: extra.zone, label: `Choisis ${extra.label}`, chosen: [], castMode, forCast: true });
       return;
     }
-    const lifeX = !castMode && !!scriptFor(db, card).spell?.lifeX;
+    const lifeX = !castMode && (!!scriptFor(db, card).spell?.lifeX || !!scriptFor(db, card).spell?.blightX);
     if ((lifeX || parseCost(spellManaCost(db, inst, castMode)).x > 0) && chosenX === undefined) {
       setMode({ kind: "x", iid: inst.iid, value: 1, purpose: { what: "cast", castMode, costChoices } });
       return;
