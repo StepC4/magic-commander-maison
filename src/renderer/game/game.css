@@ -232,3 +232,5 @@ button.big { padding: 10px 20px; font-size: 16px; align-self: flex-start; }
 .chat-quick button { font-size: 12px; padding: 2px 8px; }
 .chat-form { display: flex; gap: 4px; }
 .chat-form input { flex: 1; min-width: 0; }
+.mode-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; padding: 4px 8px; border: 1px solid var(--border, #555); border-radius: 6px; }
+.mode-check input { width: 16px; height: 16px; }

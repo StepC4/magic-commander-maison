@@ -412,7 +412,7 @@ defineCard("Farewell", {
     targets: [],
     summary: "Choisis un ou plusieurs modes : exiler tous les artefacts, toutes les créatures, tous les enchantements, tous les cimetières.",
     resolve: ({ state, controller }) =>
-      ask(state, { kind: "chooseMode", player: controller, prompt: "Farewell : choisis un ou plusieurs modes", modes: FAREWELL_MODES.map((m) => m.label), key: "vjFarewell", data: {} }),
+      ask(state, { kind: "chooseMode", player: controller, prompt: "Farewell : choisis un ou plusieurs modes", modes: FAREWELL_MODES.map((m) => m.label), key: "vjFarewell", data: { checks: FAREWELL_PARTS, masks: FAREWELL_MODES.map((m) => m.mask) } }),
   },
 });
 defineChoice("vjFarewell", (db, state, _player, answer) => {

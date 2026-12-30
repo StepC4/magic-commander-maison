@@ -409,7 +409,7 @@ defineCard("Black Market Connections", {
           prompt: "Black Market Connections : choisis un ou plusieurs modes",
           modes: BMC_MODES.map((m) => m.label),
           key: "blackMarket",
-          data: {},
+          data: { checks: BMC_PARTS, masks: BMC_MODES.map((m) => m.mask) },
         }),
     },
   ],

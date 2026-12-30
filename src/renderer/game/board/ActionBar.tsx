@@ -1,4 +1,5 @@
 // Table de jeu : barre d'actions (priorité, attaques, blocages, choix) et barre des boucles.
+import { useState } from "react";
 import { db } from "../../db.ts";
 import { decider, canAttack, activatedAbilities, spellManaCost } from "../../../engine/game.ts";
 import { cardData, power } from "../../../engine/characteristics.ts";
@@ -183,6 +184,17 @@ export function makeActionBar(b: Board) {
           </button>
           <button onClick={() => dispatch({ type: "choose", player: viewer, yes: false })}>Non</button>
         </div>
+      );
+    }
+    if (pending?.kind === "chooseMode" && Array.isArray(pending.data.checks) && Array.isArray(pending.data.masks)) {
+      return (
+        <ModeChecklist
+          key={pending.key + pending.prompt}
+          prompt={pending.prompt}
+          checks={pending.data.checks as string[]}
+          masks={pending.data.masks as number[]}
+          onValidate={(mode) => dispatch({ type: "choose", player: viewer, mode })}
+        />
       );
     }
     if (pending?.kind === "chooseMode") {
@@ -371,4 +383,23 @@ export function makeLoopBar(b: Board) {
     );
   };
   return loopBar;
+}
+
+/** Cartes à modes « un ou plusieurs » : une case à cocher par mode (la réponse reste l'index de la combinaison). */
+function ModeChecklist({ prompt, checks, masks, onValidate }: { prompt: string; checks: string[]; masks: number[]; onValidate: (mode: number) => void }) {
+  const [mask, setMask] = useState<number>(masks[0] ?? 1);
+  const idx = masks.indexOf(mask);
+  return (
+    <div className="action-bar mode-checklist">
+      <span>{prompt}</span>
+      {checks.map((label, k) => (
+        <label key={k} className="mode-check">
+          <input type="checkbox" checked={(mask & (1 << k)) !== 0} onChange={() => setMask(mask ^ (1 << k))} /> {label}
+        </label>
+      ))}
+      <button className="primary" disabled={idx < 0} onClick={() => onValidate(idx)}>
+        Valider
+      </button>
+    </div>
+  );
 }
