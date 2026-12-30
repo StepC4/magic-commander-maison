@@ -61,7 +61,7 @@ export function makeActionBar(b: Board) {
         <div className="action-bar">
           <span>
             Valeur de X pour {state.cards[mode.iid].name}
-            {mode.purpose.what === "cast" && !mode.purpose.castMode && scriptFor(db, cardData(db, state.cards[mode.iid])).spell?.lifeX ? " (points de vie à payer)" : ""} :
+            {mode.purpose.what === "cast" && !mode.purpose.castMode && scriptFor(db, cardData(db, state.cards[mode.iid])).spell?.lifeX ? " (points de vie à payer)" : scriptFor(db, cardData(db, state.cards[mode.iid])).spell?.blightX ? " (blight : marqueurs -1/-1)" : ""} :
           </span>
           <input type="number" min={0} value={mode.value} style={{ width: 70 }} onChange={(e) => setMode({ ...mode, value: Math.max(0, parseInt(e.target.value, 10) || 0) })} />
           <button

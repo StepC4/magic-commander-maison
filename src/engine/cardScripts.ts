@@ -347,9 +347,11 @@ export interface SpellScript {
   /** Coût supplémentaire obligatoire (Deadly Dispute). */
   additional?: AdditionalCost;
   /** « En coût supplémentaire, vous pouvez sacrifier autant de … que vous voulez » (Plumb the Forbidden) : item.data.sacrificed = leur nombre. */
-  sacrificeAny?: { label: string; filter(db: CardDb, state: GameState, inst: CardInstance): boolean };
+  sacrificeAny?: { label: string; /** Engager des permanents dégagés au lieu de les sacrifier (Burn at the Stake). */ tap?: boolean; filter(db: CardDb, state: GameState, inst: CardInstance): boolean };
   /** Coût supplémentaire « payer X points de vie » : X est choisi au lancement (Toxic Deluge). */
   lifeX?: boolean;
+  /** Coût supplémentaire « blight X » (Soul Immolation) : X est choisi au lancement, puis X marqueurs -1/-1 sont mis sur la créature choisie en coût supplémentaire (additional) ; X ne dépasse pas la plus grande endurance de tes créatures. */
+  blightX?: boolean;
   /** Coût de mana du sort lancé normalement, s'il diffère du coût imprimé (sorts à options payantes : Spree). */
   baseCost?: string;
   /** Exil facultatif de cartes de la main au lancement : chacune réduit le coût (March of Swirling Mist). */
@@ -405,6 +407,8 @@ export interface HostEffect {
   animated?: NonNullable<CardInstance["animated"]>;
   /** La créature enchantée perd toutes ses autres capacités. */
   loseAbilities?: boolean;
+  /** Le permanent enchanté est un terrain Forêt incolore (Song of the Dryads). */
+  forestLand?: boolean;
 }
 
 export interface CardScript {

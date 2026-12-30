@@ -3,7 +3,7 @@ import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { entryLoyalty } from "../ops.ts";
 import { scriptFor, defineChoice, type EffectCtx, type TriggeredAbility } from "../cardScripts.ts";
 import { ask } from "../effects.ts";
-import { isPhyrexianCard, power, cardData, hasCreatureType, abilitiesLost, isCreature, grantsFor, subtypes, cardHasType, isInstant, isSorcery, isLand, isSliverCard, battlefieldOf, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
+import { isPhyrexianCard, power, toughness, cardData, hasCreatureType, abilitiesLost, isCreature, grantsFor, subtypes, cardHasType, isInstant, isSorcery, isLand, isSliverCard, battlefieldOf, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
 import { emit, abilityByKey } from "../events.ts";
 import { parseCost, poolTotal } from "../mana.ts";
 import { canBeSacrificed, moveSacrificed, lifeLocked, payLife, addCounters, log, moveCard, describeTarget, playerName, createToken } from "../ops.ts";
@@ -52,10 +52,10 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   // Évasion (exiler N cartes de son cimetière) et exil facultatif de cartes de la main : choisis avant de payer.
   const exileHand = !mode ? spell?.exileHand : undefined;
   const sacAny = !mode ? spell?.sacrificeAny : undefined;
-  const sacPool = sacAny ? Object.values(state.cards).filter((c) => c.zone === "battlefield" && c.controller === player && c.iid !== iid && canBeSacrificed(c) && sacAny.filter(db, state, c)).map((c) => c.iid) : [];
+  const sacPool = sacAny ? Object.values(state.cards).filter((c) => c.zone === "battlefield" && c.controller === player && c.iid !== iid && (sacAny.tap ? !c.tapped : canBeSacrificed(c)) && sacAny.filter(db, state, c)).map((c) => c.iid) : [];
   const sacrificed = costChoices.filter((c) => sacPool.includes(c));
   if (sacPool.length && state.delveAsked !== iid) {
-    ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : choisis ${sacAny!.label} à sacrifier (autant que tu veux, aucune possible).`, options: sacPool, min: 0, max: sacPool.length, key: "delve", data: { iid, x, targets, mode } });
+    ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : choisis ${sacAny!.label} à ${sacAny!.tap ? "engager" : "sacrifier"} (autant que tu veux, aucune possible).`, options: sacPool, min: 0, max: sacPool.length, key: "delve", data: { iid, x, targets, mode } });
     return;
   }
   const pool = alt?.escape ? p.graveyard.filter((c) => c !== iid) : exileHand ? p.hand.filter((c) => c !== iid && exileHand.filter(db, state, state.cards[c])) : [];
@@ -93,6 +93,11 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
           extra.filter(db, state, state.cards[c], inst),
       );
     if (!ok) throw new RuleError(`Choisis ${extra.label}.`);
+    // Blight X : X ne peut pas dépasser la plus grande endurance parmi tes créatures.
+    if (spell?.blightX && !mode) {
+      const top = Math.max(0, ...battlefieldOf(state, player).filter((c) => isCreature(cardData(db, c))).map((c) => toughness(db, state, c)));
+      if (x < 1 || x > top) throw new RuleError(`Blight X : X doit être entre 1 et ${top} (la plus grande endurance de tes créatures).`);
+    }
   }
   // Terror of the Peaks : les sorts adverses qui le ciblent coûtent 3 PV de plus.
   const lifeTax = targets.filter((t) => t.kind === "card" && state.cards[t.iid]?.name === "Terror of the Peaks" && state.cards[t.iid].controller !== player && !abilitiesLost(db, state, state.cards[t.iid])).length * 3;
@@ -170,7 +175,10 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
     log(state, `${p.name} exile ${exiledToCast.map((c) => state.cards[c]?.name).join(", ")} (coût de ${inst.name}).`);
     for (const c of exiledToCast) moveCard(state, c, "exile");
   }
-  if (sacrificed.length) {
+  if (sacrificed.length && sacAny?.tap) {
+    log(state, `${p.name} engage ${sacrificed.map((c) => state.cards[c]?.name).join(", ")} (coût de ${inst.name}).`);
+    for (const c of sacrificed) state.cards[c].tapped = true;
+  } else if (sacrificed.length) {
     log(state, `${p.name} sacrifie ${sacrificed.map((c) => state.cards[c]?.name).join(", ")} (coût de ${inst.name}).`);
     for (const c of sacrificed) moveSacrificed(state, c);
   }
@@ -180,6 +188,11 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
       if (extra.tap) {
         c.tapped = true;
         log(state, `${p.name} engage ${c.name} (coût).`);
+        continue;
+      }
+      if (spell?.blightX && !mode) {
+        log(state, `${p.name} met ${x} marqueur(s) -1/-1 sur ${c.name} (blight ${x}, coût supplémentaire).`);
+        addCounters(state, c.iid, "-1/-1", x, true);
         continue;
       }
       if (extra.toHand) {
@@ -280,6 +293,7 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
   const o = state.players[inst.owner];
   const from = inst.zone === "command" ? o.command : inst.zone === "library" ? o.library : inst.zone === "exile" ? o.exile : inst.zone === "graveyard" ? o.graveyard : o.hand;
   const tomb = !!inst.playable?.tomb;
+  const finality = !!inst.playable?.finality;
   if (tomb) for (const g of state.players[inst.owner].graveyard) if (state.cards[g]?.playable?.tomb) delete state.cards[g].playable;
   delete inst.playable;
   // Necromancy : lancé à un moment où l'on n'aurait pas pu lancer un rituel ?
@@ -310,6 +324,8 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
   if (!isCreature(spellCard)) p.noncreatureCast = { turn: state.turn, n: (p.noncreatureCast?.turn === state.turn ? p.noncreatureCast.n : 0) + 1 };
   if (isCreature(spellCard) && hasCreatureType(db, state, inst, "Human")) p.humanCast = { turn: state.turn, n: (p.humanCast?.turn === state.turn ? p.humanCast.n : 0) + 1 };
   delete p.affinityTurn;
+  // World War Hulk : le prochain sort de créature rouge ou verte de ce tour (lancé sans payer ou non) épuise l'effet.
+  if (p.hulkFree && (p.hulkFree.turn !== state.turn || (isCreature(spellCard) && (spellCard.colors.includes("R" as never) || spellCard.colors.includes("G" as never))))) delete p.hulkFree;
   // Quicken et Progenitor's Icon : le flash accordé ne sert qu'au prochain sort concerné.
   if (isSorcery(spellCard)) delete p.quickenTurn;
   if (p.flashType?.turn === state.turn && p.flashType.types.some((t) => hasCreatureType(db, state, inst, t))) delete p.flashType;
@@ -321,7 +337,7 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
     targets,
     x,
     label: inst.name + (mode ? ` (${findAlt(db, cardData(db, inst), mode)?.label ?? mode})` : "") + (x ? ` (X=${x})` : "") + (targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""),
-    ...(fromHand || tomb ? { data: { ...(fromHand ? { fromHand: true } : {}), ...(tomb ? { tomb: true } : {}) } } : {}),
+    ...(fromHand || tomb || finality ? { data: { ...(fromHand ? { fromHand: true } : {}), ...(tomb ? { tomb: true } : {}), ...(finality ? { finality: true } : {}) } } : {}),
   };
   if (spellCard.colors.length >= 2) p.multicolorCast = { turn: state.turn, n: (p.multicolorCast?.turn === state.turn ? p.multicolorCast.n : 0) + 1 };
   const shield = p.nextUncounterable;
@@ -621,6 +637,8 @@ export function finishPermanentSpell(db: CardDb, state: GameState, item: StackIt
   inst.wasCast = true;
   if (item.x) inst.castX = item.x;
   if (item.data?.haste) inst.grants.push("Haste");
+  // Intrepid Paleontologist : un Dinosaure lancé depuis l'exil arrive avec un marqueur de finalité.
+  if (item.data?.finality) inst.counters.finality = 1;
   // Osteomancer Adept : lancée en fourrageant, la créature arrive avec un marqueur de finalité.
   if (mode?.startsWith("forage")) inst.counters.finality = 1;
   // The Tomb of Aclazotz : un marqueur de finalité, et c'est un Vampire en plus de ses autres types.

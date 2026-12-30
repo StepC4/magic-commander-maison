@@ -499,7 +499,7 @@ defineCard("Ravenous Tyrannosaurus", {
 defineChoice("devour", (db, state, player, answer, data) => {
   const ids = (answer.iids ?? []).filter((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player && i !== data.iid);
   for (const i of ids) sacrifice(state, i);
-  if (ids.length && alive(state, data.iid as string)) addCounters(state, data.iid as string, "+1/+1", ids.length * (data.n as number));
+  if (ids.length && alive(state, data.iid as string)) addCounters(state, data.iid as string, "+1/+1", ids.length * ((data.n as number) || ids.length));
   void db;
 });
 defineChoice("pzRavenous", (db, state, _p, answer, data) => {

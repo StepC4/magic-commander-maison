@@ -111,9 +111,14 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     to = "exile";
     (state.delayed ??= []).push({ key: "returnFromExile", controller: inst.controller, data: { iids: [iid] } });
   }
+  // Liesa, Forgotten Archangel : une créature adverse qui devrait mourir est exilée à la place.
+  if (fromZone === "battlefield" && to === "graveyard" && opsDb && isCreature(cardData(opsDb, inst)) && state.battlefield.some((i) => state.cards[i]?.name === "Liesa, Forgotten Archangel" && !state.cards[i].suppressed && state.cards[i].iid !== iid && isOpponent(state, state.cards[i].controller, inst.controller))) {
+    to = "exile";
+    log(state, `${inst.name} est exilée au lieu de mourir (Liesa, Forgotten Archangel).`);
+  }
   // Commandant au cimetière ou en exil : son propriétaire peut le remettre dans la zone de commandement (on lui demande).
   // Folie (Markov Baron) : une carte défaussée part en exil, d'où elle peut être lancée.
-  const madness = fromZone === "hand" && to === "graveyard" && (inst.name === "Markov Baron" || inst.name === "Emrakul, the World Anew");
+  const madness = fromZone === "hand" && to === "graveyard" && (inst.name === "Markov Baron" || inst.name === "Emrakul, the World Anew" || inst.name === "Shadowgrange Archfiend");
   if (madness) to = "exile";
   // Valgavoth : une carte qu'un adversaire de Valgavoth ne contrôle pas pour lui et qui irait dans le cimetière d'un adversaire est exilée.
   let eater: CardInstance | undefined;
@@ -168,6 +173,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   if (fromZone !== "stack") delete inst.thiefGift;
   delete inst.encoded;
   delete inst.chosenNumber;
+  delete inst.chosenPlayers;
   delete inst.basePT;
   if (to !== "exile") delete inst.rebound;
   if (to !== "exile") delete inst.paradigm;
@@ -302,13 +308,14 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
       pl.landsEntered = { turn: state.turn, n: (pl.landsEntered?.turn === state.turn ? pl.landsEntered.n : 0) + 1 };
     }
     if (opsDb && isCreature(cardData(opsDb, inst))) noteCreatureEntered(state, inst.controller);
+    if (opsDb && isCreature(cardData(opsDb, inst)) && hasCreatureType(opsDb, state, inst, "Goblin")) noteGoblinEntered(state, inst.controller);
     state.events.push({ kind: "etb", iid, player: inst.controller, from: fromZone });
     // Dévorement : « en arrivant », on peut sacrifier des créatures (choix traité par cards/pantlaza.ts).
-    const devour = opsDb && /^Devour (\d+)/m.exec(cardData(opsDb, inst).oracleText);
+    const devour = opsDb && /^Devour (\d+|X)/m.exec(cardData(opsDb, inst).oracleText);
     if (devour) {
       const options = state.battlefield.filter((i) => i !== iid && state.cards[i].controller === inst.controller && isCreature(cardData(opsDb!, state.cards[i])));
       if (options.length) {
-        const p = { kind: "choosePermanents" as const, player: inst.controller, prompt: `${inst.name} : dévorement ${devour[1]}, quelles créatures sacrifier ?`, options, min: 0, max: options.length, key: "devour", data: { iid, n: Number(devour[1]) } };
+        const p = { kind: "choosePermanents" as const, player: inst.controller, prompt: `${inst.name} : dévorement ${devour[1]}, quelles créatures sacrifier ?`, options, min: 0, max: options.length, key: "devour", data: { iid, n: devour[1] === "X" ? 0 : Number(devour[1]) } };
         if (state.pending) state.queue.push(p);
         else state.pending = p;
       }
@@ -342,6 +349,12 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
 function noteCreatureEntered(state: GameState, player: number) {
   const pl = state.players[player];
   if (pl) pl.creaturesEntered = { turn: state.turn, n: (pl.creaturesEntered?.turn === state.turn ? pl.creaturesEntered.n : 0) + 1 };
+}
+
+/** Compte un Gobelin arrivé sous le contrôle de ce joueur ce tour-ci (Hobgoblin Bandit Lord). */
+function noteGoblinEntered(state: GameState, player: number) {
+  const pl = state.players[player];
+  if (pl) pl.goblinsEntered = { turn: state.turn, n: (pl.goblinsEntered?.turn === state.turn ? pl.goblinsEntered.n : 0) + 1 };
 }
 
 /** Pose une question oui/non au joueur (à la suite des choix déjà en attente). */
@@ -446,6 +459,7 @@ function createBaseToken(state: GameState, controller: number, def: Card, n: num
     state.battlefield.push(iid);
     mimicBonus(state, state.cards[iid]);
     if (/\bCreature\b/.test(def.typeLine)) noteCreatureEntered(state, controller);
+    if (/\bCreature\b/.test(def.typeLine) && opsDb && hasCreatureType(opsDb, state, state.cards[iid], "Goblin")) noteGoblinEntered(state, controller);
     state.events.push({ kind: "etb", iid, player: controller });
     state.events.push({ kind: "tokenCreated", iid, player: controller });
     ids.push(iid);
@@ -719,6 +733,7 @@ function counterDoublers(state: GameState, inst: CardInstance, kind: string): nu
     const name = cardData(opsDb, src).name;
     if ((name === "Branching Evolution" || name === "The Earth Crystal") && kind === "+1/+1") n++;
     // « If you would put » : le joueur qui pose les marqueurs (celui qui résout l'effet, sinon le contrôleur).
+    if (name === "Loading Zone") n++; // « deux fois plus de marqueurs de chaque sorte » sur une créature que l'on contrôle
     if (name === "Dr. Joseph M'Benga" && (resolver ?? inst.controller) === src.controller) n++;
   }
   return n;
@@ -942,7 +957,7 @@ export function cantGainLife(state: GameState, player: number): boolean {
   return state.battlefield.some((i) => {
     const c = state.cards[i];
     // Knight of Dusk's Shadow : les adversaires de son contrôleur ne gagnent pas de points de vie.
-    if (c?.name === "Knight of Dusk's Shadow" && !c.suppressed && isOpponent(state, c.controller, player)) return true;
+    if ((c?.name === "Knight of Dusk's Shadow" || c?.name === "Archfiend of Despair") && !c.suppressed && isOpponent(state, c.controller, player)) return true;
     return !!c && !c.suppressed && c.enchantedPlayer !== undefined && teamOf(state, player).includes(c.enchantedPlayer) && (opsDb ? cardData(opsDb, c).name : c.name) === "Grievous Wound";
   });
 }
@@ -983,6 +998,13 @@ function recordLoss(state: GameState, player: number, amount: number) {
   if (amount <= 0 || !p) return;
   p.lifeLost = { turn: state.turn, n: lifeLostThisTurn(state, player) + amount };
   state.events.push({ kind: "lifeLost", player, amount });
+  // Vitesse : pendant son tour, un adversaire perd des points de vie → la vitesse du joueur actif augmente (une fois par tour).
+  for (const q of state.players) {
+    if (!q.speed || q.lost || !isActive(state, q.id) || !isOpponent(state, q.id, player) || q.speedTurn === state.turn || q.speed >= 4) continue;
+    q.speed++;
+    q.speedTurn = state.turn;
+    log(state, `${q.name} : vitesse ${q.speed}.`);
+  }
 }
 
 /** Cartes d'un joueur mises dans son cimetière ce tour-ci, d'où qu'elles viennent. */
@@ -1205,10 +1227,13 @@ function modifyDamage(state: GameState, db: CardDb, source: CardInstance | null,
     const name = cardData(db, p).name;
     // Torbran : les sources rouges de son contrôleur infligent 2 blessures de plus aux adversaires et à leurs permanents.
     if (name === "Torbran, Thane of Red Fell" && source && ctrl === p.controller && victim !== undefined && isOpponent(state, p.controller, victim) && cardData(db, source).colors.includes("R" as never)) add += 2;
+    // Gisela, Blade of Goldnight : les blessures à un adversaire ou à ses permanents sont doublées.
+    if (name === "Gisela, Blade of Goldnight" && victim !== undefined && isOpponent(state, p.controller, victim)) mult *= 2;
     const toOpponent = !combat && ctrl === p.controller && victim !== undefined && victim !== p.controller;
     if (name === "Dictate of the Twin Gods") mult *= 2;
     else if (name === "Fiery Emancipation" && ctrl === p.controller) mult *= 3;
     else if (name === "Angrath's Marauders" && source && ctrl === p.controller) mult *= 2;
+    else if (name === "City on Fire" && source && ctrl === p.controller) mult *= 3;
     else if (name === "Solphim, Mayhem Dominus" && toOpponent) mult *= 2;
     else if (name === "Artist's Talent" && (p.classLevel ?? 1) >= 3 && toOpponent) add += 2;
     // Disciples of the Inferno : les sources non-créatures de son contrôleur infligent 2 de plus à une créature, une bataille ou un adversaire.
@@ -1232,6 +1257,14 @@ function modifyDamage(state: GameState, db: CardDb, source: CardInstance | null,
 function preventSome(db: CardDb, state: GameState, target: Target, amount: number): number {
   const holder = target.kind === "player" ? state.players[target.player] : state.cards[target.iid];
   if (!holder) return amount;
+  // Gisela, Blade of Goldnight : la moitié (arrondie au-dessus) des blessures à son contrôleur et à ses permanents est prévenue.
+  const victim = target.kind === "player" ? target.player : state.cards[target.iid]?.controller;
+  if (victim !== undefined && state.battlefield.some((i) => state.cards[i]?.name === "Gisela, Blade of Goldnight" && !state.cards[i].suppressed && state.cards[i].controller === victim)) {
+    const n = Math.ceil(amount / 2);
+    amount -= n;
+    log(state, `${n} blessure(s) prévenue(s) (Gisela, Blade of Goldnight).`);
+    if (amount <= 0) return 0;
+  }
   if (holder.prevent) {
     const n = Math.min(holder.prevent, amount);
     holder.prevent -= n;
@@ -1243,6 +1276,14 @@ function preventSome(db: CardDb, state: GameState, target: Target, amount: numbe
     if (inst && isCreature(cardData(db, inst)) && hasCreatureType(db, state, inst, "Sliver")) {
       const absorb = state.battlefield.filter((i) => state.cards[i]?.name === "Lymph Sliver" && !state.cards[i].suppressed).length;
       amount -= Math.min(absorb, amount);
+    }
+  }
+  // Temple Altisaur : les blessures infligées à un autre Dinosaure de son contrôleur sont prévenues, sauf 1.
+  if (target.kind === "card" && amount > 1) {
+    const inst = state.cards[target.iid];
+    if (inst?.zone === "battlefield" && isCreature(cardData(db, inst)) && hasCreatureType(db, state, inst, "Dinosaur") && state.battlefield.some((i) => i !== inst.iid && state.cards[i]?.name === "Temple Altisaur" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i]))) {
+      log(state, `${amount - 1} blessure(s) prévenue(s) (Temple Altisaur) : ${inst.name} n'en subit qu'une.`);
+      amount = 1;
     }
   }
   return amount;
@@ -1258,6 +1299,8 @@ function damagePrevented(state: GameState, db: CardDb, source: CardInstance | nu
   if (combat && (source?.grants.includes("NoCombatDamage") || (target.kind === "card" && state.cards[target.iid]?.grants.includes("NoCombatDamage")))) return true;
   // Arachnogenesis : les créatures qui ne sont pas des Araignées n'infligent pas de blessures de combat ce tour-ci.
   if (combat && state.fogNonSpider === state.turn && source && !cardData(db, source).typeLine.includes("Spider")) return true;
+  // Galadhrim Ambush : les créatures qui ne sont pas des Elfes n'infligent pas de blessures de combat ce tour-ci.
+  if (combat && state.fogNonElf === state.turn && source && !hasCreatureType(db, state, source, "Elf")) return true;
   // Temporal Isolation : toutes les blessures infligées par la créature enchantée sont prévenues.
   if (source && state.battlefield.some((i) => state.cards[i]?.attachedTo === source.iid && state.cards[i].name === "Temporal Isolation" && !state.cards[i].suppressed)) return true;
   // Serene Sunset : les blessures de combat que ces créatures infligeraient sont prévenues ce tour-ci.

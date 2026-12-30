@@ -75,3 +75,8 @@ import "./wonderland-b.ts";
 import "./wonderland-c.ts";
 import "./wonderland-d.ts";
 import "./wonderland-e.ts";
+import "./krenko.ts";
+import "./gishath.ts";
+import "./kaalia.ts";
+import "./dromoka.ts";
+import "./thromok.ts";

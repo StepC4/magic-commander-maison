@@ -74,6 +74,8 @@ export interface CardInstance {
   typeSwaps?: [string, string][];
   /** Vraska, Betrayal's Sting : le permanent devient un artefact Trésor (il perd ses autres types et capacités). */
   typeOverride?: string;
+  /** Song of the Dryads : ce permanent est un terrain Forêt incolore (synchronisé par syncHostEffects). */
+  songForest?: boolean;
   /** Swift Reconfiguration : le permanent est un artefact Véhicule (créature seulement s'il est piloté). */
   vehicle?: boolean;
   isCommander: boolean;
@@ -84,6 +86,8 @@ export interface CardInstance {
   attachedTo?: string;
   /** Talion : nombre choisi à l'arrivée. */
   chosenNumber?: number;
+  /** Sower of Discord : les deux joueurs choisis à l'arrivée. */
+  chosenPlayers?: number[];
   /** Force et endurance de base fixées jusqu'à la fin du tour (Flatline). */
   basePT?: [number, number];
   /** Rebond : joueur qui pourra relancer la carte à son prochain entretien (Ojer Pakpatiq). */
@@ -181,7 +185,7 @@ export interface CardInstance {
   /** Copie d'un autre permanent (Phyrexian Metamorph) : ses caractéristiques. */
   copied?: Card;
   /** Face cachée (métamorphose, manifestation) : une créature 2/2 sans nom. `cost` = coût pour la retourner face visible (absent = impossible). */
-  faceDown?: { cost?: string };
+  faceDown?: { cost?: string; /** Dissimulation (cloak) : ward {2}. */ ward?: number };
   /** En attente du choix de ce qu'elle copie (ne meurt pas encore comme 0/0). */
   copyPending?: boolean;
   /** Carte double jouée par sa face arrière (terrain). */
@@ -316,6 +320,9 @@ export interface Playable {
   colorlessAsAny?: boolean;
   /** The Tomb of Aclazotz : la créature arrive avec un marqueur de finalité et c'est un Vampire en plus. */
   tomb?: boolean;
+  /** Intrepid Paleontologist : la créature arrive avec un marqueur de finalité ; jouable tant que la source (`via`) reste sur le champ de bataille. */
+  finality?: boolean;
+  via?: string;
 }
 
 /** Mana qui ne peut servir qu'à certains sorts (Sliver Hive, Cavern of Souls). */
@@ -466,6 +473,8 @@ export interface Player {
   energy?: number;
   /** Saheeli : le prochain sort lancé ce tour-ci a l'affinité pour les artefacts. */
   affinityTurn?: number;
+  /** World War Hulk, chapitre I : le prochain sort de créature rouge ou verte de ce tour peut être lancé sans payer son coût de mana. */
+  hulkFree?: { turn: number };
   /** Emblème de Daretti : les artefacts mis au cimetière reviennent à l'étape de fin. */
   darettiEmblem?: boolean;
   /** Le joueur a le bénéfice de la cité (Ascension : dix permanents ou plus ; pour le reste de la partie). */
@@ -534,6 +543,12 @@ export interface Player {
   landsEntered?: { turn: number; n: number };
   /** Créatures arrivées sous son contrôle ce tour-ci, même si elles sont déjà reparties (Lictor, Gargoyle Flock). */
   creaturesEntered?: { turn: number; n: number };
+  /** Vitesse (démarrez vos moteurs !) : 0 ou absente = pas de vitesse, 4 = vitesse maximale. */
+  speed?: number;
+  /** Dernier tour où la vitesse a augmenté. */
+  speedTurn?: number;
+  /** Gobelins arrivés sous son contrôle ce tour-ci (Hobgoblin Bandit Lord). */
+  goblinsEntered?: { turn: number; n: number };
   /** Sorts lancés ce tour-ci dont le coût de mana contient {X} (Zimone, Infinite Analyst). */
   xSpellCast?: { turn: number; n: number };
   /** Irencrag Feat : ce joueur ne peut plus lancer de sort ce tour-ci une fois `n` sorts lancés. */
@@ -713,6 +728,8 @@ export interface GameState {
   counterCostAsked?: { iid: string; picks: Record<string, number> };
   /** Arachnogenesis : jusqu'à la fin de ce tour, les blessures de combat des créatures qui ne sont pas des Araignées sont prévenues. */
   fogNonSpider?: number;
+  /** Galadhrim Ambush : tour pendant lequel les créatures non-Elfes n'infligent pas de blessures de combat. */
+  fogNonElf?: number;
   /** Phases de combat supplémentaires à jouer après la phase de combat en cours (Fear of Missing Out). */
   extraCombat?: number;
   /** Mystic Reflection : les prochaines créatures arrivant ce tour-ci sont des copies. */

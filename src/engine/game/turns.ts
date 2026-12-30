@@ -99,6 +99,8 @@ export function beginTurn(db: CardDb, state: GameState) {
     delete q.drawnIids;
   }
   for (const inst of Object.values(state.cards)) inst.activations = {};
+  // Provocation : prend fin au début du prochain tour du joueur qui a provoqué (sauf provocation permanente d'une aura).
+  for (const inst of Object.values(state.cards)) if (inst.goadedBy !== undefined && inst.goadedBy === state.activePlayer && !inst.goadForever) delete inst.goadedBy;
   log(state, `— Tour ${state.turn} : ${isTwoHeaded(state) ? teamName(state, state.activePlayer) : state.players[state.activePlayer].name} —`);
   // Métal vivant : pendant le tour de son contrôleur, le véhicule est aussi une créature.
   for (const pid of activeTeam(state)) for (const inst of battlefieldOf(state, pid)) livingMetal(db, state, inst);

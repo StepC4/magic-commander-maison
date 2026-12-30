@@ -31,7 +31,7 @@ export function wardCost(db: CardDb, state: GameState, t: CardInstance): WardCos
   // Emblème qui donne le ward (Teferi Akosa of Zhalfir : « Knights you control … have ward {1} »).
   const emblemWard = (state.players[t.controller]?.emblems ?? []).map((e) => emblemStatic(e)).filter((e) => e?.ward && e.appliesTo(db, state, t.controller, t)).map((e) => e!.ward!);
   return {
-    mana: Math.max(lost || !own ? 0 : parseInt(own[1], 10), ...grants.map((g) => g.st.ward ?? 0), ...emblemWard),
+    mana: Math.max(lost || !own ? 0 : parseInt(own[1], 10), t.faceDown?.ward ?? 0, ...grants.map((g) => g.st.ward ?? 0), ...emblemWard),
     life: Math.max(lost || !ownLife ? 0 : parseInt(ownLife[1], 10), ...grants.map((g) => g.st.wardLife ?? 0)),
     discard: !lost && /^Ward—Discard a card\./m.test(text),
     sacrifice: !lost && /^Ward—Sacrifice a legendary artifact or legendary creature\./m.test(text),
