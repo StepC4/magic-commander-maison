@@ -10,6 +10,11 @@ import { manaAbilities } from "./mana.ts";
 import { readCard } from "./reader.ts";
 
 const KEYWORD_LIST = [
+  "plainswalk",
+  "islandwalk",
+  "swampwalk",
+  "mountainwalk",
+  "forestwalk",
   "flying",
   "first strike",
   "double strike",

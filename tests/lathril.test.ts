@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ab, act, answer, cards, expectDeckCovered, harness, mana, named, settle, untilChoice } from "./setup/deck-harness.ts";
-import { power, toughness, hasKeyword } from "../src/engine/characteristics.ts";
+import { power, toughness, hasKeyword, canBlock } from "../src/engine/characteristics.ts";
 import { createToken, tokenDef } from "../src/engine/ops.ts";
 
 const { DECK, ready, take } = harness("lathril-blade-of-the-elves.txt", "Lathril, Blade of the Elves", ["Forest", "Swamp"]);
@@ -28,6 +28,20 @@ describe("deck Lathril", () => {
     expect(power(cards, s, s.cards[tok])).toBe(2);
     expect(hasKeyword(cards, s, s.cards[tok], "Forestwalk")).toBe(true);
     expect(hasKeyword(cards, s, s.cards[tok], "Shroud")).toBe(true);
+  });
+
+  it("Elvish Champion : +1/+1 et traversée des forêts aux autres Elfes, imblocable face à une forêt", () => {
+    const s = ready();
+    const tok = take(s, 1, "Llanowar Elves", "battlefield");
+    take(s, 0, "Elvish Champion", "battlefield"); // concerne aussi les Elfes adverses
+    const blocker = take(s, 0, "Llanowar Elves", "battlefield");
+    take(s, 0, "Forest", "battlefield");
+    expect(power(cards, s, s.cards[tok])).toBe(2);
+    expect(hasKeyword(cards, s, s.cards[tok], "Forestwalk")).toBe(true);
+    expect(canBlock(cards, s, s.cards[blocker], s.cards[tok])).toBe(false); // le défenseur a une forêt
+    for (const i of s.battlefield) if (s.cards[i].controller === 0 && s.cards[i].name === "Forest") s.cards[i].zone = "graveyard";
+    s.battlefield = s.battlefield.filter((i) => s.cards[i].zone === "battlefield");
+    expect(canBlock(cards, s, s.cards[blocker], s.cards[tok])).toBe(true);
   });
 
   it("Joraga Treespeaker : mana selon le niveau", () => {
