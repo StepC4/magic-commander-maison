@@ -75,7 +75,7 @@ function spellOfChosenType(db: CardDb, state: GameState, self: CardInstance, spe
 
 // ───────────────────────── Cascade ─────────────────────────
 
-function cascade(db: CardDb, state: GameState, player: number, mv: number) {
+export function cascade(db: CardDb, state: GameState, player: number, mv: number) {
   const p = state.players[player];
   const exiled: string[] = [];
   let hit: string | null = null;

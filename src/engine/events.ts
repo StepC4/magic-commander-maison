@@ -110,6 +110,11 @@ export function processEvents(db: CardDb, state: GameState) {
       for (const c of Object.values(state.cards)) {
         if (c.zone === "exile" && c.rebound === event.player) state.triggers.push(keywordTrigger(state, "alRebound", event.player, `${c.name} : rebond`, event, c.iid));
       }
+    // Paradigme : à chacune de ses premières phases principales, le joueur peut lancer une copie de la carte exilée.
+    if (event.kind === "mainPhase" && event.player !== undefined)
+      for (const c of Object.values(state.cards)) {
+        if (c.zone === "exile" && c.paradigm === event.player) state.triggers.push(keywordTrigger(state, "wParadigm", event.player, `${c.name} : paradigme`, event, c.iid));
+      }
     // Règles générales liées à l'événement : « descendre », créatures mortes, initiative, emblèmes.
     if (event.kind === "toGraveyard" && event.iid && state.cards[event.iid] && event.player !== undefined) {
       if (isPermanentCard(cardData(db, state.cards[event.iid]))) state.players[event.player].descended = state.turn;
@@ -441,6 +446,14 @@ export function processEvents(db: CardDb, state: GameState) {
           if (o.name === "Wizard's Staff" && o.attachedTo === inst.iid) more++;
         }
         for (let k = 0; k < more; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
+      }
+      // Lwaxana Troi : tant qu'elle reste engagée, les capacités déclenchées de la créature choisie se déclenchent une fois de plus.
+      if (inst.zone === "battlefield") {
+        const lwaxanas = state.battlefield.filter((i) => {
+          const o = state.cards[i];
+          return !!o && o.name === "Lwaxana Troi, Charming Guest" && o.tapped && o.linked?.[0] === inst.iid && !abilitiesLost(db, state, o);
+        }).length;
+        for (let k = 0; k < lwaxanas; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
       }
       // Veyran : une capacité déclenchée par le lancement ou la copie d'un éphémère ou d'un rituel se déclenche une fois de plus.
       if (inst.zone === "battlefield" && event.player === inst.controller && (event.kind === "spellCopied" || (event.kind === "cast" && isInstantOrSorceryCast(event)))) {

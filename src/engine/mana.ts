@@ -138,6 +138,8 @@ export function manaAbilities(card: Card): ManaAbility[] {
     if (/^\{C\}\. If a card is exiled with this land/.test(what)) continue;
     // Interdimensional Web Watch : mana réservé aux sorts lancés depuis l'exil (lands.ts).
     if (/only to cast spells from exile/.test(what)) continue;
+    // Tablet of Discovery : {R}{R} réservés aux éphémères et aux rituels (lands.ts).
+    if (/only to cast instant and sorcery spells/.test(what)) continue;
     // Giada : mana réservé aux sorts d'Ange (lands.ts).
     if (/only to cast an Angel spell/.test(what)) continue;
     if (/ for each |^an amount of /.test(what)) continue;

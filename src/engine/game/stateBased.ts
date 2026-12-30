@@ -1,7 +1,7 @@
 // Moteur : actions basées sur l'état et départ d'un joueur.
 import type { CardDb } from "../../shared/cards.ts";
 import { scriptFor } from "../cardScripts.ts";
-import { cardData, isCreature, toughness, hasKeyword, isPlaneswalker, isBattle, isSiege, withStaticScope, isLegendary, isRingBearer, isSliverCard, battlefieldOf, protectedFrom } from "../characteristics.ts";
+import { cardData, isCreature, toughness, hasKeyword, isPlaneswalker, isBattle, isSiege, withStaticScope, isLegendary, isRingBearer, isSliverCard, battlefieldOf, protectedFrom, hasCreatureType } from "../characteristics.ts";
 import { regenerate, moveCard, log, livingPlayers, nextPlayer, cantLose, umbraSaves, playerName } from "../ops.ts";
 import { keywordTrigger } from "../events.ts";
 import { defaultProtector, hasValidProtector, protectorOptions } from "../battles.ts";
@@ -276,6 +276,8 @@ export function checkStateBased(db: CardDb, state: GameState) {
       if (!inst || !(isLegendary(cardData(db, inst)) || isRingBearer(state, inst))) continue;
       // Sliver Gravemother : la règle des légendes ne s'applique pas aux Slivers.
       if (isSliverCard(cardData(db, inst)) && battlefieldOf(state, inst.controller).some((i) => i.name === "Sliver Gravemother")) continue;
+      // Spider-Verse : la règle des légendes ne s'applique pas aux Araignées que l'on contrôle.
+      if (hasCreatureType(db, state, inst, "Spider") && battlefieldOf(state, inst.controller).some((i) => i.name === "Spider-Verse" && !i.suppressed)) continue;
       // Hall of Echoes : la règle des légendes ne s'applique pas à ses permanents ce tour-ci.
       if (state.players[inst.controller]?.noLegendRuleTurn === state.turn) continue;
       // Nom réel de la carte : une copie (Phyrexian Metamorph…) porte le nom de ce qu'elle copie.

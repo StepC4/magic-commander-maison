@@ -88,6 +88,8 @@ export interface CardInstance {
   basePT?: [number, number];
   /** Rebond : joueur qui pourra relancer la carte à son prochain entretien (Ojer Pakpatiq). */
   rebound?: number;
+  /** Paradigme (Improvisation Capstone) : joueur qui peut lancer une copie de cette carte exilée à chacune de ses premières phases principales. */
+  paradigm?: number;
   /** Adarkar Valkyrie, Together Forever : si elle meurt ce tour-ci, la carte revient (champ de bataille ou main). */
   deathReturn?: { turn: number; to: "battlefield" | "hand"; controller: number };
   /** Serra Paragon : sort ou terrain joué depuis le cimetière grâce à elle (sur la pile), puis capacité gagnée par le permanent. */
@@ -382,6 +384,8 @@ export interface Player {
   redNoncombat?: { turn: number; n: number };
   /** Sorts lancés ce tour. */
   spellsCast: number;
+  /** Valeur de mana totale des sorts lancés ce tour (Call Forth the Tempest). */
+  castMv?: { turn: number; total: number };
   /** Tour du dernier sort non-Phyrexian lancé (Phyrexian Censor). */
   nonPhyrexianCast?: number;
   /** Osteomancer Adept : tour pendant lequel les créatures du cimetière peuvent être lancées en fourrageant. */
@@ -414,6 +418,10 @@ export interface Player {
   blessing?: boolean;
   /** Sorts non-créature lancés ce tour-ci (Esper Sentinel). */
   noncreatureCast?: { turn: number; n: number };
+  /** Sorts lancés depuis l'exil ce tour-ci (Wild-Magic Sorcerer). */
+  exileCast?: { turn: number; n: number };
+  /** Dernier tour où Spider-Verse a copié un sort pour ce joueur (une fois par tour). */
+  spiderTurn?: number;
   /** Sorts de créature lancés ce tour (Shadow in the Warp : le premier coûte {2} de moins). */
   creatureCast?: { turn: number; n: number };
   /** Sorts de créature Humain lancés ce tour (Torgal, A Fine Hound). */
