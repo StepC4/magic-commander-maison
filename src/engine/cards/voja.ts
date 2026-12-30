@@ -116,6 +116,14 @@ defineCard("Elvish Archdruid", {
 
 defineCard("Leaf-Crowned Visionary", {
   complete: true,
+  statics: [
+    {
+      label: "Les autres Elfes que tu contrôles +1/+1",
+      appliesTo: (db, state, me, o) => o.iid !== me.iid && o.controller === me.controller && o.zone === "battlefield" && isCreature(cardData(db, o)) && hasCreatureType(db, state, o, "Elf"),
+      power: 1,
+      toughness: 1,
+    },
+  ],
   triggered: [
     {
       label: "Tu lances un sort d'Elfe : tu peux payer {G} ; si tu le fais, pioche une carte",

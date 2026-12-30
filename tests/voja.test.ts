@@ -134,6 +134,17 @@ describe("deck Voja : Elfes et mana", () => {
     expect(opp).toBeTruthy();
   });
 
+  it("Leaf-Crowned Visionary donne +1/+1 aux autres Elfes (pas à lui, pas à l'adversaire)", () => {
+    const s = ready();
+    const vis = take(s, 0, "Leaf-Crowned Visionary", "battlefield");
+    const elf = take(s, 0, "Llanowar Elves", "battlefield");
+    const opp = take(s, 1, "Llanowar Elves", "battlefield");
+    expect(power(cards, s, s.cards[elf])).toBe(2);
+    expect(toughness(cards, s, s.cards[elf])).toBe(2);
+    expect(power(cards, s, s.cards[vis])).toBe(1);
+    expect(power(cards, s, s.cards[opp])).toBe(1);
+  });
+
   it("Marwyn grandit quand un autre Elfe arrive", () => {
     let s = ready();
     const marwyn = take(s, 0, "Marwyn, the Nurturer", "battlefield");
