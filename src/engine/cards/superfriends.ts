@@ -16,7 +16,7 @@ import { askYesNo } from "../game.ts";
 import { addCounters, addPoison, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, loyaltyGain, moveCard, opponents, playerName, random, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import { isOpponent } from "../teams.ts";
 import type { CardInstance, GameState } from "../types.ts";
-import { alive, choose, delay, payGeneric, self, spell, targetCard } from "./lib/base.ts";
+import { alive, choose, controlsCommander, delay, payGeneric, self, spell, targetCard } from "./lib/base.ts";
 import { phaseOut } from "./lib/common.ts";
 import { proliferate } from "./lib/actions.ts";
 import { putOnto } from "./lib/keywords.ts";
@@ -573,7 +573,7 @@ spell("Deflecting Swat", {
       cost: "",
       targets: [],
       instant: true,
-      available: (_db, state, player) => battlefieldOf(state, player).some((i) => i.isCommander),
+      available: (_db, state, player) => controlsCommander(state, player),
     },
   ],
   resolve: ({ db, state, controller }) => {

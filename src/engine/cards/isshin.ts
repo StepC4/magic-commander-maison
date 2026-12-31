@@ -10,7 +10,7 @@ import { isOpponent } from "../teams.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { declareBlockers } from "../game/combat.ts";
 import { askYesNo } from "../game/lands.ts";
-import { alive, choose, copyTokens, delay, modalSpell, reanimate, takeControl, targetCard, createTreasures } from "./lib/index.ts";
+import { alive, choose, controlsCommander, copyTokens, delay, modalSpell, reanimate, takeControl, targetCard, createTreasures } from "./lib/index.ts";
 
 const HUMAN = tokenDef("Human", "Token Creature — Human", 1, 1, ["W"]);
 const GOBLIN = tokenDef("Goblin", "Token Creature — Goblin", 1, 1, ["R"]);
@@ -428,7 +428,7 @@ defineCard("Caustic Bronco", {
   ],
 });
 
-const commanderInPlay = (state: GameState, player: number) => battlefieldOf(state, player).some((i) => i.isCommander);
+const commanderInPlay = controlsCommander;
 const rollickTarget = [{ kind: "creature" as const, label: "Cible : une créature à exiler" }];
 defineCard("Deadly Rollick", {
   complete: true,

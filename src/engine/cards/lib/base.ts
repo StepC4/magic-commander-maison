@@ -15,6 +15,11 @@ export function targetCard(t: Target | undefined): string | null {
   return t?.kind === "card" ? t.iid : null;
 }
 
+/** « Si tu contrôles un commandant » : n'importe quel commandant en jeu sous ton contrôle (créature ou non, le tien ou volé). */
+export function controlsCommander(state: GameState, player: number): boolean {
+  return battlefieldOf(state, player).some((i) => i.isCommander);
+}
+
 export function alive(state: GameState, iid: string | null | undefined): CardInstance | null {
   const inst = iid ? state.cards[iid] : undefined;
   return inst && inst.zone === "battlefield" ? inst : null;

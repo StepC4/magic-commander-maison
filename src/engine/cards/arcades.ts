@@ -9,7 +9,7 @@ import { grantUntilEndOfTurn, pump, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo, counterItem } from "../game.ts";
 import { createToken, destroy, drawCards, gainLife, log, moveCard, playerName, shuffle, tokenDef } from "../ops.ts";
 import type { GameState } from "../types.ts";
-import { alive, choose, creaturesOf, delay, self, spell, targetCard } from "./lib/base.ts";
+import { alive, choose, controlsCommander, creaturesOf, delay, self, spell, targetCard } from "./lib/base.ts";
 import { convoke } from "./lib/keywords.ts";
 import { scry } from "./lib/library.ts";
 
@@ -43,7 +43,6 @@ const defenderEnters: TriggeredAbility["condition"] = (db, state, me, e) => {
 
 const isBasicLand = (c: Card) => isLand(c) && c.typeLine.includes("Basic");
 const greatestToughness = (db: CardDb, state: GameState, player: number) => Math.max(0, ...creaturesOf(db, state, player).map((i) => toughness(db, state, i)));
-const controlsCommander = (db: CardDb, state: GameState, player: number) => battlefieldOf(state, player).some((i) => i.isCommander && isCreature(cardData(db, i)));
 
 const defenderSpec = { kind: "creature" as const, label: "Cible : une créature avec le défenseur", where: (state: GameState, db: CardDb, iid: string) => hasDefender(db, state.cards[iid]) };
 
@@ -550,7 +549,7 @@ spell("Akroma's Will", {
       cost: "{3}{W}",
       targets: [],
       instant: true,
-      available: (db, state, player) => controlsCommander(db, state, player),
+      available: (db, state, player) => controlsCommander(state, player),
       resolve: (ctx) => {
         willMode1(ctx);
         willMode2(ctx);
@@ -576,7 +575,7 @@ spell("Fierce Guardianship", {
       cost: "",
       targets: [counterNoncreature],
       instant: true,
-      available: (db, state, player) => controlsCommander(db, state, player),
+      available: (db, state, player) => controlsCommander(state, player),
       resolve: fierceResolve,
     },
   ],

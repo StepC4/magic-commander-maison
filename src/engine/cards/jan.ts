@@ -12,7 +12,7 @@ import { askYesNo, autoPay, planManaPayment } from "../game.ts";
 import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, sacrifice, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { copyTokens } from "./lib/actions.ts";
-import { alive, choose, createTreasures, self, spell, targetCard } from "./lib/base.ts";
+import { alive, choose, controlsCommander, createTreasures, self, spell, targetCard } from "./lib/base.ts";
 import { filterMana } from "./lib/lands.ts";
 import { reanimate } from "./lib/zones.ts";
 
@@ -540,7 +540,6 @@ spell("Generous Gift", {
   },
 });
 
-const controlsCommander = (state: GameState, player: number) => battlefieldOf(state, player).some((i) => i.isCommander);
 const indestructibleTeam: SpellScript["resolve"] = ({ db, state, controller }) => {
   for (const c of battlefieldOf(state, controller)) if (isCreature(cardData(db, c))) grantUntilEndOfTurn(state, c.iid, "Indestructible");
   log(state, `Les créatures de ${playerName(state, controller)} gagnent l'indestructible jusqu'à la fin du tour.`);
