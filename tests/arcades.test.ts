@@ -189,6 +189,14 @@ describe("Arcades et les murs", () => {
     expect(altModes(cards, s, 0, s.cards[fg]).map((a) => a.key)).toEqual(["free"]);
   });
 
+  it("Fierce Guardianship est gratuit même si le commandant n'est pas une créature", () => {
+    const s = ready();
+    const fg = take(s, 0, "Fierce Guardianship", "hand");
+    const pw = take(s, 0, "Crystal Barricade", "battlefield");
+    s.cards[pw].isCommander = true;
+    expect(altModes(cards, s, 0, s.cards[fg]).map((a) => a.key)).toEqual(["free"]);
+  });
+
   it("Crystal Barricade : l'adversaire ne peut pas cibler son contrôleur", () => {
     const s = ready();
     take(s, 0, "Crystal Barricade", "battlefield");
