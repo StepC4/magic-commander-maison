@@ -75,13 +75,22 @@ defineCard("Plargg and Nassari", {
           if (hit) nonland.push(hit);
           log(state, `Plargg and Nassari : ${p.name} exile ${[...lands, ...(hit ? [hit] : [])].map((i) => state.cards[i].name).join(", ") || "rien"}.`);
         }
-        const foe = foesOf(state, controller)[0];
-        if (nonland.length > 1 && foe !== undefined) {
-          choose(state, foe, "Plargg and Nassari : choisis une carte non-terrain exilée ; elle ne pourra pas être lancée.", nonland, 1, 1, "wPlarggPick", { exiled, controller });
+        const foes = foesOf(state, controller);
+        if (nonland.length > 1 && foes.length === 1) {
+          choose(state, foes[0], "Plargg and Nassari : choisis une carte non-terrain exilée ; elle ne pourra pas être lancée.", nonland, 1, 1, "wPlarggPick", { exiled, controller, nonland });
+        } else if (nonland.length > 1 && foes.length > 1) {
+          // Le contrôleur choisit quel adversaire écarte une carte.
+          ask(state, { kind: "chooseMode", player: controller, prompt: "Plargg and Nassari : quel adversaire choisit la carte qui ne pourra pas être lancée ?", modes: foes.map((f) => state.players[f].name), key: "wPlarggFoe", data: { exiled, controller, nonland, foes } });
         } else freeCastFrom(db, state, controller, exiled, 2, "Plargg and Nassari");
       },
     },
   ],
+});
+defineChoice("wPlarggFoe", (_db, state, _p, answer, data) => {
+  const foes = data.foes as number[];
+  const foe = foes[answer.mode ?? 0] ?? foes[0];
+  log(state, `Plargg and Nassari : ${playerName(state, data.controller as number)} choisit ${playerName(state, foe)}.`);
+  choose(state, foe, "Plargg and Nassari : choisis une carte non-terrain exilée ; elle ne pourra pas être lancée.", data.nonland as string[], 1, 1, "wPlarggPick", { exiled: data.exiled, controller: data.controller });
 });
 defineChoice("wPlarggPick", (_db, state, _p, answer, data) => {
   const banned = answer.iids?.[0];

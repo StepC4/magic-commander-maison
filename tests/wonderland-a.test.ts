@@ -23,6 +23,8 @@ describe("Wonderland A", () => {
     take(s, 1, "Wurmcoil Engine", "library");
     take(s, 2, "Goldspan Dragon", "library");
     s = fire(s, "upkeep");
+    expect(s.pending?.kind).toBe("chooseMode");
+    s = answer(s, { mode: 0 });
     expect(s.pending?.kind).toBe("choosePermanents");
     expect(s.pending!.player).toBe(1);
     const ban = Object.values(s.cards).find((c) => c.name === "Goldspan Dragon" && c.owner === 2)!.iid;
@@ -35,6 +37,20 @@ describe("Wonderland A", () => {
     s = settle(s);
     expect(s.cards[sol].zone).toBe("battlefield");
     expect(s.cards[ban].zone).toBe("exile");
+  });
+
+  it("Plargg : le contrôleur choisit l'adversaire qui écarte la carte", () => {
+    let s = ready();
+    take(s, 0, "Plargg and Nassari", "battlefield");
+    take(s, 0, "Sol Ring", "library");
+    take(s, 1, "Wurmcoil Engine", "library");
+    take(s, 2, "Goldspan Dragon", "library");
+    s = fire(s, "upkeep");
+    expect(s.pending?.kind).toBe("chooseMode");
+    expect(s.pending!.player).toBe(0);
+    s = answer(s, { mode: 1 });
+    expect(s.pending?.kind).toBe("choosePermanents");
+    expect(s.pending!.player).toBe(2);
   });
 
   it("Triple Triad : ma carte et les moins chères sont jouables gratuitement, pas les plus chères", () => {
