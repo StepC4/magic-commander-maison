@@ -231,6 +231,31 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "poser des Gobelins tôt, lancer Krenko puis l'activer chaque tour pour doubler les Gobelins, renforcer avec les seigneurs et finir avec Burn at the Stake, Goblin War Strike ou une attaque en masse",
     engine: ["Krenko, Mob Boss", "Dropkick Bomber", "Hobgoblin Bandit Lord", "Howlsquad Heavy", "Searslicer Goblin", "Ardoz, Cobbler of War", "Goblin Recruiter", "City on Fire", "Burn at the Stake", "Goblin War Strike", "Brightstone Ritual"],
   },
+  "Miirym, Sentinel Wyrm": {
+    style: "value",
+    summary: "poser des Dragons, laisser Miirym les copier, attaquer en volant pour faire tourner Utvara, Ganax et Klauth, et dépenser le mana gardé avant la fin du tour",
+    engine: ["Miirym, Sentinel Wyrm", "Utvara Hellkite", "Ganax, Astral Hunter", "Klauth, Unrivaled Ancient", "Savage Ventmaw", "Dragon Broodmother", "Twinflame Tyrant", "Wrathful Red Dragon", "Ureni of the Unwritten", "Astral Dragon", "Temur Ascendancy", "Goreclaw, Terror of Qal Sisma"],
+  },
+  "Teysa Karlov": {
+    style: "value",
+    summary: "poser d'abord les moteurs de mort (Teysa, Drivnod, Elas il-Kor, Cruel Celebrant, Syr Konrad, Grave Pact), puis sacrifier des jetons pour drainer ; ne pas sacrifier pour rien sans moteur en jeu",
+    engine: ["Teysa Karlov", "Drivnod, Carnage Dominus", "Elas il-Kor, Sadistic Pilgrim", "Cruel Celebrant", "Syr Konrad, the Grim", "Grave Pact", "Dictate of Erebos", "The Meathook Massacre", "Elenda, the Dusk Rose", "Teysa, Orzhov Scion", "Spawning Pit", "Village Rites", "Dread Return"],
+  },
+  "Ghave, Guru of Spores": {
+    style: "combo",
+    summary: "assembler Ghave avec Pir, Grave Pact ou Moldervine Reclamation : retirer un marqueur pour un Saprobionte, le sacrifier pour remettre un marqueur, en boucle ; sinon aller large et balayer avec Martial Coup",
+    engine: ["Ghave, Guru of Spores", "Pir, Imaginative Rascal", "Grave Pact", "Moldervine Reclamation", "Divine Visitation", "Increasing Devotion", "Martial Coup", "Hour of Reckoning", "Martyr's Bond", "Attrition", "Ophiomancer", "Oracle of Mul Daya", "Woodfall Primus"],
+  },
+  "Anikthea, Hand of Erebos": {
+    style: "value",
+    summary: "poser les enchantements et les sagas, lancer Anikthea dès qu'un enchantement non-Aura est au cimetière, puis attaquer pour recréer des copies ; garder Extinguish All Hope pour quand il y a peu de créatures alliées",
+    engine: ["Anikthea, Hand of Erebos", "Out of the Tombs", "Deadbridge Chant", "Cemetery Tampering", "Three Blind Mice", "City of Death", "The Eldest Reborn", "Binding the Old Gods", "Starfield of Nyx", "Living Plane", "Omnipresence", "Teleportation Circle", "Caretaker's Talent"],
+  },
+  "Muldrotha, the Gravetide": {
+    style: "value",
+    summary: "meuler avec Lluwen, Teval et World Shaper, puis jouer depuis le cimetière avec Muldrotha (un permanent de chaque type par tour) ; Vampire Hexmage sur Dark Depths pour Marit Lage ; Glacial Chasm seulement sous la menace",
+    engine: ["Muldrotha, the Gravetide", "Lluwen, Imperious Naturalist", "Teval, the Balanced Scale", "World Shaper", "Dark Depths", "Vampire Hexmage", "Thespian's Stage", "Titania, Gaea Incarnate", "Ertai Resurrected", "Champion of Wits", "Ashaya, Soul of the Wild", "Ygra, Eater of All"],
+  },
   "Lathril, Blade of the Elves": {
     style: "aggro",
     summary: "poser beaucoup d'Elfes accélérateurs, les renforcer avec les seigneurs, puis drainer avec Lathril (dix Elfes engagés) ou attaquer avec Ezuri",

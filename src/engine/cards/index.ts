@@ -80,3 +80,8 @@ import "./gishath.ts";
 import "./kaalia.ts";
 import "./dromoka.ts";
 import "./thromok.ts";
+import "./miirym.ts";
+import "./teysa.ts";
+import "./ghave.ts";
+import "./anikthea.ts";
+import "./muldrotha.ts";

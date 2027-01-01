@@ -2,7 +2,7 @@
 // et en déduit les capacités, sans avoir à écrire un script pour chaque carte.
 import type { Card, CardDb } from "../shared/cards.ts";
 import { defineChoice, hasHandScript, setCompiler, type ActivatedAbility, type CardScript, type StaticAbility, type TriggeredAbility } from "./cardScripts.ts";
-import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isLand } from "./characteristics.ts";
+import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isLand, isType } from "./characteristics.ts";
 import { addCounters, dealDamage, drawCards, gainLife, log, playerName } from "./ops.ts";
 import { ask, landFilter, parseNumber, searchLibrary } from "./effects.ts";
 import type { CardInstance, GameState } from "./types.ts";
@@ -80,6 +80,8 @@ function matchesScope(db: CardDb, state: GameState, scope: { other: boolean; sub
   }
   // « Colorless creatures … » n'est pas un type de créature (Forsaken Monument).
   if (scope.subtype?.toLowerCase() === "colorless") return card.colors.length === 0;
+  // « Enchantment creatures » (Anikthea, Weaver of Harmony) : un type de carte, pas un type de créature.
+  if (scope.subtype?.toLowerCase() === "enchantment") return isType(card, "Enchantment");
   if (scope.subtype && !hasCreatureType(db, state, other, scope.subtype)) return false;
   return true;
 }

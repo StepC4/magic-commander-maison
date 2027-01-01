@@ -23,10 +23,11 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 60 decks", () => {
+  it("contient les 70 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Admiral Brass, Unsinkable",
       "Alela's Pesky Faeries",
+      "Anikthea, Hand of Erebos",
       "Anim Pakal, Thousandth Moon",
       "Animar, Soul of Elements",
       "Arahbo, Roar of the World",
@@ -41,6 +42,7 @@ describe("decks de départ", () => {
       "Edgar Markov",
       "Electro, Assaulting Battery",
       "Excava, the Risen Past",
+      "Ghave, Guru of Spores",
       "Giada, Font of Hope",
       "Gishath, Sun's Avatar",
       "Hakbal of the Surging Soul",
@@ -60,7 +62,9 @@ describe("decks de départ", () => {
       "Lord Windgrace",
       "Marchesa, the Black Rose",
       "Meren of Clan Nel Toth",
+      "Miirym, Sentinel Wyrm",
       "Millicent, Restless Revenant",
+      "Muldrotha, the Gravetide",
       "Nekusar, the Mindrazer",
       "Niv-Mizzet, Parun",
       "Organic Free-Range Aristocrats",
@@ -71,6 +75,7 @@ describe("decks de départ", () => {
       "Sidar Jabari of Zhalfir",
       "Superfriends",
       "Sythis, Harvest's Hand",
+      "Teysa Karlov",
       "The First Sliver",
       "The Notary Hobbits",
       "The Ur-Dragon",

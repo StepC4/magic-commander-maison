@@ -43,7 +43,7 @@ export function abilityList(db: CardDb, state: GameState, inst: CardInstance): {
   const faceUp = inst.zone === "battlefield" && inst.faceDown?.cost && emblemAbility("faceUp") ? [{ ab: emblemAbility("faceUp").ability, key: "@emblem:faceUp" }] : [];
   // Archway of Innovation : le prochain sort lancé ce tour-ci a l'improvisation.
   const improviseNext = inst.zone === "hand" && state.players[inst.owner]?.improviseTurn === state.turn && emblemAbility("improviseNext") ? [{ ab: emblemAbility("improviseNext").ability, key: "@emblem:improviseNext" }] : [];
-  return [...own, ...merged, ...granted, ...brewmasterAbilities(db, state, inst), ...dragonGodAbilities(db, state, inst), ...improviseNext, ...cauldronAbilities(db, state, inst), ...emblems, ...tempEmblems, ...marvinAbilities(db, state, inst), ...(inst.zone === "battlefield" && inst.copied?.oracleText.includes("except it has flying and this ability") ? [{ ab: scriptFor(db, lookupCard(db, "Likeness Looter")!).activated[1], key: "Likeness Looter#a1" }] : []), ...snoopAbilities(db, state, inst), ...faceUp];
+  return [...own, ...merged, ...granted, ...brewmasterAbilities(db, state, inst), ...dragonGodAbilities(db, state, inst), ...improviseNext, ...cauldronAbilities(db, state, inst), ...emblems, ...tempEmblems, ...marvinAbilities(db, state, inst), ...(inst.zone === "battlefield" && inst.copied?.oracleText.includes("except it has flying and this ability") ? [{ ab: scriptFor(db, lookupCard(db, "Likeness Looter")!).activated[1], key: "Likeness Looter#a1" }] : []), ...snoopAbilities(db, state, inst), ...copyLineAbilities(db, inst), ...faceUp];
 }
 
 /** Nicol Bolas, Dragon-God : toutes les capacités de loyauté des autres planeswalkers sur le champ de bataille. */
@@ -155,7 +155,7 @@ export function cannotActivate(db: CardDb, state: GameState, player: number, ins
   if (c.life && (state.players[player].life < c.life || lifeLocked(state, player))) return "Pas assez de points de vie.";
   if (c.energy && (state.players[player].energy ?? 0) < c.energy) return "Pas assez d'énergie.";
   if (c.removeCounters && (inst.counters[c.removeCounters.kind] ?? 0) < c.removeCounters.n) return "Pas assez de marqueurs.";
-  if (c.removeCounterFrom && !c.removeCounterFrom.n && !battlefieldOf(state, player).some((i) => hasAnyCounter(i))) return "Aucun permanent à toi n'a de marqueur.";
+  if (c.removeCounterFrom && !c.removeCounterFrom.n && !battlefieldOf(state, player).some((i) => hasAnyCounter(i, c.removeCounterFrom!.kind))) return "Aucun permanent à toi n'a de marqueur.";
   if (c.removeCounterFrom?.n && battlefieldOf(state, player).filter((i) => i.iid !== inst.iid && (c.removeCounterFrom!.filter?.(db, state, i) ?? true)).reduce((n, i) => n + counterTotal(i), 0) < c.removeCounterFrom.n) return "Pas assez de marqueurs.";
   if (c.sacrificeSelf && !canBeSacrificed(inst)) return `${inst.name} ne peut pas être sacrifié.`;
   if (c.sacrifice) {
@@ -180,9 +180,9 @@ function crewPower(db: CardDb, state: GameState, inst: CardInstance): number {
 }
 
 /** Retire un marqueur d'un permanent : la sorte est demandée si le permanent en porte plusieurs. */
-function removeOneCounter(state: GameState, player: number, iid: string) {
+function removeOneCounter(state: GameState, player: number, iid: string, only?: string) {
   const inst = state.cards[iid];
-  const kinds = Object.keys(inst.counters).filter((k) => inst.counters[k] > 0);
+  const kinds = Object.keys(inst.counters).filter((k) => inst.counters[k] > 0 && (!only || k === only));
   if (kinds.length === 1) {
     addCounters(state, iid, kinds[0], -1, true);
     log(state, `${playerName(state, player)} retire un marqueur ${kinds[0]} de ${inst.name}.`);
@@ -201,7 +201,7 @@ defineChoice("removeCounterKind", (_db, state, player, answer, data) => {
 });
 
 /** Le permanent porte-t-il au moins un marqueur (de n'importe quelle sorte) ? */
-export const hasAnyCounter = (inst: CardInstance) => Object.values(inst.counters).some((n) => n > 0);
+export const hasAnyCounter = (inst: CardInstance, kind?: string) => (kind ? (inst.counters[kind] ?? 0) > 0 : Object.values(inst.counters).some((n) => n > 0));
 const counterTotal = (inst: CardInstance) => Object.values(inst.counters).reduce((k, v) => k + Math.max(0, v), 0);
 
 /** Retire n marqueurs, un à un à tour de rôle sur les permanents choisis (de la sorte la plus nombreuse). */
@@ -244,7 +244,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
     if (!ok) throw new RuleError(`${c.removeCounterFrom.label}.`);
   } else if (c.removeCounterFrom) {
     const t = state.cards[choices[0] ?? ""];
-    if (choices.length !== 1 || !t || t.zone !== "battlefield" || t.controller !== player || !hasAnyCounter(t)) throw new RuleError(`${c.removeCounterFrom.label}.`);
+    if (choices.length !== 1 || !t || t.zone !== "battlefield" || t.controller !== player || !hasAnyCounter(t, c.removeCounterFrom.kind) || !(c.removeCounterFrom.filter?.(db, state, t) ?? true)) throw new RuleError(`${c.removeCounterFrom.label}.`);
   }
   if (c.discard) {
     const ok = choices.length === c.discard && choices.every((i) => state.players[player].hand.includes(i) && i !== inst.iid && (!c.discardFilter || c.discardFilter(db, state, state.cards[i])));
@@ -302,7 +302,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   }
   else if (c.sacrifice) for (const i of choices) moveSacrificed(state, i);
   if (c.removeCounterFrom?.n) removeSpread(state, player, choices, c.removeCounterFrom.n);
-  else if (c.removeCounterFrom) removeOneCounter(state, player, choices[0]);
+  else if (c.removeCounterFrom) removeOneCounter(state, player, choices[0], c.removeCounterFrom.kind);
   if (c.discard) for (const i of choices) moveCard(state, i, "graveyard");
   if (c.discardHand) {
     const hand = [...state.players[player].hand];
@@ -337,6 +337,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   }
   if (c.exileSelf) moveCard(state, inst.iid, "exile");
   if (c.bottomSelf) moveCard(state, inst.iid, "library", "bottom");
+  if (c.returnSelf) moveCard(state, inst.iid, "hand");
   if (c.discardSelf) moveCard(state, inst.iid, "graveyard");
 
   if (ab.isMana || ab.immediate) {
@@ -373,4 +374,13 @@ export function loyaltyAllowed(state: GameState, inst: CardInstance): number {
 /** Carth the Lion : chaque capacité de loyauté de son contrôleur coûte un [+1] de plus. */
 export function carthExtra(_db: CardDb, state: GameState, player: number): number {
   return battlefieldOf(state, player).filter((o) => o.name === "Carth the Lion" && !o.suppressed).length;
+}
+
+/** Copies qui gardent une capacité de la carte d'origine : Thespian's Stage (« avec cette capacité »). */
+function copyLineAbilities(db: CardDb, inst: CardInstance): { ab: ActivatedAbility; key: string }[] {
+  if (inst.zone !== "battlefield" || !inst.copied) return [];
+  const out: { ab: ActivatedAbility; key: string }[] = [];
+  const text = inst.copied.oracleText;
+  if (text.includes("{2}, {T}: This land becomes a copy of target land, except it has this ability.")) out.push({ ab: scriptFor(db, lookupCard(db, "Thespian's Stage")!).activated[0], key: "Thespian's Stage#a0" });
+  return out;
 }

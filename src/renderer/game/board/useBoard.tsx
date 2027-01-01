@@ -519,7 +519,7 @@ export function useBoard({ initial, net, onQuit, onProgress, onReplay, onRoom, d
     const cost = costOf(db, state, ab, src);
     if (mode.zone === "hand") return inst.iid !== src.iid && (!cost.discardFilter || cost.discardFilter(db, state, inst));
     if (cost.tapCreatures) return inst.controller === viewer && !inst.tapped && !(cost.tap && inst.iid === src.iid) && cost.tapCreatures.filter(db, state, inst, src);
-    if (cost.removeCounterFrom) return inst.controller === viewer && hasAnyCounter(inst) && (!cost.removeCounterFrom.n || (inst.iid !== src.iid && (cost.removeCounterFrom.filter?.(db, state, inst) ?? true)));
+    if (cost.removeCounterFrom) return inst.controller === viewer && hasAnyCounter(inst, cost.removeCounterFrom.kind) && (cost.removeCounterFrom.n ? inst.iid !== src.iid : true) && (cost.removeCounterFrom.filter?.(db, state, inst) ?? true);
     return inst.controller === viewer && !!cost.sacrifice?.filter(db, state, inst);
   };
   const confirmCost = () => {

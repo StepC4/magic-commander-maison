@@ -335,9 +335,12 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       if (n > 0) out.push({ colors: ["G"], amount: n });
     } else if (/^\{T\}, Pay 1 life: Add one mana of any color\. Spend this mana only to cast a spell with devoid\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, life: 1, only: "devoid" });
-    } else if (/^\{T\}: Add one mana of any color\. This land deals 1 damage to you\./.test(line)) {
-      // Grand Coliseum.
-      out.push({ colors: WUBRG, amount: 1, pain: 1 });
+    } else if (/^\{T\}: Add one mana of any color\. This land deals (\d+) damage to you\./.test(line)) {
+      // Grand Coliseum (1), Tarnished Citadel (3).
+      out.push({ colors: WUBRG, amount: 1, pain: Number(/deals (\d+) damage/.exec(line)![1]) });
+    } else if (/^\{T\}: Add one mana of any color\. Spend this mana only to cast a Dragon spell or an Omen spell\./.test(line)) {
+      // Maelstrom of the Spirit Dragon.
+      out.push({ colors: WUBRG, amount: 1, only: "dragonOmen" });
     } else if (/^\{T\}: Add \{C\}\. If a card is exiled with this land, add \{C\}\{C\} instead\./.test(line)) {
       // Ugin's Labyrinth.
       out.push({ colors: ["C"], amount: (inst.linked ?? []).some((i) => state.cards[i]?.zone === "exile") ? 2 : 1 });
@@ -520,6 +523,16 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
     const three = /If this creature has a \+1\/\+1 counter on it, add three mana of that type instead\./.test(text) && (inst.counters["+1/+1"] ?? 0) > 0;
     if (colors.size) out.push({ colors: all.filter((c) => colors.has(c)), amount: three ? 3 : 1 });
   }
+  // Horizon of Progress : comme Reflecting Pool, mais en payant 1 PV.
+  if (/^\{T\}, Pay 1 life: Add one mana of any type that a land you control could produce\./m.test(text)) {
+    const colors = new Set<ManaColor>();
+    for (const o of battlefieldOf(state, inst.controller)) {
+      if (o.iid === inst.iid || !isLand(cardData(db, o)) || /any type that a land you control could produce/.test(cardData(db, o).oracleText)) continue;
+      for (const a of manaOptions(db, state, o)) a.colors.forEach((c) => colors.add(c));
+    }
+    const all: ManaColor[] = ["W", "U", "B", "R", "G", "C"];
+    if (colors.size) out.push({ colors: all.filter((c) => colors.has(c)), amount: 1, life: 1 });
+  }
   // Urborg, Prismatic Omen, Leyline of the Guildpact : types de terrain de base ajoutés, donc leur mana.
   const BASIC_COLOR: Record<string, ManaColor> = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G" };
   const added = addedLandTypes(db, state, inst).map((t) => BASIC_COLOR[t]).filter((c) => !out.some((a) => a.colors.includes(c) && !a.only && !a.sacrifice && !a.life));
@@ -582,6 +595,10 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
   }
   if (!spell) return false;
   const card = cardData(db, spell);
+  // Klauth : seulement pour lancer des sorts.
+  if (only === "spell") return true;
+  // Maelstrom of the Spirit Dragon : sorts de Dragon ou d'Aurore (Omen).
+  if (only === "dragonOmen") return /\b(Dragon|Omen)\b/.test(card.typeLine.split("—")[1] ?? "");
   if (only === "sliver") return isSliverCard(card);
   if (only === "legendary") return isLegendary(card);
   if (only === "planeswalker") return isPlaneswalker(card);

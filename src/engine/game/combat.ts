@@ -25,6 +25,8 @@ export function canAttack(db: CardDb, state: GameState, inst: CardInstance): boo
   if (inst.lasting?.keywords.includes("CantAttack") || inst.grants.includes("CantAttack")) return false;
   if (rhonasHeld(db, state, inst)) return false;
   if (inst.sick && !hasKeyword(db, state, inst, "Haste")) return false;
+  // Glacial Chasm : les créatures de son contrôleur ne peuvent pas attaquer.
+  if (state.battlefield.some((i) => state.cards[i]?.name === "Glacial Chasm" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i]))) return false;
   // Ensnaring Bridge : les créatures de force supérieure au nombre de cartes en main de son contrôleur ne peuvent pas attaquer.
   for (const iid of state.battlefield) {
     const b = state.cards[iid];

@@ -47,6 +47,8 @@ export const STEP_LABELS: Record<Step, string> = {
 };
 
 export interface CardInstance {
+  /** Numéro du tour où cette carte a été défaussée (Mayhem). */
+  discardedTurn?: number;
   /** Grafted Exoskeleton : dernier permanent auquel il était attaché. */
   graftedOn?: string;
   /** Emblème de Tyvar Kell : ce sort d'Elfe a la célérité jusqu'à la fin de ce tour. */
@@ -198,6 +200,8 @@ export interface CardInstance {
   suppressedBy?: string;
   /** Permanent dont dépend `animated` (Kenrith's Transformation) : l'effet prend fin quand il part. */
   animatedBy?: string;
+  /** Devenu créature par un effet continu (Living Plane, Starfield of Nyx) : retiré dès que l'effet cesse (game/stateBased.ts). */
+  worldAnimated?: boolean;
   /** Nom de carte choisi en arrivant (Phyrexian Revoker). */
   chosenName?: string;
   /** Mana dépensé pour lancer ce sort, par couleur (Vibrance). */
@@ -331,6 +335,8 @@ export interface RestrictedMana {
   n: number;
   /** "sliver" ou "type:<Type>" (sort de créature de ce type). */
   only: string;
+  /** Klauth : ce mana n'est pas perdu tant que ce tour (numéro) dure. */
+  keepTurn?: number;
 }
 
 export interface Player {
@@ -525,6 +531,10 @@ export interface Player {
   combatMana?: number;
   /** Mana rouge de Birgi, God of Storytelling : il reste dans la réserve jusqu'à la fin du tour indiqué. */
   keptRed?: { turn: number; n: number };
+  /** Klauth, Savage Ventmaw : mana (non restreint) qui reste dans la réserve jusqu'à la fin du tour. */
+  keptMana?: { turn: number; mana: Partial<Record<ManaColor, number>> };
+  /** Domri, Anarch of Bolas : les sorts de créature lancés ce tour-ci ne peuvent pas être contrecarrés. */
+  creatureUncounterableTurn?: number;
   /** La prochaine pioche ne propose pas le dragage (The Necrobloom). */
   dredgeSkip?: boolean;
   /** Blessures reçues ce tour-ci (Spinerock Knoll). */
