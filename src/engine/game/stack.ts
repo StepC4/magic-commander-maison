@@ -345,6 +345,8 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
     item.data = { ...item.data, uncounterable: true };
     delete p.nextUncounterable;
   }
+  // Domri, Anarch of Bolas : les sorts de créature de ce tour-ci ne peuvent pas être contrecarrés.
+  if (p.creatureUncounterableTurn === state.turn && isCreature(spellCard)) item.data = { ...item.data, uncounterable: true };
   state.stack.push(item);
   log(state, `${p.name} lance ${item.label}${note}.`);
   emit(state, { kind: "cast", iid: inst.iid, player });

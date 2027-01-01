@@ -241,6 +241,9 @@ export function processEvents(db: CardDb, state: GameState) {
       if (wardCost(db, state, t).sacrificeTwo && isOpponent(state, event.controller, t.controller)) {
         state.triggers.push({ ...keywordTrigger(state, "ulWardTwo", t.controller, `${t.name} : ward (sacrifier deux permanents)`, event, t.iid), data: { event } });
       }
+      if (wardCost(db, state, t).sacrificeFood && isOpponent(state, event.controller, t.controller)) {
+        state.triggers.push({ ...keywordTrigger(state, "wardFood", t.controller, `${t.name} : ward (sacrifier une Nourriture)`, event, t.iid), data: { event } });
+      }
       if (sacrificeThree && isOpponent(state, event.controller, t.controller)) {
         state.triggers.push({ ...keywordTrigger(state, "wardThree", t.controller, `${t.name} : ward (sacrifier trois permanents non-terrain)`, event, t.iid), data: { event } });
       }
@@ -454,6 +457,14 @@ export function processEvents(db: CardDb, state: GameState) {
           return !!o && o.name === "Lwaxana Troi, Charming Guest" && o.tapped && o.linked?.[0] === inst.iid && !abilitiesLost(db, state, o);
         }).length;
         for (let k = 0; k < lwaxanas; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
+      }
+      // Teysa Karlov, Drivnod : une créature qui meurt déclenche une fois de plus les capacités des permanents de leur contrôleur.
+      if (event.kind === "dies" && event.snapshot && isCreature(cardData(db, event.snapshot))) {
+        const doublers = state.battlefield.filter((i) => {
+          const o = state.cards[i];
+          return !!o && o.controller === inst.controller && (o.name === "Teysa Karlov" || o.name === "Drivnod, Carnage Dominus") && !abilitiesLost(db, state, o);
+        }).length;
+        for (let k = 0; k < doublers; k++) state.triggers.push(triggerItem(state, inst, ab, key, event));
       }
       // Veyran : une capacité déclenchée par le lancement ou la copie d'un éphémère ou d'un rituel se déclenche une fois de plus.
       if (inst.zone === "battlefield" && event.player === inst.controller && (event.kind === "spellCopied" || (event.kind === "cast" && isInstantOrSorceryCast(event)))) {

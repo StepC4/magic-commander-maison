@@ -25,6 +25,8 @@ export interface AbilityCost {
   sacrificeSelf?: boolean;
   /** Mettre ce permanent au-dessous de la bibliothèque de son propriétaire (Timestream Navigator). */
   bottomSelf?: boolean;
+  /** Renvoyer ce permanent dans la main de son propriétaire (Shigeki, Jukai Visionary). */
+  returnSelf?: boolean;
   /** Variation de loyauté (planeswalkers) : +1, -3… */
   loyalty?: number;
   removeCounters?: { kind: string; n: number };
@@ -41,7 +43,7 @@ export interface AbilityCost {
   /** Défausser cette carte (cyclage). */
   discardSelf?: boolean;
   /** Retirer un marqueur (de la sorte de son choix) d'un permanent que l'on contrôle (Power Conduit) : le permanent est choisi comme un sacrifice. */
-  removeCounterFrom?: { label: string; /** Retirer n marqueurs répartis entre les permanents choisis (Tekuthal). */ n?: number; filter?(db: CardDb, state: GameState, inst: CardInstance): boolean };
+  removeCounterFrom?: { label: string; /** Seulement des marqueurs de cette sorte (Ghave : +1/+1). */ kind?: string; /** Retirer n marqueurs répartis entre les permanents choisis (Tekuthal). */ n?: number; filter?(db: CardDb, state: GameState, inst: CardInstance): boolean };
   /** Exiler des cartes de son cimetière (les plus anciennes). */
   exileFromGraveyard?: number;
   /** Les cartes exilées du cimetière doivent remplir cette condition (« exilez une carte Sylvin »). */

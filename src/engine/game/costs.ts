@@ -94,6 +94,7 @@ export function findAlt(db: CardDb, card: Card, mode: string | undefined): AltCo
   if (!mode) return undefined;
   if (mode === "foretell") return foretellAlt(db, card);
   if (mode === "aluren") return alurenAlt(db, card);
+  if (mode === "omnipresence") return omnipresenceAlt(db, card);
   if (mode === "rooftop") return rooftopAlt(db, card);
   if (mode === "emblemFree") return emblemFreeAlt(db, card);
   if (mode === "hulkFree") return hulkFreeAlt(db, card);
@@ -130,6 +131,11 @@ function ashlingEvoke(db: CardDb, card: Card): AltCost {
 /** Aluren : lancer une créature de valeur de mana 3 ou moins sans payer son coût de mana, comme si elle avait le flash. */
 function alurenAlt(db: CardDb, card: Card): AltCost {
   return { key: "aluren", label: "Aluren : sans payer son coût de mana", cost: "", targets: scriptFor(db, card).spell?.targets ?? [], instant: true };
+}
+
+/** Omnipresence : sans payer son coût de mana (à la vitesse normale du sort). */
+function omnipresenceAlt(db: CardDb, card: Card): AltCost {
+  return { key: "omnipresence", label: "Omnipresence : sans payer son coût de mana", cost: "", targets: scriptFor(db, card).spell?.targets ?? [], instant: isInstant(card) || card.keywords.includes("Flash") };
 }
 
 /** Rooftop Storm : payer {0} au lieu du coût de mana d'un sort de créature Zombie. */
@@ -222,9 +228,11 @@ export function canSeeTop(db: CardDb, state: GameState, player: number): boolean
 }
 
 /** La carte (en exil…) peut-elle être jouée par ce joueur grâce à un effet ? */
-export function playableBy(state: GameState, player: number, inst: CardInstance): boolean {
+export function playableBy(state: GameState, player: number, inst: CardInstance, db?: CardDb): boolean {
   // Squee, the Immortal : « Vous pouvez lancer cette carte depuis votre cimetière ou depuis l'exil. »
   if (inst.name === "Squee, the Immortal" && inst.owner === player && (inst.zone === "graveyard" || inst.zone === "exile")) return true;
+  // Gravecrawler : « Vous pouvez lancer cette carte depuis votre cimetière tant que vous contrôlez un Zombie. »
+  if (inst.name === "Gravecrawler" && inst.owner === player && inst.zone === "graveyard" && db && battlefieldOf(state, player).some((i) => hasCreatureType(db, state, i, "Zombie"))) return true;
   const pl = inst.playable;
   if (!pl || pl.player !== player) return false;
   if (pl.fromTurn !== undefined && state.turn < pl.fromTurn) return false;
@@ -279,6 +287,8 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
   // Osteomancer Adept : jusqu'à la fin du tour, les sorts de créature du cimetière se lancent en fourrageant en plus.
   if (fromYard && inst.owner === player && isCreature(card) && card.manaCost && state.players[player].forageTurn === state.turn) own.push(...forageAlts(db, card));
   const aluren = !fromYard && isCreature(card) && card.cmc <= 3 && state.battlefield.some((i) => state.cards[i]?.name === "Aluren" && !abilitiesLost(db, state, state.cards[i]));
+  // Omnipresence : les sorts de la main dont la valeur de mana ne dépasse pas le nombre de ses créatures se lancent sans payer leur coût de mana.
+  const omni = inst.zone === "hand" && !isLand(card) && battlefieldOf(state, player).some((i) => cardData(db, i).name === "Omnipresence" && !abilitiesLost(db, state, i)) && card.cmc <= battlefieldOf(state, player).filter((i) => isCreature(cardData(db, i))).length;
   const tamiyo = inst.zone === "hand" && !isLand(card) && !!state.players[player].emblems?.includes("tamiyoFree");
   const hulk = inst.zone === "hand" && isCreature(card) && state.players[player].hulkFree?.turn === state.turn && (card.colors.includes("R" as never) || card.colors.includes("G" as never));
   // Ashling, the Limitless : les sorts de permanent Élémental lancés de la main ont l'évocation {4}.
@@ -292,7 +302,7 @@ export function altModes(db: CardDb, state: GameState, player: number, inst: Car
     battlefieldOf(state, player).some((i) => cardData(db, i).name === "Hunting Velociraptor" && !abilitiesLost(db, state, i));
   if (prowl) own.push({ key: "prowlDino", label: "Rôde {2}{R} (Hunting Velociraptor)", cost: "{2}{R}", targets: scriptFor(db, card).spell?.targets ?? [] });
   const rooftop = !fromYard && isCreature(card) && hasCreatureType(db, state, inst, "Zombie") && battlefieldOf(state, player).some((i) => cardData(db, i).name === "Rooftop Storm" && !abilitiesLost(db, state, i));
-  return [...(rooftop ? [rooftopAlt(db, card)] : []), ...(ashling ? [ashlingEvoke(db, card)] : []), ...own, ...(aluren ? [alurenAlt(db, card)] : []), ...(tamiyo ? [emblemFreeAlt(db, card)] : []), ...(hulk ? [hulkFreeAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
+  return [...(rooftop ? [rooftopAlt(db, card)] : []), ...(ashling ? [ashlingEvoke(db, card)] : []), ...own, ...(aluren ? [alurenAlt(db, card)] : []), ...(omni ? [omnipresenceAlt(db, card)] : []), ...(tamiyo ? [emblemFreeAlt(db, card)] : []), ...(hulk ? [hulkFreeAlt(db, card)] : []), ...defilerAlts(db, state, player, inst)];
 }
 
 /** Fourrager (exiler trois cartes de son cimetière, ou sacrifier une Nourriture) en plus du coût de mana. */
@@ -383,7 +393,7 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   const aftermath = inst.zone === "graveyard" && !!mode && (inst.owner === player || yardcast) && altModes(db, state, player, inst).some((a) => a.key === mode);
   const foretold = inst.zone === "exile" && inst.foretoldTurn !== undefined;
   if (foretold && mode !== "foretell") return false;
-  const fromExile = ((inst.zone === "exile" || inst.zone === "graveyard") && playableBy(state, player, inst)) || (!mode && (!!muldrothaType(db, state, player, inst) || !!paragonFor(db, state, player, inst))) || aftermath || (foretold && altModes(db, state, player, inst).length > 0);
+  const fromExile = ((inst.zone === "exile" || inst.zone === "graveyard") && playableBy(state, player, inst, db)) || (!mode && (!!muldrothaType(db, state, player, inst) || !!paragonFor(db, state, player, inst))) || aftermath || (foretold && altModes(db, state, player, inst).length > 0);
   if (!fromExile && (!(inst.zone === "hand" || (inst.zone === "command" && inst.isCommander) || fromTop) || inst.owner !== player)) return false;
   const card = cardData(db, inst);
   // Haakon ne se lance que depuis un cimetière.

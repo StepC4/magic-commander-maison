@@ -28,7 +28,7 @@ export function playableLands(db: CardDb, state: GameState, player: number): str
 export function playableExile(state: GameState, player: number, db?: CardDb): string[] {
   return state.players
     .flatMap((q) => [...q.exile, ...q.graveyard])
-    .filter((iid) => playableBy(state, player, state.cards[iid]) || (!!db && (!!muldrothaType(db, state, player, state.cards[iid]) || !!paragonFor(db, state, player, state.cards[iid]))) || (state.cards[iid].foretoldTurn !== undefined && state.cards[iid].owner === player && state.cards[iid].zone === "exile"));
+    .filter((iid) => playableBy(state, player, state.cards[iid], db) || (!!db && (!!muldrothaType(db, state, player, state.cards[iid]) || !!paragonFor(db, state, player, state.cards[iid]))) || (state.cards[iid].foretoldTurn !== undefined && state.cards[iid].owner === player && state.cards[iid].zone === "exile"));
 }
 
 export function manaSources(db: CardDb, state: GameState, player: number): { iid: string; colors: ManaColor[] }[] {

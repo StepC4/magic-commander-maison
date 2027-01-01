@@ -5,7 +5,7 @@ import { cardData, abilitiesLost, battlefieldOf, isCreature, isLand, power, isAr
 import { emptyPool } from "../mana.ts";
 import { moveSacrificed, log, drawCards, addCounters, canBeSacrificed, playerName, moveCard, sacrifice, nextPlayer, mill, loseLife } from "../ops.ts";
 import { isActive, activeTeam, isTwoHeaded, teamName, sameTeam, teamOf, isOpponent } from "../teams.ts";
-import type { GameState, CardInstance, Step, Pending } from "../types.ts";
+import type { GameState, CardInstance, ManaColor, Step, Pending } from "../types.ts";
 import { STEP_ORDER, RuleError } from "./setup.ts";
 import { askYesNo } from "./lands.ts";
 import { castWithoutPaying } from "./stack.ts";
@@ -129,11 +129,22 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
     else p.combatMana = Math.min(p.combatMana ?? 0, red);
     // Fangorn, Tree Shepherd : le mana vert non dépensé reste dans la réserve.
     const green = state.battlefield.some((i) => state.cards[i]?.name === "Fangorn, Tree Shepherd" && state.cards[i].controller === p.id && !state.cards[i].suppressed) ? p.manaPool.G : 0;
+    const oldPool = p.manaPool;
     p.manaPool = emptyPool();
     p.manaPool.R = red;
     p.manaPool.G = green;
     p.snowPool = {};
-    p.restricted = redRestricted;
+    p.restricted = [...redRestricted, ...p.restricted.filter((r) => r.keepTurn === state.turn && !(keepRed && r.color === "R"))];
+    // Klauth, Savage Ventmaw : le mana ajouté reste jusqu'à la fin du tour.
+    if (p.keptMana) {
+      if (p.keptMana.turn !== state.turn) p.keptMana = undefined;
+      else
+        for (const c of Object.keys(p.keptMana.mana) as ManaColor[]) {
+          const n = Math.min(oldPool[c], p.keptMana.mana[c] ?? 0);
+          p.keptMana.mana[c] = n;
+          p.manaPool[c] = Math.max(p.manaPool[c], n);
+        }
+    }
     p.ancestry = 0;
     p.treasureMana = 0;
     if (p.barracksMana !== undefined) p.barracksMana = 0;

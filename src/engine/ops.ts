@@ -91,6 +91,8 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   }
   // Perturbation : la face arrière qui devrait aller au cimetière est exilée à la place.
   if (to === "graveyard" && (inst.transformed || inst.castMode === "transformed") && /^(Dorothea, |Faithbound Judge|Katilda, |Mirrorhall Mimic)/.test(inst.name)) to = "exile";
+  // Mayhem : on retient le tour où la carte a été défaussée.
+  if (fromZone === "hand" && to === "graveyard") inst.discardedTurn = state.turn;
   const snapshot: CardInstance = structuredClone(inst);
   const from = zoneList(state, inst);
   if (from) {
@@ -405,6 +407,8 @@ export function createToken(state: GameState, controller: number, def: Card, n =
 
 function createBaseToken(state: GameState, controller: number, def: Card, n: number, raw: boolean, replaced: boolean): string[] {
   registerToken(def);
+  // Divine Visitation : les jetons de créature sont remplacés par des Anges 4/4 blancs avec le vol et la vigilance.
+  if (!replaced && n > 0 && /\bCreature\b/.test(def.typeLine) && liveNamed(state, controller, "Divine Visitation") > 0) return createBaseToken(state, controller, ANGEL_4_4, n, raw, true);
   // Remplacements de création de jetons d'artefact (Draconic Visitor : Dragons ; Stridehangar Automaton : plus un Thopter) et de Trésors (Xorn).
   if (!replaced && !inTokenReplacement && n > 0) {
     const isArtifactToken = def.typeLine.includes("Artifact");
@@ -602,6 +606,7 @@ function mimicBonus(state: GameState, inst: CardInstance) {
 }
 
 let inTokenReplacement = false;
+const ANGEL_4_4 = tokenDef("Angel", "Token Creature — Angel", 4, 4, ["W"], ["Flying", "Vigilance"]);
 const DRAGON_TOKEN = tokenDef("Dragon", "Token Creature — Dragon", 5, 5, ["R"], ["Flying"]);
 const THOPTER_TOKEN = tokenDef("Thopter", "Token Artifact Creature — Thopter", 1, 1, [], ["Flying"]);
 
@@ -748,6 +753,8 @@ export function addCounters(state: GameState, iid: string, kind: string, n: numb
     const c = cardData(opsDb, inst);
     if (isCreature(c) || isPlaneswalker(c)) n += laezels(state, inst.controller);
   }
+  // Pir, Imaginative Rascal : un marqueur de plus (de chaque sorte) sur un permanent de l'équipe de son contrôleur.
+  if (n > 0 && !raw && inst.zone === "battlefield") n += teamOf(state, inst.controller).reduce((k, id) => k + liveNamed(state, id, "Pir, Imaginative Rascal"), 0);
   if (n > 0 && !raw && inst.zone === "battlefield") {
     // Innkeeper's Talent (niveau 3) : deux fois plus de marqueurs de chaque sorte.
     const talents = state.battlefield.filter((i) => {
@@ -858,6 +865,20 @@ export function drawCards(state: GameState, player: number, n = 1, then?: { key:
       return true;
     }
     if (!top) {
+      // Out of the Tombs : au lieu de piocher dans une bibliothèque vide, on ramène une créature du cimetière (sinon on perd).
+      const tombs = state.battlefield.map((b) => state.cards[b]).find((c) => c?.controller === player && !c.suppressed && c.name === "Out of the Tombs");
+      if (tombs && opsDb) {
+        const options = p.graveyard.filter((g) => isCreature(cardData(opsDb!, state.cards[g])));
+        if (options.length) {
+          const ask = { kind: "choosePermanents" as const, player, prompt: "Out of the Tombs : quelle carte de créature de ton cimetière revient sur le champ de bataille (au lieu de piocher) ?", options, min: 1, max: 1, key: "outOfTombs", data: {} };
+          if (state.pending) state.queue.push(ask);
+          else state.pending = ask;
+          continue;
+        }
+        log(state, `${p.name} ne peut pas ramener de créature (Out of the Tombs) : il perd la partie.`);
+        p.drewFromEmpty = true;
+        return false;
+      }
       // Laboratory Maniac : piocher dans une bibliothèque vide fait gagner la partie à la place.
       const maniac = state.battlefield.map((b) => state.cards[b]).find((c) => c?.controller === player && !c.suppressed && ["Laboratory Maniac", "Jace, Wielder of Mysteries"].includes(opsDb ? cardData(opsDb, c).name : c.name));
       if (maniac) {
@@ -1227,6 +1248,8 @@ function modifyDamage(state: GameState, db: CardDb, source: CardInstance | null,
     const name = cardData(db, p).name;
     // Torbran : les sources rouges de son contrôleur infligent 2 blessures de plus aux adversaires et à leurs permanents.
     if (name === "Torbran, Thane of Red Fell" && source && ctrl === p.controller && victim !== undefined && isOpponent(state, p.controller, victim) && cardData(db, source).colors.includes("R" as never)) add += 2;
+    // Twinflame Tyrant : les sources de son contrôleur infligent le double aux adversaires et à leurs permanents.
+    if (name === "Twinflame Tyrant" && ctrl === p.controller && victim !== undefined && isOpponent(state, p.controller, victim)) mult *= 2;
     // Gisela, Blade of Goldnight : les blessures à un adversaire ou à ses permanents sont doublées.
     if (name === "Gisela, Blade of Goldnight" && victim !== undefined && isOpponent(state, p.controller, victim)) mult *= 2;
     const toOpponent = !combat && ctrl === p.controller && victim !== undefined && victim !== p.controller;
@@ -1312,6 +1335,7 @@ function damagePrevented(state: GameState, db: CardDb, source: CardInstance | nu
   if (source && stopped.length && cardData(db, source).colors.some((c) => stopped.includes(c))) return true;
   // Serra's Emissary : protection contre un type de carte.
   if (source && emissaryProtects(db, state, target.kind === "player" ? target.player : state.cards[target.iid]!, source)) return true;
+  if (target.kind === "player" && state.battlefield.some((i) => state.cards[i]?.name === "Glacial Chasm" && state.cards[i].controller === target.player && !state.cards[i].suppressed)) return true; // Glacial Chasm
   if (target.kind === "player" && state.battlefield.some((i) => state.cards[i]?.name === "Solitary Confinement" && state.cards[i].controller === target.player && !state.cards[i].suppressed)) return true;
   if (target.kind === "player") return state.players[target.player]?.preventTurn === state.turn; // The Needs of the Many
   if (target.kind !== "card") return false;

@@ -57,6 +57,11 @@ export function wardTax(db: CardDb, s: GameState, me: number, inst: CardInstance
     if (fodder.length < 2) return null;
     tax += fodder[0] + fodder[1];
   }
+  if (w.sacrificeFood) {
+    const fodder = battlefieldOf(s, me).filter((i) => canBeSacrificed(i) && safe(() => /\bFood\b/.test(cardData(db, i).typeLine.split("—")[1] ?? ""), false)).map((i) => permanentValue(db, s, i));
+    if (!fodder.length) return null;
+    tax += Math.min(...fodder);
+  }
   if (w.sacrificeThree) {
     const fodder = battlefieldOf(s, me).filter((i) => canBeSacrificed(i) && safe(() => !isLand(cardData(db, i)), false)).map((i) => permanentValue(db, s, i)).sort((a, b) => a - b);
     if (fodder.length < 3) return null;
@@ -526,6 +531,8 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
       // Brazen Bluff : laisser le sort exilé nous coûte plus que le sort gratuit de l'adversaire ne rapporte, sauf rare exception.
       if (p.key === "waDance") return [{ type: "choose", player: me, yes: ((p.data.total as number) ?? 0) <= 8 }];
       if (p.key === "kyBluff") return [{ type: "choose", player: me, yes: false }];
+      // Athreos : payer 3 PV pour garder la créature au cimetière, seulement avec une marge confortable.
+      if (p.key === "athreosPay") return [{ type: "choose", player: me, yes: s.players[me].life > 12 }];
       // Merciful Mandate : terminer le combat seulement pendant le tour d'un adversaire.
       if (p.key === "kyEndCombat") return [{ type: "choose", player: me, yes: s.activePlayer !== me }];
       if (p.key === "ozolithMove") return [{ type: "choose", player: me, yes: ozolithWantsMove(s, me, p.data) }];

@@ -2,11 +2,12 @@
 import type { CardDb } from "../../shared/cards.ts";
 import { scriptFor } from "../cardScripts.ts";
 import { cardData, isCreature, toughness, hasKeyword, isPlaneswalker, isBattle, isSiege, withStaticScope, isLegendary, isRingBearer, isSliverCard, battlefieldOf, protectedFrom, hasCreatureType } from "../characteristics.ts";
-import { regenerate, moveCard, log, livingPlayers, nextPlayer, cantLose, umbraSaves, playerName } from "../ops.ts";
+import { regenerate, moveCard, log, livingPlayers, nextPlayer, cantLose, umbraSaves, playerName, createToken, tokenDef, sacrifice } from "../ops.ts";
 import { keywordTrigger } from "../events.ts";
 import { defaultProtector, hasValidProtector, protectorOptions } from "../battles.ts";
 import { isActive, isTwoHeaded, TWO_HEADED_POISON, teamOf, teamName } from "../teams.ts";
 import type { CardInstance, GameState } from "../types.ts";
+import { isLand, isEnchantment, abilitiesLost } from "../characteristics.ts";
 import { keepHand } from "./pending.ts";
 import { nextTurnPlayer, beginTurn, defendersToAsk } from "./turns.ts";
 
@@ -228,7 +229,9 @@ export function checkStateBased(db: CardDb, state: GameState) {
       else if (!equipped && inst.nimZombie) delete inst.nimZombie;
     }
     syncHostEffects(db, state);
+    syncWorldAnimators(db, state);
     syncKaito(state);
+    if (syncMuldrotha(db, state)) changed = true;
     // Contrôle « tant que » : Mind Flayer, Sower of Temptation, Dragonlord Silumgar, Control Magic, Treachery.
     for (const iid of state.battlefield) {
       const inst = state.cards[iid];
@@ -280,8 +283,12 @@ export function checkStateBased(db: CardDb, state: GameState) {
       if (hasCreatureType(db, state, inst, "Spider") && battlefieldOf(state, inst.controller).some((i) => i.name === "Spider-Verse" && !i.suppressed)) continue;
       // Hall of Echoes : la règle des légendes ne s'applique pas à ses permanents ce tour-ci.
       if (state.players[inst.controller]?.noLegendRuleTurn === state.turn) continue;
-      // Nom réel de la carte : une copie (Phyrexian Metamorph…) porte le nom de ce qu'elle copie.
-      const key = `${inst.controller}:${cardData(db, inst).name}`;
+      // Sakashima of a Thousand Faces : la règle des légendes ne s'applique pas aux permanents de son contrôleur.
+      if (battlefieldOf(state, inst.controller).some((i) => (i.mutatedNames ?? []).includes("Sakashima of a Thousand Faces") || (i.name === "Sakashima of a Thousand Faces" && !i.copied) || cardData(db, i).name === "Sakashima of a Thousand Faces")) continue;
+      // Nom réel de la carte : une copie (Phyrexian Metamorph…) porte le nom de ce qu'elle copie,
+      // sauf Sakashima the Impostor et Chameleon, Master of Disguise (leur nom est imposé).
+      const forced = ["Sakashima the Impostor", "Chameleon, Master of Disguise"].find((n) => inst.mutatedNames?.includes(n));
+      const key = `${inst.controller}:${forced ?? cardData(db, inst).name}`;
       if (seen.has(key)) {
         moveCard(state, iid, "graveyard");
         log(state, `${cardData(db, inst).name} : règle des légendes, l'ancien exemplaire va au cimetière.`);
@@ -378,6 +385,40 @@ export function syncKaito(state: GameState) {
   }
 }
 
+/**
+ * Living Plane (tous les terrains sont des créatures 1/1 qui restent des terrains) et Starfield of Nyx (avec cinq enchantements ou plus,
+ * chaque autre enchantement qui n'est pas une Aura de son contrôleur est une créature de force et d'endurance de base égales à sa valeur de mana).
+ */
+function syncWorldAnimators(db: CardDb, state: GameState) {
+  const live = (name: string) => state.battlefield.filter((i) => state.cards[i]?.name === name && !state.cards[i].suppressed && !abilitiesLost(db, state, state.cards[i]));
+  const plane = live("Living Plane").length > 0;
+  const starfields = live("Starfield of Nyx");
+  if (!plane && !starfields.length && !state.battlefield.some((i) => state.cards[i]?.worldAnimated)) return;
+  const enchantments = new Map<number, number>();
+  for (const i of state.battlefield) {
+    const c = state.cards[i];
+    if (c && isEnchantment(cardData(db, { ...c, animated: undefined }))) enchantments.set(c.controller, (enchantments.get(c.controller) ?? 0) + 1);
+  }
+  for (const i of state.battlefield) {
+    const c = state.cards[i];
+    if (!c) continue;
+    const card = cardData(db, { ...c, animated: undefined });
+    let want: NonNullable<CardInstance["animated"]> | null = null;
+    if (plane && isLand(card)) want = { power: 1, toughness: 1, type: "", keywords: [], lasting: true };
+    else if (isEnchantment(card) && !card.typeLine.includes("Aura") && card.name !== "Starfield of Nyx" && starfields.some((s) => state.cards[s].controller === c.controller) && (enchantments.get(c.controller) ?? 0) >= 5)
+      want = { power: card.cmc, toughness: card.cmc, type: "", keywords: [], lasting: true };
+    if (want) {
+      if (!c.animated || c.worldAnimated) {
+        c.animated = want;
+        c.worldAnimated = true;
+      }
+    } else if (c.worldAnimated) {
+      delete c.animated;
+      delete c.worldAnimated;
+    }
+  }
+}
+
 function syncHostEffects(db: CardDb, state: GameState) {
   // Un seul passage pour savoir ce qui est attaché à quoi (ces liens ne changent pas pendant la boucle).
   const attached = new Map<string, CardInstance[]>();
@@ -457,4 +498,43 @@ function syncHostEffects(db: CardDb, state: GameState) {
       delete host.auraSuppressed;
     }
   }
+}
+
+const MARIT_LAGE = tokenDef("Marit Lage", "Token Legendary Creature — Avatar", 20, 20, ["B"], ["Flying", "Indestructible"]);
+
+/**
+ * Deck Muldrotha :
+ * - Dark Depths (ou une copie) sans marqueur de glace : sacrifié, Marit Lage arrive ;
+ * - Ygra, Eater of All : les autres créatures sont des artefacts Nourriture (marque « YgraFood », lue par cardData) ;
+ * - Ashaya, Soul of the Wild : les créatures non-jetons de son contrôleur sont des terrains Forêt (marque « AshayaForest »).
+ * Les marques sont effacées au nettoyage avec les autres effets du tour : elles sont reposées à chaque vérification.
+ */
+function syncMuldrotha(db: CardDb, state: GameState): boolean {
+  let changed = false;
+  const live = (name: string) => state.battlefield.map((i) => state.cards[i]).filter((i) => i && !abilitiesLost(db, state, i) && cardData(db, i).name === name);
+  const ygra = live("Ygra, Eater of All");
+  const ashayaOf = new Set(live("Ashaya, Soul of the Wild").map((a) => a.controller));
+  for (const iid of [...state.battlefield]) {
+    const inst = state.cards[iid];
+    if (!inst) continue;
+    const creature = isCreature(cardData(db, inst));
+    const food = creature && ygra.some((y) => y.iid !== iid);
+    const forest = creature && !inst.isToken && ashayaOf.has(inst.controller);
+    for (const [mark, on] of [["YgraFood", food], ["AshayaForest", forest]] as const) {
+      const has = inst.grants.includes(mark);
+      if (on && !has) inst.grants.push(mark);
+      else if (!on && has) inst.grants = inst.grants.filter((g) => g !== mark);
+    }
+    if (cardData(db, inst).name === "Dark Depths" && !abilitiesLost(db, state, inst) && (inst.counters.ice ?? 0) <= 0 && !inst.copyPending) {
+      log(state, "Dark Depths n'a plus de marqueur de glace : il est sacrifié.");
+      const owner = inst.controller;
+      sacrifice(state, iid);
+      if (state.cards[iid]?.zone !== "battlefield") {
+        const [t] = createToken(state, owner, MARIT_LAGE, 1);
+        if (t) log(state, "Marit Lage arrive sur le champ de bataille.");
+      }
+      changed = true;
+    }
+  }
+  return changed;
 }

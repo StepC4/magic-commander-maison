@@ -17,6 +17,8 @@ export interface WardCost {
   sacrificeThree?: boolean;
   /** Ward—Sacrifiez deux permanents (Ulamog, the Defiler). */
   sacrificeTwo?: boolean;
+  /** Ward—Sacrifiez une Nourriture (Ygra, Eater of All). */
+  sacrificeFood?: boolean;
 }
 
 /** Coûts de ward d'un permanent (texte de la carte et capacités données par d'autres permanents). */
@@ -37,11 +39,12 @@ export function wardCost(db: CardDb, state: GameState, t: CardInstance): WardCos
     sacrifice: !lost && /^Ward—Sacrifice a legendary artifact or legendary creature\./m.test(text),
     sacrificeThree: !lost && /^Ward—Sacrifice three nonland permanents\./m.test(text),
     sacrificeTwo: !lost && /^Ward—Sacrifice two permanents\./m.test(text),
+    sacrificeFood: !lost && /^Ward—Sacrifice a Food\./m.test(text),
   };
 }
 
 export function hasWard(w: WardCost): boolean {
-  return w.mana > 0 || w.life > 0 || w.discard || w.sacrifice || !!w.sacrificeThree || !!w.sacrificeTwo;
+  return w.mana > 0 || w.life > 0 || w.discard || w.sacrifice || !!w.sacrificeThree || !!w.sacrificeTwo || !!w.sacrificeFood;
 }
 
 /** Kopala, Warden of Waves : {2} de plus par Kopala adverse dont un Ondin est ciblé par ce sort ou cette capacité. */

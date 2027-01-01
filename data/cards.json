@@ -516,6 +516,28 @@
    "duel": true
   }
  },
+ "adagia, windswept bastion": {
+  "id": "70d35dbd-1d91-4a2a-a643-6870d168f4f5",
+  "name": "Adagia, Windswept Bastion",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land — Planet",
+  "oracleText": "This land enters tapped.\n{T}: Add {W}.\nStation (Tap another creature you control: Put charge counters equal to its power on this Planet. Station only as a sorcery.)\n12+ | {3}{W}, {T}: Create a token that's a copy of target artifact or enchantment you control, except it's legendary. Activate only as a sorcery.",
+  "colors": [],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [
+   "Station"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/c/6/c634273a-94b0-4104-9d10-ae522ece1fc7.jpg?1783905918",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/6/c634273a-94b0-4104-9d10-ae522ece1fc7.jpg?1783905918",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "adarkar valkyrie": {
   "id": "2932baae-bdf1-455a-9ac4-23ba1f83e7e1",
   "name": "Adarkar Valkyrie",
@@ -805,6 +827,32 @@
    "duel": true
   }
  },
+ "aftermath analyst": {
+  "id": "374e54d8-8e73-4268-9dde-c28c77bbbf32",
+  "name": "Aftermath Analyst",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Elf Detective",
+  "oracleText": "When this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)\n{3}{G}, Sacrifice this creature: Return all land cards from your graveyard to the battlefield tapped.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "3",
+  "keywords": [
+   "Mill"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/6/66f135b4-8cb3-4a4e-86ae-81a3cf4b7259.jpg?1783906036",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/6/66f135b4-8cb3-4a4e-86ae-81a3cf4b7259.jpg?1783906036",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "agadeem's awakening // agadeem, the undercrypt": {
   "id": "562d71b9-1646-474e-9293-55da6947a758",
   "name": "Agadeem's Awakening // Agadeem, the Undercrypt",
@@ -881,6 +929,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/0/1/019b51b0-e5c6-4208-922b-7736686dddcd.jpg?1783915059",
   "imageSmall": "https://cards.scryfall.io/small/front/0/1/019b51b0-e5c6-4208-922b-7736686dddcd.jpg?1783915059",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "agent of erebos": {
+  "id": "3fa5e109-4a67-4523-8183-90e48a906400",
+  "name": "Agent of Erebos",
+  "manaCost": "{3}{B}",
+  "cmc": 4,
+  "typeLine": "Enchantment Creature — Zombie",
+  "oracleText": "Constellation — Whenever this creature or another enchantment you control enters, exile target player's graveyard.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Constellation"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/e/1e07a595-5579-4d5a-b07c-84239d690459.jpg?1783939439",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/e/1e07a595-5579-4d5a-b07c-84239d690459.jpg?1783939439",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -1865,6 +1939,32 @@
    "duel": true
   }
  },
+ "ancient silver dragon": {
+  "id": "939556c8-e363-4453-a624-ca52b151467e",
+  "name": "Ancient Silver Dragon",
+  "manaCost": "{6}{U}{U}",
+  "cmc": 8,
+  "typeLine": "Creature — Elder Dragon",
+  "oracleText": "Flying\nWhenever this creature deals combat damage to a player, roll a d20. Draw cards equal to the result. You have no maximum hand size for the rest of the game.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "8",
+  "toughness": "8",
+  "keywords": [
+   "Flying"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/c/e/ced18935-4ce9-466e-a88d-2b14ff8f989f.jpg?1783922795",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/e/ced18935-4ce9-466e-a88d-2b14ff8f989f.jpg?1783922795",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "ancient tomb": {
   "id": "23467047-6dba-4498-b783-1ebc4f74b8c2",
   "name": "Ancient Tomb",
@@ -2226,6 +2326,36 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/4/0/407183c6-c962-4f8c-867e-abc309b6c573.jpg?1783903759",
   "imageSmall": "https://cards.scryfall.io/small/front/4/0/407183c6-c962-4f8c-867e-abc309b6c573.jpg?1783903759",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "anikthea, hand of erebos": {
+  "id": "991fd651-0cba-41ee-855a-d01a1a7c8f60",
+  "name": "Anikthea, Hand of Erebos",
+  "manaCost": "{2}{W}{B}{G}",
+  "cmc": 5,
+  "typeLine": "Legendary Enchantment Creature — Demigod",
+  "oracleText": "Menace\nOther enchantment creatures you control have menace.\nWhenever Anikthea enters or attacks, exile up to one target non-Aura enchantment card from your graveyard. Create a token that's a copy of that card, except it's a 3/3 black Zombie creature in addition to its other types.",
+  "colors": [
+   "B",
+   "G",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "G",
+   "W"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Menace"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/8/b/8b796a56-1611-4835-ac5b-48b4e9263685.jpg?1783915491",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/b/8b796a56-1611-4835-ac5b-48b4e9263685.jpg?1783915491",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -3460,6 +3590,30 @@
    "duel": true
   }
  },
+ "ashaya, soul of the wild": {
+  "id": "162572f2-1757-42e9-bd97-e6bd9a762c0e",
+  "name": "Ashaya, Soul of the Wild",
+  "manaCost": "{3}{G}{G}",
+  "cmc": 5,
+  "typeLine": "Legendary Creature — Elemental",
+  "oracleText": "Ashaya's power and toughness are each equal to the number of lands you control.\nNontoken creatures you control are Forest lands in addition to their other types. (They're still affected by summoning sickness.)",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "*",
+  "toughness": "*",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/a/0a74b4e6-f6c9-4fef-a83c-a285a541e720.jpg?1783909609",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/a/0a74b4e6-f6c9-4fef-a83c-a285a541e720.jpg?1783909609",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "ashling the pilgrim": {
   "id": "bc92f0ba-2cf0-453c-a0d3-98a8784fe55b",
   "name": "Ashling the Pilgrim",
@@ -3666,6 +3820,33 @@
    "duel": true
   }
  },
+ "astral dragon": {
+  "id": "a20e2e1a-90d8-4073-96e9-efce86f0178e",
+  "name": "Astral Dragon",
+  "manaCost": "{6}{U}{U}",
+  "cmc": 8,
+  "typeLine": "Creature — Dragon",
+  "oracleText": "Flying\nProject Image — When this creature enters, create two tokens that are copies of target noncreature permanent, except they're 3/3 Dragon creatures in addition to their other types, and they have flying.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Flying",
+   "Project Image"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/7/670fbc63-4c9b-4e57-b53e-4ca4d7a224ba.jpg?1783922511",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/7/670fbc63-4c9b-4e57-b53e-4ca4d7a224ba.jpg?1783922511",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "atalan jackal": {
   "id": "8be11473-6edf-4f45-b541-11858655fb5f",
   "name": "Atalan Jackal",
@@ -3690,6 +3871,34 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/3/f/3fc069f7-2445-44ff-bcff-5b0741841690.jpg?1783920865",
   "imageSmall": "https://cards.scryfall.io/small/front/3/f/3fc069f7-2445-44ff-bcff-5b0741841690.jpg?1783920865",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "athreos, god of passage": {
+  "id": "af206aed-1f58-4f5a-ba42-0e0d1f282940",
+  "name": "Athreos, God of Passage",
+  "manaCost": "{1}{W}{B}",
+  "cmc": 3,
+  "typeLine": "Legendary Enchantment Creature — God",
+  "oracleText": "Indestructible\nAs long as your devotion to white and black is less than seven, Athreos isn't a creature.\nWhenever another creature you own dies, return it to your hand unless target opponent pays 3 life.",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "power": "5",
+  "toughness": "4",
+  "keywords": [
+   "Indestructible"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/2/52705c53-883e-4b6a-9c08-3fa35f6f17d5.jpg?1783939406",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/2/52705c53-883e-4b6a-9c08-3fa35f6f17d5.jpg?1783939406",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -3789,6 +3998,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/0/6/06658540-0104-428f-91b1-40552826e781.jpg?1783903777",
   "imageSmall": "https://cards.scryfall.io/small/front/0/6/06658540-0104-428f-91b1-40552826e781.jpg?1783903777",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "attrition": {
+  "id": "a85ee0cf-39ce-49f2-874a-f6f54ca1775f",
+  "name": "Attrition",
+  "manaCost": "{1}{B}{B}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "{B}, Sacrifice a creature: Destroy target nonblack creature.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/8/f8f29b57-172e-407b-b55e-32fe96198f92.jpg?1783941230",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/8/f8f29b57-172e-407b-b55e-32fe96198f92.jpg?1783941230",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -4683,6 +4914,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/b/e/be8439e6-f779-49f0-806a-b04995697a6a.jpg?1783911902",
   "imageSmall": "https://cards.scryfall.io/small/front/b/e/be8439e6-f779-49f0-806a-b04995697a6a.jpg?1783911902",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "bane of progress": {
+  "id": "51f9a6cc-8eb2-44ed-a2d9-913ac514ad67",
+  "name": "Bane of Progress",
+  "manaCost": "{4}{G}{G}",
+  "cmc": 6,
+  "typeLine": "Creature — Elemental",
+  "oracleText": "When this creature enters, destroy all artifacts and enchantments. Put a +1/+1 counter on this creature for each permanent destroyed this way.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/4/54c98a43-d358-4bb5-ba65-dff25c2f12ea.jpg?1783904550",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/4/54c98a43-d358-4bb5-ba65-dff25c2f12ea.jpg?1783904550",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -5728,6 +5983,30 @@
    "duel": true
   }
  },
+ "binding the old gods": {
+  "id": "4050e5b3-07c2-461c-9852-a2c081c0198d",
+  "name": "Binding the Old Gods",
+  "manaCost": "{2}{B}{G}",
+  "cmc": 4,
+  "typeLine": "Enchantment — Saga",
+  "oracleText": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Destroy target nonland permanent an opponent controls.\nII — Search your library for a Forest card, put it onto the battlefield tapped, then shuffle.\nIII — Creatures you control gain deathtouch until end of turn.",
+  "colors": [
+   "B",
+   "G"
+  ],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/1/41802f18-7d46-431a-acb3-dbcc82eb415a.jpg?1783904539",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/1/41802f18-7d46-431a-acb3-dbcc82eb415a.jpg?1783904539",
+  "layout": "saga",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "biomancer's familiar": {
   "id": "923d44a9-774d-459c-9cec-1d5b081b51f0",
   "name": "Biomancer's Familiar",
@@ -6002,6 +6281,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/9/2/926cbd68-3b66-4ccc-a7c9-fb20e38a3126.jpg?1783903741",
   "imageSmall": "https://cards.scryfall.io/small/front/9/2/926cbd68-3b66-4ccc-a7c9-fb20e38a3126.jpg?1783903741",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "black market": {
+  "id": "21338b71-37f5-4121-9b84-565025ebcd17",
+  "name": "Black Market",
+  "manaCost": "{3}{B}{B}",
+  "cmc": 5,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever a creature dies, put a charge counter on this enchantment.\nAt the beginning of your first main phase, add {B} for each charge counter on this enchantment.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/8/78c80c6d-f3ae-48d3-ba6a-b9b738e1affb.jpg?1783922463",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/8/78c80c6d-f3ae-48d3-ba6a-b9b738e1affb.jpg?1783922463",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -8432,6 +8733,43 @@
    "duel": true
   }
  },
+ "brightclimb pathway // grimclimb pathway": {
+  "id": "1c633e02-95ef-445e-b4e0-fbfbc5ed9cc9",
+  "name": "Brightclimb Pathway // Grimclimb Pathway",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land // Land",
+  "oracleText": "{T}: Add {W}.\n//\n{T}: Add {B}.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/2/d24c3d51-795d-4c01-a34a-3280fccd2d78.jpg?1783929313",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/2/d24c3d51-795d-4c01-a34a-3280fccd2d78.jpg?1783929313",
+  "faces": [
+   {
+    "name": "Brightclimb Pathway",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {W}.",
+    "image": "https://cards.scryfall.io/normal/front/d/2/d24c3d51-795d-4c01-a34a-3280fccd2d78.jpg?1783929313"
+   },
+   {
+    "name": "Grimclimb Pathway",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {B}.",
+    "image": "https://cards.scryfall.io/normal/back/d/2/d24c3d51-795d-4c01-a34a-3280fccd2d78.jpg?1783929313"
+   }
+  ],
+  "layout": "modal_dfc",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "brighthearth banneret": {
   "id": "04120095-74a5-4284-bfba-aeb0b509dc84",
   "name": "Brighthearth Banneret",
@@ -9270,6 +9608,34 @@
    "duel": true
   }
  },
+ "calix, guided by fate": {
+  "id": "1bcc8ca6-5fd0-4fc9-8f0c-f81d8abf9249",
+  "name": "Calix, Guided by Fate",
+  "manaCost": "{1}{G}{W}",
+  "cmc": 3,
+  "typeLine": "Legendary Enchantment Creature — Human Druid",
+  "oracleText": "Constellation — Whenever Calix or another enchantment you control enters, put a +1/+1 counter on target creature.\nWhenever Calix or an enchanted creature you control deals combat damage to a player, you may create a token that's a copy of a nonlegendary enchantment you control. Do this only once each turn.",
+  "colors": [
+   "G",
+   "W"
+  ],
+  "colorIdentity": [
+   "G",
+   "W"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Constellation"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/a/0a707ab3-b9b5-422a-8b0f-e963d3ad6606.jpg?1783916516",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/a/0a707ab3-b9b5-422a-8b0f-e963d3ad6606.jpg?1783916516",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "call forth the tempest": {
   "id": "0623c51a-e829-413f-a3a0-817c0902821e",
   "name": "Call Forth the Tempest",
@@ -9556,6 +9922,28 @@
    "duel": true
   }
  },
+ "caretaker's talent": {
+  "id": "c97957a2-8310-4cff-8aad-871b7901d124",
+  "name": "Caretaker's Talent",
+  "manaCost": "{2}{W}",
+  "cmc": 3,
+  "typeLine": "Enchantment — Class",
+  "oracleText": "(Gain the next level as a sorcery to add its ability.)\nWhenever one or more tokens you control enter, draw a card. This ability triggers only once each turn.\n{W}: Level 2\nWhen this Class becomes level 2, create a token that's a copy of target token you control.\n{3}{W}: Level 3\nCreature tokens you control get +2/+2.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/d/ad5ea98a-e36e-4ab9-b4da-cc572f3777db.jpg?1783910865",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/d/ad5ea98a-e36e-4ab9-b4da-cc572f3777db.jpg?1783910865",
+  "layout": "class",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "carnage tyrant": {
   "id": "8c411f4e-a091-447c-9450-d895b10b4985",
   "name": "Carnage Tyrant",
@@ -9736,6 +10124,26 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/2/e/2ef878cb-27b6-47d8-ad11-bd20529b0e7e.jpg?1783916289",
   "imageSmall": "https://cards.scryfall.io/small/front/2/e/2ef878cb-27b6-47d8-ad11-bd20529b0e7e.jpg?1783916289",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "castle ardenvale": {
+  "id": "f8f4fc60-725d-46d8-8e8f-e68e00d20589",
+  "name": "Castle Ardenvale",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you control a Plains.\n{T}: Add {W}.\n{2}{W}{W}, {T}: Create a 1/1 white Human creature token.",
+  "colors": [],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/5/65e4de2e-47d2-4967-be31-9df0057a9c74.jpg?1783906996",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/5/65e4de2e-47d2-4967-be31-9df0057a9c74.jpg?1783906996",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -10338,6 +10746,31 @@
    "duel": true
   }
  },
+ "cemetery tampering": {
+  "id": "9babcd0a-531f-417d-905e-b916a87112bb",
+  "name": "Cemetery Tampering",
+  "manaCost": "{2}{B}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Hideaway 5 (When this enchantment enters, look at the top five cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nAt the beginning of your upkeep, you may mill three cards. Then if there are twenty or more cards in your graveyard, you may play the exiled card without paying its mana cost.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [
+   "Mill",
+   "Hideaway"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/6/b6d4cf14-c43e-454b-ae76-3678617067f8.jpg?1783909621",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/6/b6d4cf14-c43e-454b-ae76-3678617067f8.jpg?1783909621",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "cenote scout": {
   "id": "ec3911c0-686f-4c78-838d-a683eed6c01c",
   "name": "Cenote Scout",
@@ -10478,6 +10911,32 @@
    "duel": true
   }
  },
+ "chameleon, master of disguise": {
+  "id": "1ce239f2-79ad-4a30-8e8f-f985045f78dc",
+  "name": "Chameleon, Master of Disguise",
+  "manaCost": "{3}{U}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Human Shapeshifter Villain",
+  "oracleText": "You may have Chameleon enter as a copy of a creature you control, except his name is Chameleon, Master of Disguise.\nMayhem {2}{U} (You may cast this card from your graveyard for {2}{U} if you discarded it this turn. Timing rules still apply.)",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "2",
+  "toughness": "3",
+  "keywords": [
+   "Mayhem"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/c/dcc50ba7-c4be-4c20-a1fc-466194aab7c2.jpg?1783903241",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/c/dcc50ba7-c4be-4c20-a1fc-466194aab7c2.jpg?1783903241",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "champion of dusk": {
   "id": "5f7f0a38-fb7e-4ee8-a712-9aa911f17dae",
   "name": "Champion of Dusk",
@@ -10552,6 +11011,32 @@
    "duel": true
   }
  },
+ "champion of wits": {
+  "id": "3fd8ba0c-75ec-43ea-8706-f71e6cf1d236",
+  "name": "Champion of Wits",
+  "manaCost": "{2}{U}",
+  "cmc": 3,
+  "typeLine": "Creature — Snake Wizard",
+  "oracleText": "When this creature enters, you may draw cards equal to its power. If you do, discard two cards.\nEternalize {5}{U}{U} ({5}{U}{U}, Exile this card from your graveyard: Create a token that's a copy of it, except it's a 4/4 black Zombie Snake Wizard with no mana cost. Eternalize only as a sorcery.)",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "2",
+  "toughness": "1",
+  "keywords": [
+   "Eternalize"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/8/489e339b-3bc6-4221-9734-d796b65910d2.jpg?1783923284",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/8/489e339b-3bc6-4221-9734-d796b65910d2.jpg?1783923284",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "champion's helm": {
   "id": "c01aafb8-3da5-4eb1-8731-2a223e747d63",
   "name": "Champion's Helm",
@@ -10566,6 +11051,32 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/c/6/c6548a30-577a-47e7-aa6e-8f6db1f7b78e.jpg?1783915603",
   "imageSmall": "https://cards.scryfall.io/small/front/c/6/c6548a30-577a-47e7-aa6e-8f6db1f7b78e.jpg?1783915603",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "champions from beyond": {
+  "id": "57e4a1c0-4218-4a07-88e7-d6083884c2b6",
+  "name": "Champions from Beyond",
+  "manaCost": "{X}{W}{W}",
+  "cmc": 2,
+  "typeLine": "Enchantment",
+  "oracleText": "When this enchantment enters, create X 1/1 colorless Hero creature tokens.\nLight Party — Whenever you attack with four or more creatures, scry 2, then draw a card.\nFull Party — Whenever you attack with eight or more creatures, those creatures get +4/+4 until end of turn.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [
+   "Full Party",
+   "Light Party",
+   "Scry"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/1/d1031ce5-063f-4c38-a6a9-abc15d254dfc.jpg?1783906370",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/1/d1031ce5-063f-4c38-a6a9-abc15d254dfc.jpg?1783906370",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -11412,6 +11923,30 @@
    "duel": true
   }
  },
+ "city of death": {
+  "id": "313c6b29-c488-4b4b-af16-f82717f59a5d",
+  "name": "City of Death",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Enchantment — Saga",
+  "oracleText": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after VI.)\nI — Create a Treasure token.\nII, III, IV, V, VI — Create a token that's a copy of target non-Saga token you control.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [
+   "Treasure"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/d/bd4d9b25-02ea-4ce3-a35f-7f427a74f591.jpg?1783914644",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/d/bd4d9b25-02ea-4ce3-a35f-7f427a74f591.jpg?1783914644",
+  "layout": "saga",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "city of traitors": {
   "id": "f161111d-9747-47b3-bb10-3c8bded32e21",
   "name": "City of Traitors",
@@ -12101,6 +12636,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/a/f/afa3b31a-b52a-43c0-9084-e0535e1bd871.jpg?1783928775",
   "imageSmall": "https://cards.scryfall.io/small/front/a/f/afa3b31a-b52a-43c0-9084-e0535e1bd871.jpg?1783928775",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "collective effort": {
+  "id": "a97e760a-99c8-47ea-a875-451aca913ee7",
+  "name": "Collective Effort",
+  "manaCost": "{1}{W}{W}",
+  "cmc": 3,
+  "typeLine": "Sorcery",
+  "oracleText": "Escalate—Tap an untapped creature you control. (Pay this cost for each mode chosen beyond the first.)\nChoose one or more —\n• Destroy target creature with power 4 or greater.\n• Destroy target enchantment.\n• Put a +1/+1 counter on each creature target player controls.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [
+   "Escalate"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/9/d9138f86-34dc-46d2-99f4-18eb3b26c253.jpg?1783903250",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/9/d9138f86-34dc-46d2-99f4-18eb3b26c253.jpg?1783903250",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -13606,6 +14165,32 @@
    "duel": true
   }
  },
+ "cruel celebrant": {
+  "id": "3ee78cfc-0e9e-4737-a7e2-b42f94228040",
+  "name": "Cruel Celebrant",
+  "manaCost": "{W}{B}",
+  "cmc": 2,
+  "typeLine": "Creature — Vampire",
+  "oracleText": "Whenever this creature or another creature or planeswalker you control dies, each opponent loses 1 life and you gain 1 life.",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "power": "1",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/3/b3f8be99-a398-4664-beb6-3e98d6e62a32.jpg?1783913853",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/3/b3f8be99-a398-4664-beb6-3e98d6e62a32.jpg?1783913853",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "cruel entertainment": {
   "id": "7747804f-ca49-4a68-b508-b94b27c52b0f",
   "name": "Cruel Entertainment",
@@ -14575,6 +15160,24 @@
    "duel": true
   }
  },
+ "dark depths": {
+  "id": "c9b82110-7dfd-4617-9399-9510be449043",
+  "name": "Dark Depths",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Legendary Snow Land",
+  "oracleText": "Dark Depths enters with ten ice counters on it.\n{3}: Remove an ice counter from Dark Depths.\nWhen Dark Depths has no ice counters on it, sacrifice it. If you do, create Marit Lage, a legendary 20/20 black Avatar creature token with flying and indestructible.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/a/3a8b11ad-d077-40b6-988c-0462e118fe3d.jpg?1783918406",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/a/3a8b11ad-d077-40b6-988c-0462e118fe3d.jpg?1783918406",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "dark ritual": {
   "id": "53f7c868-b03e-4fc2-8dcf-a75bbfa3272b",
   "name": "Dark Ritual",
@@ -14985,6 +15588,32 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/8/1/818537cd-4c95-4538-b61f-c276a6fc8864.jpg?1783933871",
   "imageSmall": "https://cards.scryfall.io/small/front/8/1/818537cd-4c95-4538-b61f-c276a6fc8864.jpg?1783933871",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "deadbridge chant": {
+  "id": "506667b1-7922-4959-a5b3-0f8abe8c3615",
+  "name": "Deadbridge Chant",
+  "manaCost": "{4}{B}{G}",
+  "cmc": 6,
+  "typeLine": "Enchantment",
+  "oracleText": "When this enchantment enters, mill ten cards.\nAt the beginning of your upkeep, choose a card at random in your graveyard. If it's a creature card, put it onto the battlefield. Otherwise, put it into your hand.",
+  "colors": [
+   "B",
+   "G"
+  ],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "keywords": [
+   "Mill"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/6/e67b8f21-c173-4d1d-8224-2eba4bcc6975.jpg?1783909596",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/6/e67b8f21-c173-4d1d-8224-2eba4bcc6975.jpg?1783909596",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -16255,6 +16884,30 @@
    "duel": true
   }
  },
+ "dictate of erebos": {
+  "id": "7c777a41-e40a-4b40-96bf-8ddd5c12924c",
+  "name": "Dictate of Erebos",
+  "manaCost": "{3}{B}{B}",
+  "cmc": 5,
+  "typeLine": "Enchantment",
+  "oracleText": "Flash\nWhenever a creature you control dies, each opponent sacrifices a creature of their choice.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [
+   "Flash"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/f/9f06db70-95f9-41eb-8e5f-8bc56fd34c09.jpg?1783939437",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/f/9f06db70-95f9-41eb-8e5f-8bc56fd34c09.jpg?1783939437",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "dictate of karametra": {
   "id": "01cb56d7-f859-46fd-b6c9-40d2c4965b69",
   "name": "Dictate of Karametra",
@@ -16967,6 +17620,28 @@
    "duel": true
   }
  },
+ "divine visitation": {
+  "id": "5917216f-5b42-41fa-8976-401bdbeb782e",
+  "name": "Divine Visitation",
+  "manaCost": "{3}{W}{W}",
+  "cmc": 5,
+  "typeLine": "Enchantment",
+  "oracleText": "If one or more creature tokens would be created under your control, that many 4/4 white Angel creature tokens with flying and vigilance are created instead.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/a/dabd95db-b4ca-446b-bb68-6f52cec9ed2a.jpg?1783903248",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/a/dabd95db-b4ca-446b-bb68-6f52cec9ed2a.jpg?1783903248",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "diviner's portent": {
   "id": "119585c7-ddfa-47ed-b2f8-488ebc156222",
   "name": "Diviner's Portent",
@@ -17039,6 +17714,57 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/f/d/fdcbf10e-32f2-41c5-a7a2-5f24662892d2.jpg?1783942851",
   "imageSmall": "https://cards.scryfall.io/small/front/f/d/fdcbf10e-32f2-41c5-a7a2-5f24662892d2.jpg?1783942851",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "domri, anarch of bolas": {
+  "id": "afc2269c-d3b5-487d-9445-800c7a8e526b",
+  "name": "Domri, Anarch of Bolas",
+  "manaCost": "{1}{R}{G}",
+  "cmc": 3,
+  "typeLine": "Legendary Planeswalker — Domri",
+  "oracleText": "Creatures you control get +1/+0.\n+1: Add {R} or {G}. Creature spells you cast this turn can't be countered.\n−2: Target creature you control fights target creature you don't control.",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "loyalty": "3",
+  "keywords": [
+   "Fight"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/c/1/c1af9881-e35b-4be2-8716-ea7c6664e22c.jpg?1783933398",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/1/c1af9881-e35b-4be2-8716-ea7c6664e22c.jpg?1783933398",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "doomed traveler": {
+  "id": "a30907c0-fbde-4fd3-a8c7-f304305fcea7",
+  "name": "Doomed Traveler",
+  "manaCost": "{W}",
+  "cmc": 1,
+  "typeLine": "Creature — Human Soldier",
+  "oracleText": "When this creature dies, create a 1/1 white Spirit creature token with flying.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/a/8a03d414-bff9-4aba-8b0a-0ed57982251e.jpg?1783912565",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/a/8a03d414-bff9-4aba-8b0a-0ed57982251e.jpg?1783912565",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -17410,6 +18136,34 @@
    "duel": true
   }
  },
+ "dragon broodmother": {
+  "id": "a9a6c2ba-30ba-4e45-9ea0-ea9833342069",
+  "name": "Dragon Broodmother",
+  "manaCost": "{2}{R}{R}{R}{G}",
+  "cmc": 6,
+  "typeLine": "Creature — Dragon",
+  "oracleText": "Flying\nAt the beginning of each upkeep, create a 1/1 red and green Dragon creature token with flying and devour 2. (As the token enters, you may sacrifice any number of creatures. It enters with twice that many +1/+1 counters on it.)",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Flying"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/7/f7f99431-ae43-4b68-82f0-faf940216c91.jpg?1783942432",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/7/f7f99431-ae43-4b68-82f0-faf940216c91.jpg?1783942432",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "dragon fodder": {
   "id": "d0d2c45b-b6e3-4999-bdab-976e8f0d6617",
   "name": "Dragon Fodder",
@@ -17704,6 +18458,30 @@
    "duel": true
   }
  },
+ "dread return": {
+  "id": "352b64d2-2ae5-44ee-a64f-94932ef545d3",
+  "name": "Dread Return",
+  "manaCost": "{2}{B}{B}",
+  "cmc": 4,
+  "typeLine": "Sorcery",
+  "oracleText": "Return target creature card from your graveyard to the battlefield.\nFlashback—Sacrifice three creatures. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [
+   "Flashback"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/4/34a87901-98bb-41dd-b566-bcb510c20022.jpg?1783915677",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/4/34a87901-98bb-41dd-b566-bcb510c20022.jpg?1783915677",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "dreadhorde invasion": {
   "id": "01deabbb-af6a-4998-99a7-35b7cfa9ef77",
   "name": "Dreadhorde Invasion",
@@ -17868,6 +18646,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/4/a/4a835b7e-cd63-486d-8b58-2f443f686e32.jpg?1783933129",
   "imageSmall": "https://cards.scryfall.io/small/front/4/a/4a835b7e-cd63-486d-8b58-2f443f686e32.jpg?1783933129",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "drivnod, carnage dominus": {
+  "id": "51780f71-bf60-4208-94ea-76fa84790fb6",
+  "name": "Drivnod, Carnage Dominus",
+  "manaCost": "{3}{B}{B}",
+  "cmc": 5,
+  "typeLine": "Legendary Creature — Phyrexian Horror",
+  "oracleText": "If a creature dying causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.\n{B/P}{B/P}, Exile three creature cards from your graveyard: Put an indestructible counter on Drivnod. ({B/P} can be paid with either {B} or 2 life.)",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "8",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/b/6bc26bca-c4d8-4e8b-a96a-9529fc2daed7.jpg?1783918048",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/b/6bc26bca-c4d8-4e8b-a96a-9529fc2daed7.jpg?1783918048",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -18944,6 +19746,49 @@
    "duel": true
   }
  },
+ "eiganjo dynastorian // replenish": {
+  "id": "09b7ea91-2620-4c45-af3c-60bbeab89966",
+  "name": "Eiganjo Dynastorian // Replenish",
+  "manaCost": "{2}{W} // {3}{W}",
+  "cmc": 3,
+  "typeLine": "Creature — Fox Advisor // Sorcery",
+  "oracleText": "Vigilance\nWhenever you attack with two or more creatures, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)\n//\nReturn all enchantment cards from your graveyard to the battlefield.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "2",
+  "toughness": "3",
+  "keywords": [
+   "Vigilance",
+   "Prepared"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/9/09d1f048-f411-4677-a0dc-dbddd06fe694.jpg?1783903863",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/9/09d1f048-f411-4677-a0dc-dbddd06fe694.jpg?1783903863",
+  "faces": [
+   {
+    "name": "Eiganjo Dynastorian",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Fox Advisor",
+    "oracleText": "Vigilance\nWhenever you attack with two or more creatures, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)",
+    "power": "2",
+    "toughness": "3"
+   },
+   {
+    "name": "Replenish",
+    "manaCost": "{3}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return all enchantment cards from your graveyard to the battlefield."
+   }
+  ],
+  "layout": "prepare",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "eiganjo, seat of the empire": {
   "id": "7edb3d15-4f70-4ebe-8c5e-caf6a225076d",
   "name": "Eiganjo, Seat of the Empire",
@@ -19057,6 +19902,34 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/e/a/ea751fe2-b64a-4265-8885-a9016b29b5b3.jpg?1783933086",
   "imageSmall": "https://cards.scryfall.io/small/front/e/a/ea751fe2-b64a-4265-8885-a9016b29b5b3.jpg?1783933086",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "elas il-kor, sadistic pilgrim": {
+  "id": "a4d33e21-d3fe-4d5b-903c-b75e859d6f7f",
+  "name": "Elas il-Kor, Sadistic Pilgrim",
+  "manaCost": "{W}{B}",
+  "cmc": 2,
+  "typeLine": "Legendary Creature — Phyrexian Kor Cleric",
+  "oracleText": "Deathtouch\nWhenever another creature you control enters, you gain 1 life.\nWhenever another creature you control dies, each opponent loses 1 life.",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [
+   "Deathtouch"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/c/1c3f0ffe-cf51-4c30-8cd5-9e3c7e92c019.jpg?1783921287",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/c/1c3f0ffe-cf51-4c30-8cd5-9e3c7e92c019.jpg?1783921287",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -19283,6 +20156,34 @@
    "duel": true
   }
  },
+ "elenda, the dusk rose": {
+  "id": "ce35f262-b93f-4409-8b33-26a7ed7abac8",
+  "name": "Elenda, the Dusk Rose",
+  "manaCost": "{2}{W}{B}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Vampire Knight",
+  "oracleText": "Lifelink\nWhenever another creature dies, put a +1/+1 counter on Elenda.\nWhen Elenda dies, create X 1/1 white Vampire creature tokens with lifelink, where X is Elenda's power.",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [
+   "Lifelink"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/1/e18feca3-1b1b-4456-8873-25a24849a917.jpg?1783913851",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/1/e18feca3-1b1b-4456-8873-25a24849a917.jpg?1783913851",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "elesh norn, grand cenobite": {
   "id": "958d71ff-c9f7-46f0-96ca-79e7f4d65a16",
   "name": "Elesh Norn, Grand Cenobite",
@@ -19339,6 +20240,29 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/9/2/9273a17d-114b-4d54-a2a5-1047df8caa9d.jpg?1783942712",
   "imageSmall": "https://cards.scryfall.io/small/front/9/2/9273a17d-114b-4d54-a2a5-1047df8caa9d.jpg?1783942712",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "elspeth, knight-errant": {
+  "id": "eab0d8b9-c66f-402f-b259-f46f15cefd78",
+  "name": "Elspeth, Knight-Errant",
+  "manaCost": "{2}{W}{W}",
+  "cmc": 4,
+  "typeLine": "Legendary Planeswalker — Elspeth",
+  "oracleText": "+1: Create a 1/1 white Soldier creature token.\n+1: Target creature gets +3/+3 and gains flying until end of turn.\n−8: You get an emblem with \"Artifacts, creatures, enchantments, and lands you control have indestructible.\"",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "loyalty": "4",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/4/746d56ef-7ac5-403b-bca3-1cd267de97df.jpg?1783940006",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/4/746d56ef-7ac5-403b-bca3-1cd267de97df.jpg?1783940006",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -20581,6 +21505,34 @@
    "duel": true
   }
  },
+ "ertai resurrected": {
+  "id": "3d038f7c-95fa-4b71-8f74-b9b4dd45cde0",
+  "name": "Ertai Resurrected",
+  "manaCost": "{2}{U}{B}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Phyrexian Human Wizard",
+  "oracleText": "Flash\nWhen Ertai Resurrected enters, choose up to one —\n• Counter target spell, activated ability, or triggered ability. Its controller draws a card.\n• Destroy another target creature or planeswalker. Its controller draws a card.",
+  "colors": [
+   "B",
+   "U"
+  ],
+  "colorIdentity": [
+   "B",
+   "U"
+  ],
+  "power": "3",
+  "toughness": "2",
+  "keywords": [
+   "Flash"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/f/7f7e780e-fbc5-4dc0-b5c7-efcb8645c7c6.jpg?1783921288",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/f/7f7e780e-fbc5-4dc0-b5c7-efcb8645c7c6.jpg?1783921288",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "escape tunnel": {
   "id": "0056fc91-4398-471c-b561-7ff99750ac8a",
   "name": "Escape Tunnel",
@@ -21489,6 +22441,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/e/f/efbd35cd-8f5c-4698-b4e2-f6b1f61cd653.jpg?1783917285",
   "imageSmall": "https://cards.scryfall.io/small/front/e/f/efbd35cd-8f5c-4698-b4e2-f6b1f61cd653.jpg?1783917285",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "extinguish all hope": {
+  "id": "c7ca25f3-7a22-477b-8546-4c2597d5d1ff",
+  "name": "Extinguish All Hope",
+  "manaCost": "{4}{B}{B}",
+  "cmc": 6,
+  "typeLine": "Sorcery",
+  "oracleText": "Destroy all nonenchantment creatures.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/8/1888ac60-a885-43a7-8e95-9523a0213644.jpg?1783915675",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/8/1888ac60-a885-43a7-8e95-9523a0213644.jpg?1783915675",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -22775,6 +23749,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/1/4/143147d2-2eec-41e7-b78a-592288b38630.jpg?1783917099",
   "imageSmall": "https://cards.scryfall.io/small/front/1/4/143147d2-2eec-41e7-b78a-592288b38630.jpg?1783917099",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "field of souls": {
+  "id": "4d7a5b14-8fce-41f2-a0d5-fff3d15f41f6",
+  "name": "Field of Souls",
+  "manaCost": "{2}{W}{W}",
+  "cmc": 4,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever a nontoken creature is put into your graveyard from the battlefield, create a 1/1 white Spirit creature token with flying.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/2/020dc072-96e2-4923-b9c9-1791a0732c29.jpg?1783924975",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/2/020dc072-96e2-4923-b9c9-1791a0732c29.jpg?1783924975",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -24811,6 +25807,30 @@
    "duel": true
   }
  },
+ "full flowering": {
+  "id": "cb3328b5-a759-4c30-8b1f-202980bb6f6d",
+  "name": "Full Flowering",
+  "manaCost": "{X}{X}{G}",
+  "cmc": 1,
+  "typeLine": "Sorcery",
+  "oracleText": "Populate X times. (To populate, create a token that's a copy of a creature token you control. Do this X times.)",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [
+   "Populate"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/a/ea2e9f4c-b6b4-4199-93ae-10df75590715.jpg?1783932804",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/a/ea2e9f4c-b6b4-4199-93ae-10df75590715.jpg?1783932804",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "fulminator mage": {
   "id": "bd4c46a3-b723-4b35-9061-9a1dee7cc9d8",
   "name": "Fulminator Mage",
@@ -25252,6 +26272,34 @@
    "duel": true
   }
  },
+ "ganax, astral hunter": {
+  "id": "a3112971-3af4-46e8-b2d6-a8759b39d0d1",
+  "name": "Ganax, Astral Hunter",
+  "manaCost": "{4}{R}",
+  "cmc": 5,
+  "typeLine": "Legendary Creature — Dragon",
+  "oracleText": "Flying\nWhenever Ganax or another Dragon you control enters, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")\nChoose a Background (You can have a Background as a second commander.)",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "3",
+  "toughness": "4",
+  "keywords": [
+   "Flying",
+   "Choose a background",
+   "Treasure"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/f/9f5bb319-29b2-4a7c-82e9-f8b5e47909a1.jpg?1783922742",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/f/9f5bb319-29b2-4a7c-82e9-f8b5e47909a1.jpg?1783922742",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "gargos, vicious watcher": {
   "id": "378fcd0f-1096-4769-9149-55b4a889ff56",
   "name": "Gargos, Vicious Watcher",
@@ -25308,6 +26356,54 @@
    "duel": true
   }
  },
+ "garruk wildspeaker": {
+  "id": "186b4def-4fff-4a2b-bcbf-5318b0ac5fa9",
+  "name": "Garruk Wildspeaker",
+  "manaCost": "{2}{G}{G}",
+  "cmc": 4,
+  "typeLine": "Legendary Planeswalker — Garruk",
+  "oracleText": "+1: Untap two target lands.\n−1: Create a 3/3 green Beast creature token.\n−4: Creatures you control get +3/+3 and gain trample until end of turn.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "loyalty": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/8/08cf7ee6-ba30-42cd-a5b3-fd2fe7252f11.jpg?1783941195",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/8/08cf7ee6-ba30-42cd-a5b3-fd2fe7252f11.jpg?1783941195",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "garruk, cursed huntsman": {
+  "id": "e0cef79c-ad47-4cbc-9d73-a913e487ccb7",
+  "name": "Garruk, Cursed Huntsman",
+  "manaCost": "{4}{B}{G}",
+  "cmc": 6,
+  "typeLine": "Legendary Planeswalker — Garruk",
+  "oracleText": "0: Create two 2/2 black and green Wolf creature tokens with \"When this token dies, put a loyalty counter on each Garruk you control.\"\n−3: Destroy target creature. Draw a card.\n−6: You get an emblem with \"Creatures you control get +3/+3 and have trample.\"",
+  "colors": [
+   "B",
+   "G"
+  ],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "loyalty": "5",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/b/abef512f-8f1d-4257-b16f-c0eed58670ec.jpg?1783932597",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/b/abef512f-8f1d-4257-b16f-c0eed58670ec.jpg?1783932597",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "garruk, primal hunter": {
   "id": "298a7e1a-b254-442e-bc1d-2a3e5296d849",
   "name": "Garruk, Primal Hunter",
@@ -25325,6 +26421,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/9/79cfc0d7-fccb-47fb-87b6-08dd32528be6.jpg?1783927534",
   "imageSmall": "https://cards.scryfall.io/small/front/7/9/79cfc0d7-fccb-47fb-87b6-08dd32528be6.jpg?1783927534",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "garruk's packleader": {
+  "id": "13279222-422d-4447-9451-2463b0c714c6",
+  "name": "Garruk's Packleader",
+  "manaCost": "{4}{G}",
+  "cmc": 5,
+  "typeLine": "Creature — Beast",
+  "oracleText": "Whenever another creature you control with power 3 or greater enters, you may draw a card.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/0/8054d748-c0e0-4715-9d1e-2cdfd4cf56e5.jpg?1783908644",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/0/8054d748-c0e0-4715-9d1e-2cdfd4cf56e5.jpg?1783908644",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -25373,6 +26493,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/e/1/e1ebaed7-b3d5-4eb8-93f7-3a65fd7b89b6.jpg?1783939483",
   "imageSmall": "https://cards.scryfall.io/small/front/e/1/e1ebaed7-b3d5-4eb8-93f7-3a65fd7b89b6.jpg?1783939483",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "gatewatch beacon": {
+  "id": "2a31cd16-fb30-4bb0-b775-d5e8b9221dd4",
+  "name": "Gatewatch Beacon",
+  "manaCost": "{2}{W}",
+  "cmc": 3,
+  "typeLine": "Artifact",
+  "oracleText": "This artifact enters with three loyalty counters on it.\n{T}: Add {W}.\nWhenever a planeswalker you control enters, if this artifact has loyalty counters on it, you may move a loyalty counter from this artifact onto that planeswalker.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/8/08b3a1bb-1191-4484-80b0-71cf9f8e510b.jpg?1783915484",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/8/08b3a1bb-1191-4484-80b0-71cf9f8e510b.jpg?1783915484",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -26044,6 +27186,34 @@
    "duel": true
   }
  },
+ "ghave, guru of spores": {
+  "id": "e579a72f-4933-40fe-9e57-96f8d65370bc",
+  "name": "Ghave, Guru of Spores",
+  "manaCost": "{2}{W}{B}{G}",
+  "cmc": 5,
+  "typeLine": "Legendary Creature — Fungus Shaman",
+  "oracleText": "Ghave enters with five +1/+1 counters on it.\n{1}, Remove a +1/+1 counter from a creature you control: Create a 1/1 green Saproling creature token.\n{1}, Sacrifice a creature: Put a +1/+1 counter on target creature.",
+  "colors": [
+   "B",
+   "G",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "G",
+   "W"
+  ],
+  "power": "0",
+  "toughness": "0",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/2/c2be0e99-cf43-423f-974f-02e3313b3aa9.jpg?1783921836",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/2/c2be0e99-cf43-423f-974f-02e3313b3aa9.jpg?1783921836",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "ghirapur orrery": {
   "id": "c6bb3a58-131a-4d7b-8c07-173a7de23b06",
   "name": "Ghirapur Orrery",
@@ -26629,6 +27799,26 @@
    "duel": true
   }
  },
+ "glacial chasm": {
+  "id": "73e7a2ad-d11c-4867-b97d-f971809da778",
+  "name": "Glacial Chasm",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "Cumulative upkeep—Pay 2 life. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nWhen this land enters, sacrifice a land.\nCreatures you control can't attack.\nPrevent all damage that would be dealt to you.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [
+   "Cumulative upkeep"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/c/0c008129-daba-46bc-829c-d2c0c13ecdd3.jpg?1783942589",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/c/0c008129-daba-46bc-829c-d2c0c13ecdd3.jpg?1783942589",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "glacial floodplain": {
   "id": "5d3563dd-a2c1-463c-a0ed-5ac22388bdbe",
   "name": "Glacial Floodplain",
@@ -26720,6 +27910,37 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/b/d/bd764dd4-2395-4138-ac29-260eac1aeaae.jpg?1783904494",
   "imageSmall": "https://cards.scryfall.io/small/front/b/d/bd764dd4-2395-4138-ac29-260eac1aeaae.jpg?1783904494",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "glarb, calamity's augur": {
+  "id": "df9409e6-bd6d-4b5b-b807-fcf347ee940a",
+  "name": "Glarb, Calamity's Augur",
+  "manaCost": "{B}{G}{U}",
+  "cmc": 3,
+  "typeLine": "Legendary Creature — Frog Wizard Noble",
+  "oracleText": "Deathtouch\nYou may look at the top card of your library any time.\nYou may play lands and cast spells with mana value 4 or greater from the top of your library.\n{T}: Surveil 2.",
+  "colors": [
+   "B",
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "B",
+   "G",
+   "U"
+  ],
+  "power": "2",
+  "toughness": "4",
+  "keywords": [
+   "Surveil",
+   "Deathtouch"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/f/ffc70b2d-5a3a-49ea-97db-175a62248302.jpg?1783910796",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/f/ffc70b2d-5a3a-49ea-97db-175a62248302.jpg?1783910796",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -27936,6 +29157,30 @@
    "duel": true
   }
  },
+ "goreclaw, terror of qal sisma": {
+  "id": "befb211f-37ca-4083-98d4-9ff1f28be3f2",
+  "name": "Goreclaw, Terror of Qal Sisma",
+  "manaCost": "{3}{G}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Bear",
+  "oracleText": "Creature spells you cast with power 4 or greater cost {2} less to cast.\nWhenever Goreclaw attacks, each creature you control with power 4 or greater gets +1/+1 and gains trample until end of turn.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "4",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/e/ee47f23a-3ba9-4615-b170-c89d8ab99d78.jpg?1783915630",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/e/ee47f23a-3ba9-4615-b170-c89d8ab99d78.jpg?1783915630",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "gorgon's head": {
   "id": "190cdc23-fa05-475f-b853-471ca0f21b71",
   "name": "Gorgon's Head",
@@ -28182,6 +29427,71 @@
    "duel": true
   }
  },
+ "grave pact": {
+  "id": "6f4ac4a4-53ec-4bc9-8f5c-d4b801d867b2",
+  "name": "Grave Pact",
+  "manaCost": "{1}{B}{B}{B}",
+  "cmc": 4,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever a creature you control dies, each other player sacrifices a creature of their choice.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/5/f5a4970b-2ba6-4c91-a301-369369cdf360.jpg?1783915673",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/5/f5a4970b-2ba6-4c91-a301-369369cdf360.jpg?1783915673",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "grave researcher // reanimate": {
+  "id": "6cb8b8c4-0674-4f14-9d89-010969fbb80e",
+  "name": "Grave Researcher // Reanimate",
+  "manaCost": "{2}{B} // {B}",
+  "cmc": 3,
+  "typeLine": "Creature — Troll Warlock // Sorcery",
+  "oracleText": "At the beginning of your upkeep, surveil 1. Then if there are three or more creature cards in your graveyard, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)\n//\nPut target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [
+   "Surveil",
+   "Prepared"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/8/b/8b1e10e8-ea14-4761-910b-4072e2a18456.jpg?1783903680",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/b/8b1e10e8-ea14-4761-910b-4072e2a18456.jpg?1783903680",
+  "faces": [
+   {
+    "name": "Grave Researcher",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Troll Warlock",
+    "oracleText": "At the beginning of your upkeep, surveil 1. Then if there are three or more creature cards in your graveyard, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)",
+    "power": "3",
+    "toughness": "3"
+   },
+   {
+    "name": "Reanimate",
+    "manaCost": "{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value."
+   }
+  ],
+  "layout": "prepare",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "grave sifter": {
   "id": "07a26388-773e-4614-a3de-f133c6694d59",
   "name": "Grave Sifter",
@@ -28272,6 +29582,56 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/3/d/3d460b79-f1a5-41c4-a5b3-61f703fd97df.jpg?1783943036",
   "imageSmall": "https://cards.scryfall.io/small/front/3/d/3d460b79-f1a5-41c4-a5b3-61f703fd97df.jpg?1783943036",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "gravebreaker lamia": {
+  "id": "2c1d288a-22ea-482c-947e-f3ab04172da0",
+  "name": "Gravebreaker Lamia",
+  "manaCost": "{4}{B}",
+  "cmc": 5,
+  "typeLine": "Enchantment Creature — Snake Lamia",
+  "oracleText": "Lifelink\nWhen this creature enters, search your library for a card, put it into your graveyard, then shuffle.\nSpells you cast from your graveyard cost {1} less to cast.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Lifelink"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/0/408a2073-d068-44bc-b596-5a3a3a446ee1.jpg?1783931567",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/0/408a2073-d068-44bc-b596-5a3a3a446ee1.jpg?1783931567",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "gravecrawler": {
+  "id": "09ff28b1-b6c9-48e6-b12e-2f0e644f709f",
+  "name": "Gravecrawler",
+  "manaCost": "{B}",
+  "cmc": 1,
+  "typeLine": "Creature — Zombie",
+  "oracleText": "This creature can't block.\nYou may cast this card from your graveyard as long as you control a Zombie.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "2",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/9/6987d609-ba0f-42bf-9b61-bdfb943c03b5.jpg?1783907138",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/9/6987d609-ba0f-42bf-9b61-bdfb943c03b5.jpg?1783907138",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -28652,6 +30012,32 @@
    "duel": true
   }
  },
+ "grim haruspex": {
+  "id": "72aef1d8-11df-4bc2-af83-907b05df73a8",
+  "name": "Grim Haruspex",
+  "manaCost": "{2}{B}",
+  "cmc": 3,
+  "typeLine": "Creature — Human Wizard",
+  "oracleText": "Morph {B} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)\nWhenever another nontoken creature you control dies, draw a card.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "3",
+  "toughness": "2",
+  "keywords": [
+   "Morph"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/5/f5c19b87-e114-46d4-9f6c-c02e838a08dd.jpg?1783922449",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/5/f5c19b87-e114-46d4-9f6c-c02e838a08dd.jpg?1783922449",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "grim hireling": {
   "id": "89738595-dafb-400a-bfba-91a53a37e717",
   "name": "Grim Hireling",
@@ -28710,6 +30096,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/0/f/0f15505d-b32f-4b71-8b99-f27bc964c5a8.jpg?1783938447",
   "imageSmall": "https://cards.scryfall.io/small/front/0/f/0f15505d-b32f-4b71-8b99-f27bc964c5a8.jpg?1783938447",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "grisly salvage": {
+  "id": "a89ebf63-63c9-42cd-98b4-ec852cd9b0a8",
+  "name": "Grisly Salvage",
+  "manaCost": "{B}{G}",
+  "cmc": 2,
+  "typeLine": "Instant",
+  "oracleText": "Reveal the top five cards of your library. You may put a creature or land card from among them into your hand. Put the rest into your graveyard.",
+  "colors": [
+   "B",
+   "G"
+  ],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/2/12a90f7a-28df-4017-b221-0e9234ff74a7.jpg?1783907026",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/2/12a90f7a-28df-4017-b221-0e9234ff74a7.jpg?1783907026",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -29325,6 +30735,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/6/7/674c0a50-9c37-4c29-84d8-eb3e34f34d37.jpg?1783924918",
   "imageSmall": "https://cards.scryfall.io/small/front/6/7/674c0a50-9c37-4c29-84d8-eb3e34f34d37.jpg?1783924918",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "hallowed spiritkeeper": {
+  "id": "5852ed2f-4332-4c30-b145-373deea471d9",
+  "name": "Hallowed Spiritkeeper",
+  "manaCost": "{1}{W}{W}",
+  "cmc": 3,
+  "typeLine": "Creature — Avatar",
+  "oracleText": "Vigilance\nWhen this creature dies, create X 1/1 white Spirit creature tokens with flying, where X is the number of creature cards in your graveyard.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "3",
+  "toughness": "2",
+  "keywords": [
+   "Vigilance"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/c/dc8037d5-79fa-47e3-9d3b-eb29643ecae7.jpg?1783924973",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/c/dc8037d5-79fa-47e3-9d3b-eb29643ecae7.jpg?1783924973",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -31139,6 +32575,24 @@
    "duel": true
   }
  },
+ "horizon of progress": {
+  "id": "59a82f57-fe2f-4834-a4ee-4b948eef1e12",
+  "name": "Horizon of Progress",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}, Pay 1 life: Add one mana of any type that a land you control could produce.\n{3}, {T}: You may put a land card from your hand onto the battlefield tapped.\n{1}, {T}, Sacrifice this land: Draw a card.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/a/5ae3a9c8-194e-421b-b77d-9c8784442651.jpg?1783911415",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/a/5ae3a9c8-194e-421b-b77d-9c8784442651.jpg?1783911415",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "hormagaunt horde": {
   "id": "cc965557-f69e-4689-8791-d3618e4ffbfa",
   "name": "Hormagaunt Horde",
@@ -31281,6 +32735,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/c/1/c168af49-acae-45de-8c62-0e6d1006f325.jpg?1783911898",
   "imageSmall": "https://cards.scryfall.io/small/front/c/1/c168af49-acae-45de-8c62-0e6d1006f325.jpg?1783911898",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "hour of reckoning": {
+  "id": "3bc13640-03f8-4b19-b0a4-7e7cb5271c0c",
+  "name": "Hour of Reckoning",
+  "manaCost": "{4}{W}{W}{W}",
+  "cmc": 7,
+  "typeLine": "Sorcery",
+  "oracleText": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nDestroy all nontoken creatures.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [
+   "Convoke"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/4/14d60131-8715-477d-8a67-5f1f99a906a8.jpg?1783907128",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/4/14d60131-8715-477d-8a67-5f1f99a906a8.jpg?1783907128",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -31459,6 +32937,30 @@
    "duel": true
   }
  },
+ "hunted witness": {
+  "id": "1fde570c-aa96-45ca-a6be-f59c8e4f4b6a",
+  "name": "Hunted Witness",
+  "manaCost": "{W}",
+  "cmc": 1,
+  "typeLine": "Creature — Human",
+  "oracleText": "When this creature dies, create a 1/1 white Soldier creature token with lifelink.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/c/8c31b8e5-2349-4119-9dc2-3e41c5364a78.jpg?1783934200",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/c/8c31b8e5-2349-4119-9dc2-3e41c5364a78.jpg?1783934200",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "hunter's bow": {
   "id": "810592fe-65f5-4c95-9d75-d6806e004903",
   "name": "Hunter's Bow",
@@ -31477,6 +32979,32 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/c/a/ca2765df-edff-4607-843c-8528d5d4fce9.jpg?1783910976",
   "imageSmall": "https://cards.scryfall.io/small/front/c/a/ca2765df-edff-4607-843c-8528d5d4fce9.jpg?1783910976",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "hunting grounds": {
+  "id": "2f3fec87-3dd2-4e5d-835c-eae535da4ecb",
+  "name": "Hunting Grounds",
+  "manaCost": "{G}{W}",
+  "cmc": 2,
+  "typeLine": "Enchantment",
+  "oracleText": "Threshold — As long as there are seven or more cards in your graveyard, this enchantment has \"Whenever an opponent casts a spell, you may put a creature card from your hand onto the battlefield.\"",
+  "colors": [
+   "G",
+   "W"
+  ],
+  "colorIdentity": [
+   "G",
+   "W"
+  ],
+  "keywords": [
+   "Threshold"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/e/6e544772-5ab8-47dd-8a6e-686d385a6ee7.jpg?1783918431",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/e/6e544772-5ab8-47dd-8a6e-686d385a6ee7.jpg?1783918431",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -32364,6 +33892,30 @@
    "duel": true
   }
  },
+ "increasing devotion": {
+  "id": "7a5ff4d4-27b7-47d4-ba88-970c63c4e3fb",
+  "name": "Increasing Devotion",
+  "manaCost": "{3}{W}{W}",
+  "cmc": 5,
+  "typeLine": "Sorcery",
+  "oracleText": "Create five 1/1 white Human creature tokens. If this spell was cast from a graveyard, create ten of those tokens instead.\nFlashback {7}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [
+   "Flashback"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/0/c/0c786c28-1085-4b3e-9164-5fa3adfa5010.jpg?1783931197",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/c/0c786c28-1085-4b3e-9164-5fa3adfa5010.jpg?1783931197",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "increasing vengeance": {
   "id": "a5ca7bd9-0964-405f-adb9-7c27153595e6",
   "name": "Increasing Vengeance",
@@ -32618,6 +34170,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/f/8/f839aadb-084e-4ddc-ba62-d654a695cc6b.jpg?1785497564",
   "imageSmall": "https://cards.scryfall.io/small/front/f/8/f839aadb-084e-4ddc-ba62-d654a695cc6b.jpg?1785497564",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "infestation sage": {
+  "id": "d398dca3-f3a5-44c9-998f-b4fce9e5c2bf",
+  "name": "Infestation Sage",
+  "manaCost": "{B}",
+  "cmc": 1,
+  "typeLine": "Creature — Elf Warlock",
+  "oracleText": "When this creature dies, create a 1/1 black and green Insect creature token with flying.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/4/d40c73de-7a5f-46f2-a70b-449bc8ecfe24.jpg?1783909111",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/4/d40c73de-7a5f-46f2-a70b-449bc8ecfe24.jpg?1783909111",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -36642,6 +38218,31 @@
    "duel": true
   }
  },
+ "kaya, ghost assassin": {
+  "id": "5e4c81b9-a31e-45e6-983f-30f11b8a05c0",
+  "name": "Kaya, Ghost Assassin",
+  "manaCost": "{2}{W}{B}",
+  "cmc": 4,
+  "typeLine": "Legendary Planeswalker — Kaya",
+  "oracleText": "0: Exile Kaya or up to one target creature. Return that card to the battlefield under its owner's control at the beginning of your next upkeep. You lose 2 life.\n−1: Each opponent loses 2 life and you gain 2 life.\n−2: Each opponent discards a card and you draw a card.",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "loyalty": "5",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/9/e969921c-251a-4469-9578-e243d37dc9a7.jpg?1783937339",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/9/e969921c-251a-4469-9578-e243d37dc9a7.jpg?1783937339",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "kazuul, tyrant of the cliffs": {
   "id": "f8bf3d91-cb50-48ce-88c6-cdcb37b64b57",
   "name": "Kazuul, Tyrant of the Cliffs",
@@ -37297,6 +38898,28 @@
    "duel": true
   }
  },
+ "kishla village": {
+  "id": "4eb428ab-f5b0-46ca-98dd-b3466a91ef97",
+  "name": "Kishla Village",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "This land enters tapped unless you control an Island or a Swamp.\n{T}: Add {G}.\n{3}{G}, {T}: Surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)",
+  "colors": [],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [
+   "Surveil"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/f/9f0ff90d-7312-44df-afc5-29c768fa7758.jpg?1783907278",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/f/9f0ff90d-7312-44df-afc5-29c768fa7758.jpg?1783907278",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "kitesail larcenist": {
   "id": "2452be47-cc23-47f7-a3a1-fec900bb0119",
   "name": "Kitesail Larcenist",
@@ -37318,6 +38941,35 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/0/3/03207457-70d8-4462-8c8b-ed39791d56a1.jpg?1783913794",
   "imageSmall": "https://cards.scryfall.io/small/front/0/3/03207457-70d8-4462-8c8b-ed39791d56a1.jpg?1783913794",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "klauth, unrivaled ancient": {
+  "id": "8cefa5d6-5151-4e75-8b72-f210a4c751ea",
+  "name": "Klauth, Unrivaled Ancient",
+  "manaCost": "{5}{R}{G}",
+  "cmc": 7,
+  "typeLine": "Legendary Creature — Dragon",
+  "oracleText": "Flying, haste\nWhenever Klauth attacks, add X mana in any combination of colors, where X is the total power of attacking creatures. Spend this mana only to cast spells. Until end of turn, you don't lose this mana as steps and phases end.",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Flying",
+   "Haste"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/f/7f5cf828-17b2-4105-9a9a-ee0ab720c2ee.jpg?1783926239",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/f/7f5cf828-17b2-4105-9a9a-ee0ab720c2ee.jpg?1783926239",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -38603,6 +40255,28 @@
    "duel": true
   }
  },
+ "legion loyalty": {
+  "id": "24e39d26-6a2b-461e-b194-bda575bcf898",
+  "name": "Legion Loyalty",
+  "manaCost": "{6}{W}{W}",
+  "cmc": 8,
+  "typeLine": "Enchantment",
+  "oracleText": "Creatures you control have myriad. (Whenever a creature with myriad attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/1/11681eae-f5bd-4e78-a980-5ab58db0d9f3.jpg?1783907122",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/1/11681eae-f5bd-4e78-a980-5ab58db0d9f3.jpg?1783907122",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "legion warboss": {
   "id": "0ccb9af3-6902-4130-a59c-4c882dc3a2fd",
   "name": "Legion Warboss",
@@ -38959,6 +40633,33 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/c/d/cdb6432f-3f56-4c92-b09a-2a5b64620c04.jpg?1783907137",
   "imageSmall": "https://cards.scryfall.io/small/front/c/d/cdb6432f-3f56-4c92-b09a-2a5b64620c04.jpg?1783907137",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "life insurance": {
+  "id": "50779f73-c538-4364-aca4-4ab069a00814",
+  "name": "Life Insurance",
+  "manaCost": "{3}{W}{B}",
+  "cmc": 5,
+  "typeLine": "Enchantment",
+  "oracleText": "Extort (Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and you gain that much life.)\nWhenever a nontoken creature dies, you lose 1 life and create a Treasure token.",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [
+   "Extort",
+   "Treasure"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/0/60e1921e-6c98-4c60-88f4-8fbb6f30236e.jpg?1783909592",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/0/60e1921e-6c98-4c60-88f4-8fbb6f30236e.jpg?1783909592",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -39429,6 +41130,28 @@
    "duel": true
   }
  },
+ "living plane": {
+  "id": "30e99293-3212-4e3f-b543-b1c7c416575d",
+  "name": "Living Plane",
+  "manaCost": "{2}{G}{G}",
+  "cmc": 4,
+  "typeLine": "World Enchantment",
+  "oracleText": "All lands are 1/1 creatures that are still lands.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/b/0b944310-3170-4b57-95e0-2b78a3b50f95.jpg?1783942211",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/b/0b944310-3170-4b57-95e0-2b78a3b50f95.jpg?1783942211",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "lizard, connors's curse": {
   "id": "48d1b217-b068-468c-bc6c-4bef9e44cc6e",
   "name": "Lizard, Connors's Curse",
@@ -39543,6 +41266,34 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/2/6/266316d3-3bbc-4283-aab8-69629855909f.jpg?1783903726",
   "imageSmall": "https://cards.scryfall.io/small/front/2/6/266316d3-3bbc-4283-aab8-69629855909f.jpg?1783903726",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "lluwen, imperfect naturalist": {
+  "id": "81ff5764-72ce-4b9a-a14f-07413700d935",
+  "name": "Lluwen, Imperfect Naturalist",
+  "manaCost": "{B/G}{B/G}",
+  "cmc": 2,
+  "typeLine": "Legendary Creature — Elf Druid",
+  "oracleText": "When Lluwen enters, mill four cards, then you may put a creature or land card from among the milled cards on top of your library.\n{2}{B/G}{B/G}{B/G}, {T}, Discard a land card: Create a 1/1 black and green Worm creature token for each land card in your graveyard.",
+  "colors": [
+   "B",
+   "G"
+  ],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "power": "1",
+  "toughness": "3",
+  "keywords": [
+   "Mill"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/2/127a30a6-c25a-448a-a242-dc04f273a854.jpg?1783904408",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/2/127a30a6-c25a-448a-a242-dc04f273a854.jpg?1783904408",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -40296,6 +42047,24 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/1/0/10a79733-702c-4611-b073-71db7f1158b2.jpg?1783929393",
   "imageSmall": "https://cards.scryfall.io/small/front/1/0/10a79733-702c-4611-b073-71db7f1158b2.jpg?1783929393",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "maelstrom of the spirit dragon": {
+  "id": "49e9fba7-8465-4bbb-95db-73a7e149f494",
+  "name": "Maelstrom of the Spirit Dragon",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a Dragon spell or an Omen spell.\n{4}, {T}, Sacrifice this land: Search your library for a Dragon card, reveal it, put it into your hand, then shuffle.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/4/c4e90bfb-d9a5-48a9-9ff9-b0f50a813eee.jpg?1783907278",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/4/c4e90bfb-d9a5-48a9-9ff9-b0f50a813eee.jpg?1783907278",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -41285,6 +43054,50 @@
    "duel": true
   }
  },
+ "martial coup": {
+  "id": "2b7c4dab-e432-4b34-b058-3cec5c0d72df",
+  "name": "Martial Coup",
+  "manaCost": "{X}{W}{W}",
+  "cmc": 2,
+  "typeLine": "Sorcery",
+  "oracleText": "Create X 1/1 white Soldier creature tokens. If X is 5 or more, destroy all other creatures.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/c/5c4d0ad9-4d57-4e5c-b478-059220f5b1dd.jpg?1789599791",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/c/5c4d0ad9-4d57-4e5c-b478-059220f5b1dd.jpg?1789599791",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "martyr's bond": {
+  "id": "7de8ffa5-f6e5-4987-b3f8-6d6fc83f8fa8",
+  "name": "Martyr's Bond",
+  "manaCost": "{4}{W}{W}",
+  "cmc": 6,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever this enchantment or another nonland permanent you control is put into a graveyard from the battlefield, each opponent sacrifices a permanent of their choice that shares a card type with it.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/f/2ff99e85-bfb7-4c8c-a8e1-3b0618ffe479.jpg?1783941251",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/f/2ff99e85-bfb7-4c8c-a8e1-3b0618ffe479.jpg?1783941251",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "marvin, murderous mimic": {
   "id": "22f0dbbb-9d8d-42bc-8903-fc0b65e00952",
   "name": "Marvin, Murderous Mimic",
@@ -41496,6 +43309,32 @@
    "duel": true
   }
  },
+ "massacre girl": {
+  "id": "63e6cb7d-cc27-4200-85fc-ff6472318c1a",
+  "name": "Massacre Girl",
+  "manaCost": "{3}{B}{B}",
+  "cmc": 5,
+  "typeLine": "Legendary Creature — Human Assassin",
+  "oracleText": "Menace\nWhen Massacre Girl enters, each other creature gets -1/-1 until end of turn. Whenever a creature dies this turn, each creature other than Massacre Girl gets -1/-1 until end of turn.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Menace"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/9/59957c45-4672-4650-80b1-70e4a60b429e.jpg?1783909617",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/9/59957c45-4672-4650-80b1-70e4a60b429e.jpg?1783909617",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "massacre wurm": {
   "id": "93cf50cf-0ecc-4d3e-abea-778c1ebacec4",
   "name": "Massacre Wurm",
@@ -41682,6 +43521,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/c/d/cd3cc172-5609-4bc8-9d84-50680fed6df9.jpg?1783903688",
   "imageSmall": "https://cards.scryfall.io/small/front/c/d/cd3cc172-5609-4bc8-9d84-50680fed6df9.jpg?1783903688",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "mausoleum secrets": {
+  "id": "30c4914e-4d9f-453d-bf5b-48ab8e0f2ba3",
+  "name": "Mausoleum Secrets",
+  "manaCost": "{1}{B}",
+  "cmc": 2,
+  "typeLine": "Instant",
+  "oracleText": "Undergrowth — Search your library for a black card with mana value less than or equal to the number of creature cards in your graveyard, reveal it, put it into your hand, then shuffle.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [
+   "Undergrowth"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/2/6/26f7cf38-78cc-4139-9f2a-4dd0be7d9da8.jpg?1783934174",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/6/26f7cf38-78cc-4139-9f2a-4dd0be7d9da8.jpg?1783934174",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -42455,6 +44318,37 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/f/3/f32302f1-b54f-4489-9d0b-9b771e59da06.jpg?1783905933",
   "imageSmall": "https://cards.scryfall.io/small/front/f/3/f32302f1-b54f-4489-9d0b-9b771e59da06.jpg?1783905933",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "miirym, sentinel wyrm": {
+  "id": "880fcf86-e6a9-482c-b91d-750f293127b2",
+  "name": "Miirym, Sentinel Wyrm",
+  "manaCost": "{3}{G}{U}{R}",
+  "cmc": 6,
+  "typeLine": "Legendary Creature — Dragon Spirit",
+  "oracleText": "Flying, ward {2}\nWhenever another nontoken Dragon you control enters, create a token that's a copy of it, except the token isn't legendary.",
+  "colors": [
+   "G",
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "R",
+   "U"
+  ],
+  "power": "6",
+  "toughness": "6",
+  "keywords": [
+   "Flying",
+   "Ward"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/a/9/a934590b-5c70-4f07-af67-fbe817a99531.jpg?1783922689",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/9/a934590b-5c70-4f07-af67-fbe817a99531.jpg?1783922689",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -43659,6 +45553,30 @@
    "duel": true
   }
  },
+ "moldervine reclamation": {
+  "id": "68639a3d-2192-4921-8298-c76bb0cd6b02",
+  "name": "Moldervine Reclamation",
+  "manaCost": "{3}{B}{G}",
+  "cmc": 5,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever a creature you control dies, you gain 1 life and draw a card.",
+  "colors": [
+   "B",
+   "G"
+  ],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/3/f3e93085-ffcb-4f48-8649-3fcbc5e97699.jpg?1783903749",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/3/f3e93085-ffcb-4f48-8649-3fcbc5e97699.jpg?1783903749",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "mole man, moloid master": {
   "id": "34994475-b914-44f6-8ca1-c2747b6d5956",
   "name": "Mole Man, Moloid Master",
@@ -44419,6 +46337,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/e/6/e69d760c-48fb-4e7f-8611-547b0c22928c.jpg?1783913334",
   "imageSmall": "https://cards.scryfall.io/small/front/e/6/e69d760c-48fb-4e7f-8611-547b0c22928c.jpg?1783913334",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "mulch": {
+  "id": "12c03a03-36bf-487e-b8be-e55399525da5",
+  "name": "Mulch",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Sorcery",
+  "oracleText": "Reveal the top four cards of your library. Put all land cards revealed this way into your hand and the rest into your graveyard.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/f/9f6afdab-b41f-4713-b74a-e90e8bbbaf0a.jpg?1783909603",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/f/9f6afdab-b41f-4713-b74a-e90e8bbbaf0a.jpg?1783909603",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -46229,6 +48169,52 @@
    "duel": true
   }
  },
+ "nissa, vital force": {
+  "id": "31d4d8ce-36ba-4297-8c7a-34a83ba25255",
+  "name": "Nissa, Vital Force",
+  "manaCost": "{3}{G}{G}",
+  "cmc": 5,
+  "typeLine": "Legendary Planeswalker — Nissa",
+  "oracleText": "+1: Untap target land you control. Until your next turn, it becomes a 5/5 Elemental creature with haste. It's still a land.\n−3: Return target permanent card from your graveyard to your hand.\n−6: You get an emblem with \"Whenever a land you control enters, you may draw a card.\"",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "loyalty": "5",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/b/bbaaa98a-ec40-4ff1-8762-a719cf1c475d.jpg?1783937176",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/b/bbaaa98a-ec40-4ff1-8762-a719cf1c475d.jpg?1783937176",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "nissa, voice of zendikar": {
+  "id": "b0f36bf7-bdde-4576-9eca-ec02d41326ab",
+  "name": "Nissa, Voice of Zendikar",
+  "manaCost": "{1}{G}{G}",
+  "cmc": 3,
+  "typeLine": "Legendary Planeswalker — Nissa",
+  "oracleText": "+1: Create a 0/1 green Plant creature token.\n−2: Put a +1/+1 counter on each creature you control.\n−7: You gain X life and draw X cards, where X is the number of lands you control.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "loyalty": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/d/6de97cf1-49b6-40b2-ab7f-1c8eb98f92af.jpg?1783937273",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/d/6de97cf1-49b6-40b2-ab7f-1c8eb98f92af.jpg?1783937273",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "nissa, who shakes the world": {
   "id": "5aa3abf1-d56b-4f42-8c84-7e5a2c15ee0f",
   "name": "Nissa, Who Shakes the World",
@@ -46751,6 +48737,35 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/5/b/5bd6353f-d119-40e6-895c-030a11a7a2fe.jpg?1783931514",
   "imageSmall": "https://cards.scryfall.io/small/front/5/b/5bd6353f-d119-40e6-895c-030a11a7a2fe.jpg?1783931514",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "nyx weaver": {
+  "id": "6f8bf968-0571-4582-8c04-9791e44d5df0",
+  "name": "Nyx Weaver",
+  "manaCost": "{1}{B}{G}",
+  "cmc": 3,
+  "typeLine": "Enchantment Creature — Spider",
+  "oracleText": "Reach\nAt the beginning of your upkeep, mill two cards. (Put the top two cards of your library into your graveyard.)\n{1}{B}{G}, Exile this creature: Return target card from your graveyard to your hand.",
+  "colors": [
+   "B",
+   "G"
+  ],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "power": "2",
+  "toughness": "3",
+  "keywords": [
+   "Reach",
+   "Mill"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/2/6/26c4c471-f79f-4ca4-acc7-852cdc14e726.jpg?1783907025",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/6/26c4c471-f79f-4ca4-acc7-852cdc14e726.jpg?1783907025",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -47363,6 +49378,28 @@
    "duel": true
   }
  },
+ "omnipresence": {
+  "id": "8dad1fa8-3533-4e3c-b9b3-fcd57b20a33d",
+  "name": "Omnipresence",
+  "manaCost": "{5}{G}{G}{G}",
+  "cmc": 8,
+  "typeLine": "Enchantment",
+  "oracleText": "You may cast spells with mana value less than or equal to the number of creatures you control from your hand without paying their mana costs.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/a/eaf9dc77-c83b-49cf-84be-6bd791cb925e.jpg?1790558797",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/a/eaf9dc77-c83b-49cf-84be-6bd791cb925e.jpg?1790558797",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "on thin ice": {
   "id": "6736bb96-6718-48bb-9385-789d3349dc20",
   "name": "On Thin Ice",
@@ -47565,6 +49602,28 @@
    "duel": true
   }
  },
+ "open the graves": {
+  "id": "28778958-a1f9-4fea-b551-c193d1257f18",
+  "name": "Open the Graves",
+  "manaCost": "{3}{B}{B}",
+  "cmc": 5,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever a nontoken creature you control dies, create a 2/2 black Zombie creature token.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/1/3/130978d1-0b20-4dfa-85f5-3ff2bc2cfda3.jpg?1783925336",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/3/130978d1-0b20-4dfa-85f5-3ff2bc2cfda3.jpg?1783925336",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "open the way": {
   "id": "e07297c7-83bc-4162-bbb1-362bc737efe0",
   "name": "Open the Way",
@@ -47606,6 +49665,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/2/6/26836ff5-b3c3-4b10-af1e-df3658781cb2.jpg?1783943242",
   "imageSmall": "https://cards.scryfall.io/small/front/2/6/26836ff5-b3c3-4b10-af1e-df3658781cb2.jpg?1783943242",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "ophiomancer": {
+  "id": "55eca80c-dcd8-4c2f-aa0f-fb0aec7b80f7",
+  "name": "Ophiomancer",
+  "manaCost": "{2}{B}",
+  "cmc": 3,
+  "typeLine": "Creature — Human Shaman",
+  "oracleText": "At the beginning of each upkeep, if you control no Snakes, create a 1/1 black Snake creature token with deathtouch.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/a/baf793b6-9612-43f3-9f1b-2e53e81cb89f.jpg?1783903820",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/a/baf793b6-9612-43f3-9f1b-2e53e81cb89f.jpg?1783903820",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -47660,6 +49743,28 @@
    "duel": true
   }
  },
+ "oppression": {
+  "id": "f488f679-f5d5-4e61-b0c8-0b0eb622df0d",
+  "name": "Oppression",
+  "manaCost": "{1}{B}{B}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever a player casts a spell, that player discards a card.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/c/ac327f80-983e-4e28-96e8-91ff5377f5a3.jpg?1783945491",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/c/ac327f80-983e-4e28-96e8-91ff5377f5a3.jpg?1783945491",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "opt": {
   "id": "713332c1-5bd8-400f-bfff-c1ca0697a043",
   "name": "Opt",
@@ -47700,6 +49805,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/f/0/f0001153-dbcb-44e5-99be-2c186c9b10b0.jpg?1783904523",
   "imageSmall": "https://cards.scryfall.io/small/front/f/0/f0001153-dbcb-44e5-99be-2c186c9b10b0.jpg?1783904523",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "oracle of mul daya": {
+  "id": "6c5b02eb-7829-436a-8555-fea200e4b67f",
+  "name": "Oracle of Mul Daya",
+  "manaCost": "{3}{G}",
+  "cmc": 4,
+  "typeLine": "Creature — Elf Shaman",
+  "oracleText": "You may play an additional land on each of your turns.\nPlay with the top card of your library revealed.\nYou may play lands from the top of your library.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/a/b/ab19808f-a5b8-4dfd-800e-2064cd6538c8.jpg?1783906033",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/b/ab19808f-a5b8-4dfd-800e-2064cd6538c8.jpg?1783906033",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -48087,6 +50216,28 @@
    "duel": true
   }
  },
+ "oubliette": {
+  "id": "c753e9e3-9374-4e3c-8622-94576a8c1da3",
+  "name": "Oubliette",
+  "manaCost": "{1}{B}{B}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "When this enchantment enters, target creature phases out until this enchantment leaves the battlefield. Tap that creature as it phases in this way. (Auras and Equipment phase out with it. While permanents are phased out, they're treated as though they don't exist.)",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/4/d4800a7d-c229-4ced-97ff-0e58645d58d6.jpg?1783930177",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/4/d4800a7d-c229-4ced-97ff-0e58645d58d6.jpg?1783930177",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "ouroboroid": {
   "id": "50d6fd91-23d3-4d32-804f-6233e4386904",
   "name": "Ouroboroid",
@@ -48105,6 +50256,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/2/0/209c591a-4ab2-4e89-9523-a7b766cf4e51.jpg?1783905933",
   "imageSmall": "https://cards.scryfall.io/small/front/2/0/209c591a-4ab2-4e89-9523-a7b766cf4e51.jpg?1783905933",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "out of the tombs": {
+  "id": "473a7998-669d-4181-83fe-f178a2e781f0",
+  "name": "Out of the Tombs",
+  "manaCost": "{2}{B}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "At the beginning of your upkeep, put two eon counters on this enchantment, then mill cards equal to the number of eon counters on it.\nIf you would draw a card while your library has no cards in it, instead return a creature card from your graveyard to the battlefield. If you can't, you lose the game.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [
+   "Mill"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/1/f1170bfa-9623-44c3-a15e-bd8c2627fe6e.jpg?1783920916",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/1/f1170bfa-9623-44c3-a15e-bd8c2627fe6e.jpg?1783920916",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -48773,6 +50948,32 @@
    "duel": true
   }
  },
+ "parapet thrasher": {
+  "id": "722e23d5-4f2a-43cd-bbd5-baf56b76e68d",
+  "name": "Parapet Thrasher",
+  "manaCost": "{2}{R}{R}",
+  "cmc": 4,
+  "typeLine": "Creature — Dragon",
+  "oracleText": "Flying\nWhenever one or more Dragons you control deal combat damage to an opponent, choose one that hasn't been chosen this turn —\n• Destroy target artifact that opponent controls.\n• This creature deals 4 damage to each other opponent.\n• Exile the top card of your library. You may play it this turn.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "4",
+  "toughness": "3",
+  "keywords": [
+   "Flying"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/6/d/6d3ba135-e8d6-443a-952b-5c93edb4523c.jpg?1783907173",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/d/6d3ba135-e8d6-443a-952b-5c93edb4523c.jpg?1783907173",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "parasitic impetus": {
   "id": "ff3de07d-86c3-49e1-9de0-97c85301ff93",
   "name": "Parasitic Impetus",
@@ -49136,6 +51337,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/c/0/c0e34219-9fd9-4f11-a244-670fb75ef938.jpg?1783933788",
   "imageSmall": "https://cards.scryfall.io/small/front/c/0/c0e34219-9fd9-4f11-a244-670fb75ef938.jpg?1783933788",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "pawn of ulamog": {
+  "id": "9bcaf141-1f1f-491f-aced-13dc093b9e2c",
+  "name": "Pawn of Ulamog",
+  "manaCost": "{1}{B}{B}",
+  "cmc": 3,
+  "typeLine": "Creature — Vampire Shaman",
+  "oracleText": "Whenever this creature or another nontoken creature you control dies, you may create a 0/1 colorless Eldrazi Spawn creature token. It has \"Sacrifice this token: Add {C}.\"",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/1/c1b0377c-efd6-4fab-89f0-b219ca2c4c22.jpg?1783903781",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/1/c1b0377c-efd6-4fab-89f0-b219ca2c4c22.jpg?1783903781",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -49963,6 +52188,33 @@
    "duel": true
   }
  },
+ "pir, imaginative rascal": {
+  "id": "7683c2b2-a06f-4691-9cc5-1968dc032885",
+  "name": "Pir, Imaginative Rascal",
+  "manaCost": "{2}{G}",
+  "cmc": 3,
+  "typeLine": "Legendary Creature — Human",
+  "oracleText": "Partner with Toothy, Imaginary Friend (When this creature enters, target player may put Toothy into their hand from their library, then shuffle.)\nIf one or more counters would be put on a permanent your team controls, that many plus one of each of those kinds of counters are put on that permanent instead.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [
+   "Partner with",
+   "Partner"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/a/5a7241f5-4d69-47fe-b037-95037008184c.jpg?1783934878",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/a/5a7241f5-4d69-47fe-b037-95037008184c.jpg?1783934878",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "pir's whim": {
   "id": "01c2b66a-66d1-4282-a078-b1fa737c57f4",
   "name": "Pir's Whim",
@@ -50504,6 +52756,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/6/e/6e288374-2b71-4ace-b1d2-a19fee6cb4af.jpg?1783911240",
   "imageSmall": "https://cards.scryfall.io/small/front/6/e/6e288374-2b71-4ace-b1d2-a19fee6cb4af.jpg?1783911240",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "pollywog prodigy": {
+  "id": "99a3cea9-f4ab-4da3-a085-c09dc93fc8cb",
+  "name": "Pollywog Prodigy",
+  "manaCost": "{1}{U}",
+  "cmc": 2,
+  "typeLine": "Creature — Frog Wizard",
+  "oracleText": "Evolve (Whenever a creature you control enters, if that creature has greater power or toughness than this creature, put a +1/+1 counter on this creature.)\nWhenever an opponent casts a noncreature spell with mana value less than this creature's power, draw a card.",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "1",
+  "toughness": "3",
+  "keywords": [
+   "Evolve"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/4/94a020df-714b-4465-bfa2-ac15f27d8412.jpg?1783910733",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/4/94a020df-714b-4465-bfa2-ac15f27d8412.jpg?1783910733",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -53805,6 +56083,28 @@
    "duel": true
   }
  },
+ "resourceful defense": {
+  "id": "83e78565-e61f-4bbc-b834-f47941f7e3ec",
+  "name": "Resourceful Defense",
+  "manaCost": "{2}{W}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Whenever a permanent you control leaves the battlefield, if it had counters on it, put those counters on target permanent you control.\n{4}{W}: Move any number of counters from target permanent you control onto a second target permanent you control.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/8/78743ab3-0289-4799-b139-a37964532b92.jpg?1783906046",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/8/78743ab3-0289-4799-b139-a37964532b92.jpg?1783906046",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "restless anchorage": {
   "id": "91320daf-f69c-4350-b0fc-4bb37a6904b1",
   "name": "Restless Anchorage",
@@ -54237,6 +56537,32 @@
    "duel": true
   }
  },
+ "rhys the redeemed": {
+  "id": "f7252190-ad24-4ba3-a644-2790dd1d680d",
+  "name": "Rhys the Redeemed",
+  "manaCost": "{G/W}",
+  "cmc": 1,
+  "typeLine": "Legendary Creature — Elf Warrior",
+  "oracleText": "{2}{G/W}, {T}: Create a 1/1 green and white Elf Warrior creature token.\n{4}{G/W}{G/W}, {T}: For each creature token you control, create a token that's a copy of that creature.",
+  "colors": [
+   "G",
+   "W"
+  ],
+  "colorIdentity": [
+   "G",
+   "W"
+  ],
+  "power": "1",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/9/b91dadcb-31e9-43b0-b425-c9311af3e9d7.jpg?1783930128",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/9/b91dadcb-31e9-43b0-b425-c9311af3e9d7.jpg?1783930128",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "rhystic study": {
   "id": "53236dd7-845a-444c-96d5-f41ed7325d8f",
   "name": "Rhystic Study",
@@ -54301,6 +56627,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/6/4/640ff8a9-9dff-4fc7-bafa-6afaa3d9c153.jpg?1783923962",
   "imageSmall": "https://cards.scryfall.io/small/front/6/4/640ff8a9-9dff-4fc7-bafa-6afaa3d9c153.jpg?1783923962",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "riftsweeper": {
+  "id": "1ba0dce5-e767-47cc-9967-174e52bce120",
+  "name": "Riftsweeper",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Creature — Elf Shaman",
+  "oracleText": "When this creature enters, choose target face-up exiled card. Its owner shuffles it into their library.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/8/785d5a98-97b2-4a9e-83ee-2a74479add7b.jpg?1783939972",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/8/785d5a98-97b2-4a9e-83ee-2a74479add7b.jpg?1783939972",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -54679,6 +57029,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/c/0/c062caf7-f0eb-44db-9f74-e6711a13fada.jpg?1783943336",
   "imageSmall": "https://cards.scryfall.io/small/front/c/0/c062caf7-f0eb-44db-9f74-e6711a13fada.jpg?1783943336",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "rite of oblivion": {
+  "id": "99957aa7-b654-41b5-9b96-7bce47545d25",
+  "name": "Rite of Oblivion",
+  "manaCost": "{W}{B}",
+  "cmc": 2,
+  "typeLine": "Sorcery",
+  "oracleText": "As an additional cost to cast this spell, sacrifice a nonland permanent.\nExile target nonland permanent.\nFlashback {2}{W}{B} (You may cast this card from your graveyard for its flashback cost and any additional costs. Then exile it.)",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [
+   "Flashback"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/e/fe1f8d52-565e-4900-8357-fd29f2022dc1.jpg?1783925555",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/e/fe1f8d52-565e-4900-8357-fd29f2022dc1.jpg?1783925555",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -55843,6 +58219,56 @@
    "duel": true
   }
  },
+ "sakashima of a thousand faces": {
+  "id": "8ecdaf4b-4442-42da-9714-4257a83faf50",
+  "name": "Sakashima of a Thousand Faces",
+  "manaCost": "{3}{U}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Human Rogue",
+  "oracleText": "You may have Sakashima enter as a copy of another creature you control, except it has Sakashima's other abilities.\nThe \"legend rule\" doesn't apply to permanents you control.\nPartner (You can have two commanders if both have partner.)",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "3",
+  "toughness": "1",
+  "keywords": [
+   "Partner"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/7/1/714c3a1f-7b30-4ed8-8f38-6176758741fb.jpg?1783928853",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/1/714c3a1f-7b30-4ed8-8f38-6176758741fb.jpg?1783928853",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "sakashima the impostor": {
+  "id": "a7243d25-22a2-4df5-adaf-1f40f5330ec1",
+  "name": "Sakashima the Impostor",
+  "manaCost": "{2}{U}{U}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Human Rogue",
+  "oracleText": "You may have Sakashima the Impostor enter as a copy of any creature on the battlefield, except its name is Sakashima the Impostor, it's legendary in addition to its other types, and it has \"{2}{U}{U}: Return Sakashima the Impostor to its owner's hand at the beginning of the next end step.\"",
+  "colors": [
+   "U"
+  ],
+  "colorIdentity": [
+   "U"
+  ],
+  "power": "3",
+  "toughness": "1",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/6/1/61dc2f54-3637-4caa-9741-36ff14dc5527.jpg?1783944160",
+  "imageSmall": "https://cards.scryfall.io/small/front/6/1/61dc2f54-3637-4caa-9741-36ff14dc5527.jpg?1783944160",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "sakashima's student": {
   "id": "afcc68e2-3634-43ce-ae99-dd2ec735d146",
   "name": "Sakashima's Student",
@@ -56514,6 +58940,34 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/f/5/f571ef55-50dd-4624-aa42-fea5a0303033.jpg?1783913638",
   "imageSmall": "https://cards.scryfall.io/small/front/f/5/f571ef55-50dd-4624-aa42-fea5a0303033.jpg?1783913638",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "savage ventmaw": {
+  "id": "f743d85f-754e-4e70-9907-af54acb9e8d4",
+  "name": "Savage Ventmaw",
+  "manaCost": "{4}{R}{G}",
+  "cmc": 6,
+  "typeLine": "Creature — Dragon",
+  "oracleText": "Flying\nWhenever this creature attacks, add {R}{R}{R}{G}{G}{G}. Until end of turn, you don't lose this mana as steps and phases end.",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "colorIdentity": [
+   "G",
+   "R"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Flying"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/0/50027d69-8bb0-444c-8e9b-4c9afd91cbda.jpg?1783908909",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/0/50027d69-8bb0-444c-8e9b-4c9afd91cbda.jpg?1783908909",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -57359,6 +59813,28 @@
    "duel": true
   }
  },
+ "seal of doom": {
+  "id": "71d54ba3-91fe-4a14-8b99-c284b4c75013",
+  "name": "Seal of Doom",
+  "manaCost": "{2}{B}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Sacrifice this enchantment: Destroy target nonblack creature. It can't be regenerated.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/6/3647ef4a-fbf3-4f64-8376-72c9247bbc22.jpg?1783936651",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/6/3647ef4a-fbf3-4f64-8376-72c9247bbc22.jpg?1783936651",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "seal of primordium": {
   "id": "f14dbb39-c9f9-4f64-b22a-38dba28f5b1e",
   "name": "Seal of Primordium",
@@ -57491,6 +59967,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/8/4/84352565-558b-4f9b-a411-532147806a78.jpg?1783910816",
   "imageSmall": "https://cards.scryfall.io/small/front/8/4/84352565-558b-4f9b-a411-532147806a78.jpg?1783910816",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "season of the burrow": {
+  "id": "8e013e51-1684-4f58-8fe1-3588b6fbb5b5",
+  "name": "Season of the Burrow",
+  "manaCost": "{3}{W}{W}",
+  "cmc": 5,
+  "typeLine": "Sorcery",
+  "oracleText": "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Create a 1/1 white Rabbit creature token.\n{P}{P} — Exile target nonland permanent. Its controller draws a card.\n{P}{P}{P} — Return target permanent card with mana value 3 or less from your graveyard to the battlefield with an indestructible counter on it.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/3/33bf9c60-4e58-48a4-8e53-abef7ab3b671.jpg?1783910856",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/3/33bf9c60-4e58-48a4-8e53-abef7ab3b671.jpg?1783910856",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -59165,6 +61663,32 @@
    "duel": true
   }
  },
+ "shigeki, jukai visionary": {
+  "id": "cbad3570-5417-42e6-b3ef-f42194098314",
+  "name": "Shigeki, Jukai Visionary",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Legendary Enchantment Creature — Snake Druid",
+  "oracleText": "{1}{G}, {T}, Return Shigeki to its owner's hand: Reveal the top four cards of your library. You may put a land card from among them onto the battlefield tapped. Put the rest into your graveyard.\nChannel — {X}{X}{G}{G}, Discard this card: Return X target nonlegendary cards from your graveyard to your hand.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "1",
+  "toughness": "3",
+  "keywords": [
+   "Channel"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/e/d/ed8ea0da-c9d4-4158-aaa7-ebe2fe2b1e15.jpg?1783907041",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/d/ed8ea0da-c9d4-4158-aaa7-ebe2fe2b1e15.jpg?1783907041",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "shimmer dragon": {
   "id": "de1316f2-1cca-4ac4-aead-0fd8b4036d88",
   "name": "Shimmer Dragon",
@@ -59621,6 +62145,30 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/7/6/76049160-69f7-4114-81f3-dfab8242ac15.jpg?1783903441",
   "imageSmall": "https://cards.scryfall.io/small/front/7/6/76049160-69f7-4114-81f3-dfab8242ac15.jpg?1783903441",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "sifter of skulls": {
+  "id": "688e5e19-8f28-45c4-ace4-a38144f494f1",
+  "name": "Sifter of Skulls",
+  "manaCost": "{3}{B}",
+  "cmc": 4,
+  "typeLine": "Creature — Eldrazi",
+  "oracleText": "Devoid (This card has no color.)\nWhenever another nontoken creature you control dies, create a 1/1 colorless Eldrazi Scion creature token. It has \"Sacrifice this token: Add {C}.\" ({C} represents colorless mana.)",
+  "colors": [],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "4",
+  "toughness": "3",
+  "keywords": [
+   "Devoid"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/e/be57a5aa-44f1-483f-9274-aa68f5a2bf1f.jpg?1783937914",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/e/be57a5aa-44f1-483f-9274-aa68f5a2bf1f.jpg?1783937914",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -60576,6 +63124,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/5/4/549634d8-1c33-401b-841d-a79ef4374dd1.jpg?1783932947",
   "imageSmall": "https://cards.scryfall.io/small/front/5/4/549634d8-1c33-401b-841d-a79ef4374dd1.jpg?1783932947",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "skyshroud claim": {
+  "id": "376c9d3f-21d3-4251-bb6a-026fa9e1b0e1",
+  "name": "Skyshroud Claim",
+  "manaCost": "{3}{G}",
+  "cmc": 4,
+  "typeLine": "Sorcery",
+  "oracleText": "Search your library for up to two Forest cards, put them onto the battlefield, then shuffle.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/8/6/860c0808-3ec1-4182-bf83-783720a02780.jpg?1783906031",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/6/860c0808-3ec1-4182-bf83-783720a02780.jpg?1783906031",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -61922,6 +64492,24 @@
    "duel": true
   }
  },
+ "soul-guide lantern": {
+  "id": "1b5e6560-ff2e-4475-96cb-63f64c8a86db",
+  "name": "Soul-Guide Lantern",
+  "manaCost": "{1}",
+  "cmc": 1,
+  "typeLine": "Artifact",
+  "oracleText": "When this artifact enters, exile target card from a graveyard.\n{T}, Sacrifice this artifact: Exile each opponent's graveyard.\n{1}, {T}, Sacrifice this artifact: Draw a card.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/f/4/f4907e7b-d6d5-4e9b-968f-bce34ae4a577.jpg?1783906018",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/4/f4907e7b-d6d5-4e9b-968f-bce34ae4a577.jpg?1783906018",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "soul's attendant": {
   "id": "045a9d3d-c20d-427f-a77b-0bffc6f55526",
   "name": "Soul's Attendant",
@@ -62255,6 +64843,24 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/b/f/bf2d8dab-71f3-4da7-a4b1-ed3309a4c756.jpg?1783911428",
   "imageSmall": "https://cards.scryfall.io/small/front/b/f/bf2d8dab-71f3-4da7-a4b1-ed3309a4c756.jpg?1783911428",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "spawning pit": {
+  "id": "ea7b0704-7715-4f8a-b32f-d2d2f3b36054",
+  "name": "Spawning Pit",
+  "manaCost": "{2}",
+  "cmc": 2,
+  "typeLine": "Artifact",
+  "oracleText": "Sacrifice a creature: Put a charge counter on this artifact.\n{1}, Remove two charge counters from this artifact: Create a 2/2 colorless Spawn artifact creature token.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/e/9/e9a8ca49-fc8f-49c1-a7c6-c8326b2deb52.jpg?1783941267",
+  "imageSmall": "https://cards.scryfall.io/small/front/e/9/e9a8ca49-fc8f-49c1-a7c6-c8326b2deb52.jpg?1783941267",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -63439,6 +66045,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/f/2/f2c79e64-91bf-4e87-a4fd-3136ea67c5bb.jpg?1783945076",
   "imageSmall": "https://cards.scryfall.io/small/front/f/2/f2c79e64-91bf-4e87-a4fd-3136ea67c5bb.jpg?1783945076",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "starfield of nyx": {
+  "id": "922d603e-6623-4455-b91f-fad76f94045a",
+  "name": "Starfield of Nyx",
+  "manaCost": "{4}{W}",
+  "cmc": 5,
+  "typeLine": "Enchantment",
+  "oracleText": "At the beginning of your upkeep, you may return target enchantment card from your graveyard to the battlefield.\nAs long as you control five or more enchantments, each other non-Aura enchantment you control is a creature in addition to its other types and has base power and base toughness each equal to its mana value.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/f/bfe4e1cb-ceee-46aa-96d1-f3f26516cd77.jpg?1783915445",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/f/bfe4e1cb-ceee-46aa-96d1-f3f26516cd77.jpg?1783915445",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -64759,6 +67387,34 @@
    "duel": true
   }
  },
+ "summon: titan": {
+  "id": "66ce0c60-f406-4ece-915f-675da4e8b16d",
+  "name": "Summon: Titan",
+  "manaCost": "{3}{G}{G}",
+  "cmc": 5,
+  "typeLine": "Enchantment Creature — Saga Giant",
+  "oracleText": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Mill five cards.\nII — Return all land cards from your graveyard to the battlefield tapped.\nIII — Until end of turn, another target creature you control gains trample and gets +X/+X, where X is the number of lands you control.\nReach, trample",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "7",
+  "toughness": "7",
+  "keywords": [
+   "Reach",
+   "Trample",
+   "Mill"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/c/5ce6ea96-7293-496d-b9c8-8ed6d6109a4d.jpg?1783906580",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/c/5ce6ea96-7293-496d-b9c8-8ed6d6109a4d.jpg?1783906580",
+  "layout": "saga",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "summoner's pact": {
   "id": "782dcbc4-5a11-42f5-b8d9-4572e36d45b3",
   "name": "Summoner's Pact",
@@ -65380,6 +68036,26 @@
    "duel": true
   }
  },
+ "surveillance room": {
+  "id": "a3648376-dc8b-409b-b2d1-c29e326a059c",
+  "name": "Surveillance Room",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)\n{T}: Add {C}.\n{1}, {T}: Add one mana of any color.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [
+   "Surveil"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/8/f/8fb51fbb-ab7f-4484-a3c9-dc50cb6f2756.jpg?1783902881",
+  "imageSmall": "https://cards.scryfall.io/small/front/8/f/8fb51fbb-ab7f-4484-a3c9-dc50cb6f2756.jpg?1783902881",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "survey mechan": {
   "id": "53745903-de8f-42cf-a949-842e5831de30",
   "name": "Survey Mechan",
@@ -65813,6 +68489,32 @@
    "duel": true
   }
  },
+ "syr konrad, the grim": {
+  "id": "14c3ff84-1e82-4606-a433-869fc52cc382",
+  "name": "Syr Konrad, the Grim",
+  "manaCost": "{3}{B}{B}",
+  "cmc": 5,
+  "typeLine": "Legendary Creature — Human Knight",
+  "oracleText": "Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, Syr Konrad deals 1 damage to each opponent.\n{1}{B}: Each player mills a card. (They each put the top card of their library into their graveyard.)",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "5",
+  "toughness": "4",
+  "keywords": [
+   "Mill"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/4/4/443a4eac-f972-4027-aed4-552d4edc2ce1.jpg?1783909613",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/4/443a4eac-f972-4027-aed4-552d4edc2ce1.jpg?1783909613",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "syr vondam, sunstar exemplar": {
   "id": "9e597063-c077-4236-a9e4-b0721b24677f",
   "name": "Syr Vondam, Sunstar Exemplar",
@@ -65936,6 +68638,27 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/0/c/0c2c39fc-b564-4ab5-833c-ff029760b7a7.jpg?1783939218",
   "imageSmall": "https://cards.scryfall.io/small/front/0/c/0c2c39fc-b564-4ab5-833c-ff029760b7a7.jpg?1783939218",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "tainted field": {
+  "id": "439de49b-1091-4688-9ffb-80a025df31c2",
+  "name": "Tainted Field",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{T}: Add {W} or {B}. Activate only if you control a Swamp.",
+  "colors": [],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/6/c6eeab6f-a738-4005-91c2-a5f81df5c569.jpg?1783909567",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/6/c6eeab6f-a738-4005-91c2-a5f81df5c569.jpg?1783909567",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -66631,6 +69354,24 @@
    "duel": true
   }
  },
+ "tarnished citadel": {
+  "id": "66ae2562-68e9-4c77-ba0a-57f8ff37f656",
+  "name": "Tarnished Citadel",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{T}: Add one mana of any color. This land deals 3 damage to you.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/0/30375d24-ccfe-47a2-babd-1bda0a6298fe.jpg?1783945196",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/0/30375d24-ccfe-47a2-babd-1bda0a6298fe.jpg?1783945196",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "tarrian's journal // the tomb of aclazotz": {
   "id": "a75b02ba-b0c8-47e3-a05c-e9ba221a7578",
   "name": "Tarrian's Journal // The Tomb of Aclazotz",
@@ -67034,6 +69775,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/2/d/2d389264-e2d2-4589-9636-faa11fe46710.jpg?1783906040",
   "imageSmall": "https://cards.scryfall.io/small/front/2/d/2d389264-e2d2-4589-9636-faa11fe46710.jpg?1783906040",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "teleportation circle": {
+  "id": "c786a0aa-d86f-42c3-a7ea-5cb6ab72b5ec",
+  "name": "Teleportation Circle",
+  "manaCost": "{3}{W}",
+  "cmc": 4,
+  "typeLine": "Enchantment",
+  "oracleText": "At the beginning of your end step, exile up to one target artifact or creature you control, then return that card to the battlefield under its owner's control.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/9/0/90140bc0-4a9c-4422-b07c-3400c7ccde56.jpg?1783926523",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/0/90140bc0-4a9c-4422-b07c-3400c7ccde56.jpg?1783926523",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -67472,6 +70235,32 @@
    "duel": true
   }
  },
+ "temur ascendancy": {
+  "id": "e68dc47c-692f-4420-9799-eee104017273",
+  "name": "Temur Ascendancy",
+  "manaCost": "{G}{U}{R}",
+  "cmc": 3,
+  "typeLine": "Enchantment",
+  "oracleText": "Creatures you control have haste.\nWhenever a creature you control with power 4 or greater enters, you may draw a card.",
+  "colors": [
+   "G",
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "R",
+   "U"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/5/c/5cedb54a-a6f6-48aa-acdf-01c988c1c37d.jpg?1783907019",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/c/5cedb54a-a6f6-48aa-acdf-01c988c1c37d.jpg?1783907019",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "temur battlecrier": {
   "id": "fadf984c-c224-432a-87b9-b34f929b8409",
   "name": "Temur Battlecrier",
@@ -67790,6 +70579,89 @@
    "duel": true
   }
  },
+ "teval, the balanced scale": {
+  "id": "c8cbf0ec-ec98-4cb3-8068-60e92bbd740d",
+  "name": "Teval, the Balanced Scale",
+  "manaCost": "{1}{B}{G}{U}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Spirit Dragon",
+  "oracleText": "Flying\nWhenever Teval attacks, mill three cards. Then you may return a land card from your graveyard to the battlefield tapped.\nWhenever one or more cards leave your graveyard, create a 2/2 black Zombie Druid creature token.",
+  "colors": [
+   "B",
+   "G",
+   "U"
+  ],
+  "colorIdentity": [
+   "B",
+   "G",
+   "U"
+  ],
+  "power": "4",
+  "toughness": "4",
+  "keywords": [
+   "Flying",
+   "Mill"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/5/b5d1955a-9ff0-4f8b-9af8-341371957299.jpg?1783907184",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/5/b5d1955a-9ff0-4f8b-9af8-341371957299.jpg?1783907184",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "teysa karlov": {
+  "id": "644eeefd-e684-4ca8-8aef-a892ca130c07",
+  "name": "Teysa Karlov",
+  "manaCost": "{2}{W}{B}",
+  "cmc": 4,
+  "typeLine": "Legendary Creature — Human Advisor",
+  "oracleText": "If a creature dying causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.\nCreature tokens you control have vigilance and lifelink.",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "power": "2",
+  "toughness": "4",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/c/d/cd14f1ce-7fcd-485c-b7ca-01c5b45fdc01.jpg?1783915608",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/d/cd14f1ce-7fcd-485c-b7ca-01c5b45fdc01.jpg?1783915608",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "teysa, orzhov scion": {
+  "id": "8191342b-b25e-4c4d-8f69-aee662148ff4",
+  "name": "Teysa, Orzhov Scion",
+  "manaCost": "{1}{W}{B}",
+  "cmc": 3,
+  "typeLine": "Legendary Creature — Human Advisor",
+  "oracleText": "Sacrifice three white creatures: Exile target creature.\nWhenever another black creature you control dies, create a 1/1 white Spirit creature token with flying.",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "power": "2",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/b/8/b8ca900d-767d-4461-aba3-107dd17d8326.jpg?1783913271",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/8/b8ca900d-767d-4461-aba3-107dd17d8326.jpg?1783913271",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "tezzeret the seeker": {
   "id": "4aeafdf3-7828-4114-8c74-3bd46357caec",
   "name": "Tezzeret the Seeker",
@@ -68013,6 +70885,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/0/c/0c52c7d4-a350-4518-8c9a-72cf7b14603d.jpg?1783921321",
   "imageSmall": "https://cards.scryfall.io/small/front/0/c/0c52c7d4-a350-4518-8c9a-72cf7b14603d.jpg?1783921321",
+  "layout": "saga",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "the eldest reborn": {
+  "id": "44ed4c0c-a012-4895-a547-b04150553bba",
+  "name": "The Eldest Reborn",
+  "manaCost": "{4}{B}",
+  "cmc": 5,
+  "typeLine": "Enchantment — Saga",
+  "oracleText": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Each opponent sacrifices a creature or planeswalker of their choice.\nII — Each opponent discards a card.\nIII — Put target creature or planeswalker card from a graveyard onto the battlefield under your control.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/d/4d29351e-5608-40e8-8220-6c9635d48ad4.jpg?1783909619",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/d/4d29351e-5608-40e8-8220-6c9635d48ad4.jpg?1783909619",
   "layout": "saga",
   "legal": {
    "commander": true,
@@ -68254,6 +71148,28 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/7/e/7e599847-8ab0-4fd6-b2c0-cb44a7669aa5.jpg?1783917124",
   "imageSmall": "https://cards.scryfall.io/small/front/7/e/7e599847-8ab0-4fd6-b2c0-cb44a7669aa5.jpg?1783917124",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "the meathook massacre": {
+  "id": "127de52b-df75-4342-95a0-20d84c5bf916",
+  "name": "The Meathook Massacre",
+  "manaCost": "{X}{B}{B}",
+  "cmc": 2,
+  "typeLine": "Legendary Enchantment",
+  "oracleText": "When The Meathook Massacre enters, each creature gets -X/-X until end of turn.\nWhenever a creature you control dies, each opponent loses 1 life.\nWhenever a creature an opponent controls dies, you gain 1 life.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/0/70d0540f-93c6-4af5-ab2d-65e6c03001c7.jpg?1783908137",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/0/70d0540f-93c6-4af5-ab2d-65e6c03001c7.jpg?1783908137",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -68898,6 +71814,24 @@
    "duel": true
   }
  },
+ "thespian's stage": {
+  "id": "b01e698b-608a-4fc7-8073-b01d044743ec",
+  "name": "Thespian's Stage",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "{T}: Add {C}.\n{2}, {T}: This land becomes a copy of target land, except it has this ability.",
+  "colors": [],
+  "colorIdentity": [],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/2/6/269a926d-7788-4668-8bd8-7572dbf5f5eb.jpg?1783930080",
+  "imageSmall": "https://cards.scryfall.io/small/front/2/6/269a926d-7788-4668-8bd8-7572dbf5f5eb.jpg?1783930080",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "thickest in the thicket": {
   "id": "4d60dae0-7be4-4859-99ac-781a27bcfd93",
   "name": "Thickest in the Thicket",
@@ -69414,6 +72348,28 @@
   "image": "https://cards.scryfall.io/normal/front/5/9/592364bf-68b5-4ea0-97d6-c7cadce940fd.jpg?1783908945",
   "imageSmall": "https://cards.scryfall.io/small/front/5/9/592364bf-68b5-4ea0-97d6-c7cadce940fd.jpg?1783908945",
   "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "three blind mice": {
+  "id": "e5926e14-d30a-4f81-803c-f36542df2db3",
+  "name": "Three Blind Mice",
+  "manaCost": "{2}{W}",
+  "cmc": 3,
+  "typeLine": "Enchantment — Saga",
+  "oracleText": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)\nI — Create a 1/1 white Mouse creature token.\nII, III — Create a token that's a copy of target token you control.\nIV — Creatures you control get +1/+1 and gain vigilance until end of turn.",
+  "colors": [
+   "W"
+  ],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/0/d/0d2ba371-854c-4529-b72b-e4a1887e33ab.jpg?1783915125",
+  "imageSmall": "https://cards.scryfall.io/small/front/0/d/0d2ba371-854c-4529-b72b-e4a1887e33ab.jpg?1783915125",
+  "layout": "saga",
   "legal": {
    "commander": true,
    "duel": true
@@ -70290,6 +73246,30 @@
    "duel": true
   }
  },
+ "titania, protector of argoth": {
+  "id": "d0ade00d-a496-441d-9b7e-7dc033d3292c",
+  "name": "Titania, Protector of Argoth",
+  "manaCost": "{3}{G}{G}",
+  "cmc": 5,
+  "typeLine": "Legendary Creature — Elemental",
+  "oracleText": "When Titania enters, return target land card from your graveyard to the battlefield.\nWhenever a land you control is put into a graveyard from the battlefield, create a 5/3 green Elemental creature token.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "5",
+  "toughness": "3",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/7/3/732c208b-cd9e-48a9-9b9d-aba63066ba53.jpg?1783906029",
+  "imageSmall": "https://cards.scryfall.io/small/front/7/3/732c208b-cd9e-48a9-9b9d-aba63066ba53.jpg?1783906029",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "tocasia's welcome": {
   "id": "25c983e0-a8c9-4784-91a4-8fe04c6df882",
   "name": "Tocasia's Welcome",
@@ -70868,6 +73848,30 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/0/3/03499a72-e865-46ff-bcb2-75e53e4b600e.jpg?1783903208",
   "imageSmall": "https://cards.scryfall.io/small/front/0/3/03499a72-e865-46ff-bcb2-75e53e4b600e.jpg?1783903208",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "tragic slip": {
+  "id": "fa6e2a47-a8cb-4224-ae3e-f61c90477285",
+  "name": "Tragic Slip",
+  "manaCost": "{B}",
+  "cmc": 1,
+  "typeLine": "Instant",
+  "oracleText": "Target creature gets -1/-1 until end of turn.\nMorbid — That creature gets -13/-13 until end of turn instead if a creature died this turn.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [
+   "Morbid"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/3/132ccc20-cb42-4474-b747-7e41a661060e.jpg?1783908131",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/3/132ccc20-cb42-4474-b747-7e41a661060e.jpg?1783908131",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -72050,6 +75054,33 @@
    "duel": true
   }
  },
+ "twinflame tyrant": {
+  "id": "321b5cc6-8df6-4292-97a0-a6a3a22f3b55",
+  "name": "Twinflame Tyrant",
+  "manaCost": "{3}{R}{R}",
+  "cmc": 5,
+  "typeLine": "Creature — Dragon",
+  "oracleText": "Flying\nIf a source you control would deal damage to an opponent or a permanent an opponent controls, it deals double that damage instead.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "3",
+  "toughness": "5",
+  "keywords": [
+   "Flying",
+   "Double"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/1/e/1eb34f51-0bd2-43c3-af95-2ce8dabcc7bb.jpg?1783909099",
+  "imageSmall": "https://cards.scryfall.io/small/front/1/e/1eb34f51-0bd2-43c3-af95-2ce8dabcc7bb.jpg?1783909099",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "twisted landscape": {
   "id": "db659cae-2078-423e-a6ed-63898dbab87f",
   "name": "Twisted Landscape",
@@ -72513,6 +75544,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/b/6/b64e4475-f1c6-4d85-b42f-6d84d06855bb.jpg?1783906436",
   "imageSmall": "https://cards.scryfall.io/small/front/b/6/b64e4475-f1c6-4d85-b42f-6d84d06855bb.jpg?1783906436",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "umbral collar zealot": {
+  "id": "12db6263-75c2-442f-a1a5-7af7915f8f9f",
+  "name": "Umbral Collar Zealot",
+  "manaCost": "{1}{B}",
+  "cmc": 2,
+  "typeLine": "Creature — Human Cleric",
+  "oracleText": "Sacrifice another creature or artifact: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "3",
+  "toughness": "2",
+  "keywords": [
+   "Surveil"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/8/98648b8a-2cf0-4c10-ab13-c88b2e03fc15.jpg?1783903781",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/8/98648b8a-2cf0-4c10-ab13-c88b2e03fc15.jpg?1783903781",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -72986,6 +76043,28 @@
    "duel": true
   }
  },
+ "unmarked grave": {
+  "id": "134dfb35-0c32-4143-aa63-7701f406b59e",
+  "name": "Unmarked Grave",
+  "manaCost": "{1}{B}",
+  "cmc": 2,
+  "typeLine": "Sorcery",
+  "oracleText": "Search your library for a nonlegendary card, put that card into your graveyard, then shuffle.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/9/492b368b-de32-45c1-8459-238aae54f9fc.jpg?1783926852",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/9/492b368b-de32-45c1-8459-238aae54f9fc.jpg?1783926852",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "unnatural growth": {
   "id": "7324abaa-48da-439d-9339-b0ea5eea612e",
   "name": "Unnatural Growth",
@@ -73282,6 +76361,37 @@
    "duel": true
   }
  },
+ "ureni of the unwritten": {
+  "id": "99c2d3ef-e5b4-48cd-b3f5-de9b02c7c36a",
+  "name": "Ureni of the Unwritten",
+  "manaCost": "{4}{G}{U}{R}",
+  "cmc": 7,
+  "typeLine": "Legendary Creature — Spirit Dragon",
+  "oracleText": "Flying, trample\nWhenever Ureni enters or attacks, look at the top eight cards of your library. You may put a Dragon creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.",
+  "colors": [
+   "G",
+   "R",
+   "U"
+  ],
+  "colorIdentity": [
+   "G",
+   "R",
+   "U"
+  ],
+  "power": "7",
+  "toughness": "7",
+  "keywords": [
+   "Flying",
+   "Trample"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/f/5/f54ecbf1-83df-4486-bd6a-7d1f173b6863.jpg?1783907187",
+  "imageSmall": "https://cards.scryfall.io/small/front/f/5/f54ecbf1-83df-4486-bd6a-7d1f173b6863.jpg?1783907187",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "urza, lord high artificer": {
   "id": "e87906d2-db1a-4e19-b910-adb4eb339945",
   "name": "Urza, Lord High Artificer",
@@ -73474,6 +76584,32 @@
    "duel": true
   }
  },
+ "utvara hellkite": {
+  "id": "05a6a571-643e-429e-8e5c-1c3f8b0dc746",
+  "name": "Utvara Hellkite",
+  "manaCost": "{6}{R}{R}",
+  "cmc": 8,
+  "typeLine": "Creature — Dragon",
+  "oracleText": "Flying\nWhenever a Dragon you control attacks, create a 6/6 red Dragon creature token with flying.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "6",
+  "toughness": "6",
+  "keywords": [
+   "Flying"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/f/df459109-d6ab-4b1d-9570-c7677ff4a014.jpg?1783913307",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/f/df459109-d6ab-4b1d-9570-c7677ff4a014.jpg?1783913307",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "uugguu, the omniplasm": {
   "id": "df9bb1fc-135d-4efb-b143-81950fc95a27",
   "name": "Uugguu, the Omniplasm",
@@ -73651,6 +76787,32 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/7/d/7d4ba274-3c6f-4e12-ba2c-a81c3da3f7e2.jpg?1783909447",
   "imageSmall": "https://cards.scryfall.io/small/front/7/d/7d4ba274-3c6f-4e12-ba2c-a81c3da3f7e2.jpg?1783909447",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "vampire hexmage": {
+  "id": "fcb2a95b-cef0-4b29-8b2b-538f380aff2b",
+  "name": "Vampire Hexmage",
+  "manaCost": "{B}{B}",
+  "cmc": 2,
+  "typeLine": "Creature — Vampire Shaman",
+  "oracleText": "First strike\nSacrifice this creature: Remove all counters from target permanent.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "power": "2",
+  "toughness": "1",
+  "keywords": [
+   "First strike"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/7/97ec2e55-fa60-4ee1-b9c0-e6b84939697b.jpg?1783930170",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/7/97ec2e55-fa60-4ee1-b9c0-e6b84939697b.jpg?1783930170",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -74562,6 +77724,28 @@
    "duel": true
   }
  },
+ "village rites": {
+  "id": "365548fb-5acc-4a8a-b20b-26d28b7d029f",
+  "name": "Village Rites",
+  "manaCost": "{B}",
+  "cmc": 1,
+  "typeLine": "Instant",
+  "oracleText": "As an additional cost to cast this spell, sacrifice a creature.\nDraw two cards.",
+  "colors": [
+   "B"
+  ],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/4/2/42ed35e9-51cd-468a-86a9-9412553cf50d.jpg?1783908135",
+  "imageSmall": "https://cards.scryfall.io/small/front/4/2/42ed35e9-51cd-468a-86a9-9412553cf50d.jpg?1783908135",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "vindicate": {
   "id": "63c1ac21-e3d8-40c2-8c09-3f31c52992ef",
   "name": "Vindicate",
@@ -74846,6 +78030,29 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/e/c/ecc1027a-8c07-44a0-bdde-fa2844cff694.jpg?1783906561",
   "imageSmall": "https://cards.scryfall.io/small/front/e/c/ecc1027a-8c07-44a0-bdde-fa2844cff694.jpg?1783906561",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "vivien reid": {
+  "id": "b5f20a6d-8c3e-452f-9d98-4886f0fa052a",
+  "name": "Vivien Reid",
+  "manaCost": "{3}{G}{G}",
+  "cmc": 5,
+  "typeLine": "Legendary Planeswalker — Vivien",
+  "oracleText": "+1: Look at the top four cards of your library. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.\n−3: Destroy target artifact, enchantment, or creature with flying.\n−8: You get an emblem with \"Creatures you control get +2/+2 and have vigilance, trample, and indestructible.\"",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "loyalty": "5",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/8/38769247-42a1-4571-9071-6d59fe28650a.jpg?1783909055",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/8/38769247-42a1-4571-9071-6d59fe28650a.jpg?1783909055",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -76480,6 +79687,30 @@
    "duel": true
   }
  },
+ "weaver of harmony": {
+  "id": "494b31b2-27ef-4ca1-ac72-c2fcfc8a23a1",
+  "name": "Weaver of Harmony",
+  "manaCost": "{1}{G}",
+  "cmc": 2,
+  "typeLine": "Enchantment Creature — Snake Druid",
+  "oracleText": "Other enchantment creatures you control get +1/+1.\n{G}, {T}: Copy target activated or triggered ability you control from an enchantment source. You may choose new targets for the copy. (Mana abilities can't be targeted.)",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "2",
+  "toughness": "2",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/d/1/d1682673-e947-44e2-b9c9-cbcb9a16892b.jpg?1783923838",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/1/d1682673-e947-44e2-b9c9-cbcb9a16892b.jpg?1783923838",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "wedding ring": {
   "id": "0c34e962-99d9-4163-b852-4f61886546aa",
   "name": "Wedding Ring",
@@ -76637,6 +79868,50 @@
   "image": "https://cards.scryfall.io/normal/front/4/4/4494dfa1-1343-417e-b0c5-2b096442dd0e.jpg?1783915124",
   "imageSmall": "https://cards.scryfall.io/small/front/4/4/4494dfa1-1343-417e-b0c5-2b096442dd0e.jpg?1783915124",
   "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "westvale abbey // ormendahl, profane prince": {
+  "id": "04eeb9ad-5c59-411b-8809-db8349838588",
+  "name": "Westvale Abbey // Ormendahl, Profane Prince",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land // Legendary Creature — Demon",
+  "oracleText": "{T}: Add {C}.\n{5}, {T}, Pay 1 life: Create a 1/1 white and black Human Cleric creature token.\n{5}, {T}, Sacrifice five creatures: Transform this land, then untap it.\n//\nFlying, lifelink, indestructible, haste",
+  "colors": [],
+  "colorIdentity": [
+   "B"
+  ],
+  "keywords": [
+   "Flying",
+   "Lifelink",
+   "Indestructible",
+   "Transform",
+   "Haste"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/5/f/5fbc6091-a161-45b0-9932-543b569caaee.jpg?1783908059",
+  "imageSmall": "https://cards.scryfall.io/small/front/5/f/5fbc6091-a161-45b0-9932-543b569caaee.jpg?1783908059",
+  "faces": [
+   {
+    "name": "Westvale Abbey",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {C}.\n{5}, {T}, Pay 1 life: Create a 1/1 white and black Human Cleric creature token.\n{5}, {T}, Sacrifice five creatures: Transform this land, then untap it.",
+    "image": "https://cards.scryfall.io/normal/front/5/f/5fbc6091-a161-45b0-9932-543b569caaee.jpg?1783908059"
+   },
+   {
+    "name": "Ormendahl, Profane Prince",
+    "manaCost": "",
+    "typeLine": "Legendary Creature — Demon",
+    "oracleText": "Flying, lifelink, indestructible, haste",
+    "power": "9",
+    "toughness": "7",
+    "image": "https://cards.scryfall.io/normal/back/5/f/5fbc6091-a161-45b0-9932-543b569caaee.jpg?1783908059"
+   }
+  ],
+  "layout": "transform",
   "legal": {
    "commander": true,
    "duel": true
@@ -77264,6 +80539,28 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/5/758d93d5-3f66-4395-a928-000485396c87.jpg?1783907837",
   "imageSmall": "https://cards.scryfall.io/small/front/7/5/758d93d5-3f66-4395-a928-000485396c87.jpg?1783907837",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "windbrisk heights": {
+  "id": "3589bcfc-42b0-414a-adce-bc690dc631c8",
+  "name": "Windbrisk Heights",
+  "manaCost": "",
+  "cmc": 0,
+  "typeLine": "Land",
+  "oracleText": "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {W}.\n{W}, {T}: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn.",
+  "colors": [],
+  "colorIdentity": [
+   "W"
+  ],
+  "keywords": [
+   "Hideaway"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/d/f/df441bae-3b9c-46a9-8287-870c00d58a64.jpg?1783906957",
+  "imageSmall": "https://cards.scryfall.io/small/front/d/f/df441bae-3b9c-46a9-8287-870c00d58a64.jpg?1783906957",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -78041,6 +81338,33 @@
    "duel": true
   }
  },
+ "woodfall primus": {
+  "id": "2f70f1bb-29fa-4abb-afc2-653acd0a08b9",
+  "name": "Woodfall Primus",
+  "manaCost": "{5}{G}{G}{G}",
+  "cmc": 8,
+  "typeLine": "Creature — Treefolk Shaman",
+  "oracleText": "Trample\nWhen this creature enters, destroy target noncreature permanent.\nPersist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "6",
+  "toughness": "6",
+  "keywords": [
+   "Persist",
+   "Trample"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/9/7/97914abe-71d5-4bd6-87d7-8e7379abf1aa.jpg?1783923235",
+  "imageSmall": "https://cards.scryfall.io/small/front/9/7/97914abe-71d5-4bd6-87d7-8e7379abf1aa.jpg?1783923235",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "woodland cemetery": {
   "id": "c9fe1383-1331-4a58-a45a-3320250221a9",
   "name": "Woodland Cemetery",
@@ -78081,6 +81405,32 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/d/2/d25856c9-cb3d-44d9-905e-007f1af65c06.jpg?1783906029",
   "imageSmall": "https://cards.scryfall.io/small/front/d/2/d25856c9-cb3d-44d9-905e-007f1af65c06.jpg?1783906029",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "world shaper": {
+  "id": "3c075bb6-1831-4521-bd8d-4ed2825ae796",
+  "name": "World Shaper",
+  "manaCost": "{3}{G}",
+  "cmc": 4,
+  "typeLine": "Creature — Merfolk Shaman",
+  "oracleText": "Whenever this creature attacks, you may mill three cards.\nWhen this creature dies, return all land cards from your graveyard to the battlefield tapped.",
+  "colors": [
+   "G"
+  ],
+  "colorIdentity": [
+   "G"
+  ],
+  "power": "3",
+  "toughness": "3",
+  "keywords": [
+   "Mill"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/c/c/cc765da4-4bca-4250-80e4-05575d6fa98c.jpg?1783911904",
+  "imageSmall": "https://cards.scryfall.io/small/front/c/c/cc765da4-4bca-4250-80e4-05575d6fa98c.jpg?1783911904",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -78169,6 +81519,32 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/9/2/92d53533-b10e-430a-a6f6-58ecb508be77.jpg?1783939340",
   "imageSmall": "https://cards.scryfall.io/small/front/9/2/92d53533-b10e-430a-a6f6-58ecb508be77.jpg?1783939340",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "wrathful red dragon": {
+  "id": "17c2a962-994a-49f1-8c4e-ebcc43c3c92a",
+  "name": "Wrathful Red Dragon",
+  "manaCost": "{3}{R}{R}",
+  "cmc": 5,
+  "typeLine": "Creature — Dragon",
+  "oracleText": "Flying\nWhenever a Dragon you control is dealt damage, it deals that much damage to any target that isn't a Dragon.",
+  "colors": [
+   "R"
+  ],
+  "colorIdentity": [
+   "R"
+  ],
+  "power": "5",
+  "toughness": "5",
+  "keywords": [
+   "Flying"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/a/c/acd207de-eec3-4d82-b8b9-b1e60a7bad12.jpg?1783922724",
+  "imageSmall": "https://cards.scryfall.io/small/front/a/c/acd207de-eec3-4d82-b8b9-b1e60a7bad12.jpg?1783922724",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -78574,6 +81950,34 @@
    "duel": true
   }
  },
+ "ygra, eater of all": {
+  "id": "62511d43-8eaf-405a-9c81-7bd593d3a01e",
+  "name": "Ygra, Eater of All",
+  "manaCost": "{3}{B}{G}",
+  "cmc": 5,
+  "typeLine": "Legendary Creature — Elemental Cat",
+  "oracleText": "Ward—Sacrifice a Food.\nOther creatures are Food artifacts in addition to their other types and have \"{2}, {T}, Sacrifice this permanent: You gain 3 life.\"\nWhenever a Food is put into a graveyard from the battlefield, put two +1/+1 counters on Ygra.",
+  "colors": [
+   "B",
+   "G"
+  ],
+  "colorIdentity": [
+   "B",
+   "G"
+  ],
+  "power": "6",
+  "toughness": "6",
+  "keywords": [
+   "Ward"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/b/9/b9ac7673-eae8-4c4b-889e-5025213a6151.jpg?1783910790",
+  "imageSmall": "https://cards.scryfall.io/small/front/b/9/b9ac7673-eae8-4c4b-889e-5025213a6151.jpg?1783910790",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
  "yorvo, lord of garenbrig": {
   "id": "00a15abc-bdac-4977-90a0-f08d41941d01",
   "name": "Yorvo, Lord of Garenbrig",
@@ -78640,6 +82044,32 @@
   "keywords": [],
   "image": "https://cards.scryfall.io/normal/front/7/6/768727ce-4f84-4527-8d69-3c9b7877b748.jpg?1783923872",
   "imageSmall": "https://cards.scryfall.io/small/front/7/6/768727ce-4f84-4527-8d69-3c9b7877b748.jpg?1783923872",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "yuna, hope of spira": {
+  "id": "3dee768a-612c-4960-bad2-2fe5b83a70c3",
+  "name": "Yuna, Hope of Spira",
+  "manaCost": "{3}{G}{W}",
+  "cmc": 5,
+  "typeLine": "Legendary Creature — Human Cleric",
+  "oracleText": "During your turn, Yuna and enchantment creatures you control have trample, lifelink, and ward {2}.\nAt the beginning of your end step, return up to one target enchantment card from your graveyard to the battlefield with a finality counter on it. (If a permanent with a finality counter on it would be put into a graveyard from the battlefield, exile it instead.)",
+  "colors": [
+   "G",
+   "W"
+  ],
+  "colorIdentity": [
+   "G",
+   "W"
+  ],
+  "power": "3",
+  "toughness": "5",
+  "keywords": [],
+  "image": "https://cards.scryfall.io/normal/front/3/5/35b613ad-86f0-431b-af93-147d21041fde.jpg?1783906559",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/5/35b613ad-86f0-431b-af93-147d21041fde.jpg?1783906559",
   "layout": "normal",
   "legal": {
    "commander": true,
@@ -78746,6 +82176,36 @@
   ],
   "image": "https://cards.scryfall.io/normal/front/c/c/cc520518-2063-4b57-a0d4-10cf62a7175e.jpg?1783930997",
   "imageSmall": "https://cards.scryfall.io/small/front/c/c/cc520518-2063-4b57-a0d4-10cf62a7175e.jpg?1783930997",
+  "layout": "normal",
+  "legal": {
+   "commander": true,
+   "duel": true
+  }
+ },
+ "zahur, glory's past": {
+  "id": "fb82cd81-0e71-43ab-88f9-b1fa158f5138",
+  "name": "Zahur, Glory's Past",
+  "manaCost": "{W}{B}",
+  "cmc": 2,
+  "typeLine": "Legendary Creature — Zombie Cat Warrior",
+  "oracleText": "Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)\nSacrifice another creature: Surveil 1. Activate only once each turn.\nMax speed — Whenever a nontoken creature you control dies, create a tapped 2/2 black Zombie creature token.",
+  "colors": [
+   "B",
+   "W"
+  ],
+  "colorIdentity": [
+   "B",
+   "W"
+  ],
+  "power": "3",
+  "toughness": "2",
+  "keywords": [
+   "Surveil",
+   "Max speed",
+   "Start your engines!"
+  ],
+  "image": "https://cards.scryfall.io/normal/front/3/1/31944ea5-045d-481d-9aff-3c7ed663813a.jpg?1783907851",
+  "imageSmall": "https://cards.scryfall.io/small/front/3/1/31944ea5-045d-481d-9aff-3c7ed663813a.jpg?1783907851",
   "layout": "normal",
   "legal": {
    "commander": true,

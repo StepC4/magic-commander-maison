@@ -63,6 +63,9 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
   if (typeSet && isCreature(card)) card = { ...card, typeLine: `${card.typeLine.split(" — ")[0]} — ${typeSet.slice(8)}` };
   // Enduring Vitality revenue : un enchantement, pas une créature.
   if (inst.enchantmentOnly) card = { ...card, typeLine: card.typeLine.replace("Enchantment Creature — Elk ", "Enchantment — ").replace(" Creature", ""), power: undefined, toughness: undefined };
+  // Ygra, Eater of All : les autres créatures sont des Nourritures artefacts. Ashaya, Soul of the Wild : les créatures non-jetons sont des terrains Forêt.
+  if (inst.grants?.includes("YgraFood") && !/\bFood\b/.test(card.typeLine)) card = { ...card, typeLine: `${card.typeLine.includes("Artifact") ? "" : "Artifact "}${card.typeLine}${card.typeLine.includes("—") ? " Food" : " — Food"}` };
+  if (inst.grants?.includes("AshayaForest") && !card.typeLine.includes("Land")) card = { ...card, typeLine: `Land ${card.typeLine}${card.typeLine.includes("Forest") ? "" : card.typeLine.includes("—") ? " Forest" : " — Forest"}` };
   // Liquimetal Torque : devient un artefact en plus de ses autres types.
   if (inst.grants?.includes("IsArtifact") && !card.typeLine.includes("Artifact")) card = { ...card, typeLine: `Artifact ${card.typeLine}` };
   // Reconfiguration : attachée à une créature, ce n'est plus une créature.

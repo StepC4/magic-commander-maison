@@ -1,0 +1,100 @@
+1 Snow-Covered Swamp
+1 Snow-Covered Forest
+1 Snow-Covered Island
+1 Dust Bowl
+1 Dark Depths
+1 Breeding Pool
+1 Command Tower
+1 Hedge Maze
+1 Misty Rainforest
+1 Nurturing Peatland
+1 Polluted Delta
+1 Strip Mine
+1 Thespian's Stage
+1 Undercity Sewers
+1 Underground Mortuary
+1 Verdant Catacombs
+1 Waterlogged Grove
+1 Yavimaya, Cradle of Growth
+1 Deathrite Shaman
+1 Sol Ring
+1 Haywire Mite
+1 Spore Frog
+1 Sylvan Safekeeper
+1 Soul-Guide Lantern
+1 Overgrown Tomb
+1 Watery Grave
+1 Vampire Hexmage
+1 Crucible of Worlds
+1 Ertai Resurrected
+1 Seal of Doom
+1 Seal of Primordium
+1 Braids, Arisen Nightmare
+1 Champion of Wits
+1 Grist, the Hunger Tide
+1 Toxic Deluge
+1 Birthing Pod
+1 Glen Elendra Archmage
+1 Hostage Taker
+1 Sakashima the Impostor
+1 Mulldrifter
+1 Fiend Artisan
+1 Lightning Greaves
+1 Bane of Progress
+1 Titania, Protector of Argoth
+1 Eternal Witness
+1 Fauna Shaman
+1 Invasion of Ikoria // Zilortha, Apex of Ikoria
+1 Urza's Cave
+1 Azusa, Lost but Seeking
+1 Tireless Provisioner
+1 Zagoth Triome
+1 Shigeki, Jukai Visionary
+1 Hazel's Brewmaster
+1 Sink into Stupor // Soporific Springs
+1 Disciple of Freyalise // Garden of Freyalise
+1 Fell the Profane // Fell Mire
+1 Mystic Remora
+1 Revitalizing Repast // Old-Growth Grove
+1 Malakir Rebirth // Malakir Mire
+1 Field of the Dead
+1 Glarb, Calamity's Augur
+1 Springheart Nantuko
+1 Teval, the Balanced Scale
+1 Ashnod's Altar
+1 Rejuvenating Springs
+1 Undergrowth Stadium
+1 Wight of the Reliquary
+1 Six
+1 Lotus Cobra
+1 Baleful Strix
+1 Meren of Clan Nel Toth
+1 World Shaper
+1 Ygra, Eater of All
+1 Massacre Girl
+1 Wastewood Verge
+1 Willowrush Verge
+1 Glacial Chasm
+1 Icetill Explorer
+1 Ashaya, Soul of the Wild
+1 The Gitrog Monster
+1 Roil Elemental
+1 Boseiju, Who Endures
+1 Sylvan Library
+1 Expedition Map
+1 Boggart Trawler // Boggart Bog
+1 Accursed Marauder
+1 Umbral Collar Zealot
+1 Horizon of Progress
+1 Insidious Fungus
+1 Island
+1 Swamp
+1 Windswept Heath
+1 Lluwen, Imperfect Naturalist
+1 Wooded Foothills
+1 Shifting Woodland
+1 Sakura-Tribe Elder
+1 Muldrotha, the Gravetide [Commander]
+1 Mole Man, Moloid Master
+1 Ba Sing Se
+1 Forest
