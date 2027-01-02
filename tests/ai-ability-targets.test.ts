@@ -9,7 +9,7 @@ import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
-const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Plains", count: 25 }, { name: "Forest", count: 25 }, ...["Riptide Gearhulk", "Chomping Changeling", "Abigale, Eloquent First-Year", "Tamiyo, Field Researcher", "Llanowar Elves"].map((name) => ({ name, count: 1 }))] };
+const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Plains", count: 25 }, { name: "Forest", count: 25 }, ...["Ruthless Lawbringer", "Riptide Gearhulk", "Chomping Changeling", "Abigale, Eloquent First-Year", "Tamiyo, Field Researcher", "Llanowar Elves"].map((name) => ({ name, count: 1 }))] };
 const foe = { name: "B", commanders: ["The Ur-Dragon"], cards: [{ name: "Forest", count: 50 }, ...["Sol Ring", "Hulking Raptor", "Llanowar Elves"].map((name) => ({ name, count: 1 }))] };
 
 function setup(): GameState {
@@ -84,6 +84,23 @@ describe("IA : capacités à cibles choisies sur la pile", () => {
       for (const x of a) s = act(s, x);
     }
     expect(s.cards[gear].zone).toBe("battlefield");
+    expect(s.pending).toBeNull();
+    expect(s.stack.length).toBe(0);
+  });
+
+  it("Ruthless Lawbringer (capacité réflexive) : l'IA sacrifie ou non, choisit la cible si besoin, rien ne reste bloqué", () => {
+    let s = setup();
+    put(s, 0, "Chomping Changeling", "battlefield");
+    put(s, 1, "Sol Ring", "battlefield");
+    const law = put(s, 0, "Ruthless Lawbringer", "hand");
+    Object.assign(s.players[0].manaPool, { W: 9, B: 9, C: 9 });
+    for (let k = 0; k < 80 && !(s.cards[law].zone === "battlefield" && !s.stack.length && !s.pending); k++) {
+      const who = s.pending ? s.pending.player : s.priority;
+      const a = aiDecide(cards, s, who, { budgetMs: 200 });
+      if (!a.length) break;
+      for (const x of a) s = act(s, x);
+    }
+    expect(s.cards[law].zone).toBe("battlefield");
     expect(s.pending).toBeNull();
     expect(s.stack.length).toBe(0);
   });

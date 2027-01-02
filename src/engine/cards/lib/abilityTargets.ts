@@ -1,6 +1,7 @@
 // Bibliothèque commune : capacités (déclenchées ou activées) dont les cibles se choisissent en les mettant sur la pile (règle 601.2c / 603.3d),
 // pas à la résolution : ward, hexproof et protection s'appliquent, et l'adversaire peut répondre en retirant une cible.
-import { choiceHandler, type EffectCtx } from "../../cardScripts.ts";
+import { choiceHandler, type EffectCtx, type TriggeredAbility } from "../../cardScripts.ts";
+import { emit } from "../../events.ts";
 import { stackItemSpecs } from "../../game/stack.ts";
 import { isValidTarget, type TargetSpec } from "../../targets.ts";
 import { opponents } from "../../ops.ts";
@@ -42,3 +43,22 @@ export const perOpponent = {
     return new Set(owners).size === owners.length ? null : "Une seule cible par adversaire.";
   },
 };
+
+/**
+ * Capacité réflexive (« tu peux sacrifier une créature. Quand tu le fais, détruis la cible… », règle 603.12) : le coût est payé,
+ * puis la capacité réflexive se déclenche et choisit ses cibles en se mettant sur la pile. `emitReflexive` la déclenche,
+ * `reflexiveTrigger` la décrit sur la carte (même clé).
+ */
+export function emitReflexive(state: GameState, source: string | undefined, key: string, amount?: number) {
+  const inst = source ? state.cards[source] : undefined;
+  if (!inst) return;
+  // La carte a quitté le champ de bataille (Overcharged Amalgam qui s'exploite elle-même) : la capacité réflexive la voit par son instantané.
+  emit(state, { kind: "reflexive", iid: inst.iid, from: key, amount, ...(inst.zone !== "battlefield" ? { snapshot: { ...inst } } : {}) });
+}
+export const reflexiveTrigger = (key: string, label: string, rest: Omit<TriggeredAbility, "label" | "event" | "condition">): TriggeredAbility => ({
+  label,
+  event: "reflexive",
+  fromGraveyard: true,
+  condition: (_db, _s, me, e) => e.iid === me.iid && e.from === key,
+  ...rest,
+});

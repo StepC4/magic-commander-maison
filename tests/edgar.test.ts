@@ -1,3 +1,5 @@
+import { flushTriggers, processEvents } from "../src/engine/events.ts";
+import type { GameState } from "../src/engine/types.ts";
 import { describe, expect, it } from "vitest";
 import { answer, cards, expectDeckCovered, harness, named, onBf, settle, untilChoice, act, ab } from "./setup/deck-harness.ts";
 import { moveCard } from "../src/engine/ops.ts";
@@ -8,6 +10,12 @@ const floating = (s: ReturnType<typeof ready>, n = 10) => {
   const p = s.players[0].manaPool;
   p.W = p.B = p.R = n;
   p.C = n;
+};
+
+const settleOnce = (s: GameState) => {
+  processEvents(cards, s);
+  flushTriggers(cards, s);
+  return s;
 };
 
 describe("deck Edgar Markov", () => {
@@ -103,7 +111,9 @@ describe("deck Edgar Markov", () => {
     s = act(s, { type: "cast", player: 0, iid: law, targets: [] });
     s = untilChoice(s);
     s = answer(s, { iids: [named(s, 0, "Cordial Vampire")[0].iid] });
-    s = answer(s, { iids: [ring] });
+    s = settleOnce(s);
+    expect(s.pending?.kind).toBe("triggerTargets"); // « quand tu le fais » : la cible se choisit en mettant la capacité réflexive sur la pile
+    s = act(s, { type: "choose", player: 0, targets: [{ kind: "card", iid: ring }] });
     s = settle(s);
     expect(s.cards[ring].zone).toBe("graveyard");
     expect(onBf(s, 0).some((c) => c.iid === law)).toBe(true);

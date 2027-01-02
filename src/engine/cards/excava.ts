@@ -14,7 +14,7 @@ import type { Card } from "../../shared/cards.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, copyTokens, crew, createTreasures, creaturesOf, delay, make, modalSpell, onCast, self, spell, targetCard, targetOptions } from "./lib/index.ts";
 import { discover } from "./electro.ts";
-import { viaChoice } from "./lib/abilityTargets.ts";
+import { emitReflexive, reflexiveTrigger, viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Jetons ─────────────────────────
 
@@ -1023,18 +1023,21 @@ defineCard("The Restoration of Eiganjo // Architect of Restoration", {
       label: "Chapitre II : tu peux défausser une carte ; quand tu le fais, renvoie une carte de permanent de valeur 2 ou moins de ton cimetière sur le champ de bataille engagée",
       event: "lore",
       condition: (_db, _s, me, e) => e.iid === me.iid && e.amount === 2,
-      resolve: ({ state, controller }) => {
+      resolve: ({ state, controller, source }) => {
         const hand = state.players[controller].hand;
-        if (hand.length) choose(state, controller, "The Restoration of Eiganjo : tu peux défausser une carte.", [...hand], 0, 1, "eiganjoDiscard");
+        if (hand.length) choose(state, controller, "The Restoration of Eiganjo : tu peux défausser une carte.", [...hand], 0, 1, "eiganjoDiscard", { source: source?.iid });
       },
     },
+    reflexiveTrigger("eiganjo", "Quand tu le fais : renvoie une carte de permanent de valeur 2 ou moins de ton cimetière sur le champ de bataille engagée", {
+      targets: [{ kind: "yourGraveyardCard", label: "Cible : une carte de permanent de valeur de mana 2 ou moins de ton cimetière", where: (s, d, iid) => ((c) => c.cmc <= 2 && !/Instant|Sorcery/.test(c.typeLine.split("—")[0]))(cardData(d, s.cards[iid])) }],
+      resolve: viaChoice("eiganjoReturn"),
+    }),
     { label: "Chapitre III : exile cette saga, puis renvoie-la transformée (Architect of Restoration)", event: "lore", condition: (_db, _s, me, e) => e.iid === me.iid && e.amount === 3, resolve: ({ db, state, source }) => transformBack(db, state, source) },
   ],
 });
-defineChoice("eiganjoDiscard", (db, state, player, answer) => {
+defineChoice("eiganjoDiscard", (_db, state, player, answer, data) => {
   if (!discardNow(state, player, answer.iids ?? []).length) return;
-  const options = state.players[player].graveyard.filter((i) => ((c) => c.cmc <= 2 && !/Instant|Sorcery/.test(c.typeLine.split("—")[0]))(cardData(db, state.cards[i])));
-  choose(state, player, "The Restoration of Eiganjo : choisis une carte de permanent de valeur 2 ou moins : elle revient engagée.", options, 1, 1, "eiganjoReturn");
+  emitReflexive(state, data.source as string, "eiganjo");
 });
 defineChoice("eiganjoReturn", (db, state, _p, answer) => {
   const c = state.cards[answer.iids?.[0] ?? ""];

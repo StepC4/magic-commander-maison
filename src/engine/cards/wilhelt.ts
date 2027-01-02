@@ -5,6 +5,7 @@ import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, type ActivatedAbility, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, hasKeyword, isCreature, power as powerOf } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, pump } from "../effects.ts";
+import { ANY_ITEM, targetedItem } from "./lib/stack.ts";
 import { applyEtbRules, askYesNo, counterItem } from "../game.ts";
 import { addCounters, createToken, dealDamage, destroy, drawCards, log, loseLife, mill, moveCard, opponents, playerName, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
@@ -15,6 +16,7 @@ import { surveil } from "./lib/library.ts";
 import { modalSpell } from "./lib/common.ts";
 import { copyTokens } from "./lib/actions.ts";
 import { reanimate } from "./lib/zones.ts";
+import { emitReflexive, reflexiveTrigger, viaChoice } from "./lib/abilityTargets.ts";
 
 const ZOMBIE = tokenDef("Zombie", "Token Creature — Zombie", 2, 2, ["B"]);
 const DECAYED = tokenDef("Zombie", "Token Creature — Zombie", 2, 2, ["B"], ["Decayed"], "This token can't block.");
@@ -51,15 +53,16 @@ const exploit = (name: string, key: string): TriggeredAbility => ({
   label: "Exploitation : tu peux sacrifier une créature",
   event: "etb",
   condition: self,
-  resolve: ({ db, state, controller }) =>
-    choose(state, controller, `${name} : exploiter quelle créature ? (aucune = non)`, creaturesOf(db, state, controller).map((i) => i.iid), 0, 1, key),
+  resolve: ({ db, state, controller, source }) =>
+    choose(state, controller, `${name} : exploiter quelle créature ? (aucune = non)`, creaturesOf(db, state, controller).map((i) => i.iid), 0, 1, key, { source: source?.iid }),
 });
-const exploited = (key: string, then: (db: CardDb, state: GameState, player: number) => void) =>
-  defineChoice(key, (db, state, player, answer) => {
+/** Exploitation faite : la capacité « quand cette créature exploite une créature » (réflexive) se déclenche et choisit ses cibles. */
+const exploited = (key: string) =>
+  defineChoice(key, (_db, state, _player, answer, data) => {
     const c = alive(state, answer.iids?.[0]);
     if (!c) return;
     sacrifice(state, c.iid);
-    then(db, state, player);
+    emitReflexive(state, data.source as string, key);
   });
 
 // ───────────────────────── Commandant ─────────────────────────
@@ -370,23 +373,29 @@ defineChoice("wilEdict", (_db, state, _p, answer) => {
 
 defineCard("Overcharged Amalgam", {
   complete: true, // flash et vol : lus dans le texte
-  triggered: [exploit("Overcharged Amalgam", "wilAmalgam")],
+  triggered: [
+    exploit("Overcharged Amalgam", "wilAmalgam"),
+    reflexiveTrigger("wilAmalgam", "Quand elle exploite une créature : contrecarre un sort, une capacité activée ou une capacité déclenchée", {
+      targets: [ANY_ITEM],
+      resolve: ({ db, state, targets }) => {
+        const item = targetedItem(state, targets[0]);
+        if (item) counterItem(db, state, item);
+      },
+    }),
+  ],
 });
-exploited("wilAmalgam", (_db, state, player) => {
-  const items = [...state.stack].reverse();
-  if (!items.length) return;
-  ask(state, { kind: "chooseMode", player, prompt: "Overcharged Amalgam : contrecarrer quoi ?", modes: items.map((i) => i.label), key: "wilCounter", data: { ids: items.map((i) => i.id) } });
+exploited("wilAmalgam");
+defineCard("Repository Skaab", {
+  complete: true,
+  triggered: [
+    exploit("Repository Skaab", "wilRepository"),
+    reflexiveTrigger("wilRepository", "Quand elle exploite une créature : reprends un éphémère ou un rituel de ton cimetière", {
+      targets: [{ kind: "yourGraveyardCard", label: "Cible : un éphémère ou un rituel de ton cimetière", where: (s, d, iid) => /Instant|Sorcery/.test(cardData(d, s.cards[iid]).typeLine) }],
+      resolve: viaChoice("wilToHand"),
+    }),
+  ],
 });
-defineChoice("wilCounter", (db, state, _p, answer, data) => {
-  const id = (data.ids as string[])[answer.mode ?? 0];
-  const item = state.stack.find((s) => s.id === id);
-  if (item) counterItem(db, state, item);
-});
-defineCard("Repository Skaab", { complete: true, triggered: [exploit("Repository Skaab", "wilRepository")] });
-exploited("wilRepository", (db, state, player) => {
-  const options = state.players[player].graveyard.filter((i) => /Instant|Sorcery/.test(cardData(db, state.cards[i]).typeLine));
-  choose(state, player, "Repository Skaab : quel éphémère ou rituel reprendre ?", options, 1, 1, "wilToHand");
-});
+exploited("wilRepository");
 defineChoice("wilToHand", (_db, state, _p, answer) => {
   for (const iid of answer.iids ?? []) if (state.cards[iid]?.zone === "graveyard") moveCard(state, iid, "hand");
 });

@@ -14,6 +14,7 @@ import type { CardInstance, GameState, ManaColor } from "../types.ts";
 import { alive, choose, delay, make, self, spell, targetCard, targetOptions } from "./lib/base.ts";
 import { modalSpell } from "./lib/common.ts";
 import { convoke } from "./lib/keywords.ts";
+import { emitReflexive, reflexiveTrigger } from "./lib/abilityTargets.ts";
 
 const VAMP_B = tokenDef("Vampire", "Token Creature — Vampire", 1, 1, ["B"]);
 const VAMP_WB = tokenDef("Vampire", "Token Creature — Vampire", 1, 1, ["W", "B"], ["Lifelink"], "Lifelink");
@@ -338,19 +339,20 @@ defineCard("Ruthless Lawbringer", {
         if (options.length) choose(state, controller, "Ruthless Lawbringer : sacrifier quelle créature ? (aucune = non)", options, 0, 1, "edLawSac", { source: source?.iid });
       },
     },
+    reflexiveTrigger("edLaw", "Quand tu le fais : détruis un permanent non-terrain", {
+      targets: [{ kind: "permanent", label: "Cible : un permanent non-terrain", where: (s, d, iid) => !isLand(cardData(d, s.cards[iid])) }],
+      resolve: ({ db, state, targets }) => {
+        const c = alive(state, targetCard(targets[0]));
+        if (c) destroy(state, db, c.iid);
+      },
+    }),
   ],
 });
 defineChoice("edLawSac", (db, state, player, answer, data) => {
   const c = alive(state, answer.iids?.[0]);
   if (!c) return;
   sacrifice(state, c.iid);
-  const options = targetOptions(db, state, { kind: "permanent", label: "permanent non-terrain", where: (s, d, iid) => !isLand(cardData(d, s.cards[iid])) }, player, data.source as string);
-  options.sort((a, b) => Number(state.cards[a].controller === player) - Number(state.cards[b].controller === player));
-  if (options.length) choose(state, player, "Détruire quel permanent non-terrain ?", options, 1, 1, "edLawDestroy");
-});
-defineChoice("edLawDestroy", (db, state, _p, answer) => {
-  const c = alive(state, answer.iids?.[0]);
-  if (c) destroy(state, db, c.iid);
+  emitReflexive(state, data.source as string, "edLaw");
 });
 
 defineCard("Sanctum Seeker", {

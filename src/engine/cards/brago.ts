@@ -16,7 +16,7 @@ import { becomeCreature, classLevel, crew, levelUp, suspend, warpSpell } from ".
 import { filterMana, karoo, thriving } from "./lib/lands.ts";
 import { explore, scry, surveil } from "./lib/library.ts";
 import { exileUntilEnd, flicker, foretell, foretellCard } from "./lib/zones.ts";
-import { notSource, perOpponent, viaChoice } from "./lib/abilityTargets.ts";
+import { emitReflexive, notSource, perOpponent, reflexiveTrigger, viaChoice } from "./lib/abilityTargets.ts";
 
 /** Le contrôleur de `me` a-t-il ce permanent sous son contrôle (créature qui arrive, etc.) ? */
 const mine = (state: GameState, me: CardInstance, iid?: string) => !!iid && state.cards[iid]?.controller === me.controller;
@@ -367,19 +367,26 @@ defineCard("Guide of Souls", {
       label: "Tu attaques : payer {E}{E}{E} pour renforcer un attaquant",
       event: "attackersDeclared",
       condition: (_db, state, me, e) => e.player === me.controller && (state.players[me.controller].energy ?? 0) >= 3,
-      resolve: ({ state, controller }) => {
-        const attackers = (state.combat?.attacks ?? []).map((a) => a.attacker).filter((i) => alive(state, i));
-        if (!attackers.length) return;
-        choose(state, controller, "Guide of Souls : payer 3 énergies pour donner deux marqueurs +1/+1 et un marqueur de vol à quel attaquant ? (aucun = ne pas payer)", attackers, 0, 1, "guideOfSouls");
+      resolve: ({ state, controller, source }) => {
+        if (!(state.combat?.attacks ?? []).some((a) => alive(state, a.attacker))) return;
+        ask(state, { kind: "yesNo", player: controller, prompt: "Guide of Souls : payer {E}{E}{E} pour donner deux marqueurs +1/+1 et un marqueur de vol à un attaquant ?", key: "guidePay", data: { source: source?.iid } });
       },
     },
+    reflexiveTrigger("guideOfSouls", "Quand tu le fais : deux marqueurs +1/+1 et un marqueur de vol sur un attaquant, qui devient un Ange", {
+      targets: [{ kind: "creature", label: "Cible : une créature attaquante", where: (s, _d, iid) => !!s.combat?.attacks.some((a) => a.attacker === iid) }],
+      resolve: viaChoice("guideOfSouls"),
+    }),
   ],
 });
-defineChoice("guideOfSouls", (_db, state, player, answer) => {
-  const t = alive(state, answer.iids?.[0]);
+defineChoice("guidePay", (_db, state, player, answer, data) => {
   const p = state.players[player];
-  if (!t || (p.energy ?? 0) < 3) return;
+  if (!answer.yes || (p.energy ?? 0) < 3) return;
   p.energy! -= 3;
+  emitReflexive(state, data.source as string, "guideOfSouls");
+});
+defineChoice("guideOfSouls", (_db, state, _player, answer) => {
+  const t = alive(state, answer.iids?.[0]);
+  if (!t) return;
   addCounters(state, t.iid, "+1/+1", 2);
   addCounters(state, t.iid, "flying", 1);
   log(state, `${t.name} reçoit deux marqueurs +1/+1 et un marqueur de vol (c'est aussi un Ange).`);
