@@ -4,7 +4,7 @@ import { loyaltyGain } from "../ops.ts";
 import { type ActivatedAbility, scriptFor, emblemAbility, costOf, defineChoice } from "../cardScripts.ts";
 import { subtypes, abilitiesLost, hasCreatureType, cardData, grantsFor, battlefieldOf, isCreature, hasKeyword, power, isLand, isPlaneswalker, nameOf } from "../characteristics.ts";
 import { kopalaTax } from "../ward.ts";
-import { anyMax, emit } from "../events.ts";
+import { anyMax, anyMin, emit } from "../events.ts";
 import { parseCost } from "../mana.ts";
 import { lifeLocked, canBeSacrificed, addCounters, log, playerName, payLife, moveSacrificed, moveCard, describeTarget } from "../ops.ts";
 import { isValidTarget, possibleTargets } from "../targets.ts";
@@ -232,16 +232,17 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   // Nombre variable de cibles (« jusqu'à deux cibles ») : choisies avant de payer (601.2c), puis l'activation reprend avec `targetsChosen`.
   if (ab.anyTargets) {
     const any = ab.anyTargets;
-    const options = possibleTargets(state, db, any.spec, player, inst.iid).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
+    const spec = any.specFor?.({ x: action.x ?? 0, data: {} } as StackItem) ?? any.spec;
+    const options = possibleTargets(state, db, spec, player, inst.iid).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
     if (!action.targetsChosen && options.length) {
-      state.pending = { kind: "choosePermanents", player, prompt: any.prompt, options, min: any.min ?? 0, max: anyMax(any, state, player, options.length, inst.iid), key: "activateAnyTargets", data: { activate: { ...action, targets: undefined }, precast: true } };
+      state.pending = { kind: "choosePermanents", player, prompt: any.prompt, options, min: anyMin(any, state, player, options.length, inst.iid, action.x), max: anyMax(any, state, player, options.length, inst.iid, action.x), key: "activateAnyTargets", data: { activate: { ...action, targets: undefined }, precast: true } };
       return;
     }
     if (!options.length) targets = [];
     else {
       const iids = targets.flatMap((t) => (t.kind === "card" ? [t.iid] : []));
-      if (iids.length !== targets.length || new Set(iids).size !== iids.length || iids.length < (any.min ?? 0) || iids.length > anyMax(any, state, player, options.length, inst.iid)) throw new RuleError(any.prompt);
-      if (iids.some((i) => !isValidTarget(state, db, any.spec, { kind: "card", iid: i }, player, inst.iid))) throw new RuleError(`Cible invalide : ${any.spec.label}`);
+      if (iids.length !== targets.length || new Set(iids).size !== iids.length || iids.length < anyMin(any, state, player, options.length, inst.iid, action.x) || iids.length > anyMax(any, state, player, options.length, inst.iid, action.x)) throw new RuleError(any.prompt);
+      if (iids.some((i) => !isValidTarget(state, db, spec, { kind: "card", iid: i }, player, inst.iid))) throw new RuleError(`Cible invalide : ${spec.label}`);
       const problem = any.check?.(db, state, iids, player, inst.iid);
       if (problem) throw new RuleError(problem);
     }

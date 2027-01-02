@@ -90,9 +90,9 @@ export interface AnyAbilityTargets {
   specFor?(item: StackItem): TargetSpec;
   prompt: string;
   /** Nombre minimal de cibles (0 par défaut : « jusqu'à »). */
-  min?: number;
+  min?: number | ((state: GameState, controller: number, source?: string, x?: number) => number);
   /** Nombre maximal de cibles (toutes les cibles possibles par défaut) ; une fonction quand il dépend de la partie (« pour chaque adversaire »). */
-  max?: number | ((state: GameState, controller: number, source?: string) => number);
+  max?: number | ((state: GameState, controller: number, source?: string, x?: number) => number);
   /** Vérifie l'ensemble choisi (une cible par adversaire, valeur de mana totale…) ; renvoie la raison du refus, ou null. */
   check?(db: CardDb, state: GameState, iids: string[], controller: number, source?: string): string | null;
 }

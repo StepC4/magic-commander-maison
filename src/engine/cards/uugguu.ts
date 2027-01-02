@@ -782,11 +782,15 @@ defineCard("Gelatinous Cube", {
     {
       label: "Dissoudre {X}{B} : met une carte de créature de valeur de mana X exilée avec lui dans le cimetière de son propriétaire",
       cost: { mana: "{X}{B}" },
-      resolve: ({ db, state, controller, source, x }) => {
-        const options = state.players.flatMap((p) => p.exile).filter((i) => state.cards[i]?.exiledBy === source?.iid && isCreature(cardData(db, state.cards[i])) && cardData(db, state.cards[i]).cmc === x);
-        if (!options.length) return;
-        choose(state, controller, `Gelatinous Cube : quelle carte de valeur de mana ${x} mettre dans le cimetière ?`, options, 1, 1, "cubeDissolve");
+      anyTargets: {
+        spec: { kind: "exileCard", label: "Cible : une carte de créature exilée avec le Cube", where: (s, d, iid, src) => s.cards[iid].exiledBy === src && isCreature(cardData(d, s.cards[iid])) },
+        specFor: (item) => ({ kind: "exileCard", label: `Cible : une carte de créature de valeur de mana ${item.x} exilée avec le Cube`, where: (s, d, iid, src) => s.cards[iid].exiledBy === src && isCreature(cardData(d, s.cards[iid])) && cardData(d, s.cards[iid]).cmc === item.x }),
+        prompt: "Gelatinous Cube : quelle carte de créature de valeur de mana X mettre dans le cimetière ?",
+        min: 1,
+        max: 1,
       },
+      checkTargets: (_db, _s, _i, targets) => (targets.length ? null : "Aucune carte de créature de cette valeur de mana exilée avec le Cube."),
+      resolve: viaChoice("cubeDissolve"),
     },
   ],
 });
@@ -1363,6 +1367,7 @@ defineCard("Green Slime", {
   ],
 });
 import { foretell } from "./lib/zones.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 defineChoice("slimeCounter", (db, state, _p, answer, data) => {
   const id = (data.ids as string[])[answer.mode ?? 0];
   const item = state.stack.find((s) => s.id === id);

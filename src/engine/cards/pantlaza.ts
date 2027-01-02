@@ -185,10 +185,14 @@ defineCard("Bronzebeak Foragers", {
       label: "{X}{W} : une carte exilée de valeur X va au cimetière, tu gagnes X PV",
       cost: { mana: "{X}{W}" },
       checkTargets: (db, state, inst, _t, x) => ((inst.linked ?? []).some((i) => state.cards[i]?.zone === "exile" && cardData(db, state.cards[i]).cmc === x) ? null : "Aucune carte exilée avec cette valeur de mana."),
-      resolve: ({ db, state, controller, source, x }) => {
-        const options = (source?.linked ?? []).filter((i) => state.cards[i]?.zone === "exile" && cardData(db, state.cards[i]).cmc === x);
-        choose(state, controller, "Bronzebeak Foragers : quelle carte mettre au cimetière ?", options, 1, 1, "pzForagersBin", { x });
+      anyTargets: {
+        spec: { kind: "exileCard", label: "Cible : une carte exilée avec Bronzebeak Foragers", where: (s, _d, iid, src) => !!s.cards[src ?? ""]?.linked?.includes(iid) },
+        specFor: (item) => ({ kind: "exileCard", label: `Cible : une carte exilée avec Bronzebeak Foragers de valeur de mana ${item.x}`, where: (s, d, iid, src) => !!s.cards[src ?? ""]?.linked?.includes(iid) && cardData(d, s.cards[iid]).cmc === item.x }),
+        prompt: "Bronzebeak Foragers : quelle carte exilée mettre au cimetière ?",
+        min: 1,
+        max: 1,
       },
+      resolve: viaChoice("pzForagersBin", ({ x }) => ({ x })),
     },
   ],
 });

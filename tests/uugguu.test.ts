@@ -198,6 +198,23 @@ describe("destruction, sacrifices, réanimation", () => {
     s = settle(s);
     expect(zone(s, foe)).toBe("battlefield");
   });
+  it("Gelatinous Cube : Dissoudre choisit sa cible (valeur de mana X) en l'activant", () => {
+    let s = ready();
+    const foe = take(s, 1, "Wurmcoil Engine", "battlefield");
+    const a = take(s, 0, "Gelatinous Cube", "hand");
+    addMana(s, { B: 4 });
+    s = untilChoice(cast(s, a));
+    s = settle(s);
+    expect(zone(s, foe)).toBe("exile");
+    addMana(s, { B: 7 });
+    const i = ab(s, a, "Dissoudre");
+    expect(() => act(s, { type: "activate", player: 0, iid: a, ability: i, x: 2 } as Action)).toThrow(/valeur de mana/); // Wurmcoil vaut 6, pas 2 : pas de cible valable
+    s = act(s, { type: "activate", player: 0, iid: a, ability: i, x: 6 } as Action);
+    expect(s.pending?.kind).toBe("choosePermanents");
+    s = answer(s, { iids: [foe] });
+    s = settle(s);
+    expect(zone(s, foe)).toBe("graveyard");
+  });
   it("South Wind Avatar : gagner des PV fait perdre 1 PV aux adversaires", () => {
     let s = ready();
     take(s, 0, "South Wind Avatar", "battlefield");

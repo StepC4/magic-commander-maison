@@ -693,10 +693,13 @@ defineCard("Shigeki, Jukai Visionary", {
       zone: "hand",
       cost: { mana: "{X}{X}{G}{G}", discardSelf: true },
       costFor: () => ({ mana: "{X}{X}{G}{G}", discardSelf: true }),
-      resolve: ({ db, state, controller, x }) => {
-        const options = state.players[controller].graveyard.filter((i) => !isLegendary(typeOf(db, state, i)));
-        choose(state, controller, `Shigeki (canalisation) : choisis jusqu'à ${x} carte(s) non légendaire(s) à remettre en main.`, options, Math.min(x, options.length), x, "anikChannel");
+      anyTargets: {
+        spec: { kind: "yourGraveyardCard", label: "Cible : une carte non légendaire de ton cimetière", where: (s, d, iid) => !isLegendary(typeOf(d, s, iid)) },
+        prompt: "Shigeki (canalisation) : choisis X carte(s) non légendaire(s) à remettre en main.",
+        min: (_s, _c, _src, x) => x ?? 0,
+        max: (_s, _c, _src, x) => x ?? 0,
       },
+      resolve: viaChoice("anikChannel"),
     },
   ],
 });
