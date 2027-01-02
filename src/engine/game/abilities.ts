@@ -234,13 +234,13 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
     const any = ab.anyTargets;
     const options = possibleTargets(state, db, any.spec, player, inst.iid).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
     if (!action.targetsChosen && options.length) {
-      state.pending = { kind: "choosePermanents", player, prompt: any.prompt, options, min: any.min ?? 0, max: anyMax(any, state, player, options.length), key: "activateAnyTargets", data: { activate: { ...action, targets: undefined }, precast: true } };
+      state.pending = { kind: "choosePermanents", player, prompt: any.prompt, options, min: any.min ?? 0, max: anyMax(any, state, player, options.length, inst.iid), key: "activateAnyTargets", data: { activate: { ...action, targets: undefined }, precast: true } };
       return;
     }
     if (!options.length) targets = [];
     else {
       const iids = targets.flatMap((t) => (t.kind === "card" ? [t.iid] : []));
-      if (iids.length !== targets.length || new Set(iids).size !== iids.length || iids.length < (any.min ?? 0) || iids.length > anyMax(any, state, player, options.length)) throw new RuleError(any.prompt);
+      if (iids.length !== targets.length || new Set(iids).size !== iids.length || iids.length < (any.min ?? 0) || iids.length > anyMax(any, state, player, options.length, inst.iid)) throw new RuleError(any.prompt);
       if (iids.some((i) => !isValidTarget(state, db, any.spec, { kind: "card", iid: i }, player, inst.iid))) throw new RuleError(`Cible invalide : ${any.spec.label}`);
       const problem = any.check?.(db, state, iids, player, inst.iid);
       if (problem) throw new RuleError(problem);

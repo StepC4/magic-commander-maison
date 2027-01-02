@@ -363,8 +363,8 @@ defineCard("Bow of Nylea", {
     {
       label: "{1}{G}, {T} : jusqu'à quatre cartes de ton cimetière sous ta bibliothèque",
       cost: { mana: "{1}{G}", tap: true },
-      resolve: ({ state, controller }) =>
-        choose(state, controller, "Bow of Nylea : jusqu'à quatre cartes à mettre au-dessous de ta bibliothèque (dans l'ordre choisi).", [...state.players[controller].graveyard], 0, 4, "lathBowBottom"),
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : une carte de ton cimetière" }, prompt: "Bow of Nylea : jusqu'à quatre cartes à mettre au-dessous de ta bibliothèque (dans l'ordre choisi).", max: 4 },
+      resolve: viaChoice("lathBowBottom"),
     },
   ],
 });

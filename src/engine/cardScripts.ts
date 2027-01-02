@@ -92,7 +92,7 @@ export interface AnyAbilityTargets {
   /** Nombre minimal de cibles (0 par défaut : « jusqu'à »). */
   min?: number;
   /** Nombre maximal de cibles (toutes les cibles possibles par défaut) ; une fonction quand il dépend de la partie (« pour chaque adversaire »). */
-  max?: number | ((state: GameState, controller: number) => number);
+  max?: number | ((state: GameState, controller: number, source?: string) => number);
   /** Vérifie l'ensemble choisi (une cible par adversaire, valeur de mana totale…) ; renvoie la raison du refus, ou null. */
   check?(db: CardDb, state: GameState, iids: string[], controller: number, source?: string): string | null;
 }

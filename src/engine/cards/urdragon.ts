@@ -1040,10 +1040,10 @@ defineCard("Immersturm Predator", {
       label: "Engagé : exiler une carte d'un cimetière, marqueur +1/+1",
       event: "tapped",
       condition: self,
-      resolve: ({ state, controller, source }) => {
-        const options = state.players.flatMap((p) => p.graveyard);
-        choose(state, controller, "Immersturm Predator : exiler une carte d'un cimetière ?", options, 0, 1, "exileChosen");
-        if (source?.zone === "battlefield") addCounters(state, source.iid, "+1/+1", 1);
+      anyTargets: { spec: { kind: "graveyardCard", label: "Cible : une carte d'un cimetière" }, prompt: "Immersturm Predator : exiler une carte d'un cimetière ?", max: 1 },
+      resolve: (ctx) => {
+        viaChoice("exileChosen")(ctx);
+        if (ctx.source?.zone === "battlefield") addCounters(ctx.state, ctx.source.iid, "+1/+1", 1);
       },
     },
   ],

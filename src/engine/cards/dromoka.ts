@@ -348,12 +348,14 @@ defineCard("Scalelord Reckoner", {
         const t = e.iid ? state.cards[e.iid] : undefined;
         return !!t && t.zone === "battlefield" && t.controller === me.controller && isDragon(db, state, t) && e.controller !== undefined && isOpponent(state, me.controller, e.controller);
       },
-      resolve: ({ db, state, controller, event }) => {
-        const foe = event.controller;
-        if (foe === undefined) return;
-        const options = battlefieldOf(state, foe).filter((c) => !isLand(cardData(db, c))).map((c) => c.iid);
-        choose(state, controller, `Scalelord Reckoner : un permanent non-terrain de ${playerName(state, foe)} à détruire.`, options, 1, 1, "drReckoner", {});
+      anyTargets: {
+        spec: { kind: "nonland", label: "Cible : un permanent non-terrain de cet adversaire" },
+        specFor: (item) => ({ kind: "nonland", label: "Cible : un permanent non-terrain de cet adversaire", where: (s, _d, iid) => s.cards[iid].controller === (item.data?.event as GameEvent | undefined)?.controller }),
+        prompt: "Scalelord Reckoner : un permanent non-terrain de cet adversaire à détruire.",
+        min: 1,
+        max: 1,
       },
+      resolve: viaChoice("drReckoner"),
     },
   ],
 });

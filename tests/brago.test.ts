@@ -107,6 +107,7 @@ describe("Brago et ses cartes", () => {
     while (s.pending?.kind !== "choosePermanents" && guard-- > 0) s = act(s, { type: "pass", player: s.priority });
     expect(s.pending?.kind).toBe("choosePermanents");
     s = act(s, { type: "choose", player: 0, iids: [angel, brago] });
+    s = resolveAll(s);
     expect(s.cards[angel].zone).toBe("battlefield");
     expect(s.cards[angel].tapped).toBe(false);
     expect(s.cards[brago].zone).toBe("battlefield"); // le commandant revient aussi, il ne part pas en zone de commandement

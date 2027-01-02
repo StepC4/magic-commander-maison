@@ -190,12 +190,12 @@ defineCard("Broodlord", {
       label: "Télépathie de la couvée : répartis X marqueurs +1/+1 entre d'autres créatures que tu contrôles",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const x = source?.castX ?? 0;
-        if (x <= 0) return;
-        const options = creaturesOf(db, state, controller).filter((i) => i.iid !== source?.iid).map((i) => i.iid);
-        choose(state, controller, `Broodlord : choisis les autres créatures qui reçoivent des marqueurs (${x} à répartir, au moins 1 chacune).`, options, 0, Math.min(x, options.length), "broodlordPick", { x });
+      anyTargets: {
+        spec: { kind: "creatureYouControl", label: "Cible : une autre créature que tu contrôles", where: (_s, _d, iid, src) => iid !== src },
+        prompt: "Broodlord : choisis les autres créatures qui reçoivent des marqueurs (X à répartir, au moins 1 chacune).",
+        max: (state, _c, src) => state.cards[src ?? ""]?.castX ?? 0,
       },
+      resolve: viaChoice("broodlordPick", ({ source }) => ({ x: source?.castX ?? 0 })),
     },
   ],
 });
