@@ -380,8 +380,11 @@ describe("deck Notary Hobbits : autres cartes", () => {
     const ring = take(s, 1, "Sol Ring", "battlefield"); // valeur 1 : impaire
     const back = take(s, 0, "Llanowar Elves", "graveyard"); // valeur 1 : impaire
     s.players[0].manaPool.C = 7;
-    s = resolveAll(act(s, { type: "cast", player: 0, iid: dr, targets: [] }));
-    while (s.pending && s.pending.kind === "choosePermanents" && !(s.pending.options.includes(back))) s = pick(s, [maze].filter((i) => (s.pending as { options: string[] }).options.includes(i)));
+    s = act(s, { type: "cast", player: 0, iid: dr, targets: [] });
+    // cibles choisies au lancement : un permanent de valeur paire par adversaire
+    while (s.pending && s.pending.kind === "choosePermanents") s = pick(s, [maze].filter((i) => (s.pending as { options: string[] }).options.includes(i)));
+    expect(s.cards[maze].zone).toBe("battlefield");
+    s = resolveAll(s);
     if (s.pending) s = pick(s, [back]);
     expect(s.cards[maze].zone).toBe("exile");
     expect(s.cards[ring].zone).toBe("battlefield");

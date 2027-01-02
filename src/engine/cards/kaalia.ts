@@ -11,7 +11,7 @@ import { askYesNo } from "../game/lands.ts";
 import { dealDamage, destroy, drawCards, gainLife, lifeLostThisTurn, log, loseLife, mill, moveCard, opponents, payLife, playerName, random, sacrifice, shuffle, tokenDef, winGame } from "../ops.ts";
 import { isOpponent } from "../teams.ts";
 import type { CardInstance, GameState } from "../types.ts";
-import { alive, choose, createTreasures, delay, filterMana, make, manifest, putOnto, reanimate, roomEntersUnlocked, doorOpen, self, targetCard, unlockDoor, whenUnlocked } from "./lib/index.ts";
+import { legalTargets, perPlayerTargets, playersFrom, alive, choose, createTreasures, delay, filterMana, make, manifest, putOnto, reanimate, roomEntersUnlocked, doorOpen, self, targetCard, unlockDoor, whenUnlocked } from "./lib/index.ts";
 
 const FAERIE_DRAGON = tokenDef("Faerie Dragon", "Token Creature — Faerie Dragon", 1, 1, ["U"], ["Flying"], "Flying");
 const DEMON = tokenDef("Demon", "Token Creature — Demon", 6, 6, ["B"], ["Flying"], "Flying");
@@ -543,32 +543,23 @@ function cloak(db: CardDb, state: GameState, player: number) {
   inst.faceDown = { ...inst.faceDown, ward: 2 };
   log(state, `${playerName(state, player)} dissimule la carte du dessus de sa bibliothèque (ward {2}).`);
 }
+const ABSENCE = perPlayerTargets({ key: "kaAbsenceTargets", name: "Unexplained Absence", spec: { kind: "nonlandPermanent", label: "Cible : un permanent non-terrain" }, players: (state, me) => playersFrom(state, me), optional: true, label: "un permanent non-terrain" });
 defineCard("Unexplained Absence", {
   complete: true,
   spell: {
     targets: [],
-    summary: "Pour chaque joueur, exile jusqu'à un permanent non-terrain qu'il contrôle ; son contrôleur dissimule alors la carte du dessus de sa bibliothèque (2/2 face cachée, ward {2}).",
-    resolve: ({ db, state, controller }) =>
-      absenceStep(db, state, controller, state.players.filter((p) => !p.lost).map((p) => p.id), 0, []),
+    ...ABSENCE,
+    summary: "Pour chaque joueur, exile jusqu'à un permanent non-terrain ciblé qu'il contrôle ; son contrôleur dissimule alors la carte du dessus de sa bibliothèque (2/2 face cachée, ward {2}).",
+    resolve: ({ db, state, controller, item }) => {
+      const hit: number[] = [];
+      for (const iid of legalTargets(db, state, controller, item, ABSENCE.anyTargets)) {
+        if (!alive(state, iid)) continue;
+        hit.push(state.cards[iid].controller);
+        moveCard(state, iid, "exile");
+      }
+      for (const p of hit) cloak(db, state, p);
+    },
   },
-});
-function absenceStep(db: CardDb, state: GameState, controller: number, players: number[], i: number, hit: number[]) {
-  for (let k = i; k < players.length; k++) {
-    const options = battlefieldOf(state, players[k]).filter((c) => !isLand(cardData(db, c))).map((c) => c.iid);
-    if (!options.length) continue;
-    choose(state, controller, `Unexplained Absence : exile jusqu'à un permanent non-terrain que ${playerName(state, players[k])} contrôle.`, options, 0, 1, "kaAbsence", { players, next: k + 1, hit, who: players[k] });
-    return;
-  }
-  for (const p of hit) cloak(db, state, p);
-}
-defineChoice("kaAbsence", (db, state, controller, answer, data) => {
-  const iid = answer.iids?.[0];
-  const hit = [...(data.hit as number[])];
-  if (iid && alive(state, iid)) {
-    hit.push(state.cards[iid].controller);
-    moveCard(state, iid, "exile");
-  }
-  absenceStep(db, state, controller, data.players as number[], data.next as number, hit);
 });
 
 // ───────────────────────── Salle : Unholy Annex // Ritual Chamber ─────────────────────────

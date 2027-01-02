@@ -14,6 +14,7 @@ import { abilityByKey } from "../events.ts";
 import { addCounters, drawCards, gainLife, log, moveCard, opponents, playerName, random, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, convoke, creaturesOf, make, self, spell, targetCard, targetOptions } from "./lib/index.ts";
+import { chosenTargets, legalTargets } from "./lib/chosenTargets.ts";
 import { counterUnlessPays, defineDistribution, distribute, enterAsCopy, FIGHT_TARGETS, fight, modalSpell, phaseOut, targetSpellItem } from "./lib/index.ts";
 import { connive, filterMana, morphSpell, scry, warpSpell } from "./lib/index.ts";
 
@@ -410,39 +411,31 @@ spell("Repulsive Mutation", {
   },
 });
 
+const SUNSET = chosenTargets({ key: "sereneSunset", name: "Serene Sunset", spec: { kind: "creature", label: "Cible : une créature" }, count: (x) => ({ min: x, max: x }), label: (x) => `${x} créature(s) qui n'infligeront pas de blessures de combat` });
 spell("Serene Sunset", {
   targets: [],
+  ...SUNSET,
   summary: "Prévient toutes les blessures de combat que X créatures ciblées infligeraient ce tour-ci.",
-  resolve: ({ db, state, controller, x }) => {
-    const options = state.battlefield.filter((i) => state.cards[i] && isCreature(cardData(db, state.cards[i])) && !state.cards[i].grants.includes("NoCombatDamageDealt"));
-    const n = Math.min(x, options.length);
-    if (n > 0) choose(state, controller, `Serene Sunset : choisis ${n} créature(s) : elles n'infligeront pas de blessures de combat ce tour-ci.`, options, n, n, "sereneSunset");
-    void db;
+  resolve: ({ db, state, controller, item }) => {
+    for (const iid of legalTargets(db, state, controller, item, SUNSET.anyTargets)) {
+      const c = alive(state, iid);
+      if (!c) continue;
+      c.grants.push("NoCombatDamageDealt");
+      log(state, `${c.name} n'infligera pas de blessures de combat ce tour-ci.`);
+    }
   },
-});
-defineChoice("sereneSunset", (_db, state, _p, answer) => {
-  for (const iid of answer.iids ?? []) {
-    const c = alive(state, iid);
-    if (!c) continue;
-    c.grants.push("NoCombatDamageDealt");
-    log(state, `${c.name} n'infligera pas de blessures de combat ce tour-ci.`);
-  }
 });
 
+const PLANS = chosenTargets({ key: "changeOfPlans", name: "Change of Plans", spec: { kind: "creatureYouControl", label: "Cible : une créature que tu contrôles" }, count: (x) => ({ min: x, max: x }), label: (x) => `${x} créature(s) qui conniveront` });
 spell("Change of Plans", {
   targets: [],
-  summary: "X créatures que tu contrôles conniveront ; tu peux en faire passer n'importe quel nombre hors phase.",
-  resolve: ({ db, state, controller, x }) => {
-    const options = creaturesOf(db, state, controller).map((i) => i.iid);
-    const n = Math.min(x, options.length);
-    if (n > 0) choose(state, controller, `Change of Plans : choisis ${n} créature(s) qui conniveront.`, options, n, n, "changeOfPlans");
-    void db;
+  ...PLANS,
+  summary: "X créatures ciblées que tu contrôles conniveront ; tu peux en faire passer n'importe quel nombre hors phase.",
+  resolve: ({ db, state, controller, item }) => {
+    const iids = legalTargets(db, state, controller, item, PLANS.anyTargets).filter((i) => alive(state, i));
+    for (const iid of iids) connive(state, controller, iid);
+    choose(state, controller, "Change of Plans : lesquelles passent hors phase ? (jusqu'à ton prochain tour)", iids, 0, iids.length, "changeOfPlansPhase");
   },
-});
-defineChoice("changeOfPlans", (_db, state, player, answer) => {
-  const iids = (answer.iids ?? []).filter((i) => alive(state, i));
-  for (const iid of iids) connive(state, player, iid);
-  choose(state, player, "Change of Plans : lesquelles passent hors phase ? (jusqu'à ton prochain tour)", iids, 0, iids.length, "changeOfPlansPhase");
 });
 defineChoice("changeOfPlansPhase", (_db, state, player, answer) => phaseOut(state, player, answer.iids ?? []));
 

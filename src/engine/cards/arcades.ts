@@ -10,6 +10,7 @@ import { applyEtbRules, askYesNo, counterItem } from "../game.ts";
 import { createToken, destroy, drawCards, gainLife, log, moveCard, playerName, shuffle, tokenDef } from "../ops.ts";
 import type { GameState } from "../types.ts";
 import { alive, choose, controlsCommander, creaturesOf, delay, self, spell, targetCard } from "./lib/base.ts";
+import { chosenTargets, legalTargets } from "./lib/chosenTargets.ts";
 import { convoke } from "./lib/keywords.ts";
 import { scry } from "./lib/library.ts";
 
@@ -582,32 +583,25 @@ spell("Fierce Guardianship", {
   resolve: fierceResolve,
 });
 
+const INTERLUDE = chosenTargets({ key: "arcInterlude", name: "Eerie Interlude", spec: { kind: "creatureYouControl", label: "Cible : une de tes créatures" }, count: () => ({ min: 0, max: 99 }), label: () => "les créatures à exiler jusqu'à la prochaine étape de fin" });
 spell("Eerie Interlude", {
   targets: [],
-  summary: "Exile autant de tes créatures que tu veux ; elles reviennent au début de la prochaine étape de fin.",
-  resolve: ({ db, state, controller }) =>
-    choose(
-      state,
-      controller,
-      "Eerie Interlude : quelles créatures exiler jusqu'à la prochaine étape de fin ?",
-      creaturesOf(db, state, controller).map((i) => i.iid),
-      0,
-      99,
-      "arcInterlude",
-    ),
-});
-defineChoice("arcInterlude", (_db, state, player, answer) => {
-  const back: string[] = [];
-  for (const iid of answer.iids ?? []) {
-    const inst = state.cards[iid];
-    if (inst?.zone !== "battlefield") continue;
-    const token = !!inst.token;
-    moveCard(state, iid, "exile");
-    if (!token) back.push(iid);
-  }
-  if (!answer.iids?.length) return;
-  log(state, `${playerName(state, player)} exile ${answer.iids.length} créature(s) jusqu'à la prochaine étape de fin.`);
-  if (back.length) delay(state, "arcInterludeBack", player, { iids: back });
+  ...INTERLUDE,
+  summary: "Exile autant de tes créatures ciblées que tu veux ; elles reviennent au début de la prochaine étape de fin.",
+  resolve: ({ db, state, controller, item }) => {
+    const back: string[] = [];
+    const picked = legalTargets(db, state, controller, item, INTERLUDE.anyTargets);
+    for (const iid of picked) {
+      const inst = state.cards[iid];
+      if (inst?.zone !== "battlefield") continue;
+      const token = !!inst.token;
+      moveCard(state, iid, "exile");
+      if (!token) back.push(iid);
+    }
+    if (!picked.length) return;
+    log(state, `${playerName(state, controller)} exile ${picked.length} créature(s) jusqu'à la prochaine étape de fin.`);
+    if (back.length) delay(state, "arcInterludeBack", controller, { iids: back });
+  },
 });
 defineChoice("arcInterludeBack", (db, state, _p, _a, data) => {
   const iids = (data.iids as string[]).filter((i) => state.cards[i]?.zone === "exile");
@@ -742,47 +736,50 @@ spell("Raise the Past", {
   },
 });
 
+const RANKS = chosenTargets({
+  key: "arcRanksTargets",
+  name: "Return to the Ranks",
+  spec: { kind: "yourGraveyardCard", label: "Cible : une carte de créature de valeur de mana 2 ou moins de ton cimetière", where: (st, d, i) => isCreature(cardData(d, st.cards[i])) && cardData(d, st.cards[i]).cmc <= 2 },
+  count: (x) => ({ min: x, max: x }),
+  label: (x) => `${x} carte(s) de créature de valeur de mana 2 ou moins`,
+});
 spell(
   "Return to the Ranks",
   {
     targets: [],
-    summary: "Convocation. Renvoie sur le champ de bataille X créatures de valeur de mana 2 ou moins de ton cimetière.",
-    resolve: ({ db, state, controller, item }) => {
-      const options = state.players[controller].graveyard.filter((i) => {
-        const c = cardData(db, state.cards[i]);
-        return isCreature(c) && c.cmc <= 2;
-      });
-      choose(state, controller, `Return to the Ranks : choisis jusqu'à ${item.x} créature(s) de valeur de mana 2 ou moins.`, options, 0, item.x, "arcPutCreatures");
-    },
+    ...RANKS,
+    summary: "Convocation. Renvoie sur le champ de bataille X cartes de créature ciblées de valeur de mana 2 ou moins de ton cimetière.",
+    resolve: ({ db, state, controller, item }) =>
+      putOntoBattlefield(
+        db,
+        state,
+        legalTargets(db, state, controller, item, RANKS.anyTargets).filter((i) => state.cards[i]?.zone === "graveyard"),
+      ),
   },
   { activated: [convoke] },
 );
 
+const REUNION = chosenTargets({
+  key: "arcReunionTargets",
+  name: "Reunion of the House",
+  spec: { kind: "yourGraveyardCard", label: "Cible : une carte de créature de ton cimetière", where: (st, d, i) => isCreature(cardData(d, st.cards[i])) },
+  count: () => ({ min: 0, max: 99 }),
+  label: () => "des cartes de créature de force totale 10 ou moins",
+  valid: (db, state, iids) => iids.reduce((n, i) => n + Math.max(0, parseInt(cardData(db, state.cards[i]).power ?? "0", 10) || 0), 0) <= 10,
+});
 spell("Reunion of the House", {
   targets: [],
-  summary: "Renvoie sur le champ de bataille des créatures de ton cimetière de force totale 10 ou moins, puis s'exile.",
+  ...REUNION,
+  checkTargets: (db, state, targets) => (targets.reduce((n, t) => n + (t.kind === "card" ? Math.max(0, parseInt(cardData(db, state.cards[t.iid]).power ?? "0", 10) || 0) : 0), 0) <= 10 ? null : "Force totale des cibles : 10 ou moins."),
+  summary: "Renvoie sur le champ de bataille des cartes de créature ciblées de ton cimetière, de force totale 10 ou moins, puis s'exile.",
   resolve: ({ db, state, controller, item }) => {
-    askReunion(db, state, controller);
+    putOntoBattlefield(
+      db,
+      state,
+      legalTargets(db, state, controller, item, REUNION.anyTargets).filter((i) => state.cards[i]?.zone === "graveyard"),
+    );
     if (item.iid && state.cards[item.iid]?.zone === "stack") moveCard(state, item.iid, "exile");
   },
-});
-function askReunion(db: CardDb, state: GameState, player: number, again = false) {
-  const options = state.players[player].graveyard.filter((i) => isCreature(cardData(db, state.cards[i])));
-  choose(
-    state,
-    player,
-    `${again ? "Force totale supérieure à 10, recommence. " : ""}Reunion of the House : choisis des créatures de force totale 10 ou moins.`,
-    options,
-    0,
-    options.length,
-    "arcReunion",
-  );
-}
-defineChoice("arcReunion", (db, state, player, answer) => {
-  const iids = (answer.iids ?? []).filter((i) => state.cards[i]?.zone === "graveyard");
-  const total = iids.reduce((n, i) => n + Math.max(0, parseInt(cardData(db, state.cards[i]).power ?? "0", 10) || 0), 0);
-  if (total > 10) return askReunion(db, state, player, true);
-  putOntoBattlefield(db, state, iids);
 });
 
 defineCard("Overgrown Battlement", { complete: true }); // {G} par créature avec le défenseur : dans le moteur (manaOptions)

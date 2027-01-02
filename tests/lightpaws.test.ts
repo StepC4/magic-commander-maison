@@ -81,7 +81,7 @@ describe("deck Light-Paws", () => {
     const foe = take(s, 1, "Goldspan Dragon", "battlefield");
     const wrath = take(s, 0, "Avatar's Wrath", "hand");
     s = untilChoice(cast(s, wrath));
-    s = answer(s, { iids: [lp] });
+    s = settle(answer(s, { iids: [lp] }));
     expect(s.cards[foe].zone).toBe("exile");
     expect(s.cards[foe].playable?.cost).toBe("{2}");
     expect(named(s, 0, COMMANDER)).toHaveLength(1);
