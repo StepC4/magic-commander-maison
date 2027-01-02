@@ -181,7 +181,7 @@ function guffNext(db: CardDb, state: GameState, controller: number, iid: string,
   while (players.length) {
     const [p, ...rest] = players;
     const options = targetOptions(db, state, GUFF_TARGET, controller, iid).filter((i) => state.cards[i].controller === p);
-    if (options.length) return choose(state, controller, `Guff Rewrites History : choisis pour cible un permanent non-terrain et non-enchantement de ${playerName(state, p)}.`, options, 1, 1, "waGuff", { iid, players: rest, picks });
+    if (options.length) return choose(state, controller, `Guff Rewrites History : choisis pour cible un permanent non-terrain et non-enchantement de ${playerName(state, p)}.`, options, 1, 1, "waGuff", { iid, players: rest, picks, precast: true });
     players = rest;
   }
   const targets: Target[] = picks.map((i) => ({ kind: "card", iid: i }));

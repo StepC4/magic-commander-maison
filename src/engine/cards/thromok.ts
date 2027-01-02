@@ -517,7 +517,7 @@ spell("Shatterskull Smashing // Shatterskull, the Hammer Pass", {
   askTargets: (db, state, player, inst, x) => {
     const options = targetable(db, state, "creatureOrPlaneswalker", player, inst.iid);
     if (!options.length || x <= 0) return false;
-    choose(state, player, "Shatterskull Smashing : choisis jusqu'à deux créatures et/ou planeswalkers (ciblés), puis tu répartiras les blessures.", options, 0, Math.min(2, options.length), "thShatterPick", { iid: inst.iid, x });
+    choose(state, player, "Shatterskull Smashing : choisis jusqu'à deux créatures et/ou planeswalkers (ciblés), puis tu répartiras les blessures.", options, 0, Math.min(2, options.length), "thShatterPick", { iid: inst.iid, x, precast: true });
     return true;
   },
   summary: "X blessures réparties à ton choix entre jusqu'à deux créatures et/ou planeswalkers ciblés (cibles et répartition choisies au lancement) ; deux fois X si X vaut 6 ou plus.",

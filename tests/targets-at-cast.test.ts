@@ -134,3 +134,24 @@ describe("Cibles choisies au lancement", () => {
     expect(s.cards[iid].zone).not.toBe("stack");
   });
 });
+
+describe("Annuler un lancement en cours de choix des cibles", () => {
+  it("cancelCast : le sort reste en main, rien n'est payé", () => {
+    let s = setup();
+    const elf = put(s, 1, "Llanowar Elves", "battlefield");
+    put(s, 2, "Hulking Raptor", "battlefield");
+    const iid = put(s, 0, "Curse of the Swine", "hand");
+    pool(s);
+    const mana = JSON.stringify(s.players[0].manaPool);
+    s = act(s, { type: "cast", player: 0, iid, targets: [], x: 2 } as Action);
+    expect(s.pending?.kind).toBe("choosePermanents");
+    s = act(s, { type: "cancelCast", player: 0 });
+    expect(s.pending).toBeNull();
+    expect(s.cards[iid].zone).toBe("hand");
+    expect(JSON.stringify(s.players[0].manaPool)).toBe(mana);
+    expect(s.cards[elf].zone).toBe("battlefield");
+    // on peut relancer ensuite
+    s = act(s, { type: "cast", player: 0, iid, targets: [], x: 1 } as Action);
+    expect(s.pending?.kind).toBe("choosePermanents");
+  });
+});

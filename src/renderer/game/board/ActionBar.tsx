@@ -225,6 +225,7 @@ export function makeActionBar(b: Board) {
           >
             Valider
           </button>
+          {!!pending.data.precast && <button onClick={() => dispatch({ type: "cancelCast", player: viewer })}>Annuler</button>}
         </div>
       );
     }

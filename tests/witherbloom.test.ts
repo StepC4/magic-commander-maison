@@ -329,20 +329,31 @@ describe("Autres écarts corrigés", () => {
 
   it("Imp's Mischief : on perd la valeur de mana du sort, X compris", () => {
     let s = ready();
-    const elf = take(s, 0, "Llanowar Elves", "battlefield");
-    const kick = take(s, 0, "Spinning Wheel Kick", "hand");
-    addMana(s, { G: 2, C: 4 }); // X = 2
-    s = cast(s, kick, { x: 2, targets: [{ kind: "card", iid: elf }] });
+    const pact = take(s, 0, "Damnable Pact", "hand");
+    addMana(s, { B: 2, C: 4 }); // X = 2
+    s = cast(s, pact, { x: 2, targets: [{ kind: "player", player: 1 }] });
     const im = take(s, 0, "Imp's Mischief", "hand");
     addMana(s, { B: 1, C: 1 });
-    const kickItem = s.stack.find((it) => it.iid === kick)!;
-    s = act(s, { type: "cast", player: 0, iid: im, targets: [{ kind: "card", iid: kick }] } as Action);
-    void kickItem;
+    s = act(s, { type: "cast", player: 0, iid: im, targets: [{ kind: "card", iid: pact }] } as Action);
     const life = s.players[0].life;
     s = act(s, { type: "pass", player: s.priority });
     while (s.stack.some((it) => it.iid === im) && !s.pending) s = act(s, { type: "pass", player: s.priority });
     if (s.pending) s = settle(s);
-    expect(life - s.players[0].life).toBe(6); // {X}{X}{G}{G} avec X = 2
+    expect(life - s.players[0].life).toBe(6); // {X}{X}{B}{B} avec X = 2
+  });
+
+  it("Spinning Wheel Kick : la créature qui frappe et les X cibles sont choisies au lancement", () => {
+    let s = ready();
+    const mine = take(s, 0, "Llanowar Elves", "battlefield");
+    const f1 = take(s, 1, "Llanowar Elves", "battlefield");
+    const f2 = take(s, 1, "Goldspan Dragon", "battlefield");
+    const kick = take(s, 0, "Spinning Wheel Kick", "hand");
+    addMana(s, { G: 2, C: 4 });
+    s = cast(s, kick, { x: 2 });
+    s = answer(s, { iids: [mine] });
+    s = answer(s, { iids: [f1, f2] });
+    expect(s.stack.find((it) => it.iid === kick)?.targets).toEqual([mine, f1, f2].map((iid) => ({ kind: "card", iid })));
+    expect(s.cards[f1].zone).toBe("battlefield");
   });
 
   it("Tarrian's Journal : la main est défaussée en payant le coût", () => {

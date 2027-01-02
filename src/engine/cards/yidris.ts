@@ -235,7 +235,7 @@ spell("Fire Covenant", {
   askTargets: (db, state, player, inst, x) => {
     const options = targetOptions(db, state, COVENANT_TARGET, player, inst.iid);
     if (x <= 0 || !options.length) return false;
-    choose(state, player, `Fire Covenant : choisis les créatures ciblées (jusqu'à ${x}), puis tu répartiras les ${x} blessures.`, options, 1, Math.min(x, options.length), "yidCovenant", { x, iid: inst.iid });
+    choose(state, player, `Fire Covenant : choisis les créatures ciblées (jusqu'à ${x}), puis tu répartiras les ${x} blessures.`, options, 1, Math.min(x, options.length), "yidCovenant", { x, iid: inst.iid, precast: true });
     return true;
   },
   summary: "Coût supplémentaire : payer X PV. Inflige X blessures réparties comme tu veux entre n'importe quel nombre de créatures ciblées (cibles et répartition choisies au lancement).",

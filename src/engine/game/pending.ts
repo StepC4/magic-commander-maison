@@ -144,6 +144,11 @@ export function handlePending(db: CardDb, state: GameState, action: Action) {
     case "yesNo":
     case "chooseMode":
     case "choosePermanents":
+      if (action.type === "cancelCast" && pending.kind === "choosePermanents" && pending.data.precast) {
+        state.pending = null;
+        log(state, `${p.name} abandonne le lancement.`);
+        return;
+      }
       if (action.type === "choose") {
         const handler = choiceHandler(pending.key);
         if (!handler) throw new RuleError("Choix inconnu.");
