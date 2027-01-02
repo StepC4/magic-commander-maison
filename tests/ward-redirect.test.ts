@@ -8,7 +8,7 @@ import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
-const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, ...["Lightning Bolt", "Redirect Lightning", "Bolt Bend"].map((name) => ({ name, count: 1 }))] };
+const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, ...["Lightning Bolt", "Redirect Lightning", "Bolt Bend", "Guff Rewrites History"].map((name) => ({ name, count: 1 }))] };
 const foe = { name: "B", commanders: ["The Ur-Dragon"], cards: [{ name: "Forest", count: 40 }, ...["Hulking Raptor", "Llanowar Elves"].map((name) => ({ name, count: 1 }))] };
 
 function setup(): GameState {
@@ -79,5 +79,19 @@ describe("Ward : contrecarre le sort redirigé", () => {
       expect(s.cards[bolt].zone).toBe("graveyard");
       expect(s.cards[raptor].zone).toBe(pay ? "graveyard" : "battlefield");
     }
+  });
+});
+
+describe("Ward : Guff Rewrites History", () => {
+  it("cible un permanent au ward au lancement : ward déclenché", () => {
+    let s = setup();
+    const raptor = put(s, 2, "Hulking Raptor", "battlefield");
+    const iid = put(s, 0, "Guff Rewrites History", "hand");
+    Object.assign(s.players[0].manaPool, { R: 9, C: 9 });
+    s = act(s, { type: "cast", player: 0, iid, targets: [] });
+    expect(s.pending?.kind).toBe("choosePermanents");
+    s = act(s, { type: "choose", player: 0, iids: [raptor] } as Action);
+    expect(s.stack.find((i) => i.iid === iid)?.targets).toEqual([{ kind: "card", iid: raptor }]);
+    expect(wards(s).length).toBe(1);
   });
 });
