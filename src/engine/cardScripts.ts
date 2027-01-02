@@ -93,6 +93,10 @@ export interface AnyAbilityTargets {
   min?: number | ((state: GameState, controller: number, source?: string, x?: number) => number);
   /** Nombre maximal de cibles (toutes les cibles possibles par défaut) ; une fonction quand il dépend de la partie (« pour chaque adversaire »). */
   max?: number | ((state: GameState, controller: number, source?: string, x?: number) => number);
+  /** « Distribute N counters among any number of targets » : N ; la répartition (au moins 1 par cible) se fait en mettant la capacité sur la pile et arrive dans `item.data.amounts`, dans l'ordre de `item.targets`. */
+  distribute?(state: GameState, controller: number, source?: string, x?: number): number;
+  /** Si elle est fausse, la capacité n'a pas de cible obligatoire possible et est retirée de la pile (« target creature you control » sans créature). */
+  precondition?(db: CardDb, state: GameState, controller: number, source?: string): boolean;
   /** Vérifie l'ensemble choisi (une cible par adversaire, valeur de mana totale…) ; renvoie la raison du refus, ou null. */
   check?(db: CardDb, state: GameState, iids: string[], controller: number, source?: string): string | null;
 }

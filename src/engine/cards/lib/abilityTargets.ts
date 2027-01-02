@@ -1,12 +1,13 @@
 // Bibliothèque commune : capacités (déclenchées ou activées) dont les cibles se choisissent en les mettant sur la pile (règle 601.2c / 603.3d),
 // pas à la résolution : ward, hexproof et protection s'appliquent, et l'adversaire peut répondre en retirant une cible.
 import { choiceHandler, type EffectCtx, type TriggeredAbility } from "../../cardScripts.ts";
-import { emit } from "../../events.ts";
+import { emit, flushTriggers, hooks, pushTrigger } from "../../events.ts";
+import { defineDistribution, distribute } from "./common.ts";
 import { stackItemSpecs } from "../../game/stack.ts";
 import { isValidTarget, type TargetSpec } from "../../targets.ts";
 import { opponents } from "../../ops.ts";
 import type { CardDb } from "../../../shared/cards.ts";
-import type { GameState, Target } from "../../types.ts";
+import type { GameState, StackItem, Target } from "../../types.ts";
 
 /** Les cibles de la capacité qui sont encore valides à la résolution (« jusqu'à N cibles » : on garde celles qui restent). */
 export function liveTargets(ctx: EffectCtx): Target[] {
@@ -62,3 +63,17 @@ export const reflexiveTrigger = (key: string, label: string, rest: Omit<Triggere
   condition: (_db, _s, me, e) => e.iid === me.iid && e.from === key,
   ...rest,
 });
+
+/** Répartition (« distribute N counters among … ») faite à la mise sur la pile : les parts arrivent dans `item.data.amounts`, dans l'ordre des cibles. */
+defineDistribution("abilityAnyDist", (db, state, _player, _iids, amounts, extra) => {
+  const item = extra.item as StackItem;
+  pushTrigger(state, { ...item, data: { ...item.data, amounts } });
+  flushTriggers(db, state);
+});
+hooks.distribute = (db, state, player, total, iids, label, item) => distribute(db, state, player, total, iids, label, "abilityAnyDist", { item });
+/** La part de chaque cible d'une capacité qui répartit (dans l'ordre de `item.targets`), pour celles qui sont encore valides. */
+export function shares(ctx: EffectCtx): [string, number][] {
+  const amounts = (ctx.item.data?.amounts as number[] | undefined) ?? [];
+  const live = new Set(liveIids(ctx));
+  return ctx.item.targets.flatMap((t, i) => (t.kind === "card" && live.has(t.iid) ? [[t.iid, amounts[i] ?? 0] as [string, number]] : []));
+}

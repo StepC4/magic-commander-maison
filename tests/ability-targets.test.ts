@@ -8,7 +8,7 @@ import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
-const MINE = ["Chomping Changeling", "Abigale, Eloquent First-Year", "Angel of Indemnity", "Angel of the Ruins", "Karmic Guide", "Hazel's Brewmaster", "Rimekin Recluse", "Tamiyo, Field Researcher", "Conjurer's Bauble", "Llanowar Elves", "Elvish Mystic", "Riptide Gearhulk", "Angel of Serenity", "Ruthless Lawbringer", "Repository Skaab", "Lightning Bolt"];
+const MINE = ["Chomping Changeling", "Abigale, Eloquent First-Year", "Angel of Indemnity", "Angel of the Ruins", "Karmic Guide", "Hazel's Brewmaster", "Rimekin Recluse", "Tamiyo, Field Researcher", "Conjurer's Bauble", "Llanowar Elves", "Elvish Mystic", "Riptide Gearhulk", "Angel of Serenity", "Ruthless Lawbringer", "Repository Skaab", "Lightning Bolt", "Broodlord"];
 const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, ...MINE.map((name) => ({ name, count: 1 }))] };
 const foe = { name: "B", commanders: ["The Ur-Dragon"], cards: [{ name: "Forest", count: 40 }, ...["Hulking Raptor", "Sol Ring", "Llanowar Elves", "Elvish Mystic"].map((name) => ({ name, count: 1 }))] };
 
@@ -117,6 +117,28 @@ describe("Capacités déclenchées : cibles choisies en les mettant sur la pile"
     s = act(s, { type: "choose", player: 0, targets: [{ kind: "card", iid: bolt }] } as Action);
     for (let g = 10; g-- > 0 && s.stack.length; ) s = act(s, { type: "pass", player: s.priority });
     expect(s.cards[bolt].zone).toBe("hand");
+  });
+
+  it("Broodlord : les cibles ET la répartition des marqueurs se décident en mettant la capacité sur la pile", () => {
+    let s = setup();
+    const a = put(s, 0, "Llanowar Elves", "battlefield");
+    const b = put(s, 0, "Elvish Mystic", "battlefield");
+    const iid = put(s, 0, "Broodlord", "hand");
+    pool(s);
+    s = act(s, { type: "cast", player: 0, iid, x: 3, targets: [] } as Action);
+    for (let g = 20; g-- > 0 && !s.pending; ) s = act(s, { type: "pass", player: s.priority });
+    while (s.pending?.kind === "yesNo") s = act(s, { type: "choose", player: 0, yes: false } as Action);
+    expect(s.pending?.kind).toBe("choosePermanents");
+    s = act(s, { type: "choose", player: 0, iids: [a, b] } as Action);
+    expect(s.pending?.kind).toBe("chooseMode"); // combien pour la première cible ?
+    expect(s.stack.some((i) => i.label.includes("Télépathie"))).toBe(false);
+    s = act(s, { type: "choose", player: 0, mode: 1 } as Action); // 2 pour la première, le reste (1) pour l'autre
+    const trig = s.stack.find((i) => i.label.includes("Télépathie"))!;
+    expect(trig.targets).toHaveLength(2);
+    expect(trig.data?.amounts).toEqual([2, 1]);
+    for (let g = 10; g-- > 0 && s.stack.length; ) s = act(s, { type: "pass", player: s.priority });
+    expect((s.cards[a].counters["+1/+1"] ?? 0) + (s.cards[b].counters["+1/+1"] ?? 0)).toBe(3);
+    expect(s.cards[a].counters["+1/+1"]).toBe(2);
   });
 
   it("le ward se déclenche quand la capacité est mise sur la pile", () => {
