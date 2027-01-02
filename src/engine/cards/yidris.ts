@@ -9,6 +9,7 @@ import { battlefieldOf, cardData, isCreature, isInstant, isLand, isLegendary, is
 import { ask, pump, searchLibrary } from "../effects.ts";
 import { askYesNo } from "../game.ts";
 import { castSpell } from "../game/stack.ts";
+import { CREATURE_NAMES } from "../../shared/creatureNames.ts";
 import { CREATURE_TYPES } from "../../shared/creatureTypes.ts";
 import { isValidTarget, type TargetSpec } from "../targets.ts";
 import { addCounters, dealDamage, drawCards, log, loseLife, moveCard, opponents, playerName, random, sacrifice, tokenDef } from "../ops.ts";
@@ -346,30 +347,19 @@ defineCard("Monument to Endurance", {
       label: "Tu défausses une carte : choisis un mode qui n'a pas été choisi ce tour-ci",
       event: "toGraveyard",
       condition: youDiscard,
-      resolve: ({ state, controller, source }) => {
-        // La capacité se résout même si Monument a quitté le champ de bataille ; les modes déjà choisis sont retenus par joueur.
-        if (!source) return;
-        const left = [0, 1, 2].filter((k) => !monumentChosen(state, controller, source.iid).includes(k));
-        if (!left.length) return;
-        if (left.length === 1) return monumentDo(state, controller, source.iid, left[0]);
-        askMode(state, controller, "Monument to Endurance : quel mode ?", left.map((k) => MONUMENT[k]), "yidMonument", { src: source.iid, left });
+      // Le mode se choisit en mettant la capacité sur la pile (events.ts, modeOncePerTurn : retenu par exemplaire).
+      modes: [{ name: "Piocher une carte" }, { name: "Créer un Trésor" }, { name: "Chaque adversaire perd 3 PV" }],
+      modeOncePerTurn: true,
+      // La capacité se résout même si Monument a quitté le champ de bataille.
+      resolve: ({ state, controller, item }) => {
+        const k = item.data?.mode;
+        if (k === 0) drawCards(state, controller, 1);
+        else if (k === 1) createTreasures(state, controller, 1);
+        else if (k === 2) for (const o of opponents(state, controller)) loseLife(state, o, 3);
       },
     },
   ],
 });
-const MONUMENT = ["Piocher une carte", "Créer un Trésor", "Chaque adversaire perd 3 PV"];
-const monumentChosen = (state: GameState, player: number, src: string): number[] => {
-  const m = state.players[player].monumentModes?.[src];
-  return m?.turn === state.turn ? m.modes : [];
-};
-function monumentDo(state: GameState, player: number, src: string, k: number) {
-  const p = state.players[player];
-  p.monumentModes = { ...p.monumentModes, [src]: { turn: state.turn, modes: [...monumentChosen(state, player, src), k] } };
-  if (k === 0) drawCards(state, player, 1);
-  else if (k === 1) createTreasures(state, player, 1);
-  else for (const o of opponents(state, player)) loseLife(state, o, 3);
-}
-defineChoice("yidMonument", (_db, state, player, answer, data) => monumentDo(state, player, data.src as string, (data.left as number[])[answer.mode ?? 0]));
 
 // ───────────────────────── Pioche des adversaires ─────────────────────────
 
@@ -439,37 +429,36 @@ defineCard("Brotherhood Regalia", {
   statics: [{ label: "La créature équipée a ward {2} et ne peut pas être bloquée", appliesTo: onHost, keywords: ["Unblockable"], ward: 2 }],
 });
 
-// Psychic Paper : en étant attaché, on choisit un nom de carte de créature (parmi celles de la partie) et un type de créature.
+// Psychic Paper : chaque fois qu'il devient attaché à une créature (équiper ou autre effet), on choisit un nom de carte de créature
+// (n'importe laquelle de Magic : liste Scryfall, shared/creatureNames.ts) et un type de créature.
 defineCard("Psychic Paper", {
-  complete: true,
-  ...{ replaceActivated: true },
+  complete: true, // « Équiper {2} » : compilateur
   statics: [{ label: "La créature équipée a ward {1} et ne peut pas être bloquée", appliesTo: onHost, keywords: ["Unblockable"], ward: 1 }],
-  activated: [
-    {
-      ...equip("{2}"),
-      resolve: ({ db, state, controller, source, targets }) => {
-        const t = alive(state, targets[0]?.kind === "card" ? targets[0].iid : null);
-        if (!source || source.zone !== "battlefield" || !t) return;
-        source.attachedTo = t.iid;
-        log(state, `${source.name} est attaché à ${t.name}.`);
-        const mine = cardData(db, t);
-        const names = new Set<string>();
-        for (const card of Object.values(db)) {
-          for (const face of card.faces ?? [card]) {
-            const typeLine = face.typeLine;
-            if (/Creature/.test(typeLine.split(" — ")[0]) && !/^Token/.test(typeLine)) names.add(face.name);
-          }
-        }
-        const nameList = [mine.name, ...[...names].filter((n) => n !== mine.name).sort()];
-        const ownType = (mine.typeLine.split(" — ")[1] ?? "").split(" ").find((w) => CREATURE_TYPES.includes(w));
-        const typeList = [...(ownType ? [ownType] : []), ...CREATURE_TYPES.filter((ty) => ty !== ownType)];
-        askMode(state, controller, "Psychic Paper : choisis un nom de carte de créature.", nameList, "yidPaperName", { paper: source.iid, names: nameList, types: typeList, search: true });
-      },
-    },
-  ],
+  attached: (db, state, paper, host) => {
+    if (!isCreature(cardData(db, host))) return;
+    const mine = cardData(db, host);
+    const nameList = [mine.name, ...creatureNameList(db).filter((n) => n !== mine.name)];
+    const ownType = (mine.typeLine.split(" — ")[1] ?? "").split(" ").find((w) => CREATURE_TYPES.includes(w));
+    const typeList = [...(ownType ? [ownType] : []), ...CREATURE_TYPES.filter((ty) => ty !== ownType)];
+    ask(state, { kind: "chooseMode", player: paper.controller, prompt: `Psychic Paper (attaché à ${host.name}) : choisis un nom de carte de créature.`, modes: nameList, key: "yidPaperName", data: { paper: paper.iid, types: typeList, search: true } });
+  },
 });
-defineChoice("yidPaperName", (_db, state, player, answer, data) => {
-  const name = (data.names as string[])[answer.mode ?? 0];
+/** Tous les noms de cartes de créature de Magic (Scryfall), plus ceux des cartes connues du logiciel (cartes plus récentes que la liste). */
+let creatureNamesCache: string[] | undefined;
+function creatureNameList(db: CardDb): string[] {
+  if (creatureNamesCache) return creatureNamesCache;
+  const names = new Set(CREATURE_NAMES);
+  for (const card of Object.values(db)) {
+    for (const face of card.faces ?? [card]) if (/Creature/.test(face.typeLine.split(" — ")[0]) && !/^Token/.test(face.typeLine)) names.add(face.name);
+  }
+  creatureNamesCache = [...names].sort((x, y) => x.localeCompare(y, "en"));
+  return creatureNamesCache;
+}
+defineChoice("yidPaperName", (db, state, player, answer, data) => {
+  const paper = alive(state, data.paper as string);
+  const host = paper?.attachedTo ? state.cards[paper.attachedTo] : undefined;
+  const list = host ? [cardData(db, host).name, ...creatureNameList(db).filter((n) => n !== cardData(db, host).name)] : creatureNameList(db);
+  const name = list[answer.mode ?? 0] ?? list[0];
   askMode(state, player, "Psychic Paper : choisis un type de créature.", data.types as string[], "yidPaperType", { paper: data.paper, name, types: data.types, search: true });
 });
 defineChoice("yidPaperType", (_db, state, _p, answer, data) => {

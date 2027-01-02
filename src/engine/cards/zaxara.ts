@@ -3,7 +3,7 @@
 // « protection from multicolored » (Stonecoil Serpent), mana de l'Elementalist's Palette réservé aux coûts à {X}.
 import type { CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, type TriggeredAbility } from "../cardScripts.ts";
-import { battlefieldOf, cardData, hasCreatureType, isCreature, isLand, isPermanentCard, isType } from "../characteristics.ts";
+import { battlefieldOf, cardData, hasCreatureType, isCreature, isLand, isPermanentCard, isType, nameOf } from "../characteristics.ts";
 import { ask } from "../effects.ts";
 import { emitTargeted } from "../game.ts";
 import { addCounters, destroy, drawCards, loseLife, log, moveCard, playerName, random, sacrifice, shuffle, tokenDef } from "../ops.ts";
@@ -287,8 +287,8 @@ spell("Maelstrom Pulse", {
   resolve: ({ db, state, targets }) => {
     const t = alive(state, targetCard(targets[0]));
     if (!t) return;
-    const name = cardData(db, t).name;
-    for (const iid of state.battlefield.filter((i) => i === t.iid || cardData(db, state.cards[i]).name === name)) destroy(state, db, iid);
+    const name = nameOf(db, t);
+    for (const iid of state.battlefield.filter((i) => i === t.iid || nameOf(db, state.cards[i]) === name)) destroy(state, db, iid);
   },
 });
 

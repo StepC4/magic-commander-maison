@@ -278,40 +278,34 @@ defineCard("Parapet Thrasher", {
         me.activations[k] = 1;
         return true;
       },
-      resolve: ({ state, controller, source, event }) => {
-        if (!source) return;
-        const all = ["Détruire un artefact de cet adversaire", "4 blessures à chaque autre adversaire", "Exiler le dessus de ta bibliothèque : tu peux le jouer ce tour-ci"];
-        const free = all.map((_, k) => k).filter((k) => source.activations[`thrasherMode${k}:${state.turn}`] !== 1);
-        if (!free.length) return;
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Parapet Thrasher : quel mode (pas déjà choisi ce tour-ci) ?", modes: free.map((k) => all[k]), key: "miirThrasher", data: { iid: source.iid, free, victim: event.player } });
+      modes: [
+        {
+          name: "Détruire un artefact ciblé que cet adversaire contrôle",
+          targets: (item) => [{ kind: "artifact", label: "Cible : un artefact de cet adversaire", where: (state, _db, iid) => state.cards[iid]?.controller === (item.data?.event as { player?: number } | undefined)?.player }],
+        },
+        { name: "4 blessures à chaque autre adversaire" },
+        { name: "Exiler le dessus de ta bibliothèque : tu peux le jouer ce tour-ci" },
+      ],
+      modeOncePerTurn: true,
+      resolve: ({ db, state, controller, source, event, item, targets }) => {
+        const mode = item.data?.mode;
+        if (mode === 0) {
+          const t = alive(state, targetCard(targets[0]));
+          if (t) destroy(state, db, t.iid);
+        } else if (mode === 1) {
+          for (const o of opponents(state, controller)) if (o !== event.player) dealDamage(state, db, source ?? null, { kind: "player", player: o }, 4);
+        } else if (mode === 2) {
+          const top = state.players[controller].library[0];
+          if (top) {
+            moveCard(state, top, "exile");
+            state.cards[top].playable = { player: controller, until: state.turn };
+            log(state, `${playerName(state, controller)} exile ${state.cards[top].name} : jouable ce tour-ci.`);
+          }
+        }
       },
     },
   ],
 });
-defineChoice("miirThrasher", (db, state, player, answer, data) => {
-  const src = state.cards[data.iid as string];
-  const mode = (data.free as number[])[answer.mode ?? 0];
-  if (!src || mode === undefined) return;
-  src.activations[`thrasherMode${mode}:${state.turn}`] = 1;
-  if (mode === 0) {
-    const arts = state.battlefield.filter((i) => state.cards[i].controller === data.victim && cardData(db, state.cards[i]).typeLine.split("—")[0].includes("Artifact"));
-    if (arts.length) choose(state, player, "Parapet Thrasher : détruire quel artefact de cet adversaire ?", arts, 1, 1, "miirThrasherDestroy");
-  } else if (mode === 1) {
-    for (const o of opponents(state, player)) if (o !== data.victim) dealDamage(state, db, src, { kind: "player", player: o }, 4);
-  } else {
-    const top = state.players[player].library[0];
-    if (top) {
-      moveCard(state, top, "exile");
-      state.cards[top].playable = { player, until: state.turn };
-      log(state, `${playerName(state, player)} exile ${state.cards[top].name} : jouable ce tour-ci.`);
-    }
-  }
-});
-defineChoice("miirThrasherDestroy", (db, state, _p, answer) => {
-  const iid = answer.iids?.[0];
-  if (iid && alive(state, iid)) destroy(state, db, iid);
-});
-
 defineCard("Ureni of the Unwritten", {
   complete: true, // vol et piétinement : compilateur
   triggered: [

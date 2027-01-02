@@ -441,10 +441,15 @@ defineCard("Kogla and Yidaro", {
       label: "Arrive : piétinement et célérité, ou combat une créature adverse",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        if (source?.zone !== "battlefield") return;
-        const canFight = targetOptions(db, state, OPP_CREATURE, controller, source.iid).length > 0;
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Kogla and Yidaro : quel mode ?", modes: canFight ? ["Piétinement et célérité", "Combattre une créature adverse"] : ["Piétinement et célérité"], key: "pzKogla", data: { src: source.iid } });
+      modes: [
+        { name: "Piétinement et célérité jusqu'à la fin du tour" },
+        { name: "Combattre une créature ciblée que tu ne contrôles pas", targets: [{ kind: "creature", label: "Cible : une créature que tu ne contrôles pas", where: (state, _db, iid, src) => state.cards[iid]?.controller !== state.cards[src ?? ""]?.controller }] },
+      ],
+      resolve: ({ db, state, source, item, targets }) => {
+        const me = alive(state, source?.iid);
+        if (!me) return;
+        if (item.data?.mode === 0) me.grants.push("Trample", "Haste");
+        else if (item.data?.mode === 1 && targets[0]?.kind === "card") fight(db, state, me.iid, targets[0].iid);
       },
     },
   ],
@@ -473,12 +478,6 @@ function koglaShuffle(db: CardDb, state: GameState, player: number, iid: string 
 defineChoice("pzKoglaDestroy", (db, state, player, answer, data) => {
   if (answer.iids?.[0]) destroy(state, db, answer.iids[0]);
   koglaShuffle(db, state, player, data.src as string);
-});
-defineChoice("pzKogla", (db, state, player, answer, data) => {
-  const me = alive(state, data.src as string);
-  if (!me) return;
-  if ((answer.mode ?? 0) === 0) me.grants.push("Trample", "Haste");
-  else choose(state, player, "Kogla and Yidaro : quelle créature combattre ?", targetOptions(db, state, OPP_CREATURE, player, me.iid), 1, 1, "pzFight", { src: me.iid });
 });
 
 defineCard("Ravenous Tyrannosaurus", {

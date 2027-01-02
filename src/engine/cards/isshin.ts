@@ -1,8 +1,10 @@
 // Cartes du deck isshin (bracket 3, Archidekt) : Isshin, Two Heavens as One, jetons engagés et attaquants.
 // Le doublement d'Isshin est dans events.ts (throneExtras) ; combat supplémentaire d'All-Out Assault et
 // Trouble in Pairs dans game/turns.ts ; verrou de Myrel dans game/costs.ts et game/lands.ts.
+import { chosenModes, keywordTrigger } from "../events.ts";
+import { modeVia } from "./lib/base.ts";
 import { lookupCard, type Card, type CardDb } from "../../shared/cards.ts";
-import { defineCard, defineChoice, type TriggeredAbility } from "../cardScripts.ts";
+import { defineCard, defineChoice, defineKeywordAbility, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, canBlock, cardData, hasCreatureType, hasKeyword, isCreature, isPlaneswalker, power, subtypes } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn } from "../effects.ts";
 import { addCounters, createToken, dealDamage, drawCards, gainLife, log, loseLife, moveCard, playerName, random, sacrifice, tokenDef } from "../ops.ts";
@@ -360,37 +362,37 @@ defineCard("Caesar, Legion's Emperor", {
     },
   ],
 });
-const CAESAR = [
-  { modes: ["soldiers", "draw"], label: "Deux Soldats attaquants + piocher une carte et perdre 1 PV" },
-  { modes: ["soldiers", "damage"], label: "Deux Soldats attaquants + blessures (jetons) à un adversaire" },
-  { modes: ["draw", "damage"], label: "Piocher une carte et perdre 1 PV + blessures (jetons) à un adversaire" },
-];
 defineChoice("isCaesarSac", (_db, state, player, answer, data) => {
   const iid = answer.iids?.[0];
   if (!iid || state.cards[iid]?.zone !== "battlefield") return;
   sacrifice(state, iid);
-  const modes = CAESAR.map((m) => m.label);
-  ask(state, { kind: "chooseMode", player, prompt: "Caesar : choisis deux effets", modes, key: "isCaesarModes", data: { modes, source: data.source } } as never);
+  // « When you do, choose two » : capacité déclenchée réflexe, ses deux modes (et la cible) se choisissent en la mettant sur la pile.
+  state.triggers.push(keywordTrigger(state, "caesarReflex", player, "Caesar, Legion's Emperor : une créature a été sacrifiée", { kind: "attackersDeclared", player }, data.source as string | undefined));
 });
-function caesarDamage(db: CardDb, state: GameState, player: number, source: string | undefined, target: number) {
-  const n = battlefieldOf(state, player).filter((i) => i.isToken && isCreature(cardData(db, i))).length;
-  if (n > 0) dealDamage(state, db, source ? (state.cards[source] ?? null) : null, { kind: "player", player: target }, n);
-}
-defineChoice("isCaesarModes", (db, state, player, answer, data) => {
-  const picked = CAESAR[answer.mode ?? 0].modes;
-  if (picked.includes("soldiers")) attackingTokens(db, state, player, SOLDIER_RW, 2);
-  if (picked.includes("draw")) {
-    drawCards(state, player, 1);
-    loseLife(state, player, 1);
-  }
-  if (picked.includes("damage")) {
-    const foes = foesOf(state, player);
-    if (foes.length === 1) return caesarDamage(db, state, player, data.source as string | undefined, foes[0]);
-    const modes = foes.map((f) => playerName(state, f));
-    ask(state, { kind: "chooseMode", player, prompt: "Caesar : quel adversaire reçoit les blessures ?", modes, key: "isCaesarTarget", data: { modes, foes, source: data.source } } as never);
-  }
+defineKeywordAbility("caesarReflex", {
+  label: "Caesar : choisis deux modes",
+  event: "attackersDeclared",
+  condition: () => false,
+  modes: [
+    { name: "Deux Soldats 1/1 rouge et blanc avec la célérité, engagés et attaquants" },
+    { name: "Piocher une carte et perdre 1 PV" },
+    { name: "Blessures égales au nombre de tes jetons de créature à un adversaire ciblé", targets: [{ kind: "opponent", label: "Cible : un adversaire" }] },
+  ],
+  modeCount: { min: 2, max: 2 },
+  resolve: ({ db, state, controller, item, targets, source }) => {
+    const modes = chosenModes(item);
+    if (modes.includes(0)) attackingTokens(db, state, controller, SOLDIER_RW, 2);
+    if (modes.includes(1)) {
+      drawCards(state, controller, 1);
+      loseLife(state, controller, 1);
+    }
+    const t = modes.includes(2) ? targets[targets.length - 1] : undefined;
+    if (t?.kind === "player" && !state.players[t.player]?.lost) {
+      const n = battlefieldOf(state, controller).filter((i) => i.isToken && isCreature(cardData(db, i))).length;
+      if (n > 0) dealDamage(state, db, source ?? null, t, n);
+    }
+  },
 });
-defineChoice("isCaesarTarget", (db, state, player, answer, data) => caesarDamage(db, state, player, data.source as string | undefined, (data.foes as number[])[answer.mode ?? 0]));
 
 defineCard("Caustic Bronco", {
   complete: true,
@@ -832,10 +834,8 @@ defineCard("Warren Warleader", {
       label: "Tu attaques : un Lapin attaquant, ou tes attaquants gagnent +1/+1",
       event: "attackersDeclared",
       condition: youAttack,
-      resolve: ({ state, controller }) => {
-        const modes = ["Un Lapin 1/1 engagé et attaquant", "Tes créatures attaquantes gagnent +1/+1"];
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Warren Warleader", modes, key: "isWarleader", data: { modes } } as never);
-      },
+      modes: [{ name: "Un Lapin 1/1 engagé et attaquant" }, { name: "Tes créatures attaquantes gagnent +1/+1 jusqu'à la fin du tour" }],
+      resolve: modeVia("isWarleader"),
     },
   ],
 });

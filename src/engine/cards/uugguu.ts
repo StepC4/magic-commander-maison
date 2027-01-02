@@ -6,7 +6,7 @@
 // - clones « sauf qu'il a cette capacité » : CardInstance.mutatedNames donne au clone les capacités de la carte nommée.
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, type ActivatedAbility, type EffectCtx, type TriggeredAbility } from "../cardScripts.ts";
-import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isInstant, isLand, isLegendary, isSorcery, power, toughness } from "../characteristics.ts";
+import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isInstant, isLand, isLegendary, isSorcery, power, toughness, nameOf } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, pump, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askCreatureType, askYesNo, creatureTypesFor } from "../game.ts";
 import { addCounters, createToken, destroy, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, sacrifice, shuffle, tokenDef } from "../ops.ts";
@@ -136,7 +136,7 @@ defineCard("Pirated Copy", {
     {
       label: "Cette créature ou une autre de même nom blesse un joueur en combat : piocher une carte",
       event: "combatDamagePlayer",
-      condition: (db, state, me, e) => !!e.iid && !!state.cards[e.iid] && cardData(db, state.cards[e.iid]).name === cardData(db, me).name,
+      condition: (db, state, me, e) => !!e.iid && !!state.cards[e.iid] && nameOf(db, state.cards[e.iid]) === nameOf(db, me),
       resolve: ({ state, controller }) => void drawCards(state, controller, 1),
     },
   ],
@@ -1067,21 +1067,18 @@ defineCard("The Unicomplex", {
       label: "Arrive dégagé : choisis un mode (une créature du cimetière sur le dessus de la bibliothèque, ou regard 1... surveiller 1)",
       event: "etb",
       condition: (_db, _s, me, e) => e.iid === me.iid && !me.tapped,
-      resolve: ({ state, controller }) =>
-        ask(state, { kind: "chooseMode", player: controller, prompt: "The Unicomplex : choisis un mode.", modes: ["Mettre une carte de créature de ton cimetière sur le dessus de ta bibliothèque", "Surveiller 1"], key: "unicomplexMode", data: {} }),
+      modes: [
+        { name: "Mettre une carte de créature ciblée de ton cimetière sur le dessus de ta bibliothèque", targets: [{ kind: "yourGraveyardCard", label: "Cible : une carte de créature de ton cimetière", where: (state, db, iid) => isCreature(cardData(db, state.cards[iid])) }] },
+        { name: "Surveiller 1" },
+      ],
+      resolve: ({ state, controller, item, targets }) => {
+        if (item.data?.mode === 1) return surveil(state, controller, 1);
+        const iid = targetCard(targets[0]);
+        if (item.data?.mode === 0 && iid && state.cards[iid]?.zone === "graveyard") moveCard(state, iid, "library", "top");
+      },
     },
   ],
 });
-defineChoice("unicomplexMode", (db, state, player, answer) => {
-  if ((answer.mode ?? 0) === 1) return surveil(state, player, 1);
-  const options = creatureCards(db, state, player);
-  if (options.length) choose(state, player, "The Unicomplex : quelle carte de créature mettre sur le dessus de ta bibliothèque ?", options, 1, 1, "unicomplexTop");
-});
-defineChoice("unicomplexTop", (_db, state, _p, answer) => {
-  const iid = answer.iids?.[0];
-  if (iid && state.cards[iid]?.zone === "graveyard") moveCard(state, iid, "library", "top");
-});
-
 defineCard("Soulstone Sanctuary", {
   complete: true, // mana incolore : compilateur
   activated: [becomeCreature("{4} : devient une créature 3/3 avec la vigilance et tous les types de créature jusqu'à la fin du tour", "{4}", { power: 3, toughness: 3, type: "", keywords: ["Vigilance", "Changeling"] })],

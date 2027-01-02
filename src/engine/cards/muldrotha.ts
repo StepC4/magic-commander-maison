@@ -215,29 +215,27 @@ defineCard("Ertai Resurrected", {
       label: "Arrive : choisir jusqu'à un mode (contrecarrer / détruire)",
       event: "etb",
       condition: self,
-      resolve: ({ state, controller, item, source }) =>
-        ask(state, {
-          kind: "chooseMode",
-          player: controller,
-          prompt: "Ertai Resurrected : quel mode (ou aucun) ?",
-          modes: ["Aucun", "Contrecarrer un sort, une capacité activée ou une capacité déclenchée (son contrôleur pioche)", "Détruire une autre créature ou un autre planeswalker (son contrôleur pioche)"],
-          key: "mcErtaiMode",
-          data: { trigger: item.id, source: source?.iid },
-        }),
+      modes: [
+        // Les capacités sur la pile ne sont pas des cibles dans le moteur : le sort ou la capacité se désigne à la résolution.
+        { name: "Contrecarrer un sort, une capacité activée ou une capacité déclenchée (son contrôleur pioche)" },
+        { name: "Détruire une autre créature ou un autre planeswalker ciblé (son contrôleur pioche)", targets: [{ kind: "creatureOrPlaneswalker", label: "Cible : une autre créature ou un autre planeswalker", where: (_s, _db, iid, src) => iid !== src }] },
+      ],
+      modeCount: { min: 0, max: 1 },
+      resolve: ({ db, state, controller, item, targets }) => {
+        if (item.data?.mode === 0) {
+          const items = state.stack.filter((s) => s.id !== item.id);
+          if (!items.length) return void log(state, "Ertai Resurrected : rien à contrecarrer.");
+          ask(state, { kind: "chooseMode", player: controller, prompt: "Contrecarrer quoi ?", modes: items.map((s) => s.label), key: "mcErtaiCounter", data: { ids: items.map((s) => s.id) } });
+        } else if (item.data?.mode === 1) {
+          const t = alive(state, targetCard(targets[0]));
+          if (!t) return;
+          const owner = t.controller;
+          destroy(state, db, t.iid);
+          drawCards(state, owner, 1);
+        }
+      },
     },
   ],
-});
-defineChoice("mcErtaiMode", (db, state, player, answer, data) => {
-  const mode = answer.mode ?? 0;
-  if (mode === 1) {
-    const items = state.stack.filter((s) => s.id !== data.trigger);
-    if (!items.length) return void log(state, "Ertai Resurrected : rien à contrecarrer.");
-    ask(state, { kind: "chooseMode", player, prompt: "Contrecarrer quoi ?", modes: items.map((s) => s.label), key: "mcErtaiCounter", data: { ids: items.map((s) => s.id) } });
-  } else if (mode === 2) {
-    const spec = { kind: "creatureOrPlaneswalker" as const, label: "" };
-    const options = state.battlefield.filter((i) => i !== data.source && isValidTarget(state, db, spec, { kind: "card", iid: i }, player, data.source as string));
-    choose(state, player, "Ertai Resurrected : quelle autre créature ou quel autre planeswalker détruire ?", options, 1, 1, "mcErtaiDestroy");
-  }
 });
 defineChoice("mcErtaiCounter", (db, state, player, answer, data) => {
   const item = state.stack.find((s) => s.id === (data.ids as string[])[answer.mode ?? 0]);
@@ -251,14 +249,6 @@ defineChoice("mcErtaiCounter", (db, state, player, answer, data) => {
   drawCards(state, owner, 1);
   void player;
 });
-defineChoice("mcErtaiDestroy", (db, state, _p, answer) => {
-  const t = alive(state, answer.iids?.[0]);
-  if (!t) return;
-  const owner = t.controller;
-  destroy(state, db, t.iid);
-  drawCards(state, owner, 1);
-});
-
 defineCard("Champion of Wits", {
   complete: true,
   triggered: [

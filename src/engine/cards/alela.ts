@@ -3,6 +3,7 @@
 // restriction de lancement (game/costs.ts), force/endurance de base fixées (characteristics.ts), rebond, Theoretical
 // Duplication (events.ts), Mystic Reflection et Oona's Blackguard (ops.ts), Mocking Doppelganger (stateBased.ts),
 // Likeness Looter (game/abilities.ts).
+import { chosenModes } from "../events.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, type AltCost, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, isCreature, isInstant, isLand, isLegendary, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
@@ -267,7 +268,6 @@ function rankle(db: CardDb, state: GameState, mask: number) {
   if (mask & 4) for (const p of players) choose(state, p, "Rankle : quelle créature sacrifier ?", creatureIds(db, state, p), 1, 1, "alSacrifice");
 }
 const RANKLE_MODES = ["chaque joueur se défausse d'une carte", "chaque joueur perd 1 PV et pioche", "chaque joueur sacrifie une créature"];
-const RANKLE_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7].map((m) => RANKLE_MODES.filter((_, i) => m & (1 << i)).join(" + ") || "Aucun mode");
 defineCard("Rankle, Master of Pranks", {
   complete: true,
   triggered: [
@@ -275,11 +275,12 @@ defineCard("Rankle, Master of Pranks", {
       label: "Blesse un joueur : choisir n'importe quel nombre d'effets",
       event: "combatDamagePlayer",
       condition: self,
-      resolve: ({ state, controller }) => ask(state, { kind: "chooseMode", player: controller, prompt: "Rankle : quels effets ?", modes: RANKLE_OPTIONS, key: "alRankle", data: {} }),
+      modes: RANKLE_MODES.map((name) => ({ name: name[0].toUpperCase() + name.slice(1) })),
+      modeCount: { min: 0, max: 3 },
+      resolve: ({ db, state, item }) => rankle(db, state, chosenModes(item).reduce((m, k) => m | (1 << k), 0)),
     },
   ],
 });
-defineChoice("alRankle", (db, state, player, answer) => (void player, rankle(db, state, answer.mode ?? 0)));
 
 defineCard("Scion of Oona", {
   complete: true,

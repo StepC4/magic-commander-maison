@@ -99,7 +99,8 @@ describe("Hydres et marqueurs", () => {
     s = untilChoice(s);
     expect(s.pending?.kind).toBe("chooseMode");
     s = answer(s, { mode: 1 });
-    s = answer(s, { iids: [foe] });
+    expect(s.pending?.kind).toBe("triggerTargets");
+    s = act(s, { type: "choose", player: 0, targets: [{ kind: "card", iid: foe }] } as Action);
     s = settle(s);
     expect(s.cards[foe].zone).toBe("graveyard");
   });

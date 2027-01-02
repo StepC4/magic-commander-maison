@@ -4,6 +4,7 @@
 // - ops.ts : Parallel Lives et Primal Vigor (jetons), Primal Vigor (marqueurs +1/+1) ;
 // - turns.ts : Quest for Renewal (dégagement pendant l'étape de dégagement des autres) ;
 // - CardInstance.tyvarHaste (emblème de Tyvar).
+import { modeVia } from "./lib/base.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineEmblemStatic, defineEmblemTrigger, type ActivatedAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isEnchantment, isLand, isLegendary, isPlaneswalker, power, subtypes, toughness } from "../characteristics.ts";
@@ -245,8 +246,8 @@ defineCard("Skemfar Shadowsage", {
       label: "Arrivée : drain ou gain de X (créatures partageant un type)",
       event: "etb",
       condition: self,
-      resolve: ({ state, controller }) =>
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Skemfar Shadowsage : quel effet ?", modes: ["Chaque adversaire perd X points de vie", "Tu gagnes X points de vie"], key: "lathShadowsage", data: {} }),
+      modes: [{ name: "Chaque adversaire perd X points de vie" }, { name: "Tu gagnes X points de vie" }],
+      resolve: modeVia("lathShadowsage"),
     },
   ],
 });

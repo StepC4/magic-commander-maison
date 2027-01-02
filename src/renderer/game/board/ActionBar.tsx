@@ -175,6 +175,19 @@ export function makeActionBar(b: Board) {
         </div>
       );
     }
+    if (pending?.kind === "castNow") {
+      // Lancer une carte pendant la résolution (Conduit of Worlds) : lancement habituel (X, cibles, paiement), ou refus.
+      const inst = state.cards[pending.iid];
+      return (
+        <div className="action-bar">
+          <span>{pending.prompt}</span>
+          <button className="primary" onClick={() => inst && startCast(inst)}>
+            Lancer {inst?.name}
+          </button>
+          <button onClick={() => dispatch({ type: "choose", player: viewer, yes: false })}>Ne pas lancer</button>
+        </div>
+      );
+    }
     if (pending?.kind === "yesNo") {
       return (
         <div className="action-bar">

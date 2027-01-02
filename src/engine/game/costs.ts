@@ -381,7 +381,9 @@ export function splitSecond(db: CardDb, state: GameState): boolean {
 }
 
 export function canCastNow(db: CardDb, state: GameState, player: number, inst: CardInstance, mode?: string): boolean {
-  if (state.pending || !hasPriority(state, player)) return false;
+  // Lancée pendant la résolution d'une capacité (Conduit of Worlds) : ni priorité ni moment à respecter (608.2g).
+  const during = state.resolutionCast?.iid === inst.iid && state.resolutionCast.player === player && state.resolutionCast.turn === state.turn && (state.pending?.kind === "castNow" || !state.pending);
+  if (!during && (state.pending || !hasPriority(state, player))) return false;
   // Irencrag Feat : plus qu'un seul sort ce tour-ci.
   const limit = state.players[player].castLimit;
   if (limit?.turn === state.turn && state.players[player].spellsCast >= limit.n) return false;
@@ -396,7 +398,7 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   const foretold = inst.zone === "exile" && inst.foretoldTurn !== undefined;
   if (foretold && mode !== "foretell") return false;
   const fromExile = ((inst.zone === "exile" || inst.zone === "graveyard") && playableBy(state, player, inst, db)) || (!mode && (!!muldrothaType(db, state, player, inst) || !!paragonFor(db, state, player, inst))) || aftermath || (foretold && altModes(db, state, player, inst).length > 0);
-  if (!fromExile && (!(inst.zone === "hand" || (inst.zone === "command" && inst.isCommander) || fromTop) || inst.owner !== player)) return false;
+  if (!during && !fromExile && (!(inst.zone === "hand" || (inst.zone === "command" && inst.isCommander) || fromTop) || inst.owner !== player)) return false;
   const card = cardData(db, inst);
   // Haakon ne se lance que depuis un cimetière.
   if (card.name === "Haakon, Stromgald Scourge" && inst.zone !== "graveyard") return false;
@@ -421,6 +423,7 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   // Teferi, Time Raveler : les adversaires ne lancent de sorts qu'à la vitesse d'un rituel.
   const raveled = !isSorcerySpeed(state, player) && state.battlefield.some((i) => state.cards[i]?.name === "Teferi, Time Raveler" && !state.cards[i].suppressed && isOpponent(state, state.cards[i].controller, player));
   if (raveled) return false;
+  if (during) return true;
   if (fromExile && inst.playable?.sorcery) return isSorcerySpeed(state, player);
   if (mode) {
     const alt = altModes(db, state, player, inst).find((a) => a.key === mode);

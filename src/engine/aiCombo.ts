@@ -107,8 +107,16 @@ function kikiPlan(db: CardDb, s: GameState, me: number): Action[] | null {
 
 /** La copie arrive : son déclenchement dégage Kiki-Jiki. */
 function kikiUntap(db: CardDb, s: GameState, p: Pending): Action[] | null {
-  if (p.kind !== "triggerTargets") return null;
   const me = p.player;
+  // Deceiver Exarch : le mode « dégager un permanent que tu contrôles » se choisit d'abord (mise sur la pile).
+  if (p.kind === "chooseMode" && p.key === "triggerMode") {
+    const item = p.data.item as { source?: string } | undefined;
+    const src = s.cards[item?.source ?? ""];
+    if (!src || !UNTAPPERS.has(nameOf(db, src)) || !mine(db, s, me, KIKI).some((i) => i.tapped)) return null;
+    const k = (p.data.combos as number[][]).findIndex((c) => c.length === 1 && c[0] === 0);
+    return k < 0 ? null : [{ type: "choose", player: me, mode: k }];
+  }
+  if (p.kind !== "triggerTargets") return null;
   const src = s.cards[p.item.source ?? ""];
   if (!src || !UNTAPPERS.has(nameOf(db, src))) return null;
   const kiki = mine(db, s, me, KIKI).find((i) => i.tapped);

@@ -5,7 +5,7 @@ import { canBlock } from "../src/engine/characteristics.ts";
 import { drawCards, moveCard } from "../src/engine/ops.ts";
 import { wardCost } from "../src/engine/ward.ts";
 import type { GameState } from "../src/engine/types.ts";
-import { applyEtbRules } from "../src/engine/game.ts";
+import { applyEtbRules, checkStateBased } from "../src/engine/game.ts";
 import { ab, act, answer, cards, expectDeckCovered, harness, named, onBf, settle, untilChoice } from "./setup/deck-harness.ts";
 
 const COMMANDER = "Yidris, Maelstrom Wielder";
@@ -211,6 +211,32 @@ describe("deck Yidris", () => {
     s = settle(s);
     expect(s.cards[paper].psychic).toBeTruthy();
     expect(s.cards[host].psychicName).toBe("Fate Unraveler");
+  });
+
+  it("Psychic Paper : un nom de créature inconnu du logiciel, et un nouveau choix à chaque nouvelle attache (même sans équiper)", () => {
+    let s = ready();
+    lands(s, 4);
+    const host = take(s, 0, "Fate Unraveler", "battlefield");
+    const other = take(s, 0, "Notion Thief", "battlefield");
+    const paper = take(s, 0, "Psychic Paper", "battlefield");
+    for (const c of onBf(s, 0).filter((c) => !c.tapped && ["Swamp", "Island"].includes(c.name)).slice(0, 2)) s = act(s, { type: "tapForMana", player: 0, iid: c.iid, color: { Swamp: "B", Island: "U" }[c.name] as never });
+    s = untilChoice(act(s, { type: "activate", player: 0, iid: paper, ability: ab(s, paper, "Équiper"), targets: [{ kind: "card", iid: host }], x: 0 }));
+    const names = (s.pending as { modes: string[] }).modes;
+    expect(names.length).toBeGreaterThan(15000); // toutes les cartes de créature de Magic
+    expect(cards["grizzly bears"]).toBeUndefined();
+    s = answer(s, { mode: names.indexOf("Grizzly Bears") });
+    s = settle(answer(s, { mode: 0 }));
+    expect(s.cards[host].psychicName).toBe("Grizzly Bears");
+    // Attaché à une autre créature par un autre moyen qu'Équiper : nouveau choix, l'ancienne créature reprend son nom.
+    s.cards[paper].attachedTo = other;
+    checkStateBased(cards, s);
+    expect(s.pending?.kind).toBe("chooseMode");
+    expect((s.pending as { prompt: string }).prompt).toContain("Notion Thief");
+    const list = (s.pending as { modes: string[] }).modes;
+    s = answer(s, { mode: list.indexOf("Llanowar Elves") });
+    s = settle(answer(s, { mode: 0 }));
+    expect(s.cards[other].psychicName).toBe("Llanowar Elves");
+    expect(s.cards[host].psychicName).toBeUndefined();
   });
 
   it("Fire Covenant : cibles et répartition choisies au lancement (avant de payer), dégâts à la résolution", () => {

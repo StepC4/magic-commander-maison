@@ -13,7 +13,7 @@ import { safe, evaluate } from "./evaluate.ts";
 import { comboPieceScore } from "./combos.ts";
 import { quickChoice, valueAnywhere, setAiDb } from "./quick.ts";
 import { tryActions, simCopy, rollout, settledAt } from "./simulate.ts";
-import { targetOptions } from "./candidates.ts";
+import { castNowCandidates, targetOptions } from "./candidates.ts";
 import { chooseAttacks, chooseBlocks } from "./combat.ts";
 import { bestFollowUp } from "./priority.ts";
 import { copyTargetChoice, scriptedChoice } from "./choices.ts";
@@ -28,6 +28,10 @@ export function pendingCandidates(db: CardDb, s: GameState, p: Pending): Action[
   switch (p.kind) {
     case "yesNo":
       out.push(choose({ yes: false }));
+      break;
+    case "castNow":
+      out.push(choose({ yes: false }));
+      for (const a of castNowCandidates(db, s, me, p.iid).slice(1, 6)) out.push(a);
       break;
     case "chooseMode":
       for (let m = 1; m < p.modes.length && m < 12; m++) out.push(choose({ mode: m }));

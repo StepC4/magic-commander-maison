@@ -305,27 +305,23 @@ defineCard("Grenzo, Havoc Raiser", {
       label: "Blessures de combat à un joueur : provoquer une de ses créatures ou exiler le dessus de sa bibliothèque",
       event: "combatDamagePlayer",
       condition: (_db, state, me, e) => !!e.iid && state.cards[e.iid]?.controller === me.controller && e.player !== undefined,
-      resolve: ({ db, state, controller, event }) => {
-        const who = event.player!;
-        const goadable = battlefieldOf(state, who).some((i) => isCreature(cardData(db, i)));
-        ask(state, { kind: "chooseMode", player: controller, prompt: `Grenzo (${playerName(state, who)}) : quel mode ?`, modes: goadable ? ["Exiler le dessus de sa bibliothèque", "Provoquer une de ses créatures"] : ["Exiler le dessus de sa bibliothèque"], key: "grenzoMode", data: { who } });
+      modes: [
+        {
+          name: "Provoquer une créature ciblée que ce joueur contrôle",
+          targets: (item) => [{ kind: "creature", label: "Cible : une créature que ce joueur contrôle", where: (state, _db, iid) => state.cards[iid]?.controller === (item.data?.event as { player?: number } | undefined)?.player }],
+        },
+        { name: "Exiler la carte du dessus de sa bibliothèque (tu peux la lancer ce tour-ci, mana de n'importe quelle couleur)" },
+      ],
+      resolve: ({ state, controller, event, item, targets }) => {
+        if (item.data?.mode === 1) return exileTop(state, event.player!, controller, 1, state.turn, { anyMana: true, spellOnly: true });
+        const c = alive(state, targetCard(targets[0]));
+        if (item.data?.mode !== 0 || !c) return;
+        c.goadedBy = controller;
+        log(state, `${c.name} est provoqué.`);
       },
     },
   ],
 });
-defineChoice("grenzoMode", (db, state, player, answer, data) => {
-  const who = data.who as number;
-  if (answer.mode === 1) {
-    choose(state, player, "Grenzo : quelle créature provoquer ?", battlefieldOf(state, who).filter((i) => isCreature(cardData(db, i))).map((i) => i.iid), 1, 1, "grenzoGoad");
-  } else exileTop(state, who, player, 1, state.turn, { anyMana: true, spellOnly: true });
-});
-defineChoice("grenzoGoad", (_db, state, player, answer) => {
-  const c = alive(state, answer.iids?.[0]);
-  if (!c) return;
-  c.goadedBy = player;
-  log(state, `${c.name} est provoqué.`);
-});
-
 /** Mentor : marqueur sur une créature attaquante de force inférieure. */
 const mentor: TriggeredAbility = {
   label: "Mentor",

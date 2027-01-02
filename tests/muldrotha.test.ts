@@ -5,7 +5,7 @@ import { canAttack } from "../src/engine/game/combat.ts";
 import { cardData, hasKeyword, isArtifact, isCreature, isLand, power, toughness } from "../src/engine/characteristics.ts";
 import { dealDamage, moveCard } from "../src/engine/ops.ts";
 import { wardCost } from "../src/engine/ward.ts";
-import type { GameState } from "../src/engine/types.ts";
+import type { Action, GameState } from "../src/engine/types.ts";
 import { applyEtbRules, checkStateBased, manaOptions } from "../src/engine/game.ts";
 import { flushTriggers, processEvents } from "../src/engine/events.ts";
 import { ab, act, answer, cards, expectDeckCovered, harness, named, onBf, settle, untilChoice } from "./setup/deck-harness.ts";
@@ -204,8 +204,12 @@ describe("deck Muldrotha", () => {
     moveCard(s, ertai, "battlefield");
     applyEtbRules(cards, s, ertai, 0);
     s = untilChoice(settle0(s));
-    s = answer(s, { mode: 2 });
-    s = answer(s, { iids: [foe] });
+    // Le mode (et sa cible) se choisit en mettant la capacité sur la pile.
+    expect(s.pending?.kind).toBe("chooseMode");
+    expect((s.pending as { modes: string[] }).modes.at(-1)).toBe("Aucun mode");
+    s = answer(s, { mode: 1 });
+    expect(s.pending?.kind).toBe("triggerTargets");
+    s = act(s, { type: "choose", player: 0, targets: [{ kind: "card", iid: foe }] } as Action);
     s = settle(s);
     expect(s.cards[foe].zone).toBe("graveyard");
     expect(s.players[1].hand.length).toBe(hand + 1);

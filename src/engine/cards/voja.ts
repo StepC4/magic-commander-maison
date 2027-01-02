@@ -229,28 +229,18 @@ defineCard("Bejeweled Warg", {
       label: "Blessures de combat à un joueur : un marqueur +1/+1 sur un Loup, ou un Trésor",
       event: "combatDamagePlayer",
       condition: self,
-      resolve: ({ state, controller, source }) =>
-        ask(state, {
-          kind: "chooseMode",
-          player: controller,
-          prompt: "Bejeweled Warg : choisis un mode",
-          modes: ["Mettre un marqueur +1/+1 sur un Loup que tu contrôles", "Créer un Trésor"],
-          key: "vjWarg",
-          data: { source: source?.iid },
-        }),
+      modes: [
+        { name: "Mettre un marqueur +1/+1 sur un Loup ciblé que tu contrôles", targets: [{ kind: "creatureYouControl", label: "Cible : un Loup que tu contrôles", where: (state, db, iid) => hasCreatureType(db, state, state.cards[iid], "Wolf") }] },
+        { name: "Créer un Trésor" },
+      ],
+      resolve: ({ state, controller, item, targets }) => {
+        if (item.data?.mode === 1) return createTreasures(state, controller, 1);
+        const t = alive(state, targetCard(targets[0]));
+        if (item.data?.mode === 0 && t) addCounters(state, t.iid, "+1/+1", 1);
+      },
     },
   ],
 });
-defineChoice("vjWarg", (db, state, player, answer) => {
-  if ((answer.mode ?? 0) === 1) return createTreasures(state, player, 1);
-  const wolves = wolvesOf(db, state, player).map((w) => w.iid);
-  if (wolves.length === 1) addCounters(state, wolves[0], "+1/+1", 1);
-  else choose(state, player, "Bejeweled Warg : choisis un Loup qui reçoit un marqueur +1/+1.", wolves, 1, 1, "vjWargTarget");
-});
-defineChoice("vjWargTarget", (_db, state, _player, answer) => {
-  for (const iid of answer.iids ?? []) if (alive(state, iid)) addCounters(state, iid, "+1/+1", 1);
-});
-
 defineCard("Torgal, A Fine Hound", {
   complete: true, // mana de n'importe quelle couleur : géré par le moteur
   triggered: [

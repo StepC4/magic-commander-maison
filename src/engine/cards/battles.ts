@@ -4,6 +4,7 @@
 // - protecteur choisi à l'arrivée (un adversaire), le seul à pouvoir la défendre ; il ne peut pas l'attaquer ;
 // - vaincue (plus de défense) : la capacité « @siegeDefeated » ci-dessous l'exile, puis son contrôleur peut la lancer
 //   transformée sans payer son coût (castMode « transformed » : la carte est sa face arrière de l'exil jusqu'au champ de bataille).
+import { chosenModes } from "../events.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineEmblemStatic, defineKeywordAbility, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isBattle, isCreature, isEnchantment, isLand, isPermanentCard, isPlaneswalker, power } from "../characteristics.ts";
@@ -832,19 +833,20 @@ defineChoice("siegeCopySpell", (_db, state, player, answer, data) => {
 
 // ─── Invasion of Fiora ───
 siege("Invasion of Fiora // Marchesa, Resolute Monarch", [
-  onSiegeEnters("Arrivée : détruire toutes les créatures légendaires et/ou toutes les créatures non-légendaires", ({ state, controller }) =>
-    ask(state, { kind: "chooseMode", player: controller, prompt: "Invasion of Fiora : détruire…", modes: ["Toutes les créatures légendaires", "Toutes les créatures non-légendaires", "Les deux"], key: "siegeFiora", data: {} }),
-  ),
+  {
+    ...onSiegeEnters("Arrivée : détruire toutes les créatures légendaires et/ou toutes les créatures non-légendaires", ({ db, state, item }) => {
+      const modes = chosenModes(item);
+      for (const i of [...state.battlefield]) {
+        const c = state.cards[i];
+        if (!c || !isCreature(cardData(db, c))) continue;
+        const legendary = cardData(db, c).typeLine.includes("Legendary");
+        if (modes.includes(legendary ? 0 : 1)) destroy(state, db, i);
+      }
+    }),
+    modes: [{ name: "Détruire toutes les créatures légendaires" }, { name: "Détruire toutes les créatures non-légendaires" }],
+    modeCount: { min: 1, max: 2 },
+  },
 ]);
-defineChoice("siegeFiora", (db, state, _p, answer) => {
-  const m = answer.mode ?? 0;
-  for (const i of [...state.battlefield]) {
-    const c = state.cards[i];
-    if (!c || !isCreature(cardData(db, c))) continue;
-    const legendary = cardData(db, c).typeLine.includes("Legendary");
-    if (m === 2 || (m === 0) === legendary) destroy(state, db, i);
-  }
-});
 defineCard("Marchesa, Resolute Monarch", {
   complete: true,
   triggered: [

@@ -3,6 +3,7 @@
 // évasion donnée par Jurassic Park (game/costs.ts : breachAlts), mana de Jurassic Park et de Regal Behemoth (game/lands.ts),
 // prévention de Temple Altisaur (ops.ts : preventSome), dévotion de Xenagos (game/actions.ts),
 // sort gratuit de World War Hulk (Player.hulkFree, mode « hulkFree » de game/costs.ts).
+import { modeVia } from "./lib/base.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, type ActivatedAbility, type EffectCtx, type StaticAbility, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isLand, isPlaneswalker, power, subtypes, toughness } from "../characteristics.ts";
@@ -114,15 +115,11 @@ defineCard("Ghalta and Mavren", {
       label: "Tu attaques : un Dinosaure X/X piétinement engagé et attaquant, ou X Vampires 1/1 lien de vie",
       event: "attackersDeclared",
       condition: (_db, _s, me, e) => e.player === me.controller,
-      resolve: ({ state, controller, source }) =>
-        ask(state, {
-          kind: "chooseMode",
-          player: controller,
-          prompt: "Ghalta and Mavren : choisis un mode.",
-          modes: ["Créer un jeton Dinosaure vert X/X avec piétinement, engagé et attaquant (X = la plus grande force parmi les autres créatures attaquantes)", "Créer X jetons Vampire blancs 1/1 avec lien de vie (X = le nombre d'autres créatures attaquantes)"],
-          key: "giGhalta",
-          data: { src: source?.iid },
-        }),
+      modes: [
+        { name: "Créer un jeton Dinosaure vert X/X avec piétinement, engagé et attaquant (X = la plus grande force parmi les autres créatures attaquantes)" },
+        { name: "Créer X jetons Vampire blancs 1/1 avec lien de vie (X = le nombre d'autres créatures attaquantes)" },
+      ],
+      resolve: modeVia("giGhalta", ({ source }) => ({ src: source?.iid })),
     },
   ],
 });

@@ -18,7 +18,7 @@ import { isValidTarget } from "../targets.ts";
 import { targetedEvent } from "../events.ts";
 import type { CardInstance, GameState, Pending, StackItem, Target } from "../types.ts";
 import { amassOrcs, ringTempts } from "./lib/actions.ts";
-import { alive, choose, createTreasures, creaturesOf, delay, self, targetCard, targetOptions } from "./lib/base.ts";
+import { alive, choose, createTreasures, creaturesOf, delay, self, targetCard, targetOptions, modeVia } from "./lib/base.ts";
 import { crew, unearth } from "./lib/keywords.ts";
 import { filterMana, karoo } from "./lib/lands.ts";
 import { changeTarget, COPYABLE_ITEM, ITEM_WITH_TARGETS, SINGLE_TARGET_ITEM, targetedItem } from "./lib/stack.ts";
@@ -306,38 +306,31 @@ defineCard("Breeches, Eager Pillager", {
         const c = alive(state, e.iid);
         return !!c && c.controller === me.controller && hasCreatureType(db, state, c, "Pirate");
       },
-      resolve: ({ state, controller, source }) => {
-        const me = source ? state.cards[source.iid] : undefined;
-        const all = ["Créer un Trésor", "Une créature ne peut pas bloquer ce tour-ci", "Exiler la carte du dessus de ta bibliothèque (jouable ce tour-ci)"];
-        const left = all.map((_, i) => i).filter((i) => !me?.activations[`breeches${i}`]);
-        if (!left.length) {
-          log(state, "Breeches : tous les modes ont déjà été choisis ce tour-ci.");
-          return;
+      modes: [
+        { name: "Créer un Trésor" },
+        { name: "Une créature ciblée ne peut pas bloquer ce tour-ci", targets: [{ kind: "creature", label: "Cible : une créature qui ne pourra pas bloquer ce tour-ci" }] },
+        { name: "Exiler la carte du dessus de ta bibliothèque (jouable ce tour-ci)" },
+      ],
+      modeOncePerTurn: true,
+      resolve: ({ state, controller, item, targets }) => {
+        const mode = item.data?.mode;
+        if (mode === 0) createTreasures(state, controller, 1);
+        if (mode === 1) {
+          const c = alive(state, targetCard(targets[0]));
+          if (!c) return;
+          grantUntilEndOfTurn(state, c.iid, "CantBlock");
+          log(state, `${c.name} ne peut pas bloquer ce tour-ci.`);
         }
-        ask1(state, { kind: "chooseMode", player: controller, prompt: "Breeches : choisis un mode", modes: left.map((i) => all[i]), key: "breeches", data: { left, iid: source?.iid } });
+        if (mode === 2) {
+          const top = state.players[controller].library[0];
+          if (!top) return;
+          moveCard(state, top, "exile");
+          state.cards[top].playable = { player: controller, until: state.turn };
+          log(state, `${playerName(state, controller)} exile ${state.cards[top].name} : jouable ce tour-ci.`);
+        }
       },
     },
   ],
-});
-defineChoice("breeches", (db, state, player, answer, data) => {
-  const mode = (data.left as number[])[answer.mode ?? 0];
-  const me = state.cards[data.iid as string];
-  if (me) me.activations[`breeches${mode}`] = 1;
-  if (mode === 0) createTreasures(state, player, 1);
-  if (mode === 1) choose(state, player, "Breeches : quelle créature ne peut pas bloquer ce tour-ci ?", targetOptions(db, state, { kind: "creature", label: "" }, player, data.iid as string), 1, 1, "cantBlock");
-  if (mode === 2) {
-    const top = state.players[player].library[0];
-    if (!top) return;
-    moveCard(state, top, "exile");
-    state.cards[top].playable = { player, until: state.turn };
-    log(state, `${playerName(state, player)} exile ${state.cards[top].name} : jouable ce tour-ci.`);
-  }
-});
-defineChoice("cantBlock", (_db, state, _p, answer) => {
-  const c = alive(state, answer.iids?.[0]);
-  if (!c) return;
-  grantUntilEndOfTurn(state, c.iid, "CantBlock");
-  log(state, `${c.name} ne peut pas bloquer ce tour-ci.`);
 });
 
 defineCard("Cemetery Gatekeeper", {
@@ -775,28 +768,20 @@ defineCard("Seizan, Perverter of Truth", {
   ],
 });
 
+const TECTONIC_MODES = [{ name: "3 blessures à chaque adversaire" }, { name: "Exiler les deux cartes du dessus de ta bibliothèque, en choisir une jouable jusqu'à la fin de ton prochain tour" }];
 defineCard("Tectonic Giant", {
   complete: true,
   triggered: [
-    { label: "Attaque : choisir un mode", event: "attacks", condition: self, resolve: ({ state, controller, source }) => tectonicModes(state, controller, source?.iid) },
+    { label: "Attaque : choisir un mode", event: "attacks", condition: self, modes: TECTONIC_MODES, resolve: modeVia("tectonic", ({ source }) => ({ iid: source?.iid })) },
     {
       label: "Ciblé par un sort d'un adversaire : choisir un mode",
       event: "targeted",
       condition: (_db, state, me, e) => e.iid === me.iid && e.controller !== undefined && isOpponent(state, me.controller, e.controller) && !!state.stack.find((s) => s.id === e.item && !s.ability),
-      resolve: ({ state, controller, source }) => tectonicModes(state, controller, source?.iid),
+      modes: TECTONIC_MODES,
+      resolve: modeVia("tectonic", ({ source }) => ({ iid: source?.iid })),
     },
   ],
 });
-function tectonicModes(state: GameState, controller: number, iid: string | undefined) {
-  ask1(state, {
-    kind: "chooseMode",
-    player: controller,
-    prompt: "Tectonic Giant : choisis un mode",
-    modes: ["3 blessures à chaque adversaire", "Exiler les deux cartes du dessus de ta bibliothèque, en choisir une jouable jusqu'à la fin de ton prochain tour"],
-    key: "tectonic",
-    data: { iid },
-  });
-}
 defineChoice("tectonic", (db, state, player, answer, data) => {
   const src = state.cards[data.iid as string];
   if ((answer.mode ?? 0) === 0) {

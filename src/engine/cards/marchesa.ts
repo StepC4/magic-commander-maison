@@ -12,7 +12,7 @@ import { ask, pump, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo, castWithoutPaying } from "../game.ts";
 import { addCounters, canBeSacrificed, dealDamage, destroy, drawCards, gainLife, log, loseLife, moveCard, opponents, playerName, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, Target } from "../types.ts";
-import { alive, choose, createTreasures, make, self, spell, targetCard } from "./lib/base.ts";
+import { alive, choose, createTreasures, make, modeVia, self, spell, targetCard } from "./lib/base.ts";
 import { devotion } from "./lib/actions.ts";
 import { modalSpell, type Mode } from "./lib/common.ts";
 import { scry } from "./lib/library.ts";
@@ -446,7 +446,16 @@ defineCard("Charming Scoundrel", {
       label: "Arrive : au choix, défausser puis piocher, créer un Trésor, ou un Rôle maléfique sur une de tes créatures",
       event: "etb",
       condition: self,
-      resolve: ({ state, controller }) => ask(state, { kind: "chooseMode", player: controller, prompt: "Charming Scoundrel : choisis un mode.", modes: ["Défausse une carte, puis pioche une carte", "Crée un jeton Trésor", "Crée un Rôle maléfique (Wicked) attaché à une de tes créatures"], key: "marScoundrel", data: {} }),
+      modes: [
+        { name: "Défausse une carte, puis pioche une carte" },
+        { name: "Crée un jeton Trésor" },
+        { name: "Crée un Rôle maléfique (Wicked) attaché à une créature ciblée que tu contrôles", targets: [{ kind: "creatureYouControl", label: "Cible : une créature que tu contrôles" }] },
+      ],
+      resolve: (ctx) => {
+        if (ctx.item.data?.mode !== 2) return modeVia("marScoundrel")(ctx);
+        const host = alive(ctx.state, targetCard(ctx.targets[0]));
+        if (host) giveRole(ctx.db, ctx.state, ctx.controller, host, WICKED_ROLE);
+      },
     },
   ],
 });
@@ -458,9 +467,6 @@ defineChoice("marScoundrel", (db, state, player, answer) => {
     else drawCards(state, player, 1);
   } else if (mode === 1) {
     createTreasures(state, player, 1);
-  } else {
-    const mine = battlefieldOf(state, player).filter((i) => isCreature(cardData(db, i))).map((i) => i.iid);
-    choose(state, player, "Charming Scoundrel : sur quelle créature attacher le Rôle maléfique ?", mine, 1, 1, "marScoundrelRole");
   }
 });
 defineChoice("marScoundrelLoot", (_db, state, player, answer) => {
@@ -471,11 +477,6 @@ defineChoice("marScoundrelLoot", (_db, state, player, answer) => {
   }
   drawCards(state, player, 1);
 });
-defineChoice("marScoundrelRole", (db, state, player, answer) => {
-  const host = alive(state, answer.iids?.[0]);
-  if (host) giveRole(db, state, player, host, WICKED_ROLE);
-});
-
 defineCard("Snapcaster Mage", {
   complete: true, // flash : dans le moteur
   triggered: [

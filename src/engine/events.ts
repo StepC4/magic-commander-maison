@@ -5,8 +5,9 @@ import { lookupCard, type Card } from "../shared/cards.ts";
 import { costOf, defineChoice, emblemAbility, emblemTriggers, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
 import { abilitiesLost, cardData, hasLandType, hasCreatureType, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isInstant, isSorcery, isLand, isLegendary, isPermanentCard, power, subtypes } from "./characteristics.ts";
 import { knownTokens, moveCard } from "./ops.ts";
-import { log, nextPlayer, playerName } from "./ops.ts";
-import { possibleTargets } from "./targets.ts";
+import { describeTarget, log, nextPlayer, playerName } from "./ops.ts";
+import { RuleError } from "./game/setup.ts";
+import { possibleTargets, type TargetSpec } from "./targets.ts";
 import { wardCost } from "./ward.ts";
 import type { CardInstance, GameState, StackItem, Target } from "./types.ts";
 
@@ -715,13 +716,39 @@ export function flushTriggers(db: CardDb, state: GameState) {
         return;
       }
     }
-    const ability = abilityOf(db, state, item);
-    if (ability?.modes && item.data?.mode === undefined) {
+    let ability = abilityOf(db, state, item);
+    if (ability?.modes && item.data?.modes === undefined && item.data?.mode === undefined) {
+      const combos = modeCombos(db, state, ability, item);
+      if (!combos.length) {
+        log(state, `${item.label} : aucun mode ne peut être choisi, la capacité est retirée.`);
+        continue;
+      }
+      // Un seul choix possible (dernier mode pas encore choisi ce tour-ci) : pas de question.
+      if (combos.length === 1) {
+        chooseModes(state, ability, item, combos[0]);
+        ability = abilityOf(db, state, item);
+      } else {
+        state.triggers = sorted.slice(i + 1);
+        const names = ability.modes.map((m) => m.name);
+        const single = combos.every((c) => c.length <= 1);
+        const label = (c: number[]) => (c.length ? c.map((k) => names[k]).join(" + ") : "Aucun mode");
+        // Plusieurs modes : cases à cocher (une combinaison permise par masque).
+        const data: Record<string, unknown> = single || combos.length <= 2 ? { item, combos } : { item, combos, checks: names, masks: combos.map((c) => c.reduce((m, k) => m | (1 << k), 0)) };
+        const prompt = `${item.label} : ${modePrompt(ability)}`;
+        state.pending = { kind: "chooseMode", player: item.controller, prompt, modes: combos.map(label), key: "triggerMode", data };
+        return;
+      }
+    }
+    // « Any number of target … » : les cibles se choisissent ensemble (de zéro à toutes).
+    const anyMode = ability?.modes && item.data?.anyCount === undefined ? chosenModes(item).find((k) => ability!.modes![k]?.anyTargets) : undefined;
+    if (ability && anyMode !== undefined) {
+      const any = ability.modes![anyMode].anyTargets!;
+      const options = possibleTargets(state, db, any.spec, item.controller, item.source).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
       state.triggers = sorted.slice(i + 1);
-      state.pending = { kind: "chooseMode", player: item.controller, prompt: `${item.label} : choisis un mode.`, modes: ability.modes.map((m) => m.name), key: "triggerMode", data: { item } };
+      state.pending = { kind: "choosePermanents", player: item.controller, prompt: any.prompt, options, min: 0, max: options.length, key: "triggerAnyTargets", data: { item, mode: anyMode } };
       return;
     }
-    if (ability?.targets?.length) {
+    if (ability?.targets?.length && item.data?.anyCount === undefined) {
       const options = possibleTargets(state, db, ability.targets[0], item.controller, item.source);
       if (!options.length) {
         log(state, `${item.label} : aucune cible possible, la capacité est retirée.`);
@@ -809,16 +836,103 @@ export function abilityOf(db: CardDb, state: GameState, item: StackItem): Trigge
   return ab && "event" in ab ? withMode(ab, item) : undefined;
 }
 
-/** Capacité à modes : une fois le mode choisi, ses cibles remplacent celles de la capacité. */
-export function withMode<T extends { modes?: TriggeredAbility["modes"]; targets?: TriggeredAbility["targets"] }>(ab: T, item: StackItem): T {
+/** Les modes choisis pour cette capacité (dans l'ordre imprimé). */
+export function chosenModes(item: StackItem): number[] {
+  const modes = item.data?.modes as number[] | undefined;
+  if (modes) return modes;
   const mode = item.data?.mode as number | undefined;
-  if (!ab.modes || mode === undefined) return ab;
-  return { ...ab, targets: ab.modes[mode]?.targets ?? [] };
+  return mode === undefined || mode < 0 ? [] : [mode];
 }
+
+/** Capacité à modes : une fois les modes choisis, leurs cibles (mises bout à bout) remplacent celles de la capacité. */
+export function withMode<T extends { modes?: TriggeredAbility["modes"]; targets?: TriggeredAbility["targets"] }>(ab: T, item: StackItem): T {
+  if (!ab.modes || (item.data?.modes === undefined && item.data?.mode === undefined)) return ab;
+  const anyCount = (item.data?.anyCount as number | undefined) ?? 0;
+  return { ...ab, targets: chosenModes(item).flatMap((k) => (ab.modes![k]?.anyTargets ? Array<TargetSpec>(anyCount).fill(ab.modes![k].anyTargets!.spec) : modeSpecs(ab.modes![k], item))) };
+}
+
+/** Les cibles d'un mode (fixes, ou selon l'événement qui a déclenché la capacité). */
+function modeSpecs(m: NonNullable<TriggeredAbility["modes"]>[number] | undefined, item: StackItem) {
+  const t = m?.targets;
+  return typeof t === "function" ? t(item) : (t ?? []);
+}
+
+/**
+ * Les cibles d'un mode choisi, parmi celles de la capacité (les cibles des modes sont rangées bout à bout, dans l'ordre imprimé).
+ * Renvoie null si ce mode n'a pas été choisi.
+ */
+export function modeTargets(db: CardDb, state: GameState, item: StackItem, targets: StackItem["targets"], mode: number) {
+  const chosen = chosenModes(item);
+  const ab = abilityOf(db, state, item);
+  if (!chosen.includes(mode)) return null;
+  let start = 0;
+  for (const k of chosen) {
+    const n = ab?.modes?.[k]?.anyTargets ? ((item.data?.anyCount as number | undefined) ?? 0) : modeSpecs(ab?.modes?.[k], item).length;
+    if (k === mode) return targets.slice(start, start + n);
+    start += n;
+  }
+  return null;
+}
+
+const turnModeKey = (item: StackItem) => `${item.source ?? ""}|${item.ability ?? ""}`;
+
+/** Les combinaisons de modes permises : nombre de modes, modes déjà choisis ce tour-ci, modes sans cible possible (700.2a). */
+function modeCombos(db: CardDb, state: GameState, ab: TriggeredAbility, item: StackItem): number[][] {
+  const modes = ab.modes ?? [];
+  const { min, max } = ab.modeCount ?? { min: 1, max: 1 };
+  const used = ab.modeOncePerTurn ? state.turnModes?.[turnModeKey(item)] : undefined;
+  const taken = used?.turn === state.turn ? used.modes : [];
+  const ok = modes.map((m, k) => !taken.includes(k) && modeSpecs(m, item).every((spec) => possibleTargets(state, db, spec, item.controller, item.source).length > 0));
+  const out: number[][] = [];
+  for (let mask = 0; mask < 1 << modes.length; mask++) {
+    const c = modes.map((_, k) => k).filter((k) => mask & (1 << k));
+    const size = ab.modeCount?.sizes ? ab.modeCount.sizes.includes(c.length) : c.length >= min && c.length <= max;
+    if (size && c.every((k) => ok[k])) out.push(c);
+  }
+  // Combinaisons de taille croissante, dans l'ordre imprimé ; « aucun mode » en dernier (le premier choix est celui par défaut).
+  return out.sort((a, b) => (a.length ? a.length : 99) - (b.length ? b.length : 99) || a.join().localeCompare(b.join()));
+}
+
+function modePrompt(ab: TriggeredAbility): string {
+  const { min, max, sizes } = ab.modeCount ?? { min: 1, max: 1 };
+  if (sizes) return `choisis ${sizes.filter((n) => n > 0).join(" ou ")} modes${sizes.includes(0) ? " (ou aucun)" : ""}.`;
+  if (min === max) return max === 1 ? "choisis un mode." : `choisis ${max} modes.`;
+  if (min === 0 && max === 1) return "choisis au plus un mode.";
+  return min === 0 ? "choisis autant de modes que tu veux." : `choisis de ${min} à ${max} modes.`;
+}
+
+/** Retient les modes choisis (au moment de mettre la capacité sur la pile) et les montre dans la description. */
+function chooseModes(state: GameState, ab: TriggeredAbility, item: StackItem, modes: number[]) {
+  item.data = { ...item.data, modes, mode: modes[0] ?? -1 };
+  const names = modes.map((k) => ab.modes![k].name);
+  item.label = `${item.label} — ${names.length ? names.join(" + ") : "aucun mode"}`;
+  if (ab.modeOncePerTurn) {
+    const key = turnModeKey(item);
+    const prev = state.turnModes?.[key];
+    const before = prev?.turn === state.turn ? prev.modes : [];
+    state.turnModes = { ...state.turnModes, [key]: { turn: state.turn, modes: [...before, ...modes] } };
+  }
+}
+
+defineChoice("triggerAnyTargets", (db, state, _player, answer, data) => {
+  const item = data.item as StackItem;
+  const iids = answer.iids ?? [];
+  const any = abilityOf(db, state, item)?.modes?.[data.mode as number]?.anyTargets;
+  const problem = any?.check?.(db, state, iids);
+  if (problem) throw new RuleError(problem);
+  const targets = iids.map((iid) => ({ kind: "card" as const, iid }));
+  const label = targets.length ? `${item.label} → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : item.label;
+  pushTrigger(state, { ...item, targets, label, data: { ...item.data, anyCount: targets.length } });
+  flushTriggers(db, state);
+});
 
 defineChoice("triggerMode", (db, state, _player, answer, data) => {
   const item = data.item as StackItem;
-  item.data = { ...item.data, mode: answer.mode ?? 0 };
+  const combos = data.combos as number[][];
+  const ab = abilityOf(db, state, item);
+  const modes = combos[answer.mode ?? 0] ?? combos[0];
+  if (ab) chooseModes(state, ab, item, modes);
+  else item.data = { ...item.data, modes, mode: modes[0] ?? -1 };
   state.triggers.unshift(item);
   flushTriggers(db, state);
 });

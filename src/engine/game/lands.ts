@@ -1,7 +1,7 @@
 // Moteur : terrains joués et production de mana.
 import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { scriptFor, defineChoice } from "../cardScripts.ts";
-import { isMoonLand, isToxicLand, censorInPlay, cardData, subtypes, battlefieldOf, abilitiesLost, grantsFor, isCreature, power, isLegendary, hasKeyword, isArtifact, isLand, isPlaneswalker, addedLandTypes, hasCreatureType, isForest, isSliverCard, isInstant, isSorcery, cardHasType, landTypeOverride } from "../characteristics.ts";
+import { isMoonLand, isToxicLand, censorInPlay, cardData, subtypes, battlefieldOf, abilitiesLost, grantsFor, isCreature, power, isLegendary, hasKeyword, isArtifact, isLand, isPlaneswalker, addedLandTypes, hasCreatureType, isForest, isSliverCard, isInstant, isSorcery, cardHasType, landTypeOverride, nameOf } from "../characteristics.ts";
 import { ask as askChoice } from "../effects.ts";
 import { type ManaAbility, manaAbilities } from "../mana.ts";
 import { addCounters, log, playerName, moveCard, lifeLocked, payLife, gainLife, dealDamage, moveSacrificed } from "../ops.ts";
@@ -649,7 +649,7 @@ export function manaQualifies(db: CardDb, only: string, spell: CardInstance | un
 /** Phyrexian Revoker : les capacités activées des sources du nom choisi ne peuvent pas être activées. */
 export function revoked(db: CardDb, state: GameState, inst: CardInstance, mana = true): boolean {
   if (karnLocked(db, state, inst) || myrelLocked(db, state, inst) || linvalaLocked(db, state, inst) || clarionLocked(db, state, inst)) return true;
-  const name = cardData(db, inst).name;
+  const name = nameOf(db, inst);
   return state.battlefield.some((i) => {
     const r = state.cards[i];
     if (!r || r.chosenName !== name || abilitiesLost(db, state, r)) return false;

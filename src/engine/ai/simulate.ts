@@ -60,7 +60,7 @@ export function fallbackTries(db: CardDb, s: GameState, p: Pending): Action[][] 
     }
   }
   if (p.kind === "declareBlockers") tries.push([{ type: "declareBlockers", player: me, blocks: [] }]);
-  if (p.kind === "yesNo") tries.push([{ type: "choose", player: me, yes: false }]);
+  if (p.kind === "yesNo" || p.kind === "castNow") tries.push([{ type: "choose", player: me, yes: false }]);
   if (p.kind === "chooseMode") for (let m = 1; m < p.modes.length; m++) tries.push([{ type: "choose", player: me, mode: m }]);
   if (p.kind === "search" || p.kind === "choosePermanents") {
     tries.push([{ type: "choose", player: me, iids: p.options.slice(0, p.min) }]);

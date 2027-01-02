@@ -9,7 +9,7 @@ import { applyEtbRules, askYesNo } from "../game/lands.ts";
 import { addCounters, destroy, drawCards, gainLife, lifeGainedThisTurn, log, moveCard, playerName, shuffle, tokenDef } from "../ops.ts";
 import { possibleTargets, type TargetSpec } from "../targets.ts";
 import { isTwoHeaded } from "../teams.ts";
-import type { CardInstance, GameState } from "../types.ts";
+import type { CardInstance, GameState, Target } from "../types.ts";
 import { alive, choose, karoo, levelUp, classLevel, make, phaseOut, reanimate, self, spell, targetCard } from "./lib/index.ts";
 
 const SPAWN = tokenDef("Eldrazi Spawn", "Token Creature — Eldrazi Spawn", 0, 1, [], [], "Sacrifice this creature: Add {C}.");
@@ -30,16 +30,6 @@ const once = (state: GameState, me: CardInstance, key: string) => {
 const countersOnMe: TriggeredAbility["condition"] = (_db, _s, me, e) => e.iid === me.iid && e.from === "+1/+1";
 
 /** Détruire un artefact ou un enchantement ciblé (choisi à la résolution, défense talismanique respectée). */
-function destroyArtifactOrEnchantment(db: CardDb, state: GameState, player: number, source: string | undefined, label: string) {
-  const spec: TargetSpec = { kind: "artifactOrEnchantment", label };
-  const opts = possibleTargets(state, db, spec, player, source).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
-  opts.sort((a, b) => Number(state.cards[a].controller === player) - Number(state.cards[b].controller === player));
-  choose(state, player, `${label} : détruire quel artefact ou enchantement ?`, opts, 1, 1, "laDestroy");
-}
-defineChoice("laDestroy", (db, state, _p, answer) => {
-  const iid = answer.iids?.[0];
-  if (iid) destroy(state, db, iid);
-});
 
 /** Met les cartes au-dessous de la bibliothèque dans un ordre aléatoire. */
 function bottomRandom(state: GameState, player: number, cards: string[]) {
@@ -255,6 +245,11 @@ defineChoice("laPhase", (_db, state, player, answer) => {
   phaseOut(state, player, [...new Set([...ids, ...attached])]);
 });
 
+/** Détruit la cible (artefact ou enchantement) si elle est encore sur le champ de bataille. */
+function destroyTarget(db: CardDb, state: GameState, t: Target | undefined) {
+  const iid = t?.kind === "card" ? t.iid : undefined;
+  if (iid && state.cards[iid]?.zone === "battlefield") destroy(state, db, iid);
+}
 const AUTUMN = ["Deux marqueurs +1/+1 sur Knight of Autumn", "Détruire un artefact ou un enchantement", "Gagner 4 PV"];
 defineCard("Knight of Autumn", {
   complete: true,
@@ -263,21 +258,16 @@ defineCard("Knight of Autumn", {
       label: "Arrive : choisir un effet",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const foe = state.battlefield.some((i) => state.cards[i].controller !== controller && (isArtifact(cardData(db, state.cards[i])) || isEnchantment(cardData(db, state.cards[i]))));
-        const order = foe ? [1, 0, 2] : [0, 2, 1];
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Knight of Autumn : quel effet ?", modes: order.map((k) => AUTUMN[k]), key: "laAutumn", data: { order, iid: source?.iid } });
+      modes: [{ name: AUTUMN[0] }, { name: AUTUMN[1], targets: [{ kind: "artifactOrEnchantment", label: "Cible : un artefact ou un enchantement à détruire" }] }, { name: AUTUMN[2] }],
+      resolve: ({ db, state, controller, source, item, targets }) => {
+        const k = item.data?.mode;
+        if (k === 0) counter(state, source?.iid, 2);
+        else if (k === 1) destroyTarget(db, state, targets[0]);
+        else if (k === 2) gainLife(state, controller, 4);
       },
     },
   ],
 });
-defineChoice("laAutumn", (db, state, player, answer, data) => {
-  const k = (data.order as number[])[answer.mode ?? 0];
-  if (k === 0) counter(state, data.iid as string, 2);
-  else if (k === 1) destroyArtifactOrEnchantment(db, state, player, data.iid as string, "Knight of Autumn");
-  else gainLife(state, player, 4);
-});
-
 const ELDER = ["Détruire un artefact ou un enchantement", "Regarder cinq cartes : un terrain en jeu engagé", "Gagner 4 PV"];
 defineCard("Silverback Elder", {
   complete: true,
@@ -286,19 +276,15 @@ defineCard("Silverback Elder", {
       label: "Tu lances un sort de créature : choisir un effet",
       event: "cast",
       condition: (db, state, me, e) => e.player === me.controller && !!e.iid && !!state.cards[e.iid] && isCreature(cardData(db, state.cards[e.iid])),
-      resolve: ({ db, state, controller, source }) => {
-        const foe = state.battlefield.some((i) => state.cards[i].controller !== controller && (isArtifact(cardData(db, state.cards[i])) || isEnchantment(cardData(db, state.cards[i]))));
-        const order = foe ? [0, 1, 2] : [1, 2, 0];
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Silverback Elder : quel effet ?", modes: order.map((k) => ELDER[k]), key: "laElder", data: { order, iid: source?.iid } });
+      modes: [{ name: ELDER[0], targets: [{ kind: "artifactOrEnchantment", label: "Cible : un artefact ou un enchantement à détruire" }] }, { name: ELDER[1] }, { name: ELDER[2] }],
+      resolve: ({ db, state, controller, item, targets }) => {
+        const k = item.data?.mode;
+        if (k === 0) destroyTarget(db, state, targets[0]);
+        else if (k === 1) lookAndPut(db, state, controller, 5, "land", "Silverback Elder");
+        else if (k === 2) gainLife(state, controller, 4);
       },
     },
   ],
-});
-defineChoice("laElder", (db, state, player, answer, data) => {
-  const k = (data.order as number[])[answer.mode ?? 0];
-  if (k === 0) destroyArtifactOrEnchantment(db, state, player, data.iid as string, "Silverback Elder");
-  else if (k === 1) lookAndPut(db, state, player, 5, "land", "Silverback Elder");
-  else gainLife(state, player, 4);
 });
 
 defineCard("Druid of Purification", {

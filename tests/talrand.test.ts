@@ -286,12 +286,13 @@ describe("deck Talrand", () => {
     expect(s.stack.at(-1)?.targets).toEqual([card(elf)]);
     s = settle(s);
     expect(hasKeyword(cards, s, s.cards[elf], "Flying")).toBe(true);
-    // Mode surveillance : pas de cible.
+    // Mode surveillance : pas de cible. Sans aucune créature, le mode « vol » ne peut pas être choisi (pas de cible) :
+    // la surveillance est choisie d'office.
     let t = ready();
     for (let i = 0; i < 2; i++) take(t, 0, "Island", "battlefield");
     const n2 = take(t, 0, "Ni'Var Science Academy", "hand");
     t = enterRaw(t, n2);
-    t = answer(t, { mode: 1 });
+    expect(t.stack.at(-1)?.label).toContain("Surveillance 1");
     t = untilChoice(t);
     expect(t.pending?.kind).toBe("choosePermanents");
     expect((t.pending as { key: string }).key).toBe("tlSurveil1");

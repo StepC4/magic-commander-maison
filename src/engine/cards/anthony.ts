@@ -384,26 +384,23 @@ defineCard("Hullbreaker Horror", {
       label: "Tu lances un sort : renvoyer jusqu'à un sort adverse ou un permanent non-terrain",
       event: "cast",
       condition: (_db, _s, me, e) => e.player === me.controller,
-      resolve: ({ state, controller }) =>
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Hullbreaker Horror : choisis jusqu'à un mode", modes: ["Rien", "Renvoyer un sort que tu ne contrôles pas", "Renvoyer un permanent non-terrain"], key: "hullbreakerMode", data: {} }),
+      modes: [
+        { name: "Renvoyer un sort ciblé que tu ne contrôles pas dans la main de son propriétaire", targets: [{ kind: "spell", label: "Cible : un sort que tu ne contrôles pas", where: (state, _db, iid, src) => state.stack.some((s) => s.iid === iid && !s.ability && s.controller !== state.cards[src ?? ""]?.controller) }] },
+        { name: "Renvoyer un permanent non-terrain ciblé dans la main de son propriétaire", targets: [{ kind: "nonlandPermanent", label: "Cible : un permanent non-terrain" }] },
+      ],
+      modeCount: { min: 0, max: 1 },
+      resolve: ({ state, item, targets }) => {
+        const iid = targetCard(targets[0]);
+        if (!iid) return;
+        if (item.data?.mode === 0) {
+          if (state.cards[iid]?.zone !== "stack") return;
+          moveCard(state, iid, "hand");
+          log(state, `${state.cards[iid].name} retourne dans la main de ${playerName(state, state.cards[iid].owner)}.`);
+        } else if (item.data?.mode === 1) bounceToHand(state, iid);
+      },
     },
   ],
 });
-defineChoice("hullbreakerMode", (db, state, player, answer) => {
-  if (answer.mode === 1) {
-    const spells = state.stack.filter((s) => s.iid && !s.ability && s.controller !== player).map((s) => s.iid!);
-    choose(state, player, "Hullbreaker Horror : quel sort renvoyer dans la main de son propriétaire ?", spells, 1, 1, "hullbreakerSpell");
-  } else if (answer.mode === 2) {
-    choose(state, player, "Hullbreaker Horror : quel permanent non-terrain renvoyer dans la main ?", targetOptions(db, state, { kind: "nonlandPermanent", label: "" }, player), 1, 1, "bounceAny");
-  }
-});
-defineChoice("hullbreakerSpell", (_db, state, _p, answer) => {
-  const iid = answer.iids?.[0];
-  if (!iid || state.cards[iid]?.zone !== "stack") return;
-  moveCard(state, iid, "hand");
-  log(state, `${state.cards[iid].name} retourne dans la main de ${playerName(state, state.cards[iid].owner)}.`);
-});
-defineChoice("bounceAny", (_db, state, _p, answer) => bounceToHand(state, answer.iids?.[0]));
 
 defineCard("Agate Instigator", {
   complete: true,

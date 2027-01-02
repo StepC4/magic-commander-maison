@@ -3,6 +3,7 @@
 // aller au cimetière), protection contre les Vampires (characteristics.ts), flash pendant l'étape de fin adverse (Final-Word
 // Phantom, game/costs.ts), Drumbellower (game/turns.ts), Faithbound Judge et Nimbus Maze (characteristics.ts, game/lands.ts),
 // « ciblée pour la première fois ce tour » (events.ts), force du permanent sacrifié en coût (game/abilities.ts).
+import { isValidTarget } from "../targets.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, type SpellScript, type TriggeredAbility, type StaticAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isEnchantment, isInstant, isLand, isLegendary, isPlaneswalker, isSorcery, power, subtypes } from "../characteristics.ts";
@@ -11,7 +12,7 @@ import { castWithoutPaying, counterItem } from "../game.ts";
 import { addCounters, drawCards, gainLife, log, mill, moveCard, playerName, shuffle, tokenDef } from "../ops.ts";
 import { isOpponent } from "../teams.ts";
 import type { CardInstance, GameState, StackItem } from "../types.ts";
-import { alive, choose, delay, make, self, spell, targetCard } from "./lib/base.ts";
+import { alive, choose, delay, make, self, spell, targetCard, modeVia } from "./lib/base.ts";
 import { copyTokens } from "./lib/actions.ts";
 import { convoke } from "./lib/keywords.ts";
 import { counterUnlessPays, enterAsCopy, targetSpellItem } from "./lib/common.ts";
@@ -95,8 +96,8 @@ defineCard("Ao, the Dawn Sky", {
       event: "dies",
       fromGraveyard: true,
       condition: self,
-      resolve: ({ state, controller }) =>
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Ao, the Dawn Sky", modes: ["Mettre en jeu des permanents parmi les sept du dessus (valeur de mana totale 4 au plus)", "Deux marqueurs +1/+1 sur chacune de tes créatures et véhicules"], key: "milAo", data: {} }),
+      modes: [{ name: "Mettre en jeu des permanents parmi les sept du dessus (valeur de mana totale 4 au plus)" }, { name: "Deux marqueurs +1/+1 sur chacune de tes créatures et véhicules" }],
+      resolve: modeVia("milAo"),
     },
   ],
 });
@@ -200,25 +201,22 @@ defineCard("Dreamshackle Geist", {
       label: "Début du combat : engager une créature, ou l'empêcher de se dégager",
       event: "beginCombat",
       condition: (_db, _s, me, e) => e.player === me.controller,
-      resolve: ({ state, controller }) =>
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Dreamshackle Geist", modes: ["Engager une créature ciblée", "La créature ciblée ne se dégage pas à la prochaine étape de dégagement", "Aucun"], key: "milGeist", data: {} }),
+      modes: [
+        { name: "Engager une créature ciblée", targets: [{ kind: "creature", label: "Cible : une créature à engager" }] },
+        { name: "La créature ciblée ne se dégage pas à la prochaine étape de dégagement de son contrôleur", targets: [{ kind: "creature", label: "Cible : une créature qui ne se dégagera pas" }] },
+      ],
+      modeCount: { min: 0, max: 1 },
+      resolve: ({ state, item, targets }) => {
+        const mode = item.data?.mode;
+        const c = alive(state, targetCard(targets[0]));
+        if (!c || (mode !== 0 && mode !== 1)) return;
+        if (mode === 0) c.tapped = true;
+        else c.frozen = true;
+        log(state, `Dreamshackle Geist : ${c.name} ${mode === 0 ? "est engagée" : "ne se dégagera pas la prochaine fois"}.`);
+      },
     },
   ],
 });
-defineChoice("milGeist", (db, state, player, answer) => {
-  const mode = answer.mode ?? 2;
-  if (mode > 1) return;
-  const all = creatureIds(db, state).sort((a, b) => Number(state.cards[a].controller === player) - Number(state.cards[b].controller === player));
-  if (all.length) choose(state, player, mode === 0 ? "Quelle créature engager ?" : "Quelle créature ne se dégagera pas ?", all, 0, 1, "milGeistPick", { mode });
-});
-defineChoice("milGeistPick", (_db, state, _p, answer, data) => {
-  const c = alive(state, answer.iids?.[0]);
-  if (!c) return;
-  if (data.mode === 0) c.tapped = true;
-  else c.frozen = true;
-  log(state, `Dreamshackle Geist : ${c.name} ${data.mode === 0 ? "est engagée" : "ne se dégagera pas la prochaine fois"}.`);
-});
-
 defineCard("Drogskol Reaver", {
   complete: true,
   triggered: [{ label: "Tu gagnes des PV : piocher une carte", event: "lifeGained", condition: (_db, _s, me, e) => e.player === me.controller, resolve: ({ state, controller }) => void drawCards(state, controller, 1) }],
@@ -334,34 +332,33 @@ defineCard("Kairi, the Swirling Sky", {
       event: "dies",
       fromGraveyard: true,
       condition: self,
-      resolve: ({ state, controller }) =>
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Kairi, the Swirling Sky", modes: ["Renvoyer des permanents non-terrain (valeur de mana totale 6 au plus)", "Meuler six cartes puis reprendre deux éphémères ou rituels"], key: "milKairi", data: {} }),
+      modes: [
+        {
+          name: "Renvoyer des permanents non-terrain ciblés (valeur de mana totale 6 au plus) dans la main de leur propriétaire",
+          anyTargets: {
+            spec: { kind: "nonlandPermanent", label: "Cible : un permanent non-terrain" },
+            prompt: "Kairi : choisis les permanents non-terrain à renvoyer (valeur de mana totale 6 au plus, autant que tu veux).",
+            check: (db, state, iids) => (iids.reduce((n, i) => n + cardData(db, state.cards[i]).cmc, 0) > 6 ? "Valeur de mana totale de 6 au plus." : null),
+          },
+        },
+        { name: "Meuler six cartes, puis reprendre jusqu'à deux éphémères et/ou rituels de ton cimetière" },
+      ],
+      resolve: ({ db, state, controller, item, targets }) => {
+        if (item.data?.mode === 1) {
+          mill(state, controller, 6);
+          const ok = state.players[controller].graveyard.filter((i) => isInstant(cardData(db, state.cards[i])) || isSorcery(cardData(db, state.cards[i])));
+          if (ok.length) choose(state, controller, "Kairi : jusqu'à deux éphémères ou rituels à reprendre en main.", ok, 0, 2, "milKairiBack");
+          return;
+        }
+        for (const t of targets) {
+          const c = alive(state, targetCard(t));
+          if (!c || !isValidTarget(state, db, { kind: "nonlandPermanent", label: "" }, t, controller, item.source)) continue;
+          moveCard(state, c.iid, "hand");
+          log(state, `${c.name} retourne dans la main de son propriétaire.`);
+        }
+      },
     },
   ],
-});
-defineChoice("milKairi", (db, state, player, answer) => {
-  if (answer.mode === 1) {
-    mill(state, player, 6);
-    const ok = state.players[player].graveyard.filter((i) => isInstant(cardData(db, state.cards[i])) || isSorcery(cardData(db, state.cards[i])));
-    if (ok.length) choose(state, player, "Kairi : jusqu'à deux éphémères ou rituels à reprendre en main.", ok, 0, 2, "milKairiBack");
-    return;
-  }
-  kairiPick(db, state, player, 6);
-});
-function kairiPick(db: CardDb, state: GameState, player: number, left: number) {
-  const ok = state.battlefield.filter((i) => {
-    const t = cardData(db, state.cards[i]);
-    return !isLand(t) && t.cmc <= left;
-  });
-  ok.sort((a, b) => Number(state.cards[a].controller === player) - Number(state.cards[b].controller === player));
-  if (ok.length) choose(state, player, `Kairi : un permanent non-terrain à renvoyer (valeur de mana ${left} au plus, ou aucun).`, ok, 0, 1, "milKairiBounce", { left });
-}
-defineChoice("milKairiBounce", (db, state, player, answer, data) => {
-  const iid = answer.iids?.[0];
-  if (!iid || !alive(state, iid)) return;
-  const cmc = cardData(db, state.cards[iid]).cmc;
-  moveCard(state, iid, "hand");
-  kairiPick(db, state, player, (data.left as number) - cmc);
 });
 defineChoice("milKairiBack", (_db, state, _p, answer) => {
   for (const iid of answer.iids ?? []) if (state.cards[iid]?.zone === "graveyard") moveCard(state, iid, "hand");

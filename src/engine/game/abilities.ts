@@ -2,7 +2,7 @@
 import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { loyaltyGain } from "../ops.ts";
 import { type ActivatedAbility, scriptFor, emblemAbility, costOf, defineChoice } from "../cardScripts.ts";
-import { subtypes, abilitiesLost, hasCreatureType, cardData, grantsFor, battlefieldOf, isCreature, hasKeyword, power, isLand, isPlaneswalker } from "../characteristics.ts";
+import { subtypes, abilitiesLost, hasCreatureType, cardData, grantsFor, battlefieldOf, isCreature, hasKeyword, power, isLand, isPlaneswalker, nameOf } from "../characteristics.ts";
 import { kopalaTax } from "../ward.ts";
 import { emit } from "../events.ts";
 import { parseCost } from "../mana.ts";
@@ -66,7 +66,7 @@ function marvinAbilities(db: CardDb, state: GameState, inst: CardInstance): { ab
   for (const o of battlefieldOf(state, inst.controller)) {
     if (o.iid === inst.iid || o.isToken || abilitiesLost(db, state, o) || !isCreature(cardData(db, o))) continue;
     const card = cardData(db, o);
-    if (card.name === "Marvin, Murderous Mimic") continue;
+    if (nameOf(db, o) === nameOf(db, inst)) continue;
     scriptFor(db, card).activated.forEach((ab, i) => {
       if ((ab.zone ?? "battlefield") === "battlefield" && !ab.isMana) out.push({ ab, key: `${o.name}#n${i}` });
     });

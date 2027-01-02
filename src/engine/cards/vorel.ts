@@ -259,28 +259,17 @@ defineCard("Energy Chamber", {
       label: "Entretien : un marqueur +1/+1 sur un artefact-créature, ou un marqueur de charge sur un artefact non-créature",
       event: "upkeep",
       condition: yours,
-      resolve: ({ db, state, controller }) => {
-        const creatures = state.battlefield.filter((i) => isArtifact(cardData(db, state.cards[i])) && isCreature(cardData(db, state.cards[i])));
-        const others = state.battlefield.filter((i) => isArtifact(cardData(db, state.cards[i])) && !isCreature(cardData(db, state.cards[i])));
-        const modes: string[] = [];
-        if (creatures.length) modes.push("Un marqueur +1/+1 sur un artefact-créature");
-        if (others.length) modes.push("Un marqueur de charge sur un artefact non-créature");
-        if (!modes.length) return;
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Energy Chamber : choisis un mode.", modes, key: "voChamberMode", data: { creatures, others, first: creatures.length ? "creature" : "other", two: modes.length === 2 } });
+      modes: [
+        { name: "Un marqueur +1/+1 sur un artefact-créature ciblé", targets: [{ kind: "artifact", label: "Cible : un artefact-créature", where: (state, db, iid) => isCreature(cardData(db, state.cards[iid])) }] },
+        { name: "Un marqueur de charge sur un artefact non-créature ciblé", targets: [{ kind: "artifact", label: "Cible : un artefact non-créature", where: (state, db, iid) => !isCreature(cardData(db, state.cards[iid])) }] },
+      ],
+      resolve: ({ state, item, targets }) => {
+        const t = alive(state, targetCard(targets[0]));
+        if (t && (item.data?.mode === 0 || item.data?.mode === 1)) addCounters(state, t.iid, item.data.mode === 0 ? "+1/+1" : "charge", 1);
       },
     },
   ],
 });
-defineChoice("voChamberMode", (_db, state, player, answer, data) => {
-  const mode = data.two ? (answer.mode === 0 ? "creature" : "other") : (data.first as string);
-  const options = (mode === "creature" ? data.creatures : data.others) as string[];
-  choose(state, player, mode === "creature" ? "Energy Chamber : sur quel artefact-créature mettre un marqueur +1/+1 ?" : "Energy Chamber : sur quel artefact non-créature mettre un marqueur de charge ?", options, 1, 1, "voChamberTarget", { mode });
-});
-defineChoice("voChamberTarget", (_db, state, _p, answer, data) => {
-  const t = alive(state, answer.iids?.[0]);
-  if (t) addCounters(state, t.iid, data.mode === "creature" ? "+1/+1" : "charge", 1);
-});
-
 defineCard("Illusionist's Bracers", {
   complete: true, // Équipement {3} : géré par le moteur
   triggered: [

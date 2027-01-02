@@ -320,7 +320,16 @@ defineCard("Dread Presence", {
       label: "Un Marais à toi arrive : pioche et perds 1 PV, ou 2 blessures et gagne 2 PV",
       event: "etb",
       condition: (db, state, me, e) => !!e.iid && state.cards[e.iid]?.controller === me.controller && hasLandType(db, state, state.cards[e.iid], "Swamp"),
-      resolve: ({ state, controller, source }) => void ask(state, { kind: "chooseMode", player: controller, prompt: "Dread Presence : quel effet ?", modes: ["Piocher une carte et perdre 1 PV", "2 blessures à n'importe quelle cible et gagner 2 PV"], key: "wgDread", data: { source: source?.iid } }),
+      modes: [{ name: "Piocher une carte et perdre 1 PV" }, { name: "2 blessures à n'importe quelle cible et gagner 2 PV", targets: [{ kind: "any", label: "Cible : n'importe quelle cible (2 blessures)" }] }],
+      resolve: ({ db, state, controller, source, item, targets }) => {
+        if (item.data?.mode === 0) {
+          drawCards(state, controller, 1);
+          loseLife(state, controller, 1);
+        } else if (item.data?.mode === 1) {
+          if (targets[0]) dealDamage(state, db, source ?? null, targets[0], 2);
+          gainLife(state, controller, 2);
+        }
+      },
     },
   ],
 });
@@ -335,21 +344,6 @@ function anyTargets(db: CardDb, state: GameState, player: number): { t: Target; 
   const mine = (t: Target) => (t.kind === "player" ? !isOpponent(state, player, t.player) : t.kind === "card" && state.cards[t.iid].controller === player);
   return out.sort((a, b) => Number(mine(a.t)) - Number(mine(b.t)));
 }
-defineChoice("wgDread", (db, state, player, answer, data) => {
-  if ((answer.mode ?? 0) === 0) {
-    drawCards(state, player, 1);
-    loseLife(state, player, 1);
-    return;
-  }
-  const opts = anyTargets(db, state, player);
-  ask(state, { kind: "chooseMode", player, prompt: "Dread Presence : 2 blessures à quelle cible ?", modes: opts.map((o) => o.label), key: "wgDreadHit", data: { source: data.source, targets: opts.map((o) => o.t) } });
-});
-defineChoice("wgDreadHit", (db, state, player, answer, data) => {
-  const t = (data.targets as Target[])[answer.mode ?? 0];
-  if (t) dealDamage(state, db, state.cards[data.source as string] ?? null, t, 2);
-  gainLife(state, player, 2);
-});
-
 defineCard("Dryad of the Ilysian Grove", { complete: true }); // terrain en plus : texte ; tous les types : characteristics.ts
 
 defineCard("Emeritus of Abundance // Regrowth", {

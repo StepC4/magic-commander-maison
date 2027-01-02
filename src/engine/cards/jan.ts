@@ -4,6 +4,7 @@
 //   « tokenCreated » (un jeton est créé) et « sacrificed » (un permanent est sacrifié) pour Mirkwood Bats ;
 // - game.ts / characteristics.ts : Nim Deathmantle (la créature équipée est un Zombie noir tant qu'elle reste équipée) ;
 // - targets.ts : cible « artefact dans un cimetière ou sur le champ de bataille » (Daretti, Ingenious Iconoclast).
+import { chosenModes } from "../events.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, type ActivatedAbility, type AdditionalCost, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, power } from "../characteristics.ts";
@@ -395,6 +396,7 @@ defineChoice("nimReturn", (db, state, player, answer, data) => {
   }
 });
 
+const BMC_PARTS = ["Vendre de la contrebande (Trésor, −1 PV)", "Acheter des informations (piocher, −2 PV)", "Engager un mercenaire (Métamorphe 3/2, −3 PV)"];
 defineCard("Black Market Connections", {
   complete: true,
   triggered: [
@@ -402,26 +404,14 @@ defineCard("Black Market Connections", {
       label: "Début de ta première phase principale : choisir un ou plusieurs modes",
       event: "mainPhase",
       condition: (_db, _s, me, e) => e.player === me.controller,
-      resolve: ({ state, controller }) =>
-        ask(state, {
-          kind: "chooseMode",
-          player: controller,
-          prompt: "Black Market Connections : choisis un ou plusieurs modes",
-          modes: BMC_MODES.map((m) => m.label),
-          key: "blackMarket",
-          data: { checks: BMC_PARTS, masks: BMC_MODES.map((m) => m.mask) },
-        }),
+      modes: BMC_PARTS.map((name) => ({ name })),
+      modeCount: { min: 1, max: 3 },
+      resolve: ({ state, controller, item }) => blackMarket(state, controller, chosenModes(item).reduce((m, k) => m | (1 << k), 0)),
     },
   ],
 });
 // Les sept combinaisons d'un ou plusieurs des trois modes.
-const BMC_PARTS = ["Vendre de la contrebande (Trésor, −1 PV)", "Acheter des informations (piocher, −2 PV)", "Engager un mercenaire (Métamorphe 3/2, −3 PV)"];
-const BMC_MODES = Array.from({ length: 7 }, (_, i) => {
-  const mask = i + 1;
-  return { mask, label: BMC_PARTS.filter((_p, k) => mask & (1 << k)).join(" + ") };
-});
-defineChoice("blackMarket", (_db, state, player, answer) => {
-  const mask = BMC_MODES[answer.mode ?? 0]?.mask ?? 1;
+function blackMarket(state: GameState, player: number, mask: number) {
   if (mask & 1) {
     createTreasures(state, player, 1);
     loseLife(state, player, 1);
@@ -434,7 +424,7 @@ defineChoice("blackMarket", (_db, state, player, answer) => {
     make(state, player, MERCENARY);
     loseLife(state, player, 3);
   }
-});
+}
 
 defineCard("Bastion of Remembrance", {
   complete: true,

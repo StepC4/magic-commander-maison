@@ -1,7 +1,7 @@
 // Moteur : actions basées sur l'état et départ d'un joueur.
 import type { CardDb } from "../../shared/cards.ts";
 import { scriptFor } from "../cardScripts.ts";
-import { cardData, isCreature, toughness, hasKeyword, isPlaneswalker, isBattle, isSiege, withStaticScope, isLegendary, isRingBearer, isSliverCard, battlefieldOf, protectedFrom, hasCreatureType } from "../characteristics.ts";
+import { cardData, isCreature, toughness, hasKeyword, isPlaneswalker, isBattle, isSiege, withStaticScope, isLegendary, isRingBearer, isSliverCard, battlefieldOf, protectedFrom, hasCreatureType, nameOf } from "../characteristics.ts";
 import { regenerate, moveCard, log, livingPlayers, nextPlayer, cantLose, umbraSaves, playerName, createToken, tokenDef, sacrifice } from "../ops.ts";
 import { keywordTrigger } from "../events.ts";
 import { defaultProtector, hasValidProtector, protectorOptions } from "../battles.ts";
@@ -173,8 +173,26 @@ function checkGrafted(state: GameState) {
   }
 }
 
+/** « As this Equipment becomes attached to a creature » (Psychic Paper) : le choix se fait dès qu'il est attaché à un nouveau permanent. */
+function checkAttachChoices(db: CardDb, state: GameState) {
+  for (const iid of state.battlefield) {
+    const inst = state.cards[iid];
+    if (!inst) continue;
+    if (!inst.attachedTo) {
+      delete inst.attachSeen;
+      continue;
+    }
+    if (inst.attachSeen === inst.attachedTo) continue;
+    const host = state.cards[inst.attachedTo];
+    const hook = scriptFor(db, cardData(db, inst)).attached;
+    inst.attachSeen = inst.attachedTo;
+    if (hook && host?.zone === "battlefield" && !abilitiesLost(db, state, inst)) hook(db, state, inst, host);
+  }
+}
+
 export function checkStateBased(db: CardDb, state: GameState) {
   checkGrafted(state);
+  checkAttachChoices(db, state);
   let changed = true;
   let guard = 0;
   while (changed && guard++ < 20) {
@@ -288,7 +306,7 @@ export function checkStateBased(db: CardDb, state: GameState) {
       // Nom réel de la carte : une copie (Phyrexian Metamorph…) porte le nom de ce qu'elle copie,
       // sauf Sakashima the Impostor et Chameleon, Master of Disguise (leur nom est imposé).
       const forced = ["Sakashima the Impostor", "Chameleon, Master of Disguise"].find((n) => inst.mutatedNames?.includes(n));
-      const key = `${inst.controller}:${forced ?? inst.psychicName ?? cardData(db, inst).name}`;
+      const key = `${inst.controller}:${forced ?? nameOf(db, inst)}`;
       if (seen.has(key)) {
         moveCard(state, iid, "graveyard");
         log(state, `${cardData(db, inst).name} : règle des légendes, l'ancien exemplaire va au cimetière.`);
@@ -440,7 +458,7 @@ function syncHostEffects(db: CardDb, state: GameState) {
       .filter((e) => !!e.fx);
     const duty = host.dutyBy !== undefined && (host.counters.duty ?? 0) > 0 ? host.dutyBy : undefined;
     // Mocking Doppelganger : « les autres créatures du même nom sont provoquées ».
-    const mocker = mockers.find((o) => o.iid !== iid && !o.suppressed && o.controller !== host.controller && cardData(db, o).name === cardData(db, host).name);
+    const mocker = mockers.find((o) => o.iid !== iid && !o.suppressed && o.controller !== host.controller && nameOf(db, o) === nameOf(db, host));
     const goad = effects.find((e) => e.fx!.goad) ?? (mocker ? { aura: mocker, fx: { goad: true } } : undefined) ?? (duty !== undefined ? { aura: { controller: duty } as CardInstance, fx: { goad: true } } : undefined);
     if (goad) {
       if (host.goadedBy === undefined || host.auraGoad) {

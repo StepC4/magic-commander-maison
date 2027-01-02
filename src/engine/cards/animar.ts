@@ -246,28 +246,25 @@ defineCard("Aether Channeler", {
       label: "Choisir un mode : Oiseau, renvoyer un permanent ou piocher",
       event: "etb",
       condition: self,
-      resolve: ({ state, controller, source }) =>
-        ask(state, {
-          kind: "chooseMode",
-          player: controller,
-          prompt: "Aether Channeler : choisis un mode.",
-          modes: ["Créer un Oiseau 1/1 volant", "Renvoyer un autre permanent non-terrain dans la main de son propriétaire", "Piocher une carte"],
-          key: "channeler",
-          data: { iid: source?.iid },
-        }),
+      modes: [
+        { name: "Créer un Oiseau 1/1 volant" },
+        { name: "Renvoyer un autre permanent non-terrain ciblé dans la main de son propriétaire", targets: [{ kind: "nonlandPermanent", label: "Cible : un autre permanent non-terrain", where: (_s, _db, iid, src) => iid !== src }] },
+        { name: "Piocher une carte" },
+      ],
+      resolve: ({ state, controller, item, targets }) => {
+        const mode = item.data?.mode;
+        if (mode === 0) {
+          createToken(state, controller, BIRD, 1);
+          log(state, `${playerName(state, controller)} crée un Oiseau 1/1 volant.`);
+        } else if (mode === 1) {
+          const t = alive(state, targetCard(targets[0]));
+          if (!t) return;
+          moveCard(state, t.iid, "hand");
+          log(state, `${t.name} retourne dans la main de son propriétaire.`);
+        } else if (mode === 2) drawCards(state, controller, 1);
+      },
     },
   ],
-});
-
-defineChoice("channeler", (db, state, player, answer, data) => {
-  const mode = answer.mode ?? 0;
-  if (mode === 0) {
-    createToken(state, player, BIRD, 1);
-    log(state, `${playerName(state, player)} crée un Oiseau 1/1 volant.`);
-  } else if (mode === 1) {
-    const options = state.battlefield.filter((i) => i !== data.iid && !isLand(cardData(db, state.cards[i])) && isValidTarget(state, db, { kind: "nonlandPermanent", label: "" }, { kind: "card", iid: i }, player, data.iid as string));
-    choose(state, player, "Aether Channeler : quel permanent renvoyer dans la main de son propriétaire ?", options, 1, 1, "bounceToHand");
-  } else drawCards(state, player, 1);
 });
 
 defineCard("Ancestral Statue", {
