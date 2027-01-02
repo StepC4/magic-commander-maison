@@ -12,6 +12,7 @@ import type { CardInstance, GameState } from "../types.ts";
 import { possibleTargets, type TargetSpec } from "../targets.ts";
 import { alive, choose, make, self, spell, targetCard } from "./lib/base.ts";
 import { reanimate } from "./lib/zones.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const KNIGHT = tokenDef("Knight", "Token Creature — Knight", 2, 2, ["W"]);
 const KNIGHT_V = tokenDef("Knight", "Token Creature — Knight", 2, 2, ["W"], ["Vigilance"], "Vigilance");
@@ -427,11 +428,8 @@ function vondamFalls(event: "dies" | "leaves"): TriggeredAbility {
     event,
     fromGraveyard: true,
     condition: (db, state, me, e) => e.iid === me.iid && !!e.snapshot && (event === "dies" || e.from === "exile") && power(db, state, e.snapshot) >= 4,
-    resolve: ({ db, state, controller, source }) => {
-      // Les permanents adverses d'abord ; « jusqu'à un » : on peut n'en choisir aucun.
-      const options = legal(db, state, "nonlandPermanent", controller, source?.iid ?? "").sort((x, y) => Number(state.cards[x].controller === controller) - Number(state.cards[y].controller === controller));
-      if (options.length) choose(state, controller, "Syr Vondam : détruire jusqu'à un permanent non-terrain", options, 0, 1, "jabVondam");
-    },
+    anyTargets: { spec: { kind: "nonlandPermanent", label: "Cible : un permanent non-terrain" }, prompt: "Syr Vondam : détruire jusqu'à un permanent non-terrain", max: 1 },
+    resolve: viaChoice("jabVondam"),
   };
 }
 defineChoice("jabVondam", (db, state, player, answer) => {

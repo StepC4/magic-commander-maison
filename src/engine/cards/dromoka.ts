@@ -10,6 +10,7 @@ import { addCounters, createToken, dealDamage, destroy, drawCards, log, moveCard
 import { isOpponent } from "../teams.ts";
 import type { GameState, CardInstance } from "../types.ts";
 import { alive, choose, createTreasures, creaturesOf, modalSpell, putOnto, reanimate, self, spell, targetCard, targetOptions, warpSpell } from "./lib/index.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -450,11 +451,8 @@ defineCard("Abstergo Entertainment", {
     {
       label: "{3}, {T}, exiler Abstergo Entertainment : reprendre en main jusqu'à une carte historique de ton cimetière, puis exiler tous les cimetières",
       cost: { mana: "{3}", tap: true, exileSelf: true },
-      resolve: ({ db, state, controller }) => {
-        const options = state.players[controller].graveyard.filter((i) => isHistoric(db, state.cards[i]));
-        if (!options.length) return exileGraveyards(state);
-        choose(state, controller, "Abstergo Entertainment : une carte historique de ton cimetière à reprendre en main (ou aucune).", options, 0, 1, "drAbstergo", {});
-      },
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : une carte historique de ton cimetière", where: (s, d, iid) => isHistoric(d, s.cards[iid]) }, prompt: "Abstergo Entertainment : une carte historique de ton cimetière à reprendre en main (ou aucune).", max: 1 },
+      resolve: viaChoice("drAbstergo"),
     },
   ],
 });

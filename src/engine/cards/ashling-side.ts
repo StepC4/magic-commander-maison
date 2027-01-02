@@ -1,6 +1,7 @@
 // Sideboard de la liste « Ashling, the Limitless » (ajout du 2026-12-22).
 // Règles ajoutées au moteur : mana de Jegantha qui ne paie pas le générique (costs.ts, lands.ts : "nogeneric"),
 // Tornado Elemental (combat.ts : répartir comme s'il n'était pas bloqué).
+import type { GameEvent } from "../cardScripts.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, type ActivatedAbility, type SpellScript } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, hasKeyword, isCreature, isLand, power, toughness } from "../characteristics.ts";
@@ -502,11 +503,19 @@ defineCard("Riveteers Ascendancy", {
       label: "Tu sacrifies une créature : tu peux en ramener une de valeur inférieure",
       event: "sacrificed",
       condition: (db, state, me, e) => e.player === me.controller && !!e.snapshot && isCreature(cardData(db, e.snapshot)) && me.activations.ascendancy !== state.turn,
-      resolve: ({ db, state, controller, source, event }) => {
+      anyTargets: {
+        spec: { kind: "yourGraveyardCard", label: "Cible : une carte de créature de ton cimetière, de valeur inférieure" },
+        specFor: (item) => {
+          const snap = ((item.data?.event as GameEvent | undefined))?.snapshot;
+          return { kind: "yourGraveyardCard", label: "Cible : une carte de créature de ton cimetière, de valeur inférieure", where: (s, d, iid) => !!snap && isCreature(cardData(d, s.cards[iid])) && cardData(d, s.cards[iid]).cmc < cardData(d, snap).cmc };
+        },
+        prompt: "Riveteers Ascendancy : quelle créature ramener ? (aucune = non)",
+        max: 1,
+      },
+      resolve: (ctx) => {
+        const { state, source, event } = ctx;
         if (!source || !event.snapshot || state.cards[source.iid]?.activations.ascendancy === state.turn) return;
-        const mv = cardData(db, event.snapshot).cmc;
-        const opts = state.players[controller].graveyard.filter((i) => isCreature(cardData(db, state.cards[i])) && cardData(db, state.cards[i]).cmc < mv);
-        choose(state, controller, "Riveteers Ascendancy : quelle créature ramener ? (aucune = non)", opts, 0, 1, "asAscend", { src: source.iid });
+        viaChoice("asAscend", () => ({ src: source.iid }))(ctx);
       },
     },
   ],

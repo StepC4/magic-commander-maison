@@ -10,6 +10,7 @@ import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log
 import type { CardInstance, GameState } from "../types.ts";
 import { choose, createTreasures, delay, nothing, self, spell, targetCard } from "./lib/base.ts";
 import { scry, surveil } from "./lib/library.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const DRAGON_TOKEN = tokenDef("Dragon", "Token Creature — Dragon", 4, 4, ["R"], ["Flying"]);
 const SKELETON_TOKEN = tokenDef("Skeleton", "Token Creature — Skeleton", 4, 1, ["B"], ["Menace"]);
@@ -253,10 +254,8 @@ defineCard("Haven of the Spirit Dragon", {
       label: "{2}, {T}, sacrifier : récupérer un Dragon du cimetière",
       cost: { mana: "{2}", tap: true, sacrificeSelf: true },
       restriction: (db, state, inst) => (state.players[inst.controller].graveyard.some((i) => havenTarget(db, state.cards[i])) ? null : "Aucun Dragon ni Ugin dans ton cimetière."),
-      resolve: ({ db, state, controller }) => {
-        const options = state.players[controller].graveyard.filter((i) => havenTarget(db, state.cards[i]));
-        choose(state, controller, "Haven of the Spirit Dragon : quelle carte reprendre en main ?", options, 1, 1, "toHand");
-      },
+      targets: [{ kind: "yourGraveyardCard", label: "Cible : un Dragon ou un Ugin de ton cimetière", where: (s, d, iid) => havenTarget(d, s.cards[iid]) }],
+      resolve: viaChoice("toHand"),
     },
   ],
 });

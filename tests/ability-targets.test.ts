@@ -8,7 +8,7 @@ import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
-const MINE = ["Chomping Changeling", "Abigale, Eloquent First-Year", "Angel of Indemnity", "Angel of the Ruins", "Karmic Guide", "Hazel's Brewmaster", "Rimekin Recluse", "Llanowar Elves", "Elvish Mystic"];
+const MINE = ["Chomping Changeling", "Abigale, Eloquent First-Year", "Angel of Indemnity", "Angel of the Ruins", "Karmic Guide", "Hazel's Brewmaster", "Rimekin Recluse", "Tamiyo, Field Researcher", "Conjurer's Bauble", "Llanowar Elves", "Elvish Mystic"];
 const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, ...MINE.map((name) => ({ name, count: 1 }))] };
 const foe = { name: "B", commanders: ["The Ur-Dragon"], cards: [{ name: "Forest", count: 40 }, ...["Hulking Raptor", "Sol Ring", "Llanowar Elves", "Elvish Mystic"].map((name) => ({ name, count: 1 }))] };
 
@@ -147,5 +147,55 @@ describe("Capacités déclenchées : cibles choisies en les mettant sur la pile"
     s = act(s, { type: "choose", player: 0, iids: [elf] } as Action);
     for (let g = 10; g-- > 0 && s.stack.length; ) s = act(s, { type: "pass", player: s.priority });
     expect(s.cards[elf].zone).toBe("hand");
+  });
+});
+
+describe("Capacités activées : cibles choisies avant de payer", () => {
+  const tamiyo = (s: GameState) => {
+    const iid = put(s, 0, "Tamiyo, Field Researcher", "battlefield");
+    s.cards[iid].counters.loyalty = 4;
+    return iid;
+  };
+
+  it("Tamiyo +1 (jusqu'à deux créatures) : la question vient avant le coût, le ward joue, la loyauté monte ensuite", () => {
+    let s = setup();
+    const raptor = put(s, 1, "Hulking Raptor", "battlefield");
+    const tam = tamiyo(s);
+    s = act(s, { type: "activate", player: 0, iid: tam, ability: 0 } as Action);
+    expect(s.pending?.kind).toBe("choosePermanents");
+    expect((s.pending as { data: { precast?: boolean } }).data.precast).toBe(true);
+    expect(s.cards[tam].counters.loyalty).toBe(4); // rien n'est payé tant que les cibles ne sont pas choisies
+    expect(s.stack.length).toBe(0);
+    s = act(s, { type: "choose", player: 0, iids: [raptor] } as Action);
+    expect(s.cards[tam].counters.loyalty).toBe(5);
+    const item = s.stack.find((i) => i.source === tam)!;
+    expect(item.targets).toEqual([{ kind: "card", iid: raptor }]);
+    expect(s.stack.some((i) => i.ability && i.label.toLowerCase().includes("ward"))).toBe(true);
+  });
+
+  it("annuler en plein choix des cibles : rien n'est payé", () => {
+    let s = setup();
+    put(s, 1, "Hulking Raptor", "battlefield");
+    const tam = tamiyo(s);
+    s = act(s, { type: "activate", player: 0, iid: tam, ability: 0 } as Action);
+    s = act(s, { type: "cancelCast", player: 0 } as Action);
+    expect(s.pending).toBeNull();
+    expect(s.cards[tam].counters.loyalty).toBe(4);
+    expect(s.stack.length).toBe(0);
+    // On peut recommencer, cette fois sans cible (« jusqu'à deux »).
+    s = act(s, { type: "activate", player: 0, iid: tam, ability: 0 } as Action);
+    s = act(s, { type: "choose", player: 0, iids: [] } as Action);
+    expect(s.cards[tam].counters.loyalty).toBe(5);
+  });
+
+  it("sans cible possible, l'activation se fait directement (Conjurer's Bauble : il pioche quand même)", () => {
+    let s = setup();
+    for (const p of s.players) { for (const i of p.graveyard) s.cards[i].zone = "exile"; p.graveyard = []; }
+    const bauble = put(s, 0, "Conjurer's Bauble", "battlefield");
+    const before = s.players[0].hand.length;
+    s = act(s, { type: "activate", player: 0, iid: bauble, ability: 0 } as Action);
+    expect(s.pending).toBeNull();
+    for (let g = 10; g-- > 0 && s.stack.length; ) s = act(s, { type: "pass", player: s.priority });
+    expect(s.players[0].hand.length).toBe(before + 1);
   });
 });

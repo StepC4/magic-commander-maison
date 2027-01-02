@@ -16,6 +16,7 @@ import { copyTokens, proliferate } from "./lib/actions.ts";
 import { convoke } from "./lib/keywords.ts";
 import { surveil } from "./lib/library.ts";
 import { reanimate } from "./lib/zones.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const INSECT = tokenDef("Insect", "Token Creature — Insect", 1, 1, ["G"]);
 const PEST = tokenDef("Pest", "Token Creature — Pest", 1, 1, ["B", "G"], [], "When this creature dies, you gain 1 life.");
@@ -295,12 +296,10 @@ defineCard("Yawgmoth, Thran Physician", {
     {
       label: "Payer 1 PV, sacrifier une autre créature : marqueur -1/-1 (jusqu'à une cible) et piocher",
       cost: { life: 1, sacrifice: { n: 1, label: "une autre créature", filter: another } },
-      resolve: ({ db, state, controller }) => {
-        const all = state.battlefield.filter((i) => isCreature(data(db, state, i)));
-        // Les adversaires d'abord : choix par défaut de l'IA.
-        all.sort((a, b) => Number(state.cards[a].controller === controller) - Number(state.cards[b].controller === controller));
-        if (all.length) choose(state, controller, "Yawgmoth : marqueur -1/-1 sur quelle créature (jusqu'à une) ?", all, 0, 1, "yawgCounter");
-        drawCards(state, controller, 1);
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Yawgmoth : marqueur -1/-1 sur quelle créature (jusqu'à une) ?", max: 1 },
+      resolve: (ctx) => {
+        viaChoice("yawgCounter")(ctx);
+        drawCards(ctx.state, ctx.controller, 1);
       },
     },
     {

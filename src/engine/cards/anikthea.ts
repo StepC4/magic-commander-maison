@@ -434,7 +434,8 @@ defineCard("Starfield of Nyx", {
       label: "Ton entretien : tu peux ramener un enchantement de ton cimetière sur le champ de bataille",
       event: "upkeep",
       condition: upkeepOf,
-      resolve: ({ db, state, controller }) => choose(state, controller, "Starfield of Nyx : quel enchantement de ton cimetière revient sur le champ de bataille ? (facultatif)", enchantmentsInYard(db, state, controller, true), 0, 1, "anikStarfield"),
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : un enchantement de ton cimetière", where: (s, d, iid) => isEnchantment(cardData(d, s.cards[iid])) && !isAura(cardData(d, s.cards[iid])) }, prompt: "Starfield of Nyx : quel enchantement de ton cimetière revient sur le champ de bataille ? (facultatif)", max: 1 },
+      resolve: viaChoice("anikStarfield"),
     },
   ],
 });
@@ -554,10 +555,8 @@ defineCard("Teleportation Circle", {
       label: "Ton étape de fin : exile un artefact ou une créature que tu contrôles, puis renvoie-le sur le champ de bataille",
       event: "endStep",
       condition: endStepOf,
-      resolve: ({ db, state, controller }) => {
-        const options = battlefieldOf(state, controller).filter((c) => isArtifact(cardData(db, c)) || isCreature(cardData(db, c))).map((c) => c.iid);
-        choose(state, controller, "Teleportation Circle : quel artefact ou quelle créature exiler puis renvoyer ? (facultatif)", options, 0, 1, "anikCircle");
-      },
+      anyTargets: { spec: { kind: "artifactOrCreatureYouControl", label: "Cible : un de tes artefacts ou une de tes créatures" }, prompt: "Teleportation Circle : quel artefact ou quelle créature exiler puis renvoyer ? (facultatif)", max: 1 },
+      resolve: viaChoice("anikCircle"),
     },
   ],
 });

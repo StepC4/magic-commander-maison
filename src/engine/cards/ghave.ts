@@ -15,6 +15,7 @@ import { modalSpell } from "./lib/common.ts";
 import { convoke, putOnto } from "./lib/keywords.ts";
 import { scry } from "./lib/library.ts";
 import { fixEtbController, reanimate } from "./lib/zones.ts";
+import { viaChoice, liveIids } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Jetons et aides ─────────────────────────
 
@@ -756,10 +757,11 @@ defineCard("Kaya, Ghost Assassin", {
     {
       label: "0 : exile Kaya ou jusqu'à une créature ciblée ; elle revient au début de ton prochain entretien. Tu perds 2 PV",
       cost: { loyalty: 0 },
-      resolve: ({ db, state, controller, source }) => {
-        loseLife(state, controller, 2);
-        const options = [...(source ? [source.iid] : []), ...targetOptions(db, state, { kind: "creature", label: "" }, controller, source?.iid)];
-        choose(state, controller, "Kaya : exiler Kaya ou une créature (elle revient au début de ton prochain entretien).", options, 1, 1, "gvKayaExile", {});
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Kaya : exiler une créature ciblée ou Kaya elle-même (aucune cible = Kaya).", max: 1 },
+      resolve: (ctx) => {
+        loseLife(ctx.state, ctx.controller, 2);
+        const options = [...(ctx.source ? [ctx.source.iid] : []), ...liveIids(ctx)];
+        choose(ctx.state, ctx.controller, "Kaya : exiler Kaya ou la créature ciblée (elle revient au début de ton prochain entretien).", options, 1, 1, "gvKayaExile", {});
       },
     },
     {

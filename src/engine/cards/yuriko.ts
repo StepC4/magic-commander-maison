@@ -193,8 +193,15 @@ ninja("Silver-Fur Master", "{U}{B}", [], {
 });
 
 ninja("Skullsnatcher", "{B}", [
-  combatDamage("Blessures à un joueur : exiler jusqu'à deux cartes de son cimetière", ({ state, controller, event }) =>
-    choose(state, controller, "Skullsnatcher : exiler jusqu'à deux cartes de son cimetière.", [...state.players[event.player!].graveyard], 0, 2, "yurSnatch")),
+  {
+    ...combatDamage("Blessures à un joueur : exiler jusqu'à deux cartes de son cimetière", viaChoice("yurSnatch")),
+    anyTargets: {
+      spec: { kind: "graveyardCard", label: "Cible : une carte du cimetière de ce joueur" },
+      specFor: (item) => ({ kind: "graveyardCard", label: "Cible : une carte du cimetière de ce joueur", where: (s, _d, iid) => s.cards[iid].owner === (item.data?.event as GameEvent | undefined)?.player }),
+      prompt: "Skullsnatcher : exiler jusqu'à deux cartes de son cimetière.",
+      max: 2,
+    },
+  },
 ]);
 defineChoice("yurSnatch", (_db, state, _p, answer) => {
   for (const iid of answer.iids ?? []) if (state.cards[iid]?.zone === "graveyard") moveCard(state, iid, "exile");

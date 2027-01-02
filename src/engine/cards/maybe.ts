@@ -110,10 +110,8 @@ ownCard("Cauldron of Souls", {
     {
       label: "{T} : les créatures choisies gagnent la persistance",
       cost: { tap: true },
-      resolve: ({ db, state, controller }) => {
-        const ids = allCreatures(db, state).map((c) => c.iid);
-        choose(state, controller, "Cauldron of Souls : quelles créatures gagnent la persistance ?", ids, 0, ids.length, "maybeSouls");
-      },
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Cauldron of Souls : quelles créatures gagnent la persistance ?" },
+      resolve: viaChoice("maybeSouls"),
     },
   ],
 });
@@ -635,7 +633,8 @@ card("Roil Elemental", {
       label: "Atterrissage : prendre le contrôle d'une créature tant que tu contrôles cette créature",
       event: "landfall",
       condition: (_db, _s, me, e) => e.player === me.controller,
-      resolve: ({ db, state, controller, source }) => choose(state, controller, "Roil Elemental : prendre le contrôle de quelle créature ? (aucune = non)", allCreatures(db, state).filter((c) => c.controller !== controller).map((c) => c.iid), 0, 1, "maybeRoil", { src: source?.iid }),
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Roil Elemental : prendre le contrôle de quelle créature ? (aucune = non)", max: 1 },
+      resolve: viaChoice("maybeRoil", ({ source }) => ({ src: source?.iid })),
     },
   ],
 });

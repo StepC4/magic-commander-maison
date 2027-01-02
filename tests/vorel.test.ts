@@ -298,8 +298,8 @@ describe("deck Vorel : moteur", () => {
     addCounters(s, mage, "+1/+1", 3);
     mana(s, 1, "G");
     mana(s, 1, "U");
-    s = resolveAll(act(s, { type: "activate", player: 0, iid: zimone, ability: ab(s, zimone, "{G}{U}, {T}") }));
-    s = act(s, { type: "choose", player: 0, iids: [mage] });
+    s = act(s, { type: "activate", player: 0, iid: zimone, ability: ab(s, zimone, "{G}{U}, {T}") });
+    s = resolveAll(act(s, { type: "choose", player: 0, iids: [mage] })); // les cibles se choisissent avant de payer
     expect(s.cards[mage].counters["+1/+1"]).toBe(6);
   });
 });

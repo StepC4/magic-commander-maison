@@ -14,6 +14,7 @@ import { possibleTargets, type TargetKind } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
 import { devotion } from "./lib/actions.ts";
 import { alive, choose, self, targetCard } from "./lib/base.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -353,10 +354,8 @@ defineCard("The Earth Crystal", {
     {
       label: "{4}{G}{G}, {T} : répartir deux marqueurs +1/+1 entre une ou deux de tes créatures",
       cost: { mana: "{4}{G}{G}", tap: true },
-      resolve: ({ db, state, controller, source }) => {
-        const options = targetable(db, state, "creatureYouControl", controller, source?.iid);
-        choose(state, controller, "The Earth Crystal : une créature (deux marqueurs) ou deux créatures (un marqueur chacune).", options, 1, 2, "earthCrystal");
-      },
+      anyTargets: { spec: { kind: "creatureYouControl", label: "Cible : une de tes créatures" }, prompt: "The Earth Crystal : une créature (deux marqueurs) ou deux créatures (un marqueur chacune).", min: 1, max: 2 },
+      resolve: viaChoice("earthCrystal"),
     },
   ],
 });
@@ -398,10 +397,8 @@ defineCard("Nissa, Who Shakes the World", {
     {
       label: "+1 : un terrain non-créature devient un Élémental 0/0 avec trois marqueurs",
       cost: { loyalty: 1 },
-      resolve: ({ db, state, controller, source }) => {
-        const options = targetable(db, state, "land", controller, source?.iid, (iid) => state.cards[iid].controller === controller && !isCreature(cardData(db, state.cards[iid])));
-        choose(state, controller, "Nissa : jusqu'à un terrain non-créature ciblé que tu contrôles.", options, 0, 1, "nissaLand");
-      },
+      anyTargets: { spec: { kind: "land", label: "Cible : un terrain non-créature que tu contrôles", where: (s, d, iid, src) => s.cards[iid].controller === s.cards[src ?? ""]?.controller && !isCreature(cardData(d, s.cards[iid])) }, prompt: "Nissa : jusqu'à un terrain non-créature ciblé que tu contrôles.", max: 1 },
+      resolve: viaChoice("nissaLand"),
     },
     {
       label: "−8 : emblème (terrains indestructibles) et chercher des Forêts",

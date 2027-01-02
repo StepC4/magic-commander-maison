@@ -1040,10 +1040,8 @@ defineCard("Liege of the Tangle", {
       label: "Blessures de combat à un joueur : éveiller des terrains (8/8)",
       event: "combatDamagePlayer",
       condition: self,
-      resolve: ({ db, state, controller }) => {
-        const lands = battlefieldOf(state, controller).filter((i) => isLand(cardData(db, i))).map((i) => i.iid);
-        choose(state, controller, "Liege of the Tangle : quels terrains éveiller ?", lands, 0, lands.length, "asAwaken");
-      },
+      anyTargets: { spec: { kind: "land", label: "Cible : un terrain que tu contrôles", where: (s, _d, iid, src) => s.cards[iid].controller === s.cards[src ?? ""]?.controller }, prompt: "Liege of the Tangle : quels terrains éveiller ?" },
+      resolve: viaChoice("asAwaken"),
     },
   ],
 });

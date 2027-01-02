@@ -1,5 +1,6 @@
 // Cartes du deck Sai, Master Thopterist : artefacts, Thopters, mana d'artefacts,
 // recherches d'artefacts et pièces de verrouillage.
+import type { GameEvent } from "../cardScripts.ts";
 import { isActive } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type TriggeredAbility } from "../cardScripts.ts";
@@ -410,11 +411,17 @@ defineCard("Scrap Trawler", {
       event: "dies",
       fromGraveyard: true,
       condition: (db, _s, me, e) => !!e.snapshot && (e.iid === me.iid || (e.snapshot.controller === me.controller && isArtifact(cardData(db, e.snapshot)) && me.zone === "battlefield")),
-      resolve: ({ db, state, controller, event }) => {
-        const mv = event.snapshot ? cardData(db, event.snapshot).cmc : 0;
-        const options = state.players[controller].graveyard.filter((i) => i !== event.iid && isArtifact(cardData(db, state.cards[i])) && cardData(db, state.cards[i]).cmc < mv);
-        choose(state, controller, `Scrap Trawler : quel artefact de valeur de mana inférieure à ${mv} reprendre en main ?`, options, 1, 1, "toHand");
+      anyTargets: {
+        spec: { kind: "yourGraveyardCard", label: "Cible : un artefact de ton cimetière, de valeur inférieure" },
+        specFor: (item) => {
+          const e = (item.data?.event as GameEvent | undefined);
+          return { kind: "yourGraveyardCard", label: "Cible : un artefact de ton cimetière, de valeur inférieure", where: (s, d, iid) => !!e?.snapshot && iid !== e.iid && isArtifact(cardData(d, s.cards[iid])) && cardData(d, s.cards[iid]).cmc < cardData(d, e.snapshot).cmc };
+        },
+        prompt: "Scrap Trawler : quel artefact de valeur de mana inférieure reprendre en main ?",
+        min: 1,
+        max: 1,
       },
+      resolve: viaChoice("toHand"),
     },
   ],
 });
@@ -861,10 +868,8 @@ defineCard("Tezzeret the Seeker", {
     {
       label: "+1 : dégager jusqu'à deux artefacts",
       cost: { loyalty: 1 },
-      resolve: ({ db, state, controller }) => {
-        const options = state.battlefield.filter((i) => state.cards[i].tapped && isArtifact(cardData(db, state.cards[i])));
-        choose(state, controller, "Tezzeret : quels artefacts dégager (jusqu'à deux) ?", options, 0, 2, "untapChosen");
-      },
+      anyTargets: { spec: { kind: "artifact", label: "Cible : un artefact" }, prompt: "Tezzeret : quels artefacts dégager (jusqu'à deux) ?", max: 2 },
+      resolve: viaChoice("untapChosen"),
     },
     {
       label: "−X : chercher un artefact de valeur de mana X ou moins",

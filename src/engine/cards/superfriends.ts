@@ -24,6 +24,7 @@ import { proliferate } from "./lib/actions.ts";
 import { putOnto } from "./lib/keywords.ts";
 import { orderCards } from "./lib/library.ts";
 import { flicker, reanimate } from "./lib/zones.ts";
+import { notSource, viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -1049,18 +1050,14 @@ defineCard("Tamiyo, Field Researcher", {
     {
       label: "+1 : jusqu'à deux créatures ; jusqu'à ton prochain tour, chaque fois que l'une d'elles inflige des blessures de combat, tu pioches une carte",
       cost: { loyalty: 1 },
-      resolve: ({ db, state, controller }) => {
-        const opts = state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i])));
-        choose(state, controller, "Tamiyo : choisis jusqu'à deux créatures.", opts, 0, 2, "sfTamiyoDraw");
-      },
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Tamiyo : choisis jusqu'à deux créatures.", max: 2 },
+      resolve: viaChoice("sfTamiyoDraw"),
     },
     {
       label: "−2 : engage jusqu'à deux permanents non-terrain ; ils ne se dégagent pas lors de la prochaine étape de dégagement de leur contrôleur",
       cost: { loyalty: -2 },
-      resolve: ({ db, state, controller }) => {
-        const opts = state.battlefield.filter((i) => !isLand(cardData(db, state.cards[i])));
-        choose(state, controller, "Tamiyo : engage jusqu'à deux permanents non-terrain.", opts, 0, 2, "sfTamiyoTap");
-      },
+      anyTargets: { spec: { kind: "nonlandPermanent", label: "Cible : un permanent non-terrain" }, prompt: "Tamiyo : engage jusqu'à deux permanents non-terrain.", max: 2 },
+      resolve: viaChoice("sfTamiyoTap"),
     },
     {
       label: "−7 : pioche trois cartes ; tu obtiens un emblème « tu peux lancer les sorts de ta main sans payer leur coût de mana »",
@@ -1208,13 +1205,8 @@ defineCard("Teferi, Time Raveler", {
     {
       label: "−3 : renvoie jusqu'à un artefact, une créature ou un enchantement dans la main de son propriétaire ; pioche une carte",
       cost: { loyalty: -3 },
-      resolve: ({ db, state, controller }) => {
-        const opts = state.battlefield.filter((i) => {
-          const c = cardData(db, state.cards[i]);
-          return isArtifact(c) || isCreature(c) || isEnchantment(c);
-        });
-        choose(state, controller, "Teferi : renvoie jusqu'à un artefact, une créature ou un enchantement en main (puis pioche).", opts, 0, 1, "sfTeferiBounce");
-      },
+      anyTargets: { spec: { kind: "permanent", label: "Cible : un artefact, une créature ou un enchantement", where: (s, d, iid) => { const c = cardData(d, s.cards[iid]); return isArtifact(c) || isCreature(c) || isEnchantment(c); } }, prompt: "Teferi : renvoie jusqu'à un artefact, une créature ou un enchantement en main (puis pioche).", max: 1 },
+      resolve: viaChoice("sfTeferiBounce"),
     },
   ],
 });
@@ -1229,13 +1221,8 @@ defineCard("The Eternal Wanderer", {
     {
       label: "+1 : exile jusqu'à un artefact ou une créature ; il revient sous le contrôle de son propriétaire au début de la prochaine étape de fin de ce joueur",
       cost: { loyalty: 1 },
-      resolve: ({ db, state, controller }) => {
-        const opts = state.battlefield.filter((i) => {
-          const c = cardData(db, state.cards[i]);
-          return isArtifact(c) || isCreature(c);
-        });
-        choose(state, controller, "The Eternal Wanderer : exile jusqu'à un artefact ou une créature.", opts, 0, 1, "sfWandererExile");
-      },
+      anyTargets: { spec: { kind: "artifactOrCreature", label: "Cible : un artefact ou une créature" }, prompt: "The Eternal Wanderer : exile jusqu'à un artefact ou une créature.", max: 1 },
+      resolve: viaChoice("sfWandererExile"),
     },
     {
       label: "0 : crée un jeton Samouraï 2/2 blanc avec la double initiative",
@@ -1436,9 +1423,8 @@ defineCard("The Wandering Emperor", {
       label: "+1 : un marqueur +1/+1 sur jusqu'à une créature ; elle gagne l'initiative (première frappe) jusqu'à la fin du tour",
       cost: { loyalty: 1 },
       loyaltyInstant: emperorFlash,
-      resolve: ({ db, state, controller }) => {
-        choose(state, controller, "The Wandering Emperor : choisis jusqu'à une créature (marqueur +1/+1 et première frappe).", state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i]))), 0, 1, "sfEmperorPlus");
-      },
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "The Wandering Emperor : choisis jusqu'à une créature (marqueur +1/+1 et première frappe).", max: 1 },
+      resolve: viaChoice("sfEmperorPlus"),
     },
     {
       label: "−1 : crée un jeton Samouraï 2/2 blanc avec la vigilance",
@@ -1517,10 +1503,8 @@ defineCard("Vronos, Masked Inquisitor", {
     {
       label: "+1 : jusqu'à deux autres planeswalkers que tu contrôles passent hors phase au début de la prochaine étape de fin",
       cost: { loyalty: 1 },
-      resolve: ({ db, state, controller, source }) => {
-        const opts = pwsOf(db, state, controller).filter((i) => i.iid !== source?.iid).map((i) => i.iid);
-        choose(state, controller, "Vronos : choisis jusqu'à deux autres planeswalkers.", opts, 0, 2, "sfVronosPhase");
-      },
+      anyTargets: { spec: notSource({ kind: "permanent", label: "Cible : un autre planeswalker que tu contrôles", where: (s, d, iid, src) => isPlaneswalker(cardData(d, s.cards[iid])) && s.cards[iid].controller === s.cards[src ?? ""]?.controller }), prompt: "Vronos : choisis jusqu'à deux autres planeswalkers.", max: 2 },
+      resolve: viaChoice("sfVronosPhase"),
     },
     {
       label: "−2 : pour chaque adversaire, renvoie jusqu'à un permanent non-terrain qu'il contrôle dans la main de son propriétaire",
