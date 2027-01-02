@@ -11,7 +11,7 @@ import { possibleTargets, type TargetSpec } from "../targets.ts";
 import { isTwoHeaded } from "../teams.ts";
 import type { CardInstance, GameState, Target } from "../types.ts";
 import { alive, choose, karoo, levelUp, classLevel, make, phaseOut, reanimate, self, spell, targetCard } from "./lib/index.ts";
-import { emitReflexive, notSource, reflexiveTrigger, viaChoice } from "./lib/abilityTargets.ts";
+import { emitReflexive, notSource, reflexiveTrigger, shares, viaChoice } from "./lib/abilityTargets.ts";
 
 const SPAWN = tokenDef("Eldrazi Spawn", "Token Creature — Eldrazi Spawn", 0, 1, [], [], "Sacrifice this creature: Add {C}.");
 
@@ -79,8 +79,11 @@ defineCard("Lathiel, the Bounteous Dawn", {
         spec: { kind: "creature", label: "Cible : une autre créature", where: (_s, _d, iid, src) => iid !== src },
         prompt: "Lathiel : quelles créatures reçoivent des marqueurs (jusqu'à autant que de PV gagnés) ?",
         max: (state, controller) => lifeGainedThisTurn(state, controller),
+        distribute: (state, controller) => lifeGainedThisTurn(state, controller),
       },
-      resolve: viaChoice("laLathiel", ({ state, controller }) => ({ n: lifeGainedThisTurn(state, controller) })),
+      resolve: (ctx) => {
+        for (const [iid, n] of shares(ctx)) addCounters(ctx.state, iid, "+1/+1", n);
+      },
     },
   ],
 });

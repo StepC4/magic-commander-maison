@@ -1102,9 +1102,11 @@ siege("Invasion of Muraganda // Primordial Plasm", [
     anyTargets: {
       spec: { kind: "creature", label: "Cible : une de tes créatures, puis jusqu'à une créature que tu ne contrôles pas" },
       prompt: "Invasion of Muraganda : choisis une de tes créatures (marqueur +1/+1), puis jusqu'à une créature que tu ne contrôles pas (combat).",
+      min: 1,
       max: 2,
+      // Une de tes créatures est obligatoire : sans elle, la capacité est retirée.
+      precondition: (d, s, controller) => s.battlefield.some((i) => s.cards[i]?.controller === controller && isCreature(cardData(d, s.cards[i]))),
       check: (_d, s, iids, controller) => {
-        if (!iids.length) return null; // aucune créature à toi : la capacité ne fait rien
         const mine = iids.filter((i) => s.cards[i]?.controller === controller).length;
         return mine === 1 && iids.length - mine <= 1 ? null : "Une de tes créatures, puis au plus une créature que tu ne contrôles pas.";
       },

@@ -742,6 +742,10 @@ export function flushTriggers(db: CardDb, state: GameState) {
     // « Up to N target … » de la capacité elle-même : les cibles se choisissent ensemble à la mise sur la pile.
     if (ability?.anyTargets && item.data?.anyCount === undefined) {
       const any = ability.anyTargets;
+      if (any.precondition && !any.precondition(db, state, item.controller, item.source)) {
+        log(state, `${item.label} : aucune cible possible, la capacité est retirée.`);
+        continue;
+      }
       const options = possibleTargets(state, db, anySpec(any, item), item.controller, item.source).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
       if (!options.length) {
         pushTrigger(state, { ...item, data: { ...item.data, anyCount: 0 } });
@@ -953,9 +957,18 @@ defineChoice("triggerAnyTargets", (db, state, _player, answer, data) => {
   if (problem) throw new RuleError(problem);
   const targets = iids.map((iid) => ({ kind: "card" as const, iid }));
   const label = targets.length ? `${item.label} → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : item.label;
-  pushTrigger(state, { ...item, targets, label, data: { ...item.data, anyCount: targets.length } });
+  const base = { ...item, targets, label, data: { ...item.data, anyCount: targets.length } };
+  const total = targets.length ? (any as { distribute?: (s: GameState, c: number, src?: string, x?: number) => number } | undefined)?.distribute?.(state, item.controller, item.source, item.x) : undefined;
+  if (total !== undefined && targets.length > total) throw new RuleError(`Il faut au moins un marqueur par cible (${total} à répartir).`);
+  if (total !== undefined && targets.length > 1 && hooks.distribute) {
+    hooks.distribute(db, state, item.controller, total, iids, item.label, base); // la capacité est mise sur la pile une fois la répartition faite
+    return;
+  }
+  pushTrigger(state, total !== undefined ? { ...base, data: { ...base.data, amounts: [total] } } : base);
   flushTriggers(db, state);
 });
+/** Répartition demandée au joueur (branchée par cards/lib/abilityTargets.ts). */
+export const hooks: { distribute?: (db: CardDb, state: GameState, player: number, total: number, iids: string[], label: string, item: StackItem) => void } = {};
 
 defineChoice("triggerMode", (db, state, _player, answer, data) => {
   const item = data.item as StackItem;

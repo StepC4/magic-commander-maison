@@ -17,7 +17,7 @@ import { alive, choose, convoke, creaturesOf, make, self, spell, targetCard, tar
 import { chosenTargets, legalTargets } from "./lib/chosenTargets.ts";
 import { counterUnlessPays, defineDistribution, distribute, enterAsCopy, FIGHT_TARGETS, fight, modalSpell, phaseOut, targetSpellItem } from "./lib/index.ts";
 import { connive, filterMana, morphSpell, scry, warpSpell } from "./lib/index.ts";
-import { viaChoice } from "./lib/abilityTargets.ts";
+import { shares, viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -194,8 +194,11 @@ defineCard("Broodlord", {
         spec: { kind: "creatureYouControl", label: "Cible : une autre créature que tu contrôles", where: (_s, _d, iid, src) => iid !== src },
         prompt: "Broodlord : choisis les autres créatures qui reçoivent des marqueurs (X à répartir, au moins 1 chacune).",
         max: (state, _c, src) => state.cards[src ?? ""]?.castX ?? 0,
+        distribute: (state, _c, src) => state.cards[src ?? ""]?.castX ?? 0,
       },
-      resolve: viaChoice("broodlordPick", ({ source }) => ({ x: source?.castX ?? 0 })),
+      resolve: (ctx) => {
+        for (const [iid, n] of shares(ctx)) addCounters(ctx.state, iid, "+1/+1", n);
+      },
     },
   ],
 });
