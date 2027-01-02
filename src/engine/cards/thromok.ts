@@ -11,9 +11,10 @@ import { ask, grantUntilEndOfTurn, searchLibrary } from "../effects.ts";
 import { askYesNo, counterItem } from "../game.ts";
 import { addCounters, dealDamage, destroy, drawCards, log, mill, moveCard, opponents, playerName, setResolver, tokenDef } from "../ops.ts";
 import { isOpponent } from "../teams.ts";
-import { possibleTargets, type TargetKind } from "../targets.ts";
-import type { GameState, StackItem } from "../types.ts";
-import { alive, choose, distribute, defineDistribution, equip, filterMana, make, self, spell, targetCard, targetSpellItem } from "./lib/index.ts";
+import { castSpell } from "../game/stack.ts";
+import { isValidTarget, possibleTargets, type TargetKind, type TargetSpec } from "../targets.ts";
+import type { GameState, StackItem, Target } from "../types.ts";
+import { alive, choose, distribute, defineDistribution, equip, filterMana, make, self, spell, targetCard, targetedItem } from "./lib/index.ts";
 
 // ───────────────────────── Jetons ─────────────────────────
 
@@ -497,30 +498,48 @@ defineChoice("thTempt", (_db, state, _p, answer, data) => {
 // ───────────────────────── Shatterskull Smashing // Shatterskull, the Hammer Pass ─────────────────────────
 
 // La face terrain (3 PV ou engagé) est gérée par le moteur.
+const SHATTER_SPEC: TargetSpec = { kind: "creatureOrPlaneswalker", label: "Cible : une créature ou un planeswalker" };
+const shatterTotal = (x: number) => (x >= 6 ? 2 * x : x);
+function shatterCast(db: CardDb, state: GameState, player: number, data: Record<string, unknown>, iids: string[], amounts: number[]) {
+  const iid = data.iid as string;
+  if (!["hand", "command", "graveyard", "exile"].includes(state.cards[iid]?.zone ?? "")) return;
+  state.castPlan = { iid, targets: iids.map((i) => ({ kind: "card", iid: i }) as Target), data: { amounts } };
+  try {
+    castSpell(db, state, player, iid, data.x as number, [], undefined, []);
+  } finally {
+    delete state.castPlan;
+  }
+}
+// Cibles (jusqu'à deux) et répartition des blessures choisies au lancement, avant de payer.
 spell("Shatterskull Smashing // Shatterskull, the Hammer Pass", {
   targets: [],
-  summary: "X blessures réparties à ton choix entre jusqu'à deux créatures et/ou planeswalkers ciblés ; deux fois X si X vaut 6 ou plus.",
-  resolve: ({ db, state, controller, item, x }) => {
-    const options = targetable(db, state, "creatureOrPlaneswalker", controller, item.iid);
-    if (!options.length) return;
-    choose(state, controller, "Shatterskull Smashing : choisis jusqu'à deux créatures et/ou planeswalkers.", options, 0, 2, "thShatter", { x, src: item.iid });
+  anyTargets: SHATTER_SPEC,
+  askTargets: (db, state, player, inst, x) => {
+    const options = targetable(db, state, "creatureOrPlaneswalker", player, inst.iid);
+    if (!options.length || x <= 0) return false;
+    choose(state, player, "Shatterskull Smashing : choisis jusqu'à deux créatures et/ou planeswalkers (ciblés), puis tu répartiras les blessures.", options, 0, Math.min(2, options.length), "thShatterPick", { iid: inst.iid, x });
+    return true;
+  },
+  summary: "X blessures réparties à ton choix entre jusqu'à deux créatures et/ou planeswalkers ciblés (cibles et répartition choisies au lancement) ; deux fois X si X vaut 6 ou plus.",
+  resolve: ({ db, state, controller, item }) => {
+    const amounts = (item.data?.amounts as number[] | undefined) ?? [];
+    const src = item.iid ? state.cards[item.iid] : null;
+    let hit = 0;
+    item.targets.forEach((t, k) => {
+      if (t.kind !== "card" || !isValidTarget(state, db, SHATTER_SPEC, t, controller, item.iid)) return;
+      hit++;
+      dealDamage(state, db, src, { kind: "card", iid: t.iid }, amounts[k] ?? 0);
+    });
+    if (item.targets.length && !hit) log(state, "Shatterskull Smashing : aucune de ses cibles n'est encore valide.");
   },
 });
-defineChoice("thShatter", (db, state, player, answer, data) => {
-  const x = data.x as number;
-  const total = x >= 6 ? 2 * x : x;
+defineChoice("thShatterPick", (db, state, player, answer, data) => {
   const iids = (answer.iids ?? []).filter((i) => alive(state, i));
-  if (!iids.length || total <= 0) return;
-  if (iids.length === 1) return thShatterDamage(db, state, player, iids, [total], data);
-  distribute(db, state, player, total, iids, "Shatterskull Smashing", "thShatterDist", { src: data.src });
+  const total = shatterTotal(data.x as number);
+  if (iids.length < 2) return shatterCast(db, state, player, data, iids, iids.length ? [total] : []);
+  distribute(db, state, player, total, iids, "Shatterskull Smashing", "thShatterDist", { iid: data.iid, x: data.x });
 });
-function thShatterDamage(db: CardDb, state: GameState, _player: number, iids: string[], amounts: number[], extra: Record<string, unknown>) {
-  const src = state.cards[extra.src as string] ?? null;
-  iids.forEach((iid, k) => {
-    if (alive(state, iid)) dealDamage(state, db, src, { kind: "card", iid }, amounts[k]);
-  });
-}
-defineDistribution("thShatterDist", (db, state, player, iids, amounts, extra) => thShatterDamage(db, state, player, iids, amounts, extra));
+defineDistribution("thShatterDist", (db, state, player, iids, amounts, data) => shatterCast(db, state, player, data, iids, amounts));
 
 // ───────────────────────── Not of This World ─────────────────────────
 
@@ -529,21 +548,8 @@ const itemTargetsMine = (state: GameState, item: StackItem, player: number, pred
 const bigCreature = (db: CardDb, state: GameState) => (iid: string) => isCreature(cardData(db, state.cards[iid])) && power(db, state, state.cards[iid]) >= 7;
 const whoCasts = (state: GameState, sourceIid?: string) => (sourceIid && state.cards[sourceIid] ? state.cards[sourceIid].controller : state.activePlayer);
 const spellItem = (state: GameState, iid: string) => state.stack.find((s) => s.iid === iid && !s.ability);
-const abilitiesTargetingMine = (state: GameState, player: number, big: boolean, db: CardDb) =>
-  state.stack.filter((s) => s.ability && itemTargetsMine(state, s, player, big ? bigCreature(db, state) : undefined));
-
-const counterAbility = ({ db, state, controller }: { db: CardDb; state: GameState; controller: number }, big: boolean) => {
-  const options = abilitiesTargetingMine(state, controller, big, db);
-  if (!options.length) return void log(state, "Not of This World : aucune capacité ne cible un de tes permanents.");
-  ask(state, { kind: "chooseMode", player: controller, prompt: "Not of This World : quelle capacité contrecarrer ?", modes: options.map((s) => s.label), key: "thNotOf", data: { ids: options.map((s) => s.id) } });
-};
-defineChoice("thNotOf", (db, state, _p, answer, data) => {
-  const id = (data.ids as string[])[answer.mode ?? 0];
-  const item = state.stack.find((s) => s.id === id);
-  if (item) counterItem(db, state, item);
-});
 const notOfSpell: SpellScript["resolve"] = ({ db, state, targets }) => {
-  const item = targetSpellItem(state, targets[0]);
+  const item = targetedItem(state, targets[0]);
   if (item) counterItem(db, state, item);
 };
 const notOfAlt = (key: string, label: string, cost: string, big: boolean, ability: boolean): AltCost => ({
@@ -552,7 +558,13 @@ const notOfAlt = (key: string, label: string, cost: string, big: boolean, abilit
   cost,
   instant: true,
   targets: ability
-    ? []
+    ? [
+        {
+          kind: "stackItem",
+          label: big ? "Cible : une capacité qui cible une créature de force 7 ou plus que tu contrôles" : "Cible : une capacité qui cible un permanent que tu contrôles",
+          whereItem: (state, db, item, src) => !!item.ability && itemTargetsMine(state, item, whoCasts(state, src), big ? bigCreature(db, state) : undefined),
+        },
+      ]
     : [
         {
           kind: "spell",
@@ -563,8 +575,7 @@ const notOfAlt = (key: string, label: string, cost: string, big: boolean, abilit
           },
         },
       ],
-  available: (db, state, player) => (ability ? abilitiesTargetingMine(state, player, big, db).length > 0 : true),
-  resolve: ability ? (ctx) => counterAbility(ctx, big) : notOfSpell,
+  resolve: notOfSpell,
 });
 defineCard("Not of This World", {
   complete: true,

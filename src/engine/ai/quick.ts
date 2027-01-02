@@ -91,6 +91,7 @@ export function quickTargetScore(db: CardDb, s: GameState, me: number, t: Target
     if (harmful) return mine ? -50 : 20 - s.players[t.player].life * 0.2;
     return mine ? 20 : -50;
   }
+  if (t.kind === "ability") return 0;
   const inst = s.cards[t.iid];
   if (!inst) return -100;
   const mine = sameTeam(s, inst.controller, me);
@@ -130,7 +131,7 @@ function quickTargets(db: CardDb, s: GameState, me: number, specs: TargetSpec[],
   const out: Target[] = [];
   for (const spec of specs) {
     const options = safe(() => possibleTargets(s, db, spec, me, sourceIid), [] as Target[]).filter(
-      (t) => !out.some((o) => o.kind === t.kind && (o.kind === "player" ? t.kind === "player" && o.player === t.player : t.kind === "card" && o.iid === t.iid)),
+      (t) => !out.some((o) => o.kind === t.kind && (o.kind === "player" ? t.kind === "player" && o.player === t.player : t.kind === "card" && o.kind === "card" && o.iid === t.iid)),
     );
     const all = options.length ? options : safe(() => possibleTargets(s, db, spec, me, sourceIid), [] as Target[]);
     if (!all.length) return null;

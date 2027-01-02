@@ -834,7 +834,7 @@ defineCard("Cautery Sliver", {
           "{1}",
           ({ state, targets }) => {
             const t = targets[0];
-            const holder = t?.kind === "player" ? state.players[t.player] : t ? state.cards[t.iid] : undefined;
+            const holder = t?.kind === "player" ? state.players[t.player] : t?.kind === "card" ? state.cards[t.iid] : undefined;
             if (!holder) return;
             holder.prevent = (holder.prevent ?? 0) + 1;
             log(state, `La prochaine blessure infligée à ${"iid" in holder ? holder.name : playerName(state, holder.id)} ce tour-ci sera prévenue.`);

@@ -18,6 +18,8 @@ import { isOpponent } from "../teams.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, controlsCommander, delay, payGeneric, self, spell, targetCard } from "./lib/base.ts";
 import { phaseOut } from "./lib/common.ts";
+import { offerNewTargets } from "../game/copies.ts";
+import { ANY_ITEM, targetedItem } from "./lib/stack.ts";
 import { proliferate } from "./lib/actions.ts";
 import { putOnto } from "./lib/keywords.ts";
 import { orderCards } from "./lib/library.ts";
@@ -564,30 +566,22 @@ spell("Face Yourself", {
 });
 
 spell("Deflecting Swat", {
-  targets: [],
-  summary: "Si tu contrôles un commandant, tu peux lancer ce sort sans payer son coût de mana. Tu peux choisir de nouvelles cibles pour un sort ou une capacité.",
+  targets: [ANY_ITEM],
+  summary: "Si tu contrôles un commandant, tu peux lancer ce sort sans payer son coût de mana. Tu peux choisir de nouvelles cibles pour un sort ou une capacité ciblé.",
   alt: [
     {
       key: "free",
       label: "Sans payer son coût de mana (tu contrôles un commandant)",
       cost: "",
-      targets: [],
+      targets: [ANY_ITEM],
       instant: true,
       available: (_db, state, player) => controlsCommander(state, player),
     },
   ],
-  resolve: ({ db, state, controller }) => {
-    const options = state.stack.filter((s) => s.targets.length > 0);
-    if (!options.length) return log(state, "Deflecting Swat : aucun sort ni capacité avec des cibles.");
-    askMode(state, controller, "Deflecting Swat : de quel sort ou capacité choisir de nouvelles cibles ?", options.map((s) => s.label), "sfSwat", { ids: options.map((s) => s.id) });
-    void db;
+  resolve: ({ db, state, controller, targets }) => {
+    const item = targetedItem(state, targets[0]);
+    if (item?.targets.length) offerNewTargets(db, state, controller, [item.id]);
   },
-});
-defineChoice("sfSwat", async (db, state, player, answer, data) => {
-  const item = stackItemOf(state, (data.ids as string[])[answer.mode ?? 0]);
-  if (!item) return;
-  const { offerNewTargets } = await import("../game.ts");
-  offerNewTargets(db, state, player, [item.id]);
 });
 
 // ───────────────────────── Planeswalkers ─────────────────────────

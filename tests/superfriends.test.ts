@@ -425,29 +425,28 @@ describe("autres cartes", () => {
     expect(named(s, 0, "Wurmcoil Engine").length).toBe(0);
   });
 
-  it("Deflecting Swat : gratuit si l'on contrôle un commandant", () => {
-    const s = ready();
-    const swat = take(s, 0, "Deflecting Swat", "hand");
-    const k = Object.values(s.cards).find((c) => c.owner === 0 && c.isCommander && c.name === "Tam, the Possibility")!;
-    const modes = (m: string) => {
-      try {
-        act({ ...s }, { type: "cast", player: 0, iid: swat, targets: [], mode: m } as Action);
-        return true;
-      } catch {
-        return false;
-      }
+  it("Deflecting Swat : gratuit si l'on contrôle un commandant, cible un sort ou une capacité", () => {
+    const castOn = (s: GameState, mode?: string) => {
+      const swat = take(s, 0, "Deflecting Swat", "hand");
+      const other = take(s, 0, "Sol Ring", "hand");
+      s.players[0].manaPool.C = 1;
+      const s1 = act(s, { type: "cast", player: 0, iid: other, targets: [] } as Action);
+      return { s: s1, swat, other, run: (st: GameState) => act(st, { type: "cast", player: 0, iid: swat, targets: [{ kind: "card", iid: other }], mode } as Action) };
     };
-    expect(modes("free")).toBe(false); // pas de commandant sur le champ de bataille
-    // Le commandant arrive : on peut le lancer gratuitement
+    const a = castOn(ready());
+    expect(() => a.run(a.s)).toThrow(); // pas assez de mana
+    const b = castOn(ready(), "free");
+    expect(() => b.run(b.s)).toThrow(); // pas de commandant sur le champ de bataille
     const s2 = ready();
-    const swat2 = take(s2, 0, "Deflecting Swat", "hand");
     const k2 = Object.values(s2.cards).find((c) => c.owner === 0 && c.isCommander && c.name === "Tam, the Possibility")!;
     s2.players[0].command = s2.players[0].command.filter((i) => i !== k2.iid);
     k2.zone = "battlefield";
     s2.battlefield.push(k2.iid);
     k2.controller = 0;
-    expect(() => act(s2, { type: "cast", player: 0, iid: swat2, targets: [], mode: "free" } as Action)).not.toThrow();
-    void k;
+    const c = castOn(s2, "free");
+    expect(() => c.run(c.s)).not.toThrow();
+    // un sort ou une capacité est obligatoire comme cible
+    expect(() => act(c.s, { type: "cast", player: 0, iid: c.swat, targets: [], mode: "free" } as Action)).toThrow();
   });
 
   it("Tam : prolifère une fois par type de planeswalker", () => {

@@ -9,7 +9,14 @@ import { describeTarget, log, nextPlayer, playerName } from "./ops.ts";
 import { RuleError } from "./game/setup.ts";
 import { possibleTargets, type TargetSpec } from "./targets.ts";
 import { wardCost } from "./ward.ts";
-import type { CardInstance, GameState, StackItem } from "./types.ts";
+import type { CardInstance, GameState, StackItem, Target } from "./types.ts";
+
+/** Événement « ciblé » pour une cible d'un sort ou d'une capacité (aucun pour une capacité de la pile : ce n'est pas un permanent). */
+export function targetedEvent(item: StackItem, t: Target): GameEvent | null {
+  if (t.kind === "card") return { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id };
+  if (t.kind === "player") return { kind: "targeted", player: t.player, controller: item.controller, item: item.id };
+  return null;
+}
 
 export function emit(state: GameState, event: GameEvent) {
   state.events.push(event);
@@ -782,7 +789,10 @@ export function pushTrigger(state: GameState, item: StackItem) {
   delete item.ordered;
   state.stack.push(item);
   log(state, `Déclenchement : ${item.label}.`);
-  for (const t of item.targets) emit(state, t.kind === "card" ? { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id } : { kind: "targeted", player: t.player, controller: item.controller, item: item.id });
+  for (const t of item.targets) {
+    const ev = targetedEvent(item, t);
+    if (ev) emit(state, ev);
+  }
   state.priority = state.activePlayer;
   state.passes = 0;
 }

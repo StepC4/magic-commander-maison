@@ -4,7 +4,7 @@ import { entryLoyalty } from "../ops.ts";
 import { scriptFor, choiceHandler, defineChoice, type EffectCtx, type TriggeredAbility } from "../cardScripts.ts";
 import { ask } from "../effects.ts";
 import { isPhyrexianCard, power, toughness, cardData, hasCreatureType, abilitiesLost, isCreature, grantsFor, subtypes, cardHasType, isInstant, isSorcery, isLand, isSliverCard, battlefieldOf, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
-import { emit, abilityByKey, withMode } from "../events.ts";
+import { emit, abilityByKey, targetedEvent, withMode } from "../events.ts";
 import { parseCost, poolTotal } from "../mana.ts";
 import { canBeSacrificed, moveSacrificed, lifeLocked, payLife, addCounters, log, moveCard, describeTarget, playerName, createToken } from "../ops.ts";
 import { isValidTarget, possibleTargets } from "../targets.ts";
@@ -39,11 +39,12 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   if (mode && !alt) throw new RuleError("Mode de lancement inconnu.");
   // Cibles variables (Fire Covenant) : choisies avant de payer, puis le lancement reprend avec `castPlan`.
   const plan = state.castPlan?.iid === iid ? state.castPlan : undefined;
-  if (spell?.anyTargets && !mode) {
+  const multi = alt ?? spell;
+  if (multi?.anyTargets) {
     if (plan) targets = plan.targets;
-    else if (spell.askTargets?.(db, state, player, inst, x)) return;
+    else if (multi.askTargets?.(db, state, player, inst, x, { mode, costChoices, phyLife })) return;
   }
-  const specs = alt ? alt.targets : spell?.anyTargets ? targets.map(() => spell.anyTargets!) : (spell?.targets ?? []);
+  const specs = multi?.anyTargets ? targets.map(() => multi.anyTargets!) : alt ? alt.targets : (spell?.targets ?? []);
   if (targets.length !== specs.length) throw new RuleError(specs.map((t) => t.label).join(" ; "));
   // Open the Way : X ne peut pas dépasser une limite.
   if (spell?.maxX && x > spell.maxX(state)) throw new RuleError(`X ne peut pas dépasser ${spell.maxX(state)}.`);
@@ -52,7 +53,7 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   // Delve : le joueur choisit les cartes de son cimetière à exiler (une seule fois, avant de payer).
   const delveCards = spell?.delve && !mode ? costChoices.filter((c) => p.graveyard.includes(c) && c !== iid) : [];
   if (spell?.delve && !mode && state.delveAsked !== iid && p.graveyard.filter((c) => c !== iid).length) {
-    ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : choisis les cartes de ton cimetière à exiler (chacune paie {1}).`, options: p.graveyard.filter((c) => c !== iid), min: 0, max: p.graveyard.length, key: "delve", data: { iid, x, targets } });
+    ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : choisis les cartes de ton cimetière à exiler (chacune paie {1}).`, options: p.graveyard.filter((c) => c !== iid), min: 0, max: p.graveyard.length, key: "delve", data: { iid, x, targets, plan } });
     return;
   }
   // Évasion (exiler N cartes de son cimetière) et exil facultatif de cartes de la main : choisis avant de payer.
@@ -61,13 +62,13 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   const sacPool = sacAny ? Object.values(state.cards).filter((c) => c.zone === "battlefield" && c.controller === player && c.iid !== iid && (sacAny.tap ? !c.tapped : canBeSacrificed(c)) && sacAny.filter(db, state, c)).map((c) => c.iid) : [];
   const sacrificed = costChoices.filter((c) => sacPool.includes(c));
   if (sacPool.length && state.delveAsked !== iid) {
-    ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : choisis ${sacAny!.label} à ${sacAny!.tap ? "engager" : "sacrifier"} (autant que tu veux, aucune possible).`, options: sacPool, min: 0, max: sacPool.length, key: "delve", data: { iid, x, targets, mode } });
+    ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : choisis ${sacAny!.label} à ${sacAny!.tap ? "engager" : "sacrifier"} (autant que tu veux, aucune possible).`, options: sacPool, min: 0, max: sacPool.length, key: "delve", data: { iid, x, targets, mode, plan } });
     return;
   }
   const pool = alt?.escape ? p.graveyard.filter((c) => c !== iid) : exileHand ? p.hand.filter((c) => c !== iid && exileHand.filter(db, state, state.cards[c])) : [];
   const exiledToCast = alt?.escape || exileHand ? costChoices.filter((c) => pool.includes(c)) : [];
   if ((alt?.escape || (exileHand && pool.length)) && state.delveAsked !== iid) {
-    ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : choisis les ${alt?.escape ? "cartes de ton cimetière à exiler (évasion)" : exileHand!.label}.`, options: pool, min: alt?.escape ?? 0, max: alt?.escape ?? pool.length, key: "delve", data: { iid, x, targets, mode } });
+    ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : choisis les ${alt?.escape ? "cartes de ton cimetière à exiler (évasion)" : exileHand!.label}.`, options: pool, min: alt?.escape ?? 0, max: alt?.escape ?? pool.length, key: "delve", data: { iid, x, targets, mode, plan } });
     return;
   }
   // Retirer des marqueurs +1/+1 de ses créatures : chaque marqueur réduit le coût (Hierophant Bio-Titan).
@@ -76,7 +77,7 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   if (counterCost && state.counterCostAsked?.iid !== iid) {
     const withCounters = Object.values(state.cards).filter((c) => c.zone === "battlefield" && c.controller === player && isCreature(cardData(db, c)) && (c.counters["+1/+1"] ?? 0) > 0).map((c) => c.iid);
     if (withCounters.length) {
-      ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : retire des marqueurs +1/+1 de tes créatures (chacun réduit le coût de {${counterCost.each}}). Choisis les créatures.`, options: withCounters, min: 0, max: withCounters.length, key: "counterCostPick", data: { iid, x, targets, mode } });
+      ask(state, { kind: "choosePermanents", player, prompt: `${inst.name} : retire des marqueurs +1/+1 de tes créatures (chacun réduit le coût de {${counterCost.each}}). Choisis les créatures.`, options: withCounters, min: 0, max: withCounters.length, key: "counterCostPick", data: { iid, x, targets, mode, plan } });
       return;
     }
   }
@@ -256,10 +257,12 @@ defineChoice("delve", (db, state, player, answer, data) => {
   const iid = data.iid as string;
   if (!["hand", "command", "graveyard"].includes(state.cards[iid]?.zone ?? "")) return;
   state.delveAsked = iid;
+  if (data.plan) state.castPlan = data.plan as GameState["castPlan"];
   try {
     castSpell(db, state, player, iid, data.x as number, data.targets as Target[], data.mode as string | undefined, answer.iids ?? []);
   } finally {
     delete state.delveAsked;
+    if (data.plan) delete state.castPlan;
   }
 });
 
@@ -277,10 +280,12 @@ function askCounterCost(state: GameState, player: number, data: Record<string, u
 function recastWithCounterCost(db: CardDb, state: GameState, player: number, data: Record<string, unknown>) {
   const iid = data.iid as string;
   if (!["hand", "command", "graveyard"].includes(state.cards[iid]?.zone ?? "")) return;
+  if (data.plan) state.castPlan = data.plan as GameState["castPlan"];
   try {
     castSpell(db, state, player, iid, data.x as number, data.targets as Target[], data.mode as string | undefined, []);
   } finally {
     delete state.counterCostAsked;
+    if (data.plan) delete state.castPlan;
   }
 }
 defineChoice("counterCostPick", (db, state, player, answer, data) => {
@@ -368,7 +373,10 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
 
 /** Signale les permanents ciblés (Diffusion Sliver…). */
 export function emitTargeted(state: GameState, item: StackItem) {
-  for (const t of item.targets) emit(state, t.kind === "card" ? { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id } : { kind: "targeted", player: t.player, controller: item.controller, item: item.id });
+  for (const t of item.targets) {
+    const ev = targetedEvent(item, t);
+    if (ev) emit(state, ev);
+  }
 }
 
 /** Lance un sort sans payer son coût de mana (cascade, Descendants' Path). Renvoie false s'il n'a pas de cible. */
@@ -531,7 +539,10 @@ export function stackItemSpecs(db: CardDb, state: GameState, item: StackItem): T
   const inst = item.iid ? state.cards[item.iid] : undefined;
   if (!inst) return [];
   const script = scriptFor(db, cardData(db, inst));
-  if (inst.castMode) return findAlt(db, cardData(db, inst), inst.castMode)?.targets ?? [];
+  const alt = inst.castMode ? findAlt(db, cardData(db, inst), inst.castMode) : undefined;
+  const multi = inst.castMode ? alt : script.spell;
+  if (multi?.anyTargets) return item.targets.map(() => multi.anyTargets!);
+  if (inst.castMode) return alt?.targets ?? [];
   return script.spell?.targets ?? [];
 }
 
@@ -583,7 +594,8 @@ export function resolveTop(db: CardDb, state: GameState) {
   const script = scriptFor(db, card);
   log(state, `${item.name} se résout.`);
   const alt = findAlt(db, card, inst.castMode);
-  const specs = inst.castMode ? (alt?.targets ?? []) : (script.spell?.targets ?? []);
+  const multi = inst.castMode ? alt : script.spell;
+  const specs = multi?.anyTargets ? item.targets.map(() => multi.anyTargets!) : inst.castMode ? (alt?.targets ?? []) : (script.spell?.targets ?? []);
   if (specs.length) {
     const stillValid = item.targets.filter((t, i) => isValidTarget(state, db, specs[i], t, item.controller, inst.iid));
     if (stillValid.length === 0 && inst.castMode !== "bestow") {

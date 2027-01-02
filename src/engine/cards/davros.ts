@@ -15,12 +15,13 @@ import { ask, grantUntilEndOfTurn, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo, autoPay, castWithoutPaying, copySpell, counterItem, finishPermanentSpell, livingMetal, offerNewTargets } from "../game.ts";
 import { addCounters, canBeSacrificed, createToken, dealDamage, describeTarget, destroy, drawCards, gainLife, lifeLostThisTurn, log, loseLife, moveCard, opponents, payLife, playerName, random, sacrifice, shuffle, tokenDef, mill as opsMill } from "../ops.ts";
 import { isValidTarget } from "../targets.ts";
+import { targetedEvent } from "../events.ts";
 import type { CardInstance, GameState, Pending, StackItem, Target } from "../types.ts";
 import { amassOrcs, ringTempts } from "./lib/actions.ts";
 import { alive, choose, createTreasures, creaturesOf, delay, self, targetCard, targetOptions, modeVia } from "./lib/base.ts";
 import { crew, unearth } from "./lib/keywords.ts";
 import { filterMana, karoo } from "./lib/lands.ts";
-import { changeTarget, isInstantOrSorceryItem, itemSpecs, stackChoices } from "./lib/stack.ts";
+import { changeTarget, COPYABLE_ITEM, ITEM_WITH_TARGETS, SINGLE_TARGET_ITEM, targetedItem } from "./lib/stack.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -952,47 +953,39 @@ defineCard("Slaughter Pact", {
 });
 
 // Return the Favor (variété) : copier un sort éphémère/rituel ou une capacité, et/ou changer la cible d'un sort ou d'une capacité.
+// Les cibles sont choisies au lancement, une par mode choisi.
+const favorCopy = (db: CardDb, state: GameState, player: number, t: Target | undefined) => {
+  const item = targetedItem(state, t);
+  if (!item) return;
+  const copy = copySpell(state, item, player);
+  offerNewTargets(db, state, player, [copy.id]);
+};
+const favorRedirect = (db: CardDb, state: GameState, player: number, t: Target | undefined) => {
+  const item = targetedItem(state, t);
+  if (item) changeTarget(db, state, player, item);
+};
 defineCard("Return the Favor", {
   complete: true,
   spell: {
     targets: [],
-    summary: "Variété : copier un sort éphémère/rituel ou une capacité (+{1}), changer la cible d'un sort ou d'une capacité (+{1})",
+    summary: "Variété : copier un sort éphémère/rituel ou une capacité ciblé (+{1}), changer la cible d'un sort ou d'une capacité ciblé (+{1})",
     alt: [
-      { key: "copy", label: "Variété + {1} : copier un éphémère, un rituel ou une capacité", cost: "{1}{R}{R}", targets: [], instant: true, resolve: (ctx) => returnTheFavor(ctx.db, ctx.state, ctx.controller, ["copy"]) },
-      { key: "redirect", label: "Variété + {1} : changer la cible d'un sort ou d'une capacité", cost: "{1}{R}{R}", targets: [], instant: true, resolve: (ctx) => returnTheFavor(ctx.db, ctx.state, ctx.controller, ["redirect"]) },
-      { key: "both", label: "Variété + {2} : les deux modes", cost: "{2}{R}{R}", targets: [], instant: true, resolve: (ctx) => returnTheFavor(ctx.db, ctx.state, ctx.controller, ["copy", "redirect"]) },
+      { key: "copy", label: "Variété + {1} : copier un éphémère, un rituel ou une capacité", cost: "{1}{R}{R}", targets: [COPYABLE_ITEM], instant: true, resolve: (ctx) => favorCopy(ctx.db, ctx.state, ctx.controller, ctx.targets[0]) },
+      { key: "redirect", label: "Variété + {1} : changer la cible d'un sort ou d'une capacité", cost: "{1}{R}{R}", targets: [SINGLE_TARGET_ITEM], instant: true, resolve: (ctx) => favorRedirect(ctx.db, ctx.state, ctx.controller, ctx.targets[0]) },
+      {
+        key: "both",
+        label: "Variété + {2} : les deux modes",
+        cost: "{2}{R}{R}",
+        targets: [COPYABLE_ITEM, SINGLE_TARGET_ITEM],
+        instant: true,
+        resolve: (ctx) => {
+          favorCopy(ctx.db, ctx.state, ctx.controller, ctx.targets[0]);
+          favorRedirect(ctx.db, ctx.state, ctx.controller, ctx.targets[1]);
+        },
+      },
     ],
     resolve: ({ state }) => log(state, "Return the Favor : il faut choisir au moins un mode (variété)."),
   },
-});
-function returnTheFavor(db: CardDb, state: GameState, player: number, modes: string[]) {
-  const [mode, ...rest] = modes;
-  if (!mode) return;
-  const options =
-    mode === "copy"
-      ? stackChoices(state, (s) => !!s.ability || isInstantOrSorceryItem(db, state, s))
-      : stackChoices(state, (s) => s.targets.length === 1 && itemSpecs(db, state, s).length === 1);
-  if (!options.length) {
-    log(state, `Return the Favor : aucun ${mode === "copy" ? "sort ou capacité à copier" : "sort ou capacité à une seule cible"}.`);
-    return returnTheFavor(db, state, player, rest);
-  }
-  ask1(state, {
-    kind: "chooseMode",
-    player,
-    prompt: mode === "copy" ? "Return the Favor : quel sort ou quelle capacité copier ?" : "Return the Favor : de quel sort ou capacité changer la cible ?",
-    modes: options.map((s) => s.label),
-    key: "returnFavor",
-    data: { ids: options.map((s) => s.id), mode, rest },
-  });
-}
-defineChoice("returnFavor", (db, state, player, answer, data) => {
-  const item = stackItem(state, (data.ids as string[])[answer.mode ?? 0]);
-  if (item && data.mode === "copy") {
-    const copy = copySpell(state, item, player);
-    offerNewTargets(db, state, player, [copy.id]);
-  }
-  if (item && data.mode === "redirect") changeTarget(db, state, player, item);
-  returnTheFavor(db, state, player, data.rest as string[]);
 });
 
 defineChoice("changeTarget", (_db, state, _p, answer, data) => {
@@ -1001,38 +994,30 @@ defineChoice("changeTarget", (_db, state, _p, answer, data) => {
   if (!item || !t) return;
   item.targets[0] = t;
   item.label = `${item.label.replace(/ → .*$/, "")} → ${describeTarget(state, t)}`;
-  state.events.push(t.kind === "card" ? { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id } : { kind: "targeted", player: t.player, controller: item.controller, item: item.id });
+  const ev = targetedEvent(item, t);
+  if (ev) state.events.push(ev);
   log(state, `Nouvelle cible pour ${item.name} : ${describeTarget(state, t)}.`);
 });
 
 defineCard("Wyll's Reversal", {
   complete: true,
   spell: {
-    targets: [],
-    summary: "Un sort ou une capacité avec des cibles : d20 + la plus grande force parmi tes créatures (15+ : le copier aussi)",
-    resolve: ({ db, state, controller }) => {
-      const options = stackChoices(state, (s) => s.targets.length > 0);
-      if (!options.length) {
-        log(state, "Wyll's Reversal : aucun sort ni capacité avec des cibles.");
-        return;
+    targets: [ITEM_WITH_TARGETS],
+    summary: "Un sort ou une capacité ciblé avec des cibles : d20 + la plus grande force parmi tes créatures (15+ : le copier aussi)",
+    resolve: ({ db, state, controller, targets }) => {
+      const item = targetedItem(state, targets[0]);
+      if (!item) return;
+      const roll = 1 + Math.floor(random(state) * 20);
+      const best = Math.max(0, ...creaturesOf(db, state, controller).map((c) => power(db, state, c)));
+      const total = roll + best;
+      log(state, `${playerName(state, controller)} lance un d20 : ${roll} + ${best} = ${total}.`);
+      offerNewTargets(db, state, controller, [item.id]);
+      if (total >= 15) {
+        const copy = copySpell(state, item, controller);
+        offerNewTargets(db, state, controller, [copy.id]);
       }
-      ask1(state, { kind: "chooseMode", player: controller, prompt: "Wyll's Reversal : quel sort ou quelle capacité ?", modes: options.map((s) => s.label), key: "wyll", data: { ids: options.map((s) => s.id) } });
-      void db;
     },
   },
-});
-defineChoice("wyll", (db, state, player, answer, data) => {
-  const item = stackItem(state, (data.ids as string[])[answer.mode ?? 0]);
-  if (!item) return;
-  const roll = 1 + Math.floor(random(state) * 20);
-  const best = Math.max(0, ...creaturesOf(db, state, player).map((c) => power(db, state, c)));
-  const total = roll + best;
-  log(state, `${playerName(state, player)} lance un d20 : ${roll} + ${best} = ${total}.`);
-  offerNewTargets(db, state, player, [item.id]);
-  if (total >= 15) {
-    const copy = copySpell(state, item, player);
-    offerNewTargets(db, state, player, [copy.id]);
-  }
 });
 
 defineCard("Memory Plunder", {

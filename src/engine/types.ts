@@ -589,7 +589,10 @@ export interface Player {
   castNames?: Record<string, number>;
 }
 
-export type Target = { kind: "player"; player: number } | { kind: "card"; iid: string };
+/** Une cible : joueur, carte (permanent ou sort) ou capacité de la pile. */
+export type Target = { kind: "player"; player: number } | { kind: "card"; iid: string } | { kind: "ability"; id: string };
+/** Ce qui peut subir des blessures : un joueur ou une carte. */
+export type DamageTarget = Exclude<Target, { kind: "ability" }>;
 
 export interface StackItem {
   id: string;

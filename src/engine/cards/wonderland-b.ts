@@ -7,7 +7,9 @@ import { battlefieldOf, cardData, isCreature, isEnchantment, isLand } from "../c
 import { ask, grantUntilEndOfTurn } from "../effects.ts";
 import { askYesNo, castWithoutPaying } from "../game.ts";
 import { dealDamage, drawCards, livingPlayers, log, moveCard, opponents, playerName, shuffle } from "../ops.ts";
-import type { CardInstance, GameState } from "../types.ts";
+import { castSpell } from "../game/stack.ts";
+import { isValidTarget, type TargetSpec } from "../targets.ts";
+import type { CardInstance, GameState, Target } from "../types.ts";
 import { choose, createTreasures, self, spell, targetOptions } from "./lib/index.ts";
 
 /** Mélange les cartes et les met au-dessous de la bibliothèque de leur propriétaire, dans un ordre aléatoire. */
@@ -171,18 +173,30 @@ spell("Ensnared by the Mara", {
 
 // ───────────────────────── Guff Rewrites History ─────────────────────────
 
-function guffNext(db: CardDb, state: GameState, controller: number, src: string, players: number[], picks: string[]) {
+// « Pour chaque joueur, choisissez un permanent non-terrain et non-enchantement ciblé que ce joueur contrôle » :
+// les cibles sont choisies au lancement (avant de payer), un joueur après l'autre ; le ward et l'hexproof s'appliquent.
+const GUFF_TARGET: TargetSpec = { kind: "nonlandPermanent", label: "Cible : un permanent non-terrain et non-enchantement", where: (s, d, iid) => !isEnchantment(cardData(d, s.cards[iid])) };
+
+function guffNext(db: CardDb, state: GameState, controller: number, iid: string, players: number[], picks: string[]) {
   while (players.length) {
     const [p, ...rest] = players;
-    const options = targetOptions(db, state, { kind: "nonlandPermanent", label: "", where: (s, d, iid) => s.cards[iid].controller === p && !isEnchantment(cardData(d, s.cards[iid])) }, controller, src);
-    if (options.length) return choose(state, controller, `Guff Rewrites History : choisis un permanent non-terrain et non-enchantement de ${playerName(state, p)}.`, options, 1, 1, "waGuff", { src, players: rest, picks });
+    const options = targetOptions(db, state, GUFF_TARGET, controller, iid).filter((i) => state.cards[i].controller === p);
+    if (options.length) return choose(state, controller, `Guff Rewrites History : choisis pour cible un permanent non-terrain et non-enchantement de ${playerName(state, p)}.`, options, 1, 1, "waGuff", { iid, players: rest, picks });
     players = rest;
   }
-  guffFinish(db, state, picks);
+  const targets: Target[] = picks.map((i) => ({ kind: "card", iid: i }));
+  state.castPlan = { iid, targets, data: {} };
+  try {
+    castSpell(db, state, controller, iid, 0, []);
+  } finally {
+    delete state.castPlan;
+  }
 }
 defineChoice("waGuff", (db, state, player, answer, data) => {
+  const iid = data.iid as string;
+  if (!["hand", "command", "graveyard", "exile"].includes(state.cards[iid]?.zone ?? "")) return;
   const pick = answer.iids?.[0];
-  guffNext(db, state, player, data.src as string, data.players as number[], pick ? [...(data.picks as string[]), pick] : (data.picks as string[]));
+  guffNext(db, state, player, iid, data.players as number[], pick ? [...(data.picks as string[]), pick] : (data.picks as string[]));
 });
 function guffFinish(db: CardDb, state: GameState, picks: string[]) {
   const controllers: number[] = [];
@@ -208,8 +222,28 @@ defineChoice("waGuffCast", (db, state, player, answer, data) => {
 
 spell("Guff Rewrites History", {
   targets: [],
-  summary: "Pour chaque joueur, choisis un permanent non-terrain et non-enchantement qu'il contrôle : leurs propriétaires les mélangent dans leur bibliothèque, puis leurs contrôleurs exilent jusqu'à une carte non-terrain et peuvent la lancer gratuitement.",
-  resolve: ({ db, state, controller, item }) => guffNext(db, state, controller, item.iid ?? "", livingPlayers(state).map((p) => p.id), []),
+  anyTargets: GUFF_TARGET,
+  askTargets: (db, state, player, inst) => {
+    const order = livingPlayers(state).map((p) => p.id);
+    const from = Math.max(0, order.indexOf(player));
+    if (!targetOptions(db, state, GUFF_TARGET, player, inst.iid).length) return false; // aucune cible possible : lancé sans cible
+    guffNext(db, state, player, inst.iid, [...order.slice(from), ...order.slice(0, from)], []);
+    return true;
+  },
+  checkTargets: (_db, state, targets) => {
+    const who = targets.map((t) => (t.kind === "card" ? state.cards[t.iid]?.controller : undefined));
+    return new Set(who).size === who.length ? null : "Un seul permanent ciblé par joueur.";
+  },
+  summary: "Pour chaque joueur, cible un permanent non-terrain et non-enchantement qu'il contrôle (cibles choisies au lancement) : leurs propriétaires les mélangent dans leur bibliothèque, puis leurs contrôleurs exilent jusqu'à une carte non-terrain et peuvent la lancer gratuitement.",
+  resolve: ({ db, state, controller, item }) => {
+    // Seules les cibles encore légales sont mélangées ; aucune cible légale : le sort est contrecarré.
+    const picks = item.targets.filter((t) => t.kind === "card" && isValidTarget(state, db, GUFF_TARGET, t, controller, item.iid)).map((t) => (t as { iid: string }).iid);
+    if (item.targets.length && !picks.length) {
+      log(state, "Guff Rewrites History : aucune de ses cibles n'est encore valide.");
+      return;
+    }
+    guffFinish(db, state, picks);
+  },
 });
 
 // ───────────────────────── Seize the Spotlight ─────────────────────────

@@ -15,6 +15,7 @@ import { addCounters, dealDamage, destroy, drawCards, gainLife, log, loseLife, m
 import { isOpponent } from "../teams.ts";
 import type { CardInstance, GameState, Target } from "../types.ts";
 import { alive, choose, make, self, spell, targetCard } from "./lib/base.ts";
+import { chosenTargets, legalTargets, perPlayerTargets } from "./lib/chosenTargets.ts";
 import { counterUnlessPays, enterAsCopy, modalSpell, phaseOut, targetSpellItem } from "./lib/common.ts";
 import { copyTokens } from "./lib/actions.ts";
 import { foretell } from "./lib/zones.ts";
@@ -587,22 +588,20 @@ spell("Cling to Dust", {
   alt: [{ key: "escape", label: "Évasion {3}{B}, exiler cinq autres cartes de ton cimetière", cost: "{3}{B}", targets: anyGraveyardCard, fromGraveyard: true, instant: true, escape: 5, available: (_db, state, player, inst) => state.players[player].graveyard.filter((i) => i !== inst.iid).length >= 5, resolve: cling }],
 });
 
+const SWINE = chosenTargets({ key: "alSwine", name: "Curse of the Swine", spec: { kind: "creature", label: "Cible : une créature" }, count: (x) => ({ min: x, max: x }), label: (x) => `${x} créature(s) à exiler` });
 spell("Curse of the Swine", {
   targets: [],
-  summary: "Exile X créatures ; leurs contrôleurs reçoivent des Sangliers 2/2.",
-  resolve: ({ db, state, controller, x }) => {
-    const options = living(state).flatMap((p) => creatureIds(db, state, p));
-    if (x > 0) choose(state, controller, `Curse of the Swine : choisis ${x} créature(s) à exiler.`, options, x, x, "alSwine");
+  ...SWINE,
+  summary: "Exile X créatures ciblées ; leurs contrôleurs reçoivent des Sangliers 2/2.",
+  resolve: ({ db, state, controller, item }) => {
+    for (const iid of legalTargets(db, state, controller, item, SWINE.anyTargets)) {
+      const c = alive(state, iid);
+      if (!c) continue;
+      const who = c.controller;
+      moveCard(state, iid, "exile");
+      make(state, who, BOAR);
+    }
   },
-});
-defineChoice("alSwine", (_db, state, _p, answer) => {
-  for (const iid of answer.iids ?? []) {
-    const c = alive(state, iid);
-    if (!c) continue;
-    const who = c.controller;
-    moveCard(state, iid, "exile");
-    make(state, who, BOAR);
-  }
 });
 
 spell("Force of Despair", {
@@ -728,20 +727,18 @@ spell("Jwari Disruption // Jwari Ruins", {
   resolve: ({ state, targets }) => counterUnlessPays(state, targetSpellItem(state, targets[0]), "{1}", "Jwari Disruption"),
 });
 
+const MARCH = chosenTargets({ key: "alMarch", name: "March of Swirling Mist", spec: { kind: "creature", label: "Cible : une créature" }, count: (x) => ({ min: 0, max: x }), label: (x) => `jusqu'à ${x} créature(s) à mettre hors phase` });
 spell("March of Swirling Mist", {
   targets: [],
-  summary: "Jusqu'à X créatures passent hors phase ({2} de moins par carte bleue exilée de la main).",
+  ...MARCH,
+  summary: "Jusqu'à X créatures ciblées passent hors phase ({2} de moins par carte bleue exilée de la main).",
   exileHand: { each: 2, label: "cartes bleues à exiler de ta main", filter: (db, _s, i) => cardData(db, i).colors.includes("U" as never) },
-  resolve: ({ db, state, controller, x }) => {
-    const options = living(state).flatMap((p) => creatureIds(db, state, p));
-    if (x > 0) choose(state, controller, `March of Swirling Mist : jusqu'à ${x} créature(s) hors phase.`, options, 0, x, "alMarch");
+  resolve: ({ db, state, controller, item }) => {
+    for (const iid of legalTargets(db, state, controller, item, MARCH.anyTargets)) {
+      const c = alive(state, iid);
+      if (c) phaseOut(state, c.controller, [iid]);
+    }
   },
-});
-defineChoice("alMarch", (_db, state, _p, answer) => {
-  for (const iid of answer.iids ?? []) {
-    const c = alive(state, iid);
-    if (c) phaseOut(state, c.controller, [iid]);
-  }
 });
 
 spell("Soul Shatter", {
@@ -826,16 +823,17 @@ spell("Illusionist's Gambit", {
   },
 });
 
+const DECOY = perPlayerTargets({ key: "alDecoyTargets", name: "Decoy Gambit", spec: { kind: "creature", label: "Cible : une créature" }, players: (state, me) => opponents(state, me), optional: true, label: "une créature" });
 spell("Decoy Gambit", {
   targets: [],
-  summary: "Une créature par adversaire retourne en main, à moins que son contrôleur te laisse piocher.",
-  resolve: ({ db, state, controller }) => {
-    for (const o of opponents(state, controller)) choose(state, controller, `Decoy Gambit : une créature de ${playerName(state, o)} (aucune possible).`, creatureIds(db, state, o), 0, 1, "alDecoy", { caster: controller });
+  ...DECOY,
+  summary: "Pour chaque adversaire, jusqu'à une créature ciblée qu'il contrôle retourne en main, à moins que son contrôleur te laisse piocher.",
+  resolve: ({ db, state, controller, item }) => {
+    for (const iid of legalTargets(db, state, controller, item, DECOY.anyTargets)) {
+      const c = alive(state, iid);
+      if (c) askYesNo(state, c.controller, `Decoy Gambit : laisser l'adversaire piocher une carte pour garder ${c.name} ? (Non : elle retourne dans ta main)`, "alDecoyAnswer", { iid: c.iid, caster: controller });
+    }
   },
-});
-defineChoice("alDecoy", (_db, state, _p, answer, data) => {
-  const c = alive(state, answer.iids?.[0]);
-  if (c) askYesNo(state, c.controller, `Decoy Gambit : laisser l'adversaire piocher une carte pour garder ${c.name} ? (Non : elle retourne dans ta main)`, "alDecoyAnswer", { iid: c.iid, caster: data.caster });
 });
 defineChoice("alDecoyAnswer", (_db, state, _p, answer, data) => {
   if (answer.yes) drawCards(state, data.caster as number, 1);

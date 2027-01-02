@@ -2,7 +2,7 @@
 import { isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { cardData, hasCreatureType, hasKeyword, isArtifact, isCreature, isEnchantment, isLand, isPlaneswalker, isBattle, protectedFrom, protectedFromSource, emissaryProtects } from "./characteristics.ts";
-import type { GameState, Target } from "./types.ts";
+import type { GameState, StackItem, Target } from "./types.ts";
 
 export type TargetKind =
   | "any"
@@ -59,17 +59,33 @@ export type TargetKind =
   /** Une créature ou un joueur (Comet, Stellar Pup). */
   | "creatureOrPlayer"
   /** N'importe quel permanent qu'un adversaire contrôle. */
-  | "permanentOpponent";
+  | "permanentOpponent"
+  /** Un sort ou une capacité (activée ou déclenchée) de la pile, filtré par `whereItem` (Redirect Lightning, Deflecting Swat…). */
+  | "stackItem";
+
+/** Identifiant stable d'une cible (joueur, carte ou capacité de la pile). */
+export const targetKey = (t: Target) => (t.kind === "player" ? `p${t.player}` : t.kind === "card" ? t.iid : `a${t.id}`);
+/** La cible qui désigne un élément de la pile : le sort (carte) ou la capacité / copie (par son identifiant). */
+export const stackTarget = (item: StackItem): Target => (item.ability || !item.iid ? { kind: "ability", id: item.id } : { kind: "card", iid: item.iid });
+/** Carte visée, s'il y en a une (sort ou permanent) ; absente pour un joueur ou une capacité. */
+export const targetIid = (t: Target | undefined): string | undefined => (t?.kind === "card" ? t.iid : undefined);
 
 export interface TargetSpec {
   kind: TargetKind;
   label: string;
+  /** Pour `stackItem` : quels sorts et capacités de la pile conviennent. */
+  whereItem?: (state: GameState, db: CardDb, item: StackItem, sourceIid?: string) => boolean;
   /** Condition supplémentaire (ex. valeur de mana ≤ 2). */
   where?: (state: GameState, db: CardDb, iid: string, sourceIid?: string) => boolean;
 }
 
 /** Une cible est-elle valide ? `sourceIid` sert aux protections et à l'hexproof. */
 export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t: Target, caster: number, sourceIid?: string): boolean {
+  if (spec.kind === "stackItem") {
+    const item = t.kind === "ability" ? state.stack.find((s) => s.id === t.id && (s.ability || !s.iid)) : t.kind === "card" ? state.stack.find((s) => s.iid === t.iid && !s.ability) : undefined;
+    return !!item && (!sourceIid || item.iid !== sourceIid) && (spec.whereItem?.(state, db, item, sourceIid) ?? true);
+  }
+  if (t.kind === "ability") return false;
   if (t.kind === "player") {
     const p = state.players[t.player];
     if (!p || p.lost) return false;
@@ -198,6 +214,13 @@ export function possibleTargets(state: GameState, db: CardDb, spec: TargetSpec, 
   for (const p of state.players) {
     const t: Target = { kind: "player", player: p.id };
     if (isValidTarget(state, db, spec, t, caster, sourceIid)) out.push(t);
+  }
+  if (spec.kind === "stackItem") {
+    for (const item of state.stack) {
+      const t = stackTarget(item);
+      if (isValidTarget(state, db, spec, t, caster, sourceIid)) out.push(t);
+    }
+    return out;
   }
   const spells = state.stack.map((s) => s.iid).filter((x): x is string => !!x);
   const pool =

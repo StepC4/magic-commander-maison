@@ -320,7 +320,8 @@ describe("Autres écarts corrigés", () => {
     s.cards[elf].grants.push("Hexproof");
     const d = take(s, 0, "Dregs of Sorrow", "hand");
     addMana(s, { B: 1, C: 6 });
-    s = untilChoice(cast(s, d, { x: 2 }));
+    expect(() => cast(s, d, { x: 2 })).toThrow(/2 cible/); // X cibles légales exigées : une seule ici
+    s = untilChoice(cast(s, d, { x: 1 }));
     const o = opts(s);
     expect(o).toContain(dragon);
     expect(o).not.toContain(elf);

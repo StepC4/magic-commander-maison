@@ -263,8 +263,11 @@ describe("Arcades et les murs", () => {
     const omens = take(s, 0, "Wall of Omens", "battlefield");
     const spell = take(s, 0, "Eerie Interlude", "hand");
     s.players[0].manaPool.W = 3;
-    s = resolveAll(act(s, { type: "cast", player: 0, iid: spell }));
+    s = act(s, { type: "cast", player: 0, iid: spell });
+    expect(s.pending?.kind).toBe("choosePermanents"); // cibles choisies au lancement
     s = act(s, { type: "choose", player: 0, iids: [omens] });
+    expect(s.cards[omens].zone).toBe("battlefield");
+    s = resolveAll(s);
     expect(s.cards[omens].zone).toBe("exile");
     let guard = 60;
     while (s.step !== "end" && guard-- > 0) {

@@ -31,7 +31,7 @@ const SPELLS: Record<string, SpellScript> = {
       if (!t) return;
       dealDamage(state, db, source, t, 3);
       // « That player or that permanent's controller may pay {R}{R}. »
-      const who = t.kind === "player" ? t.player : state.cards[t.iid]?.zone === "battlefield" ? state.cards[t.iid].controller : null;
+      const who = t.kind === "player" ? t.player : t.kind === "card" && state.cards[t.iid]?.zone === "battlefield" ? state.cards[t.iid].controller : null;
       if (who === null || state.players[who]?.lost || !planManaPayment(db, state, who, "{R}{R}", 0)) return;
       askYesNo(state, who, "Chain Lightning : payer {R}{R} pour copier le sort ?", "chainLightningPay", { copyOf: sourceIid ?? null });
     },

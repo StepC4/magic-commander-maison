@@ -8,12 +8,13 @@ import { ask } from "../effects.ts";
 import { copySpell, offerNewTargets } from "../game.ts";
 import { findAlt } from "../game/costs.ts";
 import { describeTarget, log, moveCard, playerName, random } from "../ops.ts";
+import { targetedEvent } from "../events.ts";
 import { possibleTargets } from "../targets.ts";
 import type { TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState, StackItem, Target } from "../types.ts";
 import { castCardCopy } from "./lib/actions.ts";
 import { alive, choose, spell, targetCard } from "./lib/base.ts";
-import { changeTarget, itemSpecs } from "./lib/stack.ts";
+import { changeTarget, itemSpecs, SINGLE_TARGET_ITEM, targetedItem } from "./lib/stack.ts";
 
 const isIS = (c: Card) => isInstant(c) || isSorcery(c);
 const instantOrSorcerySpell: TargetSpec = {
@@ -69,31 +70,23 @@ spell("Flare of Duplication", {
 
 // ───────────────────────── Redirect Lightning / Bolt Bend ─────────────────────────
 
-/** « Changez la cible d'un sort ou d'une capacité à cible unique » (choisi à la résolution). */
-function redirect({ db, state, controller, item }: EffectCtx) {
-  const options = state.stack.filter((s) => s.id !== item.id && s.targets.length === 1 && itemSpecs(db, state, s).length === 1);
-  if (!options.length) {
-    log(state, `${item.name} : aucun sort ni capacité à cible unique.`);
-    return;
-  }
-  ask(state, { kind: "chooseMode", player: controller, prompt: `${item.name} : de quel sort ou capacité changer la cible ?`, modes: options.map((s) => s.label), key: "wdRedirect", data: { ids: options.map((s) => s.id) } });
+/** « Change the target of target spell or ability with a single target » : la cible est choisie au lancement. */
+function redirect({ db, state, controller, targets }: EffectCtx) {
+  const item = targetedItem(state, targets[0]);
+  if (item) changeTarget(db, state, controller, item);
 }
-defineChoice("wdRedirect", (db, state, player, answer, data) => {
-  const item = state.stack.find((s) => s.id === (data.ids as string[])[answer.mode ?? 0]);
-  if (item) changeTarget(db, state, player, item);
-});
 
 spell("Redirect Lightning", {
-  targets: [],
+  targets: [SINGLE_TARGET_ITEM],
   summary: "Coût supplémentaire : payer 5 PV ou {2}. Change la cible d'un sort ou d'une capacité à cible unique.",
   baseCost: "{2}{R}",
-  alt: [{ key: "life", label: "Payer 5 PV au lieu de {2}", cost: "{R}", life: 5, targets: [], instant: true, resolve: redirect }],
+  alt: [{ key: "life", label: "Payer 5 PV au lieu de {2}", cost: "{R}", life: 5, targets: [SINGLE_TARGET_ITEM], instant: true, resolve: redirect }],
   resolve: redirect,
 });
 
 spell(
   "Bolt Bend",
-  { targets: [], summary: "Coûte {3} de moins si tu contrôles une créature de force 4 ou plus. Change la cible d'un sort ou d'une capacité à cible unique.", resolve: redirect },
+  { targets: [SINGLE_TARGET_ITEM], summary: "Coûte {3} de moins si tu contrôles une créature de force 4 ou plus. Change la cible d'un sort ou d'une capacité à cible unique.", resolve: redirect },
   { selfReduction: (db, state, player) => (battlefieldOf(state, player).some((i) => isCreature(cardData(db, i)) && powerOf(db, state, i) >= 4) ? 3 : 0) },
 );
 
@@ -107,7 +100,7 @@ const singleTargetSpell: TargetSpec = {
     const item = state.stack.find((s) => s.iid === iid && !s.ability);
     const t = item?.targets;
     if (!item || !t || t.length !== 1) return false;
-    return t[0].kind === "player" || state.cards[t[0].iid]?.zone === "battlefield";
+    return t[0].kind === "player" || (t[0].kind === "card" && state.cards[t[0].iid]?.zone === "battlefield");
   },
 };
 
@@ -122,7 +115,7 @@ function specsOf(db: CardDb, state: GameState, item: StackItem): TargetSpec[] {
 function randomRetarget(db: CardDb, state: GameState, me: number, item: StackItem) {
   const spec = specsOf(db, state, item)[0];
   if (!spec) return;
-  const options = possibleTargets(state, db, spec, me, item.source ?? item.iid).filter((t) => (t.kind === "player" ? t.player !== me : state.cards[t.iid]?.controller !== me));
+  const options = possibleTargets(state, db, spec, me, item.source ?? item.iid).filter((t) => (t.kind === "player" ? t.player !== me : t.kind === "card" && state.cards[t.iid]?.controller !== me));
   if (!options.length) {
     log(state, `Chef's Kiss : aucune nouvelle cible possible pour ${item.name}, la cible ne change pas.`);
     return;
@@ -130,7 +123,8 @@ function randomRetarget(db: CardDb, state: GameState, me: number, item: StackIte
   const t = options[Math.floor(random(state) * options.length)];
   item.targets = [t];
   item.label = `${item.label.replace(/ → .*$/, "")} → ${describeTarget(state, t)}`;
-  state.events.push(t.kind === "card" ? { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id } : { kind: "targeted", player: t.player, controller: item.controller, item: item.id });
+  const ev = targetedEvent(item, t);
+  if (ev) state.events.push(ev);
   log(state, `Chef's Kiss : ${item.label} (au hasard).`);
 }
 

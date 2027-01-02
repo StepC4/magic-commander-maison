@@ -5,7 +5,7 @@ import { toughness, battlefieldOf, isCreature, cardData, isLand, hasKeyword, pow
 import { planAutoTap, abilityList, cannotActivate, manaOptions, planManaPayment, altModes, playableExile, canAttack, canCastNow, spellManaCost, additionalCost, stackItemSpecs } from "../game.ts";
 import { costOf, scriptFor, type AbilityCost } from "../cardScripts.ts";
 import { parseCost } from "../mana.ts";
-import { type TargetSpec, possibleTargets } from "../targets.ts";
+import { type TargetSpec, possibleTargets, targetKey } from "../targets.ts";
 import { saiForbidden } from "../aiSai.ts";
 import { storageBoosts, counterSources } from "../aiVorel.ts";
 import { comboHold } from "../aiCombo.ts";
@@ -69,7 +69,7 @@ export function targetOptions(db: CardDb, s: GameState, me: number, specs: Targe
     const b = ranked(!harmful).slice(0, 2);
     const seen = new Set<string>();
     return [...a, ...b].filter((t) => {
-      const k = t.kind === "player" ? `p${t.player}` : t.iid;
+      const k = targetKey(t);
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
@@ -78,7 +78,7 @@ export function targetOptions(db: CardDb, s: GameState, me: number, specs: Targe
   if (perSpec.some((o) => !o.length)) return [];
   // Deux cibles : les meilleures paires d'abord. Sinon la limite s'arrêtait à la première créature, avec chaque cible adverse.
   if (perSpec.length === 2) {
-    const id = (t: Target) => (t.kind === "player" ? `p${t.player}` : t.iid);
+    const id = (t: Target) => targetKey(t);
     const pairs = perSpec[0].flatMap((a, i) => perSpec[1].map((b, j) => ({ a, b, rank: i + j })));
     const distinct = pairs.filter((p) => id(p.a) !== id(p.b));
     return (distinct.length ? distinct : pairs).sort((x, y) => x.rank - y.rank).slice(0, limit).map((p) => [p.a, p.b]);
@@ -88,8 +88,8 @@ export function targetOptions(db: CardDb, s: GameState, me: number, specs: Targe
   for (const opts of perSpec) {
     const next: Target[][] = [];
     for (const c of combos) for (const t of opts) {
-      const k = t.kind === "player" ? `p${t.player}` : t.iid;
-      if (c.some((o) => (o.kind === "player" ? `p${o.player}` : o.iid) === k) && opts.length > 1) continue;
+      const k = targetKey(t);
+      if (c.some((o) => targetKey(o) === k) && opts.length > 1) continue;
       next.push([...c, t]);
       if (next.length >= limit) break;
     }

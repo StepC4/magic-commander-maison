@@ -5,7 +5,7 @@ import type { Card } from "../shared/cards.ts";
 import { protectedFromSource, emissaryProtects } from "./characteristics.ts";
 import { abilitiesLost, cardData, hasCreatureType, hasKeyword, isArtifact, isBattle, isCreature, isLand, isPlaneswalker, isSliverCard, printedDefense, power as powerOf, protectedFrom } from "./characteristics.ts";
 import { TOKEN_IMAGES, TOKEN_IMAGES_BY_NAME } from "../shared/tokenImages.ts";
-import type { CardInstance, GameState, Player, Target, ZoneName } from "./types.ts";
+import type { CardInstance, GameState, DamageTarget, Player, Target, ZoneName } from "./types.ts";
 import { isActive, isOpponent, teamOf } from "./teams.ts";
 
 export function log(state: GameState, text: string, manual = false) {
@@ -1139,8 +1139,9 @@ export function becomeMonarch(state: GameState, player: number) {
 }
 
 /** Inflige des blessures d'une source à une cible (joueur, créature, planeswalker ou bataille). */
-export function dealDamage(state: GameState, db: CardDb, source: CardInstance | null, target: Target, amount: number, combat = false, unpreventable = false) {
-  if (amount <= 0) return;
+export function dealDamage(state: GameState, db: CardDb, source: CardInstance | null, anyTarget: Target, amount: number, combat = false, unpreventable = false) {
+  if (amount <= 0 || anyTarget.kind === "ability") return; // une capacité de la pile ne subit pas de blessures
+  let target: DamageTarget = anyTarget;
   target = redirectDamage(state, db, target);
   amount = modifyDamage(state, db, source, target, amount, combat);
   // Inkshield : les blessures de combat infligées à ce joueur sont prévenues ; un Encrier 2/1 volant par blessure prévenue.
@@ -1233,7 +1234,7 @@ export function dealDamage(state: GameState, db: CardDb, source: CardInstance | 
 }
 
 /** Pariah et Saving Grace : les blessures sont infligées à la créature enchantée à la place. */
-function redirectDamage(state: GameState, db: CardDb, target: Target): Target {
+function redirectDamage(state: GameState, db: CardDb, target: DamageTarget): DamageTarget {
   const player = target.kind === "player" ? target.player : state.cards[target.iid]?.zone === "battlefield" ? state.cards[target.iid].controller : undefined;
   if (player === undefined) return target;
   const creature = (iid: string | undefined) => (iid && state.cards[iid]?.zone === "battlefield" && state.battlefield.includes(iid) && isCreature(cardData(db, state.cards[iid])) ? iid : undefined);
@@ -1269,7 +1270,7 @@ export function umbraSaves(state: GameState, db: CardDb, inst: CardInstance): bo
  * Solphim, Mayhem Dominus (doublées, hors combat, aux adversaires), Artist's Talent niveau 3 (+2, hors combat, aux adversaires).
  * Le joueur concerné choisit l'ordre : les multiplications d'abord, puis les ajouts (le total le plus faible pour lui).
  */
-function modifyDamage(state: GameState, db: CardDb, source: CardInstance | null, target: Target, amount: number, combat: boolean): number {
+function modifyDamage(state: GameState, db: CardDb, source: CardInstance | null, target: DamageTarget, amount: number, combat: boolean): number {
   const ctrl = source?.controller ?? resolver;
   const victim = target.kind === "player" ? target.player : state.cards[target.iid]?.controller;
   let mult = 1;
@@ -1309,7 +1310,7 @@ function modifyDamage(state: GameState, db: CardDb, source: CardInstance | null,
 }
 
 /** Prévention partielle : boucliers (Cautery Sliver) et absorption 1 des Slivers (Lymph Sliver). */
-function preventSome(db: CardDb, state: GameState, target: Target, amount: number): number {
+function preventSome(db: CardDb, state: GameState, target: DamageTarget, amount: number): number {
   const holder = target.kind === "player" ? state.players[target.player] : state.cards[target.iid];
   if (!holder) return amount;
   // Gisela, Blade of Goldnight : la moitié (arrondie au-dessus) des blessures à son contrôleur et à ses permanents est prévenue.
@@ -1345,7 +1346,7 @@ function preventSome(db: CardDb, state: GameState, target: Target, amount: numbe
 }
 
 /** Blessures prévenues par les murs (Fog Bank, Guard Gomazoa, Crystal Barricade). */
-function damagePrevented(state: GameState, db: CardDb, source: CardInstance | null, target: Target, combat: boolean): boolean {
+function damagePrevented(state: GameState, db: CardDb, source: CardInstance | null, target: DamageTarget, combat: boolean): boolean {
   const active = (inst: CardInstance | null | undefined, name: string) => !!inst && inst.name === name && !inst.suppressed && inst.zone === "battlefield";
   if (combat && state.combatFog === state.turn) return true; // Fog
   // Suppressor Skyguard : les blessures de combat infligées à ce joueur sont prévenues pendant ce combat.
@@ -1427,5 +1428,6 @@ export function nextPlayer(state: GameState, from: number): number {
 }
 
 export function describeTarget(state: GameState, t: Target): string {
+  if (t.kind === "ability") return state.stack.find((s) => s.id === t.id)?.label ?? "capacité";
   return t.kind === "player" ? playerName(state, t.player) : (state.cards[t.iid]?.name ?? "?");
 }
