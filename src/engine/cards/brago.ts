@@ -68,8 +68,8 @@ defineCard("Brago, King Eternal", {
       label: "Blessures de combat : exiler puis renvoyer tes permanents non-terrain",
       event: "combatDamagePlayer",
       condition: self,
-      resolve: ({ db, state, controller, source }) =>
-        choose(state, controller, "Brago : quels permanents non-terrain exiler puis renvoyer ?", targetOptions(db, state, { kind: "nonlandPermanentYouControl", label: "" }, controller, source?.iid), 0, 99, "bragoFlicker"),
+      anyTargets: { spec: { kind: "nonlandPermanentYouControl", label: "Cible : un permanent non-terrain que tu contrôles" }, prompt: "Brago : quels permanents non-terrain exiler puis renvoyer ?" },
+      resolve: viaChoice("bragoFlicker"),
     },
   ],
 });

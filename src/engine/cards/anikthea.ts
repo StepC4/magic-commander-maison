@@ -18,7 +18,7 @@ import { classLevel, levelUp } from "./lib/keywords.ts";
 import { surveil } from "./lib/library.ts";
 import { flicker, reanimate } from "./lib/zones.ts";
 import { myriadNext } from "./isshin.ts";
-import { viaChoice } from "./lib/abilityTargets.ts";
+import { emitReflexive, reflexiveTrigger, viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -574,8 +574,7 @@ const talentTwo: ActivatedAbility = {
   resolve: (ctx) => {
     levelUp(2, "{W}").resolve(ctx);
     if (ctx.source?.zone !== "battlefield") return;
-    const tokens = battlefieldOf(ctx.state, ctx.controller).filter((c) => c.isToken).map((c) => c.iid);
-    choose(ctx.state, ctx.controller, "Caretaker's Talent (niveau 2) : quel jeton copier ?", tokens, 1, 1, "anikTalent");
+    emitReflexive(ctx.state, ctx.source.iid, "anikTalent2"); // « quand cette Classe passe au niveau 2 » : la cible se choisit alors
   },
 };
 defineChoice("anikTalent", (db, state, player, answer) => {
@@ -586,6 +585,10 @@ defineCard("Caretaker's Talent", {
   complete: true,
   activated: [talentTwo, levelUp(3, "{3}{W}")],
   triggered: [
+    reflexiveTrigger("anikTalent2", "Niveau 2 : crée un jeton copie d'un jeton que tu contrôles", {
+      targets: [{ kind: "permanentYouControl", label: "Cible : un jeton que tu contrôles", where: (s, _d, iid) => !!s.cards[iid].isToken }],
+      resolve: viaChoice("anikTalent"),
+    }),
     {
       label: "Un ou plusieurs jetons que tu contrôles arrivent : pioche une carte (une fois par tour)",
       event: "tokensCreated",

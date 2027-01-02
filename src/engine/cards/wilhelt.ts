@@ -472,11 +472,12 @@ defineCard("Rot Hulk", {
       label: "Arrive : ramener des Zombies du cimetière (un par adversaire)",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller }) => {
-        const x = opponents(state, controller).filter((o) => !state.players[o].lost).length;
-        const options = state.players[controller].graveyard.filter((i) => isZombie(db, state, state.cards[i]));
-        choose(state, controller, `Rot Hulk : jusqu'à ${x} carte(s) Zombie à ramener.`, options, 0, x, "wilReanimate");
+      anyTargets: {
+        spec: { kind: "yourGraveyardCard", label: "Cible : une carte de Zombie de ton cimetière", where: (s, d, iid) => isZombie(d, s, s.cards[iid]) },
+        prompt: "Rot Hulk : jusqu'à un Zombie par adversaire à ramener.",
+        max: (state, controller) => opponents(state, controller).filter((o) => !state.players[o].lost).length,
       },
+      resolve: viaChoice("wilReanimate"),
     },
   ],
 });

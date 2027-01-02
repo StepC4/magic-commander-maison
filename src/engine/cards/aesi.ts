@@ -14,6 +14,7 @@ import { counterUnlessPays, modalSpell, targetSpellItem, type Mode } from "./lib
 import { equip, levelUp, classLevel, putOnto, unearth } from "./lib/keywords.ts";
 import { reanimate } from "./lib/zones.ts";
 import { scry } from "./lib/library.ts";
+import { viaChoice, emitReflexive, reflexiveTrigger } from "./lib/abilityTargets.ts";
 
 const yourLandfall: TriggeredAbility["condition"] = (_db, _s, me, e) => e.player === me.controller;
 const lands = (db: CardDb, state: GameState, player: number) => battlefieldOf(state, player).filter((i) => isLand(cardData(db, i)));
@@ -459,11 +460,15 @@ defineCard("Druid Class", {
         levelUp(3, "{4}{G}").resolve(ctx);
         const { db, state, controller, source } = ctx;
         if (classLevel(source) !== 3) return;
-        choose(state, controller, "Druid Class : quel terrain devient une créature ?", lands(db, state, controller).map((i) => i.iid), 1, 1, "aesiDruidLand");
+        emitReflexive(state, source?.iid, "aesiDruid3"); // « quand cette Classe passe au niveau 3 » : la cible se choisit alors
       },
     },
   ],
-  triggered: [landfall("tu gagnes 1 PV", ({ state, controller }) => gainLife(state, controller, 1))],
+  triggered: [
+    reflexiveTrigger("aesiDruid3", "Niveau 3 : un terrain que tu contrôles devient une créature", {
+      targets: [{ kind: "permanentYouControl", label: "Cible : un terrain que tu contrôles", where: (s, d, iid) => isLand(cardData(d, s.cards[iid])) }],
+      resolve: viaChoice("aesiDruidLand"),
+    }),landfall("tu gagnes 1 PV", ({ state, controller }) => gainLife(state, controller, 1))],
 });
 defineChoice("aesiDruidLand", (_db, state, _player, answer) => {
   const c = alive(state, answer.iids?.[0]);

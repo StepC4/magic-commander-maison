@@ -806,7 +806,7 @@ spell("Ram Through", {
 import { hasKeyword as hasKw } from "../characteristics.ts";
 import { earthbend, proliferate } from "./lib/actions.ts";
 import { alive, choose, createTreasures, self, spell, targetCard } from "./lib/base.ts";
-import { viaChoice } from "./lib/abilityTargets.ts";
+import { emitReflexive, reflexiveTrigger, viaChoice } from "./lib/abilityTargets.ts";
 
 spell("Worldly Tutor", {
   targets: [],
@@ -985,10 +985,13 @@ defineCard("Earthbender Ascension", {
         if (!alive(state, source?.iid)) return;
         addCounters(state, source!.iid, "quest", 1);
         if ((source!.counters.quest ?? 0) < 4) return;
-        const options = battlefieldOf(state, controller).filter((i) => isCreature(cardData(db, i))).map((i) => i.iid);
-        choose(state, controller, "Earthbender Ascension : marqueur +1/+1 et piétinement sur quelle créature ?", options, 1, 1, "counterTrample");
+        emitReflexive(state, source!.iid, "earthAscension");
       },
     },
+    reflexiveTrigger("earthAscension", "Quand tu le fais : un marqueur +1/+1 et le piétinement sur une créature que tu contrôles", {
+      targets: [{ kind: "creatureYouControl", label: "Cible : une créature que tu contrôles" }],
+      resolve: viaChoice("counterTrample"),
+    }),
   ],
 });
 

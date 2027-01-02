@@ -11,7 +11,7 @@ import { possibleTargets, type TargetSpec } from "../targets.ts";
 import { isTwoHeaded } from "../teams.ts";
 import type { CardInstance, GameState, Target } from "../types.ts";
 import { alive, choose, karoo, levelUp, classLevel, make, phaseOut, reanimate, self, spell, targetCard } from "./lib/index.ts";
-import { viaChoice, notSource } from "./lib/abilityTargets.ts";
+import { emitReflexive, notSource, reflexiveTrigger, viaChoice } from "./lib/abilityTargets.ts";
 
 const SPAWN = tokenDef("Eldrazi Spawn", "Token Creature — Eldrazi Spawn", 0, 1, [], [], "Sacrifice this creature: Add {C}.");
 
@@ -75,13 +75,12 @@ defineCard("Lathiel, the Bounteous Dawn", {
       label: "Étape de fin : répartir jusqu'à autant de marqueurs +1/+1 que de PV gagnés ce tour",
       event: "endStep",
       condition: (_db, state, me) => lifeGainedThisTurn(state, me.controller) > 0,
-      resolve: ({ db, state, controller, source }) => {
-        const n = lifeGainedThisTurn(state, controller);
-        const spec: TargetSpec = { kind: "creature", label: "Cibles : d'autres créatures" };
-        const opts = possibleTargets(state, db, spec, controller, source?.iid).flatMap((t) => (t.kind === "card" && t.iid !== source?.iid ? [t.iid] : []));
-        opts.sort((a, b) => Number(state.cards[b].controller === controller) - Number(state.cards[a].controller === controller) || power(db, state, state.cards[b]) - power(db, state, state.cards[a]));
-        if (n > 0) choose(state, controller, `Lathiel : quelles créatures reçoivent des marqueurs (jusqu'à ${n}) ?`, opts, 0, Math.min(n, opts.length), "laLathiel", { n });
+      anyTargets: {
+        spec: { kind: "creature", label: "Cible : une autre créature", where: (_s, _d, iid, src) => iid !== src },
+        prompt: "Lathiel : quelles créatures reçoivent des marqueurs (jusqu'à autant que de PV gagnés) ?",
+        max: (state, controller) => lifeGainedThisTurn(state, controller),
       },
+      resolve: viaChoice("laLathiel", ({ state, controller }) => ({ n: lifeGainedThisTurn(state, controller) })),
     },
   ],
 });
@@ -402,13 +401,15 @@ defineCard("Cleric Class", {
         level3.resolve(ctx);
         const { db, state, controller } = ctx;
         if (classLevel(ctx.source) !== 3) return;
-        const dead = state.players[controller].graveyard.filter((i) => isCreature(cardData(db, state.cards[i])));
-        dead.sort((a, b) => cardData(db, state.cards[b]).cmc - cardData(db, state.cards[a]).cmc);
-        choose(state, controller, "Cleric Class : renvoyer quelle créature ?", dead, 1, 1, "laClericRevive");
+        emitReflexive(state, ctx.source?.iid, "laCleric3"); // « quand cette Classe passe au niveau 3 » : la cible se choisit alors
       },
     },
   ],
   triggered: [
+    reflexiveTrigger("laCleric3", "Niveau 3 : renvoie une carte de créature de ton cimetière sur le champ de bataille ; tu gagnes des PV égaux à son endurance", {
+      targets: [{ kind: "yourGraveyardCard", label: "Cible : une carte de créature de ton cimetière", where: (s, d, iid) => isCreature(cardData(d, s.cards[iid])) }],
+      resolve: viaChoice("laClericRevive"),
+    }),
     {
       label: "Tu gagnes des PV : un marqueur +1/+1 sur une de tes créatures (niveau 2)",
       event: "lifeGained",
