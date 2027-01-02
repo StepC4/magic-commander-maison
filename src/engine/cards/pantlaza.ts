@@ -15,6 +15,7 @@ import { FIGHT_TARGETS, fight, modalSpell } from "./lib/common.ts";
 import { putOnto, suspend } from "./lib/keywords.ts";
 import { flicker } from "./lib/zones.ts";
 import { discover } from "./electro.ts";
+import { viaChoice, notSource } from "./lib/abilityTargets.ts";
 
 const DINO_TOKEN = tokenDef("Dinosaur", "Token Creature — Dinosaur", 2, 2, ["R", "W"], ["Flying", "Haste"]);
 
@@ -377,10 +378,8 @@ defineCard("Flickering Hound", {
       label: "Tu lances un sort de créature : fais clignoter jusqu'à une autre créature à toi",
       event: "cast",
       condition: (db, state, me, e) => e.player === me.controller && !!e.iid && !!state.cards[e.iid] && isCreature(cardData(db, state.cards[e.iid])),
-      resolve: ({ db, state, controller, source }) => {
-        const options = mineOf(state, controller).filter((i) => i.iid !== source?.iid && isCreature(cardData(db, i))).map((i) => i.iid);
-        choose(state, controller, "Flickering Hound : quelle créature exiler puis renvoyer ? (aucune = rien)", options, 0, 1, "pzFlicker");
-      },
+      anyTargets: { spec: notSource({ kind: "creatureYouControl", label: "Cible : une autre de tes créatures" }), prompt: "Flickering Hound : quelle créature exiler puis renvoyer ? (aucune = rien)", max: 1 },
+      resolve: viaChoice("pzFlicker"),
     },
   ],
 });

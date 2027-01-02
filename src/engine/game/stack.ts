@@ -571,7 +571,7 @@ export function ctxFor(db: CardDb, state: GameState, item: StackItem): EffectCtx
 export function stackItemSpecs(db: CardDb, state: GameState, item: StackItem): TargetSpec[] {
   if (item.ability) {
     const ab = abilityByKey(db, state, item.ability, item.source);
-    return (ab && "event" in ab ? withMode(ab, item) : ab)?.targets ?? [];
+    return (ab ? withMode(ab as TriggeredAbility, item) : ab)?.targets ?? [];
   }
   const inst = item.iid ? state.cards[item.iid] : undefined;
   if (!inst) return [];
@@ -591,7 +591,7 @@ export function resolveTop(db: CardDb, state: GameState) {
   if (item.ability) {
     const raw = abilityByKey(db, state, item.ability, item.source);
     if (!raw) return;
-    const ability = "event" in raw ? withMode(raw, item) : raw;
+    const ability = withMode(raw as TriggeredAbility, item);
     if (ability.targets?.length && item.targets.length) {
       const ok = item.targets.some((t, i) => isValidTarget(state, db, ability.targets![i], t, item.controller, item.source));
       if (!ok) {

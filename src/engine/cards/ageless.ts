@@ -11,6 +11,7 @@ import type { CardInstance, GameState } from "../types.ts";
 import { namesWithAbilities } from "./lib/actions.ts";
 import { alive, choose, createTreasures, delay, make, self, targetCard, targetOptions } from "./lib/base.ts";
 import { crew, suspend } from "./lib/keywords.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const COLOR_NAMES = ["Blanc", "Bleu", "Noir", "Rouge", "Vert"];
 const artifactInst = (db: CardDb, _s: GameState, i: CardInstance) => isArtifact(cardData(db, i));
@@ -75,8 +76,8 @@ defineCard("Duplicant", {
       label: "Empreinte : exiler une créature non-jeton",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) =>
-        choose(state, controller, "Duplicant : exiler une créature non-jeton ? (jusqu'à une)", targetOptions(db, state, { kind: "creature", label: "", where: (s, _d, iid) => !s.cards[iid].isToken }, controller, source?.iid).filter((i) => i !== source?.iid), 0, 1, "duplicantImprint", { iid: source?.iid }),
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature non-jeton", where: (s, _d, iid, src) => !s.cards[iid].isToken && iid !== src }, prompt: "Duplicant : exiler une créature non-jeton ? (jusqu'à une)", max: 1 },
+      resolve: viaChoice("duplicantImprint", ({ source }) => ({ iid: source?.iid })),
     },
   ],
   statics: [

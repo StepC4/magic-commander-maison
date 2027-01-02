@@ -11,6 +11,7 @@ import { isOpponent } from "../teams.ts";
 import type { TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, copyTokens, counterUnlessPays, make, onCast, putOnto, self, spell, targetCard, targetOptions, fight } from "./lib/index.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const HYDRA = tokenDef("Hydra", "Token Creature — Hydra", 0, 0, ["G"]);
 const BEAST = tokenDef("Beast", "Token Creature — Beast", 4, 4, ["G"]);
@@ -184,11 +185,10 @@ defineCard("Gargos, Vicious Watcher", {
         if (!t || t.zone !== "battlefield" || t.controller !== me.controller || !isCreature(cardData(db, t))) return false;
         return state.stack.some((s) => s.id === e.item && !s.ability);
       },
-      resolve: ({ db, state, controller, source }) => {
-        const me = alive(state, source?.iid);
-        if (!me) return;
-        const options = targetOptions(db, state, { kind: "creatureOpponent", label: "" }, controller, me.iid);
-        choose(state, controller, "Gargos : contre quelle créature se bat-il ? (jusqu'à une)", options, 0, 1, "zxGargos", { iid: me.iid });
+      anyTargets: { spec: { kind: "creatureOpponent", label: "Cible : une créature que tu ne contrôles pas" }, prompt: "Gargos : contre quelle créature se bat-il ? (jusqu'à une)", max: 1 },
+      resolve: (ctx) => {
+        const me = alive(ctx.state, ctx.source?.iid);
+        if (me) viaChoice("zxGargos", () => ({ iid: me.iid }))(ctx);
       },
     },
   ],

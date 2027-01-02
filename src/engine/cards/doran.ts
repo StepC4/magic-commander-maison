@@ -10,9 +10,11 @@ import { ask, grantUntilEndOfTurn, pump, searchLibrary } from "../effects.ts";
 import { askYesNo, autoPay, castWithoutPaying } from "../game.ts";
 import { DREDGE, addCounters, destroy, drawCards, gainLife, lifeGainedThisTurn, log, loseLife, mill, moveCard, opponents, playerName, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState } from "../types.ts";
+import type { GameEvent } from "../cardScripts.ts";
 import { alive, choose, creaturesOf, make, self, spell, targetCard } from "./lib/base.ts";
 import { fight } from "./lib/common.ts";
 import { becomeCreature, putOnto } from "./lib/keywords.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const FOOD = tokenDef("Food", "Token Artifact — Food", null, null, [], [], "{2}, {T}, Sacrifice this artifact: You gain 3 life.");
 const SAPROLING = tokenDef("Saproling", "Token Creature — Saproling", 1, 1, ["G"]);
@@ -164,12 +166,20 @@ defineCard("Colfenor, the Last Yew", {
       event: "dies",
       fromGraveyard: true,
       condition: (db, _s, me, e) => !!e.snapshot && (e.iid === me.iid || (e.snapshot.controller === me.controller && isCreature(cardData(db, e.snapshot)))),
-      resolve: ({ db, state, controller, event }) => {
-        if (!event.snapshot) return;
-        const max = toughness(db, state, { ...event.snapshot, zone: "battlefield" } as CardInstance);
-        const options = state.players[controller].graveyard.filter((i) => i !== event.iid && isCreature(card(db, state, i)) && printed(card(db, state, i).toughness) < max);
-        choose(state, controller, `Colfenor : reprendre une carte de créature d'endurance inférieure à ${max} ? (aucune = non)`, options, 0, 1, "doReturnHand");
+      anyTargets: {
+        spec: { kind: "yourGraveyardCard", label: "Cible : une autre carte de créature de ton cimetière, d'endurance inférieure" },
+        specFor: (item) => {
+          const event = item.data?.event as GameEvent | undefined;
+          return {
+            kind: "yourGraveyardCard",
+            label: "Cible : une autre carte de créature de ton cimetière, d'endurance inférieure",
+            where: (s, d, iid) => !!event?.snapshot && iid !== event.iid && isCreature(card(d, s, iid)) && printed(card(d, s, iid).toughness) < toughness(d, s, { ...event.snapshot, zone: "battlefield" } as CardInstance),
+          };
+        },
+        prompt: "Colfenor : reprendre une carte de créature d'endurance inférieure ? (aucune = non)",
+        max: 1,
       },
+      resolve: viaChoice("doReturnHand"),
     },
   ],
 });

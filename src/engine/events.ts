@@ -7,7 +7,7 @@ import { abilitiesLost, cardData, hasLandType, hasCreatureType, hasKeyword, isAr
 import { knownTokens, moveCard } from "./ops.ts";
 import { describeTarget, log, nextPlayer, playerName } from "./ops.ts";
 import { RuleError } from "./game/setup.ts";
-import { possibleTargets, type TargetSpec } from "./targets.ts";
+import { isValidTarget, possibleTargets, type TargetSpec } from "./targets.ts";
 import { wardCost } from "./ward.ts";
 import type { CardInstance, GameState, StackItem, Target } from "./types.ts";
 
@@ -739,6 +739,18 @@ export function flushTriggers(db: CardDb, state: GameState) {
         return;
       }
     }
+    // « Up to N target … » de la capacité elle-même : les cibles se choisissent ensemble à la mise sur la pile.
+    if (ability?.anyTargets && item.data?.anyCount === undefined) {
+      const any = ability.anyTargets;
+      const options = possibleTargets(state, db, anySpec(any, item), item.controller, item.source).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
+      if (!options.length) {
+        pushTrigger(state, { ...item, data: { ...item.data, anyCount: 0 } });
+        continue;
+      }
+      state.triggers = sorted.slice(i + 1);
+      state.pending = { kind: "choosePermanents", player: item.controller, prompt: any.prompt, options, min: any.min ?? 0, max: Math.min(any.max ?? options.length, options.length), key: "triggerAnyTargets", data: { item, mode: -1 } };
+      return;
+    }
     // « Any number of target … » : les cibles se choisissent ensemble (de zéro à toutes).
     const anyMode = ability?.modes && item.data?.anyCount === undefined ? chosenModes(item).find((k) => ability!.modes![k]?.anyTargets) : undefined;
     if (ability && anyMode !== undefined) {
@@ -850,11 +862,15 @@ export function chosenModes(item: StackItem): number[] {
 }
 
 /** Capacité à modes : une fois les modes choisis, leurs cibles (mises bout à bout) remplacent celles de la capacité. */
-export function withMode<T extends { modes?: TriggeredAbility["modes"]; targets?: TriggeredAbility["targets"] }>(ab: T, item: StackItem): T {
+export function withMode<T extends { modes?: TriggeredAbility["modes"]; targets?: TriggeredAbility["targets"]; anyTargets?: TriggeredAbility["anyTargets"] }>(ab: T, item: StackItem): T {
+  if (ab.anyTargets && item.data?.anyCount !== undefined) return { ...ab, targets: Array<TargetSpec>(item.data.anyCount as number).fill(anySpec(ab.anyTargets, item)) };
   if (!ab.modes || (item.data?.modes === undefined && item.data?.mode === undefined)) return ab;
   const anyCount = (item.data?.anyCount as number | undefined) ?? 0;
   return { ...ab, targets: chosenModes(item).flatMap((k) => (ab.modes![k]?.anyTargets ? Array<TargetSpec>(anyCount).fill(ab.modes![k].anyTargets!.spec) : modeSpecs(ab.modes![k], item))) };
 }
+
+/** La spec des cibles d'un « nombre variable de cibles » (selon l'événement pour certaines capacités déclenchées). */
+export const anySpec = (any: NonNullable<TriggeredAbility["anyTargets"]>, item: StackItem): TargetSpec => any.specFor?.(item) ?? any.spec;
 
 /** Les cibles d'un mode (fixes, ou selon l'événement qui a déclenché la capacité). */
 function modeSpecs(m: NonNullable<TriggeredAbility["modes"]>[number] | undefined, item: StackItem) {
@@ -922,8 +938,11 @@ function chooseModes(state: GameState, ab: TriggeredAbility, item: StackItem, mo
 defineChoice("triggerAnyTargets", (db, state, _player, answer, data) => {
   const item = data.item as StackItem;
   const iids = answer.iids ?? [];
-  const any = abilityOf(db, state, item)?.modes?.[data.mode as number]?.anyTargets;
-  const problem = any?.check?.(db, state, iids);
+  const ab = abilityOf(db, state, item);
+  const any = (data.mode as number) >= 0 ? ab?.modes?.[data.mode as number]?.anyTargets : ab?.anyTargets;
+  const spec = any && "specFor" in any ? anySpec(any as NonNullable<TriggeredAbility["anyTargets"]>, item) : any?.spec;
+  if (spec && iids.some((i) => !isValidTarget(state, db, spec, { kind: "card", iid: i }, item.controller, item.source))) throw new RuleError(`Cible invalide : ${spec.label}`);
+  const problem = any?.check?.(db, state, iids, item.controller);
   if (problem) throw new RuleError(problem);
   const targets = iids.map((iid) => ({ kind: "card" as const, iid }));
   const label = targets.length ? `${item.label} → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : item.label;

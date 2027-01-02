@@ -11,8 +11,10 @@ import { isOpponent } from "../teams.ts";
 import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, moveCard, tokenDef } from "../ops.ts";
 import { possibleTargets, type TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState } from "../types.ts";
+import type { GameEvent } from "../cardScripts.ts";
 import { sendToAttack } from "./isshin.ts";
 import { alive, choose, copyTokens, delay, filterMana, make, modalSpell, spell, targetCard } from "./lib/index.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const CAT = tokenDef("Cat", "Token Creature — Cat", 1, 1, ["W"]);
 const CAT_SOLDIER = tokenDef("Cat Soldier", "Token Creature — Cat Soldier", 1, 1, ["W"], ["Vigilance"]);
@@ -226,11 +228,13 @@ defineCard("Feline Sovereign", {
         const c = state.cards[e.iid!];
         return !!c && c.controller === me.controller && hasCreatureType(db, state, c, "Cat") && oncePerHit(state, me, e.player!, state.step);
       },
-      resolve: ({ db, state, controller, source, event }) => {
-        const spec: TargetSpec = { ...AE_SPEC, where: (s, _d, iid) => s.cards[iid].controller === event.player };
-        const opts = possibleTargets(state, db, spec, controller, source?.iid).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
-        if (opts.length) choose(state, controller, "Feline Sovereign : détruire quel artefact ou enchantement (ou aucun) ?", opts, 0, 1, "arFeline");
+      anyTargets: {
+        spec: AE_SPEC,
+        specFor: (item) => ({ ...AE_SPEC, where: (s, _d, iid) => s.cards[iid].controller === (item.data?.event as GameEvent | undefined)?.player }),
+        prompt: "Feline Sovereign : détruire quel artefact ou enchantement (ou aucun) ?",
+        max: 1,
       },
+      resolve: viaChoice("arFeline"),
     },
   ],
 });

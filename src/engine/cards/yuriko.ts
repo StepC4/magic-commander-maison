@@ -20,6 +20,7 @@ import { counterUnlessPays, enterAsCopy, targetSpellItem } from "./lib/common.ts
 import { putOnto } from "./lib/keywords.ts";
 import { orderCards, scry } from "./lib/library.ts";
 import { changeTarget } from "./lib/stack.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -275,11 +276,8 @@ defineCard("Fourth Bridge Prowler", {
       label: "Arrivée : -1/-1 à une créature (facultatif)",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller }) => {
-        const all = state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i])));
-        all.sort((a, b) => Number(state.cards[a].controller === controller) - Number(state.cards[b].controller === controller));
-        choose(state, controller, "Fourth Bridge Prowler : quelle créature reçoit -1/-1 (ou aucune) ?", all, 0, 1, "yurProwler");
-      },
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Fourth Bridge Prowler : quelle créature reçoit -1/-1 (ou aucune) ?", max: 1 },
+      resolve: viaChoice("yurProwler"),
     },
   ],
 });

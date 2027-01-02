@@ -837,7 +837,7 @@ export type Action =
   | { type: "playLand"; player: number; iid: string; /** Carte modale double face : jouer la face arrière. */ back?: boolean }
   | { type: "tapForMana"; player: number; iid: string; color: ManaColor; mix?: Partial<Record<ManaColor, number>> }
   | { type: "cast"; player: number; iid: string; x?: number; targets?: Target[]; mode?: string; costChoices?: string[]; phyLife?: number }
-  | { type: "activate"; player: number; iid: string; ability: number; x?: number; targets?: Target[]; costChoices?: string[]; color?: ManaColor }
+  | { type: "activate"; player: number; iid: string; ability: number; x?: number; targets?: Target[]; costChoices?: string[]; color?: ManaColor; /** Les cibles d'un nombre variable de cibles sont déjà choisies (`targets`). */ targetsChosen?: boolean }
   /** Abandonne le lancement d'un sort en train de choisir ses cibles (rien n'est encore payé). */
   | { type: "cancelCast"; player: number }
   | { type: "choose"; player: number; iids?: string[]; yes?: boolean; mode?: number; targets?: Target[]; /** Ordre de résolution des déclenchements (ids). */ order?: string[] }

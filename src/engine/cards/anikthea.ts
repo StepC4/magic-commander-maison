@@ -18,6 +18,7 @@ import { classLevel, levelUp } from "./lib/keywords.ts";
 import { surveil } from "./lib/library.ts";
 import { flicker, reanimate } from "./lib/zones.ts";
 import { myriadNext } from "./isshin.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -72,8 +73,12 @@ const enchantmentsInYard = (db: CardDb, state: GameState, player: number, noAura
 
 // ───────────────────────── Anikthea, Hand of Erebos ─────────────────────────
 
-const aniktheaResolve: TriggeredAbility["resolve"] = ({ db, state, controller }) =>
-  choose(state, controller, "Anikthea : quel enchantement non-Aura de ton cimetière exiler, pour en créer une copie Zombie 3/3 ? (facultatif)", enchantmentsInYard(db, state, controller, true), 0, 1, "anikZombie");
+const aniktheaResolve = viaChoice("anikZombie");
+const aniktheaTargets: TriggeredAbility["anyTargets"] = {
+  spec: { kind: "yourGraveyardCard", label: "Cible : un enchantement non-Aura de ton cimetière", where: (s, d, iid) => isEnchantment(cardData(d, s.cards[iid])) && !isAura(cardData(d, s.cards[iid])) },
+  prompt: "Anikthea : quel enchantement non-Aura de ton cimetière exiler, pour en créer une copie Zombie 3/3 ? (facultatif)",
+  max: 1,
+};
 defineChoice("anikZombie", (_db, state, player, answer) => {
   const iid = answer.iids?.[0];
   if (iid && state.cards[iid]?.zone === "graveyard") zombieCopy(_db, state, player, iid);
@@ -81,8 +86,8 @@ defineChoice("anikZombie", (_db, state, player, answer) => {
 defineCard("Anikthea, Hand of Erebos", {
   complete: true, // menace aux autres créatures-enchantements : compilateur
   triggered: [
-    { label: "Arrive : exile un enchantement non-Aura de ton cimetière, jeton copie Zombie 3/3", event: "etb", condition: self, resolve: aniktheaResolve },
-    { label: "Attaque : exile un enchantement non-Aura de ton cimetière, jeton copie Zombie 3/3", event: "attacks", condition: self, resolve: aniktheaResolve },
+    { label: "Arrive : exile un enchantement non-Aura de ton cimetière, jeton copie Zombie 3/3", event: "etb", condition: self, anyTargets: aniktheaTargets, resolve: aniktheaResolve },
+    { label: "Attaque : exile un enchantement non-Aura de ton cimetière, jeton copie Zombie 3/3", event: "attacks", condition: self, anyTargets: aniktheaTargets, resolve: aniktheaResolve },
   ],
 });
 

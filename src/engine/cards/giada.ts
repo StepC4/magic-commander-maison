@@ -13,6 +13,7 @@ import { isActive, isTwoHeaded, TWO_HEADED_LIFE } from "../teams.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { chosenTargets, legalTargets } from "./lib/chosenTargets.ts";
 import { alive, choose, convoke, copyTokens, delay, equip, make, modalSpell, onHost, filterMana, phaseOut, reanimate, self, spell, targetCard } from "./lib/index.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const BRUNA = "Bruna, the Fading Light";
 const GISELA = "Gisela, the Broken Blade";
@@ -475,10 +476,10 @@ defineCard("Angel of Destiny", {
 defineCard("Angel of Indemnity", {
   complete: true,
   triggered: [
-    etbSelf("Arrive : renvoyer une carte de permanent (valeur de mana 4 ou moins)", ({ db, state, controller }) => {
-      const opts = myGraveyard(state, controller).filter((i) => isPermanentCard(cardData(db, state.cards[i])) && cardData(db, state.cards[i]).cmc <= 4);
-      choose(state, controller, "Angel of Indemnity : renvoyer quelle carte sur le champ de bataille ?", opts, 1, 1, "giRevive");
-    }),
+    {
+      ...etbSelf("Arrive : renvoyer une carte de permanent (valeur de mana 4 ou moins)", viaChoice("giRevive")),
+      targets: [{ kind: "yourGraveyardCard", label: "Cible : une carte de permanent de valeur 4 ou moins de ton cimetière", where: (s, d, iid) => isPermanentCard(cardData(d, s.cards[iid])) && cardData(d, s.cards[iid]).cmc <= 4 }],
+    },
   ],
   activated: [
     {
@@ -519,11 +520,10 @@ defineCard("Angel of the Dire Hour", {
 defineCard("Angel of the Ruins", {
   complete: true,
   triggered: [
-    etbSelf("Arrive : exiler jusqu'à deux artefacts et/ou enchantements", ({ db, state, controller }) => {
-      const opts = state.battlefield.filter((i) => isArtifact(cardData(db, state.cards[i])) || isEnchantment(cardData(db, state.cards[i])));
-      opts.sort((a, b) => Number(state.cards[a].controller === controller) - Number(state.cards[b].controller === controller));
-      choose(state, controller, "Angel of the Ruins : exiler jusqu'à deux artefacts et/ou enchantements.", opts, 0, 2, "giExile");
-    }),
+    {
+      ...etbSelf("Arrive : exiler jusqu'à deux artefacts et/ou enchantements", viaChoice("giExile")),
+      anyTargets: { spec: { kind: "artifactOrEnchantment", label: "Cible : un artefact ou un enchantement" }, prompt: "Angel of the Ruins : exiler jusqu'à deux artefacts et/ou enchantements.", max: 2 },
+    },
   ],
   activated: [
     {

@@ -15,6 +15,7 @@ import type { CardInstance, GameState, ManaColor } from "../types.ts";
 import { alive, choose, creaturesOf, self, spell, targetCard } from "./lib/base.ts";
 import { modalSpell } from "./lib/index.ts";
 import { annihilator, becomeCreature, convoke, onCast, putOnto, unearth } from "./lib/keywords.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -564,14 +565,12 @@ defineCard("Gilded Drake", {
       label: "Échanger le contrôle avec une créature adverse (sinon sacrifier)",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
+      anyTargets: { spec: { kind: "creatureOpponent", label: "Cible : une créature adverse" }, prompt: "Gilded Drake : avec quelle créature adverse échanger le contrôle ? (aucune = sacrifier Gilded Drake)", max: 1 },
+      resolve: (ctx) => {
+        const { state, source } = ctx;
         if (!source) return;
-        const options = possibleTargets(state, db, { kind: "creatureOpponent", label: "" }, controller, source.iid).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
-        if (!options.length || source.zone !== "battlefield") {
-          if (source.zone === "battlefield") sacrifice(state, source.iid);
-          return;
-        }
-        choose(state, controller, "Gilded Drake : avec quelle créature adverse échanger le contrôle ? (aucune = sacrifier Gilded Drake)", options, 0, 1, "gildedDrake", { drake: source.iid });
+        if (source.zone !== "battlefield") return;
+        viaChoice("gildedDrake", () => ({ drake: source.iid }))(ctx);
       },
     },
   ],

@@ -14,6 +14,7 @@ import { addCounters, createToken, dealDamage, drawCards, destroy, log, moveCard
 import { isOpponent } from "../teams.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, make, self, targetCard, targetOptions } from "./lib/index.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const GARGOYLE = tokenDef("Tyranid Gargoyle", "Token Creature — Tyranid Gargoyle", 1, 1, ["U"], ["Flying"]);
 const WARRIOR = tokenDef("Tyranid Warrior", "Token Creature — Tyranid Warrior", 3, 3, ["G"], ["Trample"]);
@@ -30,8 +31,8 @@ defineCard("Acolyte Hybrid", {
       label: "Heavy Rock Cutter : en attaquant, détruit jusqu'à un artefact ciblé ; son contrôleur pioche une carte",
       event: "attacks",
       condition: self,
-      resolve: ({ db, state, controller, source }) =>
-        choose(state, controller, "Acolyte Hybrid : quel artefact détruire ? (jusqu'à un)", targetOptions(db, state, { kind: "artifact", label: "" }, controller, source?.iid), 0, 1, "tyrHybrid", { src: source?.iid }),
+      anyTargets: { spec: { kind: "artifact", label: "Cible : un artefact" }, prompt: "Acolyte Hybrid : quel artefact détruire ? (jusqu'à un)", max: 1 },
+      resolve: viaChoice("tyrHybrid", ({ source }) => ({ src: source?.iid })),
     },
   ],
 });

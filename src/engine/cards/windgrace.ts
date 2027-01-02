@@ -19,6 +19,7 @@ import { crew } from "./lib/keywords.ts";
 import { explore } from "./lib/library.ts";
 import { fixEtbController, reanimate } from "./lib/zones.ts";
 import { discover } from "./electro.ts";
+import { viaChoice, notSource } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Jetons ─────────────────────────
 
@@ -404,11 +405,8 @@ defineCard("Gladiolus Amicitia", {
       label: "Atterrissage : une autre de tes créatures gagne +2/+2 et le piétinement",
       event: "landfall",
       condition: myLandfall,
-      resolve: ({ db, state, controller, source }) => {
-        const opts = battlefieldOf(state, controller).filter((i) => i.iid !== source?.iid && isCreature(cardData(db, i)));
-        opts.sort((a, b) => power(db, state, b) - power(db, state, a));
-        choose(state, controller, "Gladiolus : quelle créature gagne +2/+2 et le piétinement ?", opts.map((i) => i.iid), 1, 1, "wgGladio");
-      },
+      targets: [notSource({ kind: "creatureYouControl", label: "Cible : une autre de tes créatures" })],
+      resolve: viaChoice("wgGladio"),
     },
   ],
 });
