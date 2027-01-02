@@ -14,6 +14,7 @@ import type { Card } from "../../shared/cards.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, copyTokens, crew, createTreasures, creaturesOf, delay, make, modalSpell, onCast, self, spell, targetCard, targetOptions } from "./lib/index.ts";
 import { discover } from "./electro.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Jetons ─────────────────────────
 
@@ -444,10 +445,8 @@ defineCard("Curious Farm Animals", {
     {
       label: "{2}, sacrifie cette créature : détruis jusqu'à un artefact ou enchantement ciblé",
       cost: { mana: "{2}", sacrificeSelf: true },
-      resolve: ({ db, state, controller }) => {
-        const options = state.battlefield.filter((i) => ((c) => isArtifact(c) || isEnchantment(c))(cardData(db, state.cards[i])));
-        choose(state, controller, "Curious Farm Animals : détruis jusqu'à un artefact ou enchantement.", options, 0, 1, "farmDestroy");
-      },
+      anyTargets: { spec: { kind: "artifactOrEnchantment", label: "Cible : un artefact ou un enchantement" }, prompt: "Curious Farm Animals : détruis jusqu'à un artefact ou enchantement.", max: 1 },
+      resolve: viaChoice("farmDestroy"),
     },
   ],
 });
@@ -502,13 +501,8 @@ defineCard("Skyclave Apparition", {
       label: "Arrive : exile jusqu'à un permanent non-terrain et non-jeton de valeur 4 ou moins qu'un adversaire contrôle",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const options = state.battlefield.filter((i) => {
-          const c = state.cards[i];
-          return c.controller !== controller && !c.isToken && !isLand(cardData(db, c)) && cardData(db, c).cmc <= 4;
-        });
-        choose(state, controller, "Skyclave Apparition : exile jusqu'à un permanent non-terrain, non-jeton de valeur 4 ou moins qu'un adversaire contrôle.", options, 0, 1, "skyclaveExile", { src: source?.iid });
-      },
+      anyTargets: { spec: { kind: "nonlandPermanentOpponent", label: "Cible : un permanent non-terrain, non-jeton de valeur 4 ou moins d'un adversaire", where: (s, d, iid) => !s.cards[iid].isToken && cardData(d, s.cards[iid]).cmc <= 4 }, prompt: "Skyclave Apparition : exile jusqu'à un permanent non-terrain, non-jeton de valeur 4 ou moins qu'un adversaire contrôle.", max: 1 },
+      resolve: viaChoice("skyclaveExile", ({ source }) => ({ src: source?.iid })),
     },
     {
       label: "Quitte le champ de bataille : le propriétaire de la carte exilée crée un jeton Illusion bleu X/X (X = sa valeur de mana)",

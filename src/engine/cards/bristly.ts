@@ -605,13 +605,14 @@ defineCard("Sandman, Shifting Scoundrel", {
       label: "{3}{G}{G} : revenir du cimetière avec un terrain",
       zone: "graveyard",
       cost: { mana: "{3}{G}{G}" },
-      resolve: ({ db, state, controller, source }) => {
+      targets: [{ kind: "yourGraveyardCard", label: "Cible : une carte de terrain de ton cimetière", where: (s, d, iid) => isLand(cardData(d, s.cards[iid])) }],
+      resolve: (ctx) => {
+        const { state, source } = ctx;
         if (source?.zone !== "graveyard") return;
         moveCard(state, source.iid, "battlefield");
         state.cards[source.iid].tapped = true;
         log(state, `${source.name} revient sur le champ de bataille engagé.`);
-        const lands = state.players[controller].graveyard.filter((i) => isLand(cardData(db, state.cards[i])));
-        choose(state, controller, "Sandman : quel terrain de ton cimetière revient engagé ?", lands, 1, 1, "landTapped");
+        viaChoice("landTapped")(ctx);
       },
     },
   ],
@@ -805,6 +806,7 @@ spell("Ram Through", {
 import { hasKeyword as hasKw } from "../characteristics.ts";
 import { earthbend, proliferate } from "./lib/actions.ts";
 import { alive, choose, createTreasures, self, spell, targetCard } from "./lib/base.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 spell("Worldly Tutor", {
   targets: [],

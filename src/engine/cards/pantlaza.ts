@@ -457,11 +457,8 @@ defineCard("Kogla and Yidaro", {
       label: "{2}{R}{G}, défausser : détruit jusqu'à un artefact ou enchantement, puis remélange et pioche",
       zone: "hand",
       cost: { mana: "{2}{R}{G}", discardSelf: true },
-      resolve: ({ db, state, controller, source }) => {
-        const options = targetOptions(db, state, ANY_ARTIFACT_ENCH, controller, source?.iid);
-        if (!options.length) return koglaShuffle(db, state, controller, source?.iid);
-        choose(state, controller, "Kogla and Yidaro : quel artefact ou enchantement détruire ? (aucun = rien)", options, 0, 1, "pzKoglaDestroy", { src: source?.iid });
-      },
+      anyTargets: { spec: ANY_ARTIFACT_ENCH, prompt: "Kogla and Yidaro : quel artefact ou enchantement détruire ? (aucun = rien)", max: 1 },
+      resolve: viaChoice("pzKoglaDestroy", ({ source }) => ({ src: source?.iid })),
     },
   ],
 });

@@ -10,6 +10,7 @@ import { alive, choose, payGeneric, self, spell, targetCard } from "./lib/base.t
 import { modalSpell } from "./lib/common.ts";
 import { proliferate } from "./lib/actions.ts";
 import { equip, putOnto } from "./lib/keywords.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const MITE = tokenDef("Phyrexian Mite", "Token Artifact Creature — Phyrexian Mite", 1, 1, [], ["Toxic"], "Toxic 1\nThis token can't block.");
 const INSECT = tokenDef("Phyrexian Insect", "Token Creature — Phyrexian Insect", 1, 1, ["G"], ["Infect"], "Infect");
@@ -94,10 +95,8 @@ defineCard("Ajani, Sleeper Agent", {
       label: "−3 : trois marqueurs +1/+1 répartis entre jusqu'à trois créatures, qui gagnent la vigilance",
       cost: { loyalty: -3 },
       sorcery: true,
-      resolve: ({ db, state, controller }) => {
-        const options = state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i])));
-        choose(state, controller, "Ajani : choisis jusqu'à trois créatures.", options, 0, 3, "atxAjaniThree");
-      },
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Ajani : choisis jusqu'à trois créatures.", max: 3 },
+      resolve: viaChoice("atxAjaniThree"),
     },
     {
       label: "−6 : emblème (créature ou planeswalker lancé → 2 marqueurs poison à un adversaire)",

@@ -17,6 +17,7 @@ import type { CardInstance, GameState } from "../types.ts";
 import { proliferate } from "./lib/actions.ts";
 import { alive, choose, self, spell, targetCard } from "./lib/base.ts";
 import { filterMana } from "./lib/lands.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -443,10 +444,8 @@ defineCard("Deepglow Skate", {
       label: "Arrivée : doubler les marqueurs d'autant de permanents que tu veux",
       event: "etb",
       condition: self,
-      resolve: ({ state, controller }) => {
-        const options = state.battlefield.filter((i) => hasCounters(state.cards[i]));
-        choose(state, controller, "Deepglow Skate : choisis les permanents dont doubler chaque sorte de marqueurs.", options, 0, options.length, "voDouble");
-      },
+      anyTargets: { spec: { kind: "permanent", label: "Cible : un permanent" }, prompt: "Deepglow Skate : choisis les permanents dont doubler chaque sorte de marqueurs." },
+      resolve: viaChoice("voDouble"),
     },
   ],
 });
@@ -674,20 +673,16 @@ defineCard("Zimone, Paradox Sculptor", {
       label: "Début du combat : un marqueur +1/+1 sur chacune de deux créatures (au plus)",
       event: "beginCombat",
       condition: yours,
-      resolve: ({ db, state, controller }) => {
-        const mine = battlefieldOf(state, controller).filter((i) => isCreature(cardData(db, i))).map((i) => i.iid);
-        choose(state, controller, "Zimone : choisis jusqu'à deux créatures qui reçoivent un marqueur +1/+1.", mine, 0, 2, "voZimoneCounter");
-      },
+      anyTargets: { spec: { kind: "creatureYouControl", label: "Cible : une de tes créatures" }, prompt: "Zimone : choisis jusqu'à deux créatures qui reçoivent un marqueur +1/+1.", max: 2 },
+      resolve: viaChoice("voZimoneCounter"),
     },
   ],
   activated: [
     {
       label: "{G}{U}, {T} : doubler les marqueurs de deux créatures et/ou artefacts (au plus)",
       cost: { mana: "{G}{U}", tap: true },
-      resolve: ({ db, state, controller }) => {
-        const mine = battlefieldOf(state, controller).filter((i) => isCreature(cardData(db, i)) || isArtifact(cardData(db, i))).map((i) => i.iid);
-        choose(state, controller, "Zimone : choisis jusqu'à deux créatures et/ou artefacts dont doubler les marqueurs.", mine, 0, 2, "voDouble");
-      },
+      anyTargets: { spec: { kind: "artifactOrCreatureYouControl", label: "Cible : une de tes créatures ou un de tes artefacts" }, prompt: "Zimone : choisis jusqu'à deux créatures et/ou artefacts dont doubler les marqueurs.", max: 2 },
+      resolve: viaChoice("voDouble"),
     },
   ],
 });

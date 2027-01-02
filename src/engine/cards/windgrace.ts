@@ -77,14 +77,14 @@ defineCard("Lord Windgrace", {
       if (hand.length) choose(state, controller, "Lord Windgrace : défausse une carte.", [...hand], 1, 1, "wgWindDiscard");
       else drawCards(state, controller, 1);
     }),
-    loyalty("−3 : renvoie jusqu'à deux cartes de terrain de ton cimetière sur le champ de bataille", -3, ({ db, state, controller }) => {
-      choose(state, controller, "Lord Windgrace : jusqu'à deux terrains à renvoyer.", yardLands(db, state, controller), 0, 2, "wgReturnLands");
-    }),
-    loyalty("−11 : détruit jusqu'à six permanents non-terrain, puis six Chats Guerriers 2/2", -11, ({ db, state, controller }) => {
-      const opts = state.battlefield.filter((i) => !isLand(cardData(db, state.cards[i])));
-      if (opts.length) choose(state, controller, "Lord Windgrace : jusqu'à six permanents non-terrain à détruire.", opts, 0, 6, "wgWindUlt");
-      else make(state, controller, CAT_WARRIOR, 6);
-    }),
+    {
+      ...loyalty("−3 : renvoie jusqu'à deux cartes de terrain de ton cimetière sur le champ de bataille", -3, viaChoice("wgReturnLands")),
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : une carte de terrain de ton cimetière", where: (s, d, iid) => isLand(cardData(d, s.cards[iid])) }, prompt: "Lord Windgrace : jusqu'à deux terrains à renvoyer.", max: 2 },
+    },
+    {
+      ...loyalty("−11 : détruit jusqu'à six permanents non-terrain, puis six Chats Guerriers 2/2", -11, viaChoice("wgWindUlt")),
+      anyTargets: { spec: { kind: "nonlandPermanent", label: "Cible : un permanent non-terrain" }, prompt: "Lord Windgrace : jusqu'à six permanents non-terrain à détruire.", max: 6 },
+    },
   ],
 });
 defineChoice("wgWindDiscard", (db, state, player, answer) => {
@@ -197,9 +197,10 @@ defineCard("Nissa of Shadowed Boughs", {
   complete: true,
   triggered: [{ label: "Atterrissage : un marqueur de loyauté", event: "landfall", condition: myLandfall, resolve: ({ state, source }) => void (alive(state, source?.iid) && addCounters(state, source!.iid, "loyalty", 1)) }],
   activated: [
-    loyalty("+1 : dégage un terrain à toi, qui peut devenir un Élémental 3/3 (célérité, menace)", 1, ({ db, state, controller }) => {
-      choose(state, controller, "Nissa : quel terrain dégager ?", landsOf(db, state, controller).map((i) => i.iid), 0, 1, "wgNissaLand");
-    }),
+    {
+      ...loyalty("+1 : dégage un terrain à toi, qui peut devenir un Élémental 3/3 (célérité, menace)", 1, viaChoice("wgNissaLand")),
+      targets: [{ kind: "land", label: "Cible : un terrain que tu contrôles", where: (s, _d, iid, src) => s.cards[iid].controller === s.cards[src ?? ""]?.controller }],
+    },
     loyalty("−5 : mets une créature (main ou cimetière) sur le champ de bataille avec deux marqueurs +1/+1", -5, ({ db, state, controller }) => {
       const max = landsOf(db, state, controller).length;
       const opts = [...state.players[controller].hand, ...state.players[controller].graveyard].filter((i) => {

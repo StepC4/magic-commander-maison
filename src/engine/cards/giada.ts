@@ -1,6 +1,7 @@
 // Cartes du deck giada (bracket 3, Archidekt) : Giada, Font of Hope, tribu des Anges.
 // Dans le moteur : Giada et le type choisi de Serra's Emissary (game/lands.ts, characteristics.ts), Linvala (game/lands.ts),
 // Herald of Eternal Dawn (ops.ts, game/stateBased.ts), Brisela et Serra Paragon (game/costs.ts), retours à la mort (events.ts).
+import type { GameEvent } from "../cardScripts.ts";
 import { type Card } from "../../shared/cards.ts";
 import { STARTING_LIFE } from "../../shared/deckValidation.ts";
 import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type TriggeredAbility } from "../cardScripts.ts";
@@ -71,11 +72,10 @@ function phaseOutWithAttached(state: GameState, player: number, ids: string[]) {
 defineCard("Talon Gates of Madara", {
   complete: true,
   triggered: [
-    etbSelf("Arrive : jusqu'à une créature passe hors phase", ({ db, state, controller }) => {
-      const all = state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i])));
-      all.sort((a, b) => Number(state.cards[a].controller === controller) - Number(state.cards[b].controller === controller));
-      choose(state, controller, "Talon Gates : quelle créature passe hors phase (jusqu'à une) ?", all, 0, 1, "giPhase");
-    }),
+    {
+      ...etbSelf("Arrive : jusqu'à une créature passe hors phase", viaChoice("giPhase")),
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Talon Gates : quelle créature passe hors phase (jusqu'à une) ?", max: 1 },
+    },
   ],
   activated: [
     ...(["W", "U", "B", "R", "G"] as const).map((c) => filterMana(`{1}, {T} : ajouter {${c}}`, "{1}", [c])),
@@ -178,10 +178,9 @@ defineCard("Emeria, the Sky Ruin", {
       label: "Entretien : avec sept Plaines, renvoyer une créature de ton cimetière",
       event: "upkeep",
       condition: (db, state, me, e) => e.player === me.controller && plains(db, state, me.controller) >= 7,
-      resolve: ({ db, state, controller }) => {
-        if (plains(db, state, controller) < 7) return;
-        const opts = myGraveyard(state, controller).filter((i) => isCreature(cardData(db, state.cards[i])));
-        choose(state, controller, "Emeria : renvoyer quelle créature sur le champ de bataille (ou aucune) ?", opts, 0, 1, "giRevive");
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : une carte de créature de ton cimetière", where: (s, d, iid) => isCreature(cardData(d, s.cards[iid])) }, prompt: "Emeria : renvoyer quelle créature sur le champ de bataille (ou aucune) ?", max: 1 },
+      resolve: (ctx) => {
+        if (plains(ctx.db, ctx.state, ctx.controller) >= 7) viaChoice("giRevive")(ctx);
       },
     },
   ],
@@ -739,12 +738,12 @@ defineCard("Emeria Shepherd", {
       label: "Toucheterre : renvoyer une carte de permanent non-terrain de ton cimetière",
       event: "landfall",
       condition: (_db, _s, me, e) => e.player === me.controller,
-      resolve: ({ db, state, controller, event }) => {
-        const opts = myGraveyard(state, controller).filter((i) => isPermanentCard(cardData(db, state.cards[i])) && !isLand(cardData(db, state.cards[i])));
-        const land = event.iid ? state.cards[event.iid] : undefined;
-        const isPlains = !!land && subtypes(cardData(db, land)).includes("Plains");
-        choose(state, controller, "Emeria Shepherd : renvoyer quelle carte (ou aucune) ?", opts, 0, 1, "giShepherd", { plains: isPlains });
-      },
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : une carte de permanent non-terrain de ton cimetière", where: (s, d, iid) => isPermanentCard(cardData(d, s.cards[iid])) && !isLand(cardData(d, s.cards[iid])) }, prompt: "Emeria Shepherd : renvoyer quelle carte (ou aucune) ?", max: 1 },
+      resolve: viaChoice("giShepherd", ({ db, state, item }) => {
+        const e = item.data?.event as GameEvent | undefined;
+        const land = e?.iid ? state.cards[e.iid] : undefined;
+        return { plains: !!land && subtypes(cardData(db, land)).includes("Plains") };
+      }),
     },
   ],
 });

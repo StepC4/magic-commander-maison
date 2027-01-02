@@ -14,6 +14,7 @@ import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, liv
 import { isOpponent } from "../teams.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, delay, make, modalSpell, self, spell, targetCard } from "./lib/index.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const ELF_WARRIOR = tokenDef("Elf Warrior", "Token Creature — Elf Warrior", 1, 1, ["G"]);
 const ELF_DRUID = tokenDef("Elf Druid", "Token Creature — Elf Druid", 1, 1, ["G"], [], "{T}: Add {G}.");
@@ -569,9 +570,10 @@ defineCard("Tyvar Kell", {
   complete: true,
   statics: [{ label: "Tes Elfes ont « {T} : Ajoutez {B} »", appliesTo: (db, state, me, o) => o.zone === "battlefield" && o.controller === me.controller && isElf(db, state, o), manaColor: "B" }],
   activated: [
-    loyalty(1, "+1 : un marqueur +1/+1 sur un Elfe, le dégager, contact mortel", ({ db, state, controller }) =>
-      choose(state, controller, "Tyvar Kell : jusqu'à un Elfe ciblé.", state.battlefield.filter((i) => isElf(db, state, state.cards[i])), 0, 1, "lathTyvar"),
-    ),
+    {
+      ...loyalty(1, "+1 : un marqueur +1/+1 sur un Elfe, le dégager, contact mortel", viaChoice("lathTyvar")),
+      anyTargets: { spec: { kind: "creature", label: "Cible : un Elfe", where: (s, d, iid) => isElf(d, s, s.cards[iid]) }, prompt: "Tyvar Kell : jusqu'à un Elfe ciblé.", max: 1 },
+    },
     loyalty(0, "0 : un jeton Elfe Guerrier 1/1", ({ state, controller }) => void make(state, controller, ELF_WARRIOR)),
     loyalty(-6, "−6 : emblème (tes sorts d'Elfe ont la célérité, pioche deux cartes)", ({ state, controller }) => {
       (state.players[controller].emblems ??= []).push("lathTyvarEmblem");

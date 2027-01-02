@@ -12,6 +12,7 @@ import { myriadNext } from "./isshin.ts";
 import { alive, choose, delay, make, self, spell, targetCard, targetOptions } from "./lib/base.ts";
 import { manifest } from "./lib/facedown.ts";
 import { annihilator, onCast } from "./lib/keywords.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const SPAWN = tokenDef("Eldrazi Spawn", "Token Creature — Eldrazi Spawn", 0, 1, [], [], "Sacrifice this token: Add {C}.");
 const SCION = tokenDef("Eldrazi Scion", "Token Creature — Eldrazi Scion", 1, 1, [], [], "Sacrifice this token: Add {C}.");
@@ -622,10 +623,10 @@ defineCard("Spawnbed Protector", {
       label: "Fin du tour : un Eldrazi revient du cimetière, deux jetons Scion 1/1",
       event: "endStep",
       condition: (_db, _s, me, e) => e.player === me.controller,
-      resolve: ({ db, state, controller, source }) => {
-        make(state, controller, SCION, 2);
-        const options = targetOptions(db, state, { kind: "yourGraveyardCard", label: "", where: (s, d, iid) => isCreature(cardData(d, s.cards[iid])) && isEldrazi(d, s.cards[iid]) }, controller, source?.iid);
-        choose(state, controller, "Spawnbed Protector : quelle carte de créature Eldrazi reprendre ? (jusqu'à une)", options, 0, 1, "ulSpawnbed", {});
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : une carte de créature Eldrazi de ton cimetière", where: (s, d, iid) => isCreature(cardData(d, s.cards[iid])) && isEldrazi(d, s.cards[iid]) }, prompt: "Spawnbed Protector : quelle carte de créature Eldrazi reprendre ? (jusqu'à une)", max: 1 },
+      resolve: (ctx) => {
+        make(ctx.state, ctx.controller, SCION, 2);
+        viaChoice("ulSpawnbed")(ctx);
       },
     },
   ],

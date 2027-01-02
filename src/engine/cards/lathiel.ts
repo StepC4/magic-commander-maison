@@ -11,6 +11,7 @@ import { possibleTargets, type TargetSpec } from "../targets.ts";
 import { isTwoHeaded } from "../teams.ts";
 import type { CardInstance, GameState, Target } from "../types.ts";
 import { alive, choose, karoo, levelUp, classLevel, make, phaseOut, reanimate, self, spell, targetCard } from "./lib/index.ts";
+import { viaChoice, notSource } from "./lib/abilityTargets.ts";
 
 const SPAWN = tokenDef("Eldrazi Spawn", "Token Creature — Eldrazi Spawn", 0, 1, [], [], "Sacrifice this creature: Add {C}.");
 
@@ -231,10 +232,8 @@ defineCard("Guardian of Faith", {
       label: "Arrive : n'importe quel nombre d'autres créatures à toi passent hors phase",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const mine = battlefieldOf(state, controller).filter((c) => c.iid !== source?.iid && isCreature(cardData(db, c))).map((c) => c.iid);
-        choose(state, controller, "Guardian of Faith : quelles créatures passent hors phase ?", mine, 0, mine.length, "laPhase");
-      },
+      anyTargets: { spec: notSource({ kind: "creatureYouControl", label: "Cible : une autre de tes créatures" }), prompt: "Guardian of Faith : quelles créatures passent hors phase ?" },
+      resolve: viaChoice("laPhase"),
     },
   ],
 });

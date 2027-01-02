@@ -19,7 +19,7 @@ import { scry } from "./lib/library.ts";
 import { flicker } from "./lib/zones.ts";
 import { anyTargetOptions, evokeSacrifice, optionLabel, optionTarget } from "./animar.ts";
 import { giveRole, WICKED_ROLE } from "./killian.ts";
-import { viaChoice } from "./lib/abilityTargets.ts";
+import { notSource, viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -143,8 +143,8 @@ defineCard("Thassa, Deep-Dwelling", {
       label: "Début de ta étape de fin : exiler jusqu'à une autre créature que tu contrôles, puis la renvoyer sous ton contrôle",
       event: "endStep",
       condition: (_db, _s, me, e) => e.player === me.controller,
-      resolve: ({ db, state, controller, source }) =>
-        choose(state, controller, "Thassa : quelle autre créature exiler puis renvoyer ? (jusqu'à une)", battlefieldOf(state, controller).filter((i) => i.iid !== source?.iid && isCreature(cardData(db, i))).map((i) => i.iid), 0, 1, "marFlicker"),
+      anyTargets: { spec: notSource({ kind: "creatureYouControl", label: "Cible : une autre de tes créatures" }), prompt: "Thassa : quelle autre créature exiler puis renvoyer ? (jusqu'à une)", max: 1 },
+      resolve: viaChoice("marFlicker"),
     },
   ],
   activated: [

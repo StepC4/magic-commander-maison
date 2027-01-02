@@ -9,8 +9,8 @@ import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
-const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Plains", count: 25 }, { name: "Forest", count: 25 }, ...["Chomping Changeling", "Abigale, Eloquent First-Year"].map((name) => ({ name, count: 1 }))] };
-const foe = { name: "B", commanders: ["The Ur-Dragon"], cards: [{ name: "Forest", count: 50 }, ...["Sol Ring", "Hulking Raptor"].map((name) => ({ name, count: 1 }))] };
+const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Plains", count: 25 }, { name: "Forest", count: 25 }, ...["Chomping Changeling", "Abigale, Eloquent First-Year", "Tamiyo, Field Researcher", "Llanowar Elves"].map((name) => ({ name, count: 1 }))] };
+const foe = { name: "B", commanders: ["The Ur-Dragon"], cards: [{ name: "Forest", count: 50 }, ...["Sol Ring", "Hulking Raptor", "Llanowar Elves"].map((name) => ({ name, count: 1 }))] };
 
 function setup(): GameState {
   let s = createGame(cards, [{ name: "A", deck, ai: true }, { name: "B", deck: foe, ai: true }], "multi", 7);
@@ -44,5 +44,25 @@ describe("IA : capacités à cibles choisies sur la pile", () => {
     expect(s.pending).toBeNull();
     expect(s.stack.length).toBe(0);
     expect(s.cards[sol].zone).toBe("graveyard");
+  });
+
+  it("planeswalker activé par l'ordinateur (« jusqu'à deux cibles ») : il répond à la question des cibles, la capacité arrive sur la pile", () => {
+    let s = setup();
+    const tam = put(s, 0, "Tamiyo, Field Researcher", "battlefield");
+    s.cards[tam].counters.loyalty = 4;
+    const mine = put(s, 0, "Llanowar Elves", "battlefield");
+    put(s, 1, "Llanowar Elves", "battlefield");
+    s = act(s, { type: "activate", player: 0, iid: tam, ability: 0 } as Action);
+    expect(s.pending?.kind).toBe("choosePermanents");
+    for (let k = 0; k < 6 && s.pending; k++) {
+      const a = aiDecide(cards, s, s.pending.player, { budgetMs: 200 });
+      expect(a.length).toBeGreaterThan(0);
+      for (const x of a) s = act(s, x);
+    }
+    expect(s.pending).toBeNull();
+    const item = s.stack.find((i) => i.source === tam)!;
+    expect(item).toBeDefined();
+    expect(item.targets.length).toBeLessThanOrEqual(2);
+    void mine;
   });
 });

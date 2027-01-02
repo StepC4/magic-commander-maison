@@ -3,6 +3,7 @@
 // restriction de lancement (game/costs.ts), force/endurance de base fixées (characteristics.ts), rebond, Theoretical
 // Duplication (events.ts), Mystic Reflection et Oona's Blackguard (ops.ts), Mocking Doppelganger (stateBased.ts),
 // Likeness Looter (game/abilities.ts).
+import type { GameEvent } from "../cardScripts.ts";
 import { chosenModes } from "../events.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, type AltCost, type TriggeredAbility } from "../cardScripts.ts";
@@ -19,6 +20,7 @@ import { chosenTargets, legalTargets, perPlayerTargets } from "./lib/chosenTarge
 import { counterUnlessPays, enterAsCopy, modalSpell, phaseOut, targetSpellItem } from "./lib/common.ts";
 import { copyTokens } from "./lib/actions.ts";
 import { foretell } from "./lib/zones.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const FAERIE_ROGUE = tokenDef("Faerie Rogue", "Token Creature — Faerie Rogue", 1, 1, ["B"], ["Flying"]);
 const PIRATE = tokenDef("Pirate", "Token Creature — Pirate", 4, 2, ["R"], [], "This token can't block.");
@@ -75,7 +77,14 @@ defineCard("Alela, Cunning Conqueror", {
       label: "Tes Fées blessent un joueur : provoquer une de ses créatures",
       event: "combatDamagePlayer",
       condition: oneOrMore("Faerie"),
-      resolve: ({ db, state, controller, event }) => choose(state, controller, "Alela : quelle créature provoquer ?", creatureIds(db, state, event.player!), 1, 1, "alGoad"),
+      anyTargets: {
+        spec: { kind: "creature", label: "Cible : une créature de ce joueur" },
+        specFor: (item) => ({ kind: "creature", label: "Cible : une créature de ce joueur", where: (s, _d, iid) => s.cards[iid].controller === (item.data?.event as GameEvent | undefined)?.player }),
+        prompt: "Alela : quelle créature provoquer ?",
+        min: 1,
+        max: 1,
+      },
+      resolve: viaChoice("alGoad"),
     },
   ],
 });

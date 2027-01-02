@@ -238,8 +238,8 @@ defineCard("Soulherder", {
       label: "Fin de ton tour : exiler puis renvoyer une autre de tes créatures",
       event: "endStep",
       condition: (_db, _s, me, e) => e.player === me.controller,
-      resolve: ({ db, state, controller, source }) =>
-        choose(state, controller, "Soulherder : quelle autre créature exiler puis renvoyer ? (jusqu'à une)", targetOptions(db, state, { kind: "creatureYouControl", label: "" }, controller, source?.iid).filter((i) => i !== source?.iid), 0, 1, "bragoFlicker"),
+      anyTargets: { spec: notSource({ kind: "creatureYouControl", label: "Cible : une autre de tes créatures" }), prompt: "Soulherder : quelle autre créature exiler puis renvoyer ? (jusqu'à une)", max: 1 },
+      resolve: viaChoice("bragoFlicker"),
     },
   ],
 });
@@ -647,8 +647,8 @@ defineCard("Ethereal Valkyrie", {
   ],
 });
 
-const sludge: TriggeredAbility["resolve"] = ({ db, state, controller, source }) =>
-  choose(state, controller, "Sludge Monster : mettre un marqueur de vase sur jusqu'à une autre créature", targetOptions(db, state, { kind: "creature", label: "" }, controller, source?.iid).filter((i) => i !== source?.iid), 0, 1, "sludgeCounter");
+const sludge = viaChoice("sludgeCounter");
+const SLUDGE_TARGETS: TriggeredAbility["anyTargets"] = { spec: notSource({ kind: "creature", label: "Cible : une autre créature" }), prompt: "Sludge Monster : mettre un marqueur de vase sur jusqu'à une autre créature", max: 1 };
 defineChoice("sludgeCounter", (_db, state, _p, answer) => {
   const t = alive(state, answer.iids?.[0]);
   if (!t) return;
@@ -658,8 +658,8 @@ defineChoice("sludgeCounter", (_db, state, _p, answer) => {
 defineCard("Sludge Monster", {
   complete: true, // l'effet des marqueurs de vase est dans le moteur (characteristics.ts)
   triggered: [
-    { label: "Arrive : marqueur de vase", event: "etb", condition: self, resolve: sludge },
-    { label: "Attaque : marqueur de vase", event: "attacks", condition: self, resolve: sludge },
+    { label: "Arrive : marqueur de vase", event: "etb", condition: self, anyTargets: SLUDGE_TARGETS, resolve: sludge },
+    { label: "Attaque : marqueur de vase", event: "attacks", condition: self, anyTargets: SLUDGE_TARGETS, resolve: sludge },
   ],
 });
 
@@ -807,7 +807,8 @@ defineCard("Key to the City", {
     {
       label: "{T}, défausser une carte : jusqu'à une créature ne peut pas être bloquée ce tour",
       cost: { tap: true, discard: 1 },
-      resolve: ({ db, state, controller }) => choose(state, controller, "Key to the City : quelle créature ne peut pas être bloquée ce tour ? (jusqu'à une)", targetOptions(db, state, { kind: "creature", label: "" }, controller), 0, 1, "keyUnblockable"),
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Key to the City : quelle créature ne peut pas être bloquée ce tour ? (jusqu'à une)", max: 1 },
+      resolve: viaChoice("keyUnblockable"),
     },
   ],
   triggered: [

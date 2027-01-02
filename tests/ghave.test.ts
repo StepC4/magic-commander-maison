@@ -183,8 +183,9 @@ describe("deck Ghave, Guru of Spores", () => {
     const c = take(s, 0, "Ophiomancer", "battlefield");
     const life = s.players[0].life;
     s = act(s, { type: "activate", player: 0, iid: kaya, ability: ab(s, kaya, "0"), targets: [] });
+    s = answer(s, { iids: [c] }); // la créature visée est choisie avant de payer
     s = untilChoice(s);
-    s = answer(s, { iids: [c] });
+    s = answer(s, { iids: [c] }); // à la résolution : Kaya ou la créature visée
     s = settle(s);
     expect(s.cards[c].zone).toBe("exile");
     expect(s.players[0].life).toBe(life - 2);

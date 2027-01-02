@@ -113,8 +113,8 @@ describe("liste Bristly Bill complète", () => {
     const forest = take(s, 0, "Snow-Covered Forest", "battlefield");
     s = act(s, { type: "tapForMana", player: 0, iid: forest, color: "G" });
     expect(s.players[0].manaPool.G).toBe(2);
-    s = resolveAll(act(s, { type: "activate", player: 0, iid: nissa, ability: abilityIndex(s, nissa, "+1") }));
-    s = act(s, { type: "choose", player: 0, iids: [forest] });
+    s = act(s, { type: "activate", player: 0, iid: nissa, ability: abilityIndex(s, nissa, "+1") });
+    s = resolveAll(act(s, { type: "choose", player: 0, iids: [forest] })); // la cible se choisit avant de payer
     expect(s.cards[forest].tapped).toBe(false);
     expect(isCreature(cardData(cards, s.cards[forest]))).toBe(true);
     expect(power(cards, s, s.cards[forest])).toBe(3);

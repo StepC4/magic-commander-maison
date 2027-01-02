@@ -9,6 +9,7 @@ import type { CardInstance, GameState, ManaColor } from "../types.ts";
 import { alive, choose, CONSTRUCT, make, onHost, self, targetCard, targetOptions } from "./lib/base.ts";
 import { convoke, equip, improvise } from "./lib/keywords.ts";
 import { filterMana } from "./lib/lands.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const COLOR_NAMES = ["Blanc", "Bleu", "Noir", "Rouge", "Vert"];
 
@@ -470,11 +471,8 @@ defineCard("Conjurer's Bauble", {
     {
       label: "{T}, sacrifier : jusqu'à une carte de ton cimetière au-dessous de ta bibliothèque, puis pioche",
       cost: { tap: true, sacrificeSelf: true },
-      resolve: ({ state, controller }) => {
-        const yard = state.players[controller].graveyard.filter((i) => state.cards[i]?.name !== "Conjurer's Bauble");
-        if (!yard.length) return drawCards(state, controller, 1);
-        choose(state, controller, "Conjurer's Bauble : quelle carte de ton cimetière mettre au-dessous de ta bibliothèque ? (jusqu'à une)", yard, 0, 1, "baubleBottom");
-      },
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : une carte de ton cimetière" }, prompt: "Conjurer's Bauble : quelle carte de ton cimetière mettre au-dessous de ta bibliothèque ? (jusqu'à une)", max: 1 },
+      resolve: viaChoice("baubleBottom"),
     },
   ],
 });
