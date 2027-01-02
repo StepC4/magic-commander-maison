@@ -102,7 +102,10 @@ export function decidePending(db: CardDb, s: GameState, p: Pending, deadline: nu
   // Dance with Calamity : continuer d'exiler tant que la valeur totale reste basse.
   if (p.kind === "yesNo" && p.key === "waDance") return quickChoice(db, s, p);
   if (p.kind === "yesNo" && endlessTrigger(s, p.prompt)) return [{ type: "choose", player: me, yes: false }];
-  const depth = s.stack.length;
+  // Payer pour que son sort ne soit pas contrecarré (ward, Force Spike…) : on regarde jusqu'à ce que ce sort se résolve,
+  // sinon payer semblait ne rien rapporter (le sort encore sur la pile ne compte pas) et garder le mana valait mieux.
+  const saved = p.kind === "yesNo" && typeof p.data?.item === "string" ? s.stack.findIndex((x) => x.id === p.data.item && x.controller === me) : -1;
+  const depth = saved >= 0 ? saved : s.stack.length;
   const tried: { actions: Action[]; end: GameState; score: number }[] = [];
   for (const actions of pendingCandidates(db, s, p)) {
     if (tried.length && now() >= deadline) break;

@@ -11,8 +11,8 @@ import type { Action, GameState } from "../src/engine/types.ts";
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
 
-const MINE = ["Swords to Plowshares", "Flametongue Kavu"];
-const THEIRS = ["Kappa Cannoneer", "Bloated Contaminator", "Sedgemoor Witch", "Llanowar Elves"];
+const MINE = ["Swords to Plowshares", "Flametongue Kavu", "Lightning Bolt"];
+const THEIRS = ["Hulking Raptor", "Kappa Cannoneer", "Bloated Contaminator", "Sedgemoor Witch", "Llanowar Elves"];
 const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Plains", count: 25 }, { name: "Mountain", count: 25 }, ...MINE.map((name) => ({ name, count: 1 }))] };
 const foe = { name: "B", commanders: ["The Ur-Dragon"], cards: [{ name: "Forest", count: 50 }, ...THEIRS.map((name) => ({ name, count: 1 }))] };
 
@@ -108,5 +108,38 @@ describe("IA : ward", () => {
     const log = play(s, 300, 0).join("\n");
     expect(log).toContain("Flametongue Kavu : 4 blessures à une créature → Bloated Contaminator");
     expect(log).not.toContain("contrecarré");
+  });
+  // Retour de partie : l'IA lançait son sort sur une créature au ward {2}, puis dépensait en réponse au ward le mana
+  // gardé pour le payer (Lightning Bolt au visage), et son sort était contrecarré.
+  function swordsOnRaptor(): GameState {
+    let s = setup();
+    const plains = put(s, 0, "Plains");
+    put(s, 0, "Mountain");
+    put(s, 0, "Mountain");
+    const swords = put(s, 0, "Swords to Plowshares", "hand");
+    put(s, 0, "Lightning Bolt", "hand");
+    const raptor = put(s, 1, "Hulking Raptor");
+    s = act(s, { type: "tapForMana", player: 0, iid: plains, color: "W" } as Action);
+    s = act(s, { type: "cast", player: 0, iid: swords, targets: [{ kind: "card", iid: raptor }] } as Action);
+    for (let g = 20; g > 0 && s.stack.length < 2 && !s.pending; g--) s = act(s, { type: "pass", player: s.priority });
+    return s;
+  }
+
+  it("ward sur la pile : l'IA ne dépense pas en réponse le mana qui paie le ward", () => {
+    const s = swordsOnRaptor();
+    expect(s.stack.map((x) => x.label).join(" | ")).toContain("ward {2}");
+    expect(s.priority).toBe(0);
+    const a = aiDecide(cards, s, 0, { budgetMs: 300 });
+    expect(a.some((x) => x.type === "cast")).toBe(false);
+  });
+
+  it("ward qui se résout : l'IA paie pour que son sort ne soit pas contrecarré", () => {
+    let s = swordsOnRaptor();
+    for (let g = 20; g > 0 && !s.pending; g--) s = act(s, { type: "pass", player: s.priority });
+    expect(s.pending?.kind).toBe("yesNo");
+    const a = aiDecide(cards, s, 0, { budgetMs: 300 });
+    expect(a).toEqual([{ type: "choose", player: 0, yes: true }]);
+    for (const x of a) s = act(s, x);
+    expect(s.log.map((l) => l.text).join("\n")).not.toContain("contrecarré");
   });
 });
