@@ -3,10 +3,10 @@ import { slotsFeasible } from "../effects.ts";
 // IA : choix rapides, sans simulation (mulligan, défausse, blocages simples…).
 import { isOpponent, sameTeam } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
-import { withFrozenState, cardData, isLand, battlefieldOf, isCreature, power, hasKeyword, canBlock, toughness, isLegendary, isArtifact } from "../characteristics.ts";
+import { withFrozenState, cardData, isLand, battlefieldOf, isCreature, power, combatAmount, hasKeyword, canBlock, toughness, isLegendary, isArtifact } from "../characteristics.ts";
 import { lureBlocks, mirriAttacks } from "../game/combat.ts";
 import { cantBeAttacked, attackTaxFor, attackBanned, canAttack, requiredDefenders, cantAttackOwner, capAttacks, vowed, stackItemSpecs, freeCastSpecs, autoAssignDamage, planManaPayment } from "../game.ts";
-import { canBeSacrificed } from "../ops.ts";
+import { canBeSacrificed, lifeLocked } from "../ops.ts";
 import { wardCost, hasWard } from "../ward.ts";
 import { type TargetSpec, possibleTargets } from "../targets.ts";
 import { sliverTypeChoice } from "../aiSliver.ts";
@@ -309,7 +309,8 @@ function quickBlocksFrozen(db: CardDb, s: GameState, me: number): Block[] {
   const used = new Set<string>();
   const blocks: Block[] = [];
   const life = s.players[me].life;
-  const pw = (i: CardInstance) => Math.max(0, safe(() => power(db, s, i), 0));
+  // Blessures de combat : l'endurance pour les créatures d'Arcades, de Doran ou de High Alert.
+  const pw = (i: CardInstance) => Math.max(0, safe(() => combatAmount(db, s, i), 0));
   const sorted = [...incoming].sort((a, b) => pw(s.cards[b.attacker]) - pw(s.cards[a.attacker]));
   for (const a of sorted) {
     const att = s.cards[a.attacker];
@@ -414,9 +415,9 @@ function quickBlocksFrozen(db: CardDb, s: GameState, me: number): Block[] {
 
 /** Issue d'un duel entre un attaquant et un bloqueur (sans tours de magie). */
 export function fightOutcome(db: CardDb, s: GameState, att: CardInstance, blk: CardInstance) {
-  const ap = Math.max(0, safe(() => power(db, s, att), 0));
+  const ap = Math.max(0, safe(() => combatAmount(db, s, att), 0));
   const at = safe(() => toughness(db, s, att), 1) - att.damage;
-  const bp = Math.max(0, safe(() => power(db, s, blk), 0));
+  const bp = Math.max(0, safe(() => combatAmount(db, s, blk), 0));
   const bt = safe(() => toughness(db, s, blk), 1) - blk.damage;
   const kw = (i: CardInstance, k: string) => safe(() => hasKeyword(db, s, i, k), false);
   const indA = kw(att, "Indestructible");
@@ -440,12 +441,24 @@ function quickAttacksFrozen(db: CardDb, s: GameState, me: number): Attack[] {
   const foes = livingOpponents(s, me).filter((q) => !safe(() => cantBeAttacked(db, s, q.id), false) && safe(() => attackTaxFor(db, s, q.id), 0) === 0 && !attackBanned(s, me, q.id));
   if (!foes.length) return [];
   const weights = focus?.me === me ? focus.weights : opponentWeights(s, me, db);
-  const target = [...foes].sort((a, b) => (weights[b.id] ?? 1) - (weights[a.id] ?? 1) || a.life - b.life)[0];
-  const blockers = battlefieldOf(s, target.id).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false));
+  // Adversaires par ordre de préférence. Chaque créature attaque le premier qui ne peut pas la bloquer avec profit :
+  // avant, toutes visaient le seul adversaire préféré, et celles qu'il pouvait bloquer restaient à la maison
+  // même quand un autre adversaire n'avait aucun bloqueur.
+  const order = [...foes].sort((a, b) => (weights[b.id] ?? 1) - (weights[a.id] ?? 1) || a.life - b.life);
+  const blockersOf = new Map(order.map((q) => [q.id, battlefieldOf(s, q.id).filter((i) => !i.tapped && safe(() => isCreature(cardData(db, i)), false))]));
+  // Platinum Emperion : ses points de vie ne bougent pas, seul un commandant (blessures de commandant) y gagne quelque chose.
+  const locked = new Set(order.filter((q) => safe(() => lifeLocked(s, q.id), false)).map((q) => q.id));
+  const safeAgainst = (i: CardInstance, q: number) =>
+    blockersOf.get(q)!.every((b) => !safe(() => canBlock(db, s, b, i), false) || !fightOutcome(db, s, i, b).attackerDies || !fightOutcome(db, s, i, b).blockerSurvives);
   return battlefieldOf(s, me)
     .filter((i) => safe(() => canAttack(db, s, i), false))
-    .filter((i) => blockers.every((b) => !safe(() => canBlock(db, s, b, i), false) || !fightOutcome(db, s, i, b).attackerDies || !fightOutcome(db, s, i, b).blockerSurvives))
-    .map((i) => ({ attacker: i.iid, defender: forcedDefender(s, i, me) ?? target.id }));
+    .flatMap((i) => {
+      const forced = forcedDefender(s, i, me);
+      // Provoquée ou obligée d'attaquer : elle attaque de toute façon.
+      if (forced !== undefined) return [{ attacker: i.iid, defender: forced }];
+      const q = order.find((q) => !locked.has(q.id) && safeAgainst(i, q.id)) ?? (i.isCommander ? order.find((q) => safeAgainst(i, q.id)) : undefined);
+      return q ? [{ attacker: i.iid, defender: q.id }] : [];
+    });
 }
 
 export function forcedDefender(s: GameState, inst: CardInstance, me: number): number | undefined {
