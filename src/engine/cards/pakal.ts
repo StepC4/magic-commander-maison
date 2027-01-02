@@ -21,6 +21,7 @@ import { unearth, warpSpell } from "./lib/keywords.ts";
 import { filterMana, karoo } from "./lib/lands.ts";
 import { doorOpen, unlockDoor } from "./lib/rooms.ts";
 import { scry } from "./lib/library.ts";
+import { emitReflexive, reflexiveTrigger, viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -467,6 +468,10 @@ defineCard("Inti, Seneschal of the Sun", {
         if (hand.length) choose(state, controller, "Inti : défausser une carte ? (alors un marqueur +1/+1 et le piétinement sur une créature attaquante)", [...hand], 0, 1, "pkIntiDiscard", { source: source?.iid });
       },
     },
+    reflexiveTrigger("pkInti", "Quand tu le fais : un marqueur +1/+1 et le piétinement sur une créature attaquante", {
+      targets: [{ kind: "creature", label: "Cible : une créature attaquante", where: (s, _d, iid) => !!s.combat?.attacks.some((a) => a.attacker === iid) }],
+      resolve: viaChoice("pkIntiTarget"),
+    }),
     {
       label: "Tu défausses : exile la carte du dessus, tu peux la jouer jusqu'à ta prochaine étape de fin",
       event: "toGraveyard",
@@ -489,8 +494,7 @@ defineChoice("pkIntiDiscard", (_db, state, player, answer, data) => {
   if (!iid || state.cards[iid]?.zone !== "hand") return;
   log(state, `${playerName(state, player)} défausse ${state.cards[iid].name} (Inti).`);
   moveCard(state, iid, "graveyard");
-  const attackers = (state.combat?.attacks ?? []).map((a) => a.attacker).filter((i) => state.cards[i]?.zone === "battlefield" && state.cards[i].controller === player);
-  choose(state, player, "Inti : quelle créature attaquante reçoit un marqueur +1/+1 et le piétinement ?", attackers, 1, 1, "pkIntiTarget");
+  emitReflexive(state, data.source as string, "pkInti"); // quand tu le fais : la cible se choisit alors
 });
 defineChoice("pkIntiTarget", (_db, state, _p, answer) => {
   const c = alive(state, answer.iids?.[0]);

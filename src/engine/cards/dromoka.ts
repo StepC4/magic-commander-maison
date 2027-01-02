@@ -10,7 +10,7 @@ import { addCounters, createToken, dealDamage, destroy, drawCards, log, moveCard
 import { isOpponent } from "../teams.ts";
 import type { GameState, CardInstance } from "../types.ts";
 import { alive, choose, createTreasures, creaturesOf, modalSpell, putOnto, reanimate, self, spell, targetCard, targetOptions, warpSpell } from "./lib/index.ts";
-import { viaChoice } from "./lib/abilityTargets.ts";
+import { emitReflexive, reflexiveTrigger, viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -94,13 +94,16 @@ defineCard("Ancient Bronze Dragon", {
       label: "Blessures de combat à un joueur : lancer un d20, puis X marqueurs +1/+1 sur chacune de deux créatures ciblées",
       event: "combatDamagePlayer",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
+      resolve: ({ state, controller, source }) => {
         const roll = Math.floor(random(state) * 20) + 1;
         log(state, `${playerName(state, controller)} lance un d20 : ${roll}.`);
-        const options = targetOptions(db, state, { kind: "creature", label: "" }, controller, source?.iid);
-        choose(state, controller, `Ancient Bronze Dragon : jusqu'à deux créatures qui reçoivent ${roll} marqueurs +1/+1 chacune.`, options, 0, 2, "drBronze", { n: roll });
+        emitReflexive(state, source?.iid, "drBronze", roll);
       },
     },
+    reflexiveTrigger("drBronze", "Quand tu le fais : X marqueurs +1/+1 sur chacune de deux créatures ciblées (X = résultat du d20)", {
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Ancient Bronze Dragon : jusqu'à deux créatures qui reçoivent des marqueurs +1/+1 (résultat du d20).", max: 2 },
+      resolve: viaChoice("drBronze", ({ item }) => ({ n: (item.data?.event as GameEvent | undefined)?.amount ?? 0 })),
+    }),
   ],
 });
 defineChoice("drBronze", (_db, state, _p, answer, data) => {

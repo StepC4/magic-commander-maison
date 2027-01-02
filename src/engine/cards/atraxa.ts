@@ -211,12 +211,16 @@ defineCard("Glissa's Retriever", {
       event: "dies",
       fromGraveyard: true,
       condition: (_db, state, me, e) => e.iid === me.iid && corrupted(state, me.controller),
-      resolve: ({ state, controller, source }) => {
-        const n = poisoned(state, controller).length;
-        if (!n || !source || source.zone !== "graveyard") return;
+      anyTargets: {
+        spec: { kind: "yourGraveyardCard", label: "Cible : une carte de ton cimetière", where: (_s, _d, iid, src) => iid !== src },
+        prompt: "Glissa's Retriever : reprendre jusqu'à X cartes de ton cimetière (X = adversaires ayant trois marqueurs poison ou plus).",
+        max: (state, controller) => poisoned(state, controller).length,
+      },
+      resolve: (ctx) => {
+        const { state, controller, source } = ctx;
+        if (!source || source.zone !== "graveyard") return;
         moveCard(state, source.iid, "exile");
-        const cards = state.players[controller].graveyard;
-        if (cards.length) choose(state, controller, `Glissa's Retriever : reprendre jusqu'à ${n} carte(s) de ton cimetière.`, [...cards], 0, Math.min(n, cards.length), "atxRetrieve");
+        viaChoice("atxRetrieve")(ctx);
       },
     },
   ],

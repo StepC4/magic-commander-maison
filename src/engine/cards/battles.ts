@@ -21,7 +21,7 @@ import { scry } from "./lib/library.ts";
 import { reanimate } from "./lib/zones.ts";
 import { defineDistribution, distribute, fight, targetSpellItem } from "./lib/common.ts";
 import "./urdragon.ts"; // choix « sacrificeChosen »
-import { viaChoice } from "./lib/abilityTargets.ts";
+import { emitReflexive, reflexiveTrigger, viaChoice } from "./lib/abilityTargets.ts";
 
 /** Lance la carte exilée transformée, sans payer son coût ; si c'est impossible, elle reste en exil. */
 function castBack(db: Parameters<typeof castWithoutPaying>[0], state: GameState, player: number, iid: string) {
@@ -1123,17 +1123,20 @@ defineCard("Primordial Plasm", {
 
 // ─── Invasion of New Capenna ───
 siege("Invasion of New Capenna // Holy Frazzle-Cannon", [
-  onSiegeEnters("Arrivée : tu peux sacrifier un artefact ou une créature ; si tu le fais, exiler un artefact ou une créature d'un adversaire", ({ db, state, controller }) => {
+  onSiegeEnters("Arrivée : tu peux sacrifier un artefact ou une créature ; si tu le fais, exiler un artefact ou une créature d'un adversaire", ({ db, state, controller, source }) => {
     const opts = battlefieldOf(state, controller).filter((i) => i.iid !== undefined && (isArtifact(cardData(db, i)) || isCreature(cardData(db, i))) && !isBattle(cardData(db, i))).map((i) => i.iid);
-    choose(state, controller, "Invasion of New Capenna : sacrifier un artefact ou une créature ? (aucun = non)", opts, 0, 1, "siegeCapennaSac");
+    choose(state, controller, "Invasion of New Capenna : sacrifier un artefact ou une créature ? (aucun = non)", opts, 0, 1, "siegeCapennaSac", { source: source?.iid });
+  }),
+  reflexiveTrigger("siegeCapenna", "Quand tu le fais : exile un artefact ou une créature d'un adversaire", {
+    targets: [{ kind: "artifactOrCreature", label: "Cible : un artefact ou une créature d'un adversaire", where: (s, _d, iid, src) => isOpponent(s, s.cards[src ?? ""]?.controller ?? 0, s.cards[iid].controller) }],
+    resolve: viaChoice("siegeExile"),
   }),
 ]);
-defineChoice("siegeCapennaSac", (db, state, player, answer) => {
+defineChoice("siegeCapennaSac", (_db, state, _player, answer, data) => {
   const iid = answer.iids?.[0];
   if (!iid || state.cards[iid]?.zone !== "battlefield") return;
   sacrifice(state, iid);
-  const opts = state.battlefield.filter((i) => isOpponent(state, player, state.cards[i].controller) && (isArtifact(cardData(db, state.cards[i])) || isCreature(cardData(db, state.cards[i]))) && isValidTarget(state, db, { kind: "artifactOrCreature", label: "" }, { kind: "card", iid: i }, player));
-  choose(state, player, "Invasion of New Capenna : exiler quel artefact ou quelle créature d'un adversaire ?", opts, 1, 1, "siegeExile");
+  emitReflexive(state, data.source as string, "siegeCapenna");
 });
 defineChoice("siegeExile", (_db, state, _p, answer) => {
   for (const i of answer.iids ?? []) if (state.cards[i]?.zone === "battlefield") moveCard(state, i, "exile");

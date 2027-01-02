@@ -8,7 +8,7 @@ import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
-const MINE = ["Chomping Changeling", "Abigale, Eloquent First-Year", "Angel of Indemnity", "Angel of the Ruins", "Karmic Guide", "Hazel's Brewmaster", "Rimekin Recluse", "Tamiyo, Field Researcher", "Conjurer's Bauble", "Llanowar Elves", "Elvish Mystic", "Riptide Gearhulk", "Angel of Serenity"];
+const MINE = ["Chomping Changeling", "Abigale, Eloquent First-Year", "Angel of Indemnity", "Angel of the Ruins", "Karmic Guide", "Hazel's Brewmaster", "Rimekin Recluse", "Tamiyo, Field Researcher", "Conjurer's Bauble", "Llanowar Elves", "Elvish Mystic", "Riptide Gearhulk", "Angel of Serenity", "Ruthless Lawbringer", "Repository Skaab", "Lightning Bolt"];
 const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, ...MINE.map((name) => ({ name, count: 1 }))] };
 const foe = { name: "B", commanders: ["The Ur-Dragon"], cards: [{ name: "Forest", count: 40 }, ...["Hulking Raptor", "Sol Ring", "Llanowar Elves", "Elvish Mystic"].map((name) => ({ name, count: 1 }))] };
 
@@ -86,6 +86,37 @@ describe("Capacités déclenchées : cibles choisies en les mettant sur la pile"
     for (let g = 10; g-- > 0 && s.stack.length; ) s = act(s, { type: "pass", player: s.priority });
     expect(s.cards[raptor].zone).toBe("exile");
     expect(s.cards[dead].zone).toBe("exile");
+  });
+
+  it("Capacité réflexive (Ruthless Lawbringer) : la cible se choisit après le sacrifice, et le ward joue", () => {
+    let s = setup();
+    const raptor = put(s, 1, "Hulking Raptor", "battlefield");
+    const fodder = put(s, 0, "Elvish Mystic", "battlefield");
+    s = castAndResolve(s, "Ruthless Lawbringer");
+    for (let g = 5; g-- > 0 && !s.pending; ) s = act(s, { type: "pass", player: s.priority });
+    expect(s.pending?.kind).toBe("choosePermanents"); // sacrifier ?
+    s = act(s, { type: "choose", player: 0, iids: [fodder] } as Action);
+    expect(s.cards[fodder].zone).toBe("graveyard");
+    for (let g = 5; g-- > 0 && !(s.pending?.kind === "triggerTargets"); ) s = act(s, { type: "pass", player: s.priority });
+    expect(s.pending?.kind).toBe("triggerTargets"); // la capacité réflexive demande sa cible
+    s = act(s, { type: "choose", player: 0, targets: [{ kind: "card", iid: raptor }] } as Action);
+    expect(s.stack.some((i) => i.ability && i.label.toLowerCase().includes("ward"))).toBe(true);
+  });
+
+  it("Exploitation (Repository Skaab) : même si elle s'exploite elle-même, la capacité réflexive cible un éphémère du cimetière", () => {
+    let s = setup();
+    const bolt = put(s, 0, "Lightning Bolt", "graveyard");
+    s = castAndResolve(s, "Repository Skaab");
+    for (let g = 5; g-- > 0 && !s.pending; ) s = act(s, { type: "pass", player: s.priority });
+    expect(s.pending?.kind).toBe("choosePermanents");
+    const skaab = (s.pending as { options: string[] }).options.find((i) => s.cards[i].name === "Repository Skaab")!;
+    s = act(s, { type: "choose", player: 0, iids: [skaab] } as Action);
+    expect(s.cards[skaab].zone).toBe("graveyard");
+    for (let g = 5; g-- > 0 && s.pending?.kind !== "triggerTargets"; ) s = act(s, { type: "pass", player: s.priority });
+    expect(s.pending?.kind).toBe("triggerTargets");
+    s = act(s, { type: "choose", player: 0, targets: [{ kind: "card", iid: bolt }] } as Action);
+    for (let g = 10; g-- > 0 && s.stack.length; ) s = act(s, { type: "pass", player: s.priority });
+    expect(s.cards[bolt].zone).toBe("hand");
   });
 
   it("le ward se déclenche quand la capacité est mise sur la pile", () => {

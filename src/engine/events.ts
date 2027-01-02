@@ -628,7 +628,7 @@ export function processEvents(db: CardDb, state: GameState) {
       }
     }
     // La carte qui vient de quitter le champ de bataille voit aussi l'événement (« quand cette créature meurt »).
-    if ((event.kind === "dies" || event.kind === "leaves") && event.snapshot) {
+    if ((event.kind === "dies" || event.kind === "leaves" || event.kind === "reflexive") && event.snapshot) {
       const now = state.cards[event.iid!];
       const snap = { ...event.snapshot, zone: now?.zone ?? "graveyard" } as CardInstance;
       seen.delete(snap.iid);

@@ -143,6 +143,8 @@ export function setActivationCostHook(hook: typeof costHook) {
 }
 
 export type EventKind =
+  /** Capacité réflexive (« quand tu le fais ») : la capacité de la même carte dont la clé est `from` se déclenche ; ses cibles se choisissent alors. */
+  | "reflexive"
   | "etb"
   | "dies"
   | "leaves"

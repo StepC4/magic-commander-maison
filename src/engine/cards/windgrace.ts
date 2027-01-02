@@ -19,7 +19,7 @@ import { crew } from "./lib/keywords.ts";
 import { explore } from "./lib/library.ts";
 import { fixEtbController, reanimate } from "./lib/zones.ts";
 import { discover } from "./electro.ts";
-import { viaChoice, notSource } from "./lib/abilityTargets.ts";
+import { emitReflexive, notSource, reflexiveTrigger, viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Jetons ─────────────────────────
 
@@ -118,23 +118,29 @@ defineCard("Grist, the Hunger Tide", {
   complete: true, // créature Insecte 1/1 hors du champ de bataille : characteristics.ts
   activated: [
     loyalty("+1 : un Insecte 1/1, puis meule une carte (recommence sur un Insecte)", 1, ({ db, state, controller, source }) => gristPlus(db, state, controller, source?.iid)),
-    loyalty("−2 : sacrifie une créature pour détruire une créature ou un planeswalker", -2, ({ db, state, controller }) => {
-      choose(state, controller, "Grist : sacrifie une créature ? (aucune = non)", battlefieldOf(state, controller).filter((i) => isCreature(cardData(db, i))).map((i) => i.iid), 0, 1, "wgGristSac");
+    loyalty("−2 : sacrifie une créature pour détruire une créature ou un planeswalker", -2, ({ db, state, controller, source }) => {
+      choose(state, controller, "Grist : sacrifie une créature ? (aucune = non)", battlefieldOf(state, controller).filter((i) => isCreature(cardData(db, i))).map((i) => i.iid), 0, 1, "wgGristSac", { source: source?.iid });
     }),
     loyalty("−5 : chaque adversaire perd autant de PV que de cartes de créature dans ton cimetière", -5, ({ db, state, controller }) => {
       const n = yardCreatures(db, state, controller).length;
       for (const p of state.players) if (!p.lost && isOpponent(state, controller, p.id)) loseLife(state, p.id, n);
     }),
   ],
+  triggered: [
+    reflexiveTrigger("wgGrist", "Quand tu le fais : détruis une créature ou un planeswalker", {
+      targets: [{ kind: "permanent", label: "Cible : une créature ou un planeswalker", where: (s, d, iid) => isCreature(cardData(d, s.cards[iid])) || isPlaneswalker(cardData(d, s.cards[iid])) }],
+      resolve: ({ db, state, targets }) => {
+        const c = state.cards[targetCard(targets[0]) ?? ""];
+        if (c?.zone === "battlefield") destroy(state, db, c.iid);
+      },
+    }),
+  ],
 });
-defineChoice("wgGristSac", (db, state, player, answer) => {
+defineChoice("wgGristSac", (_db, state, _player, answer, data) => {
   const iid = answer.iids?.[0];
   if (!iid || state.cards[iid]?.zone !== "battlefield") return;
   sacrifice(state, iid);
-  // Capacité réflexive : on choisit la cible une fois le sacrifice fait (les adversaires d'abord).
-  const opts = state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i])) || isPlaneswalker(cardData(db, state.cards[i])));
-  opts.sort((a, b) => Number(state.cards[a].controller === player) - Number(state.cards[b].controller === player));
-  choose(state, player, "Grist : détruis une créature ou un planeswalker.", opts, 1, 1, "wgDestroy");
+  emitReflexive(state, data.source as string, "wgGrist"); // capacité réflexive : la cible se choisit une fois le sacrifice fait
 });
 defineChoice("wgDestroy", (db, state, _p, answer) => {
   for (const i of answer.iids ?? []) destroy(state, db, i);
