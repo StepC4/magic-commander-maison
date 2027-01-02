@@ -12,7 +12,7 @@ import { myriadNext } from "./isshin.ts";
 import { alive, choose, delay, make, self, spell, targetCard, targetOptions } from "./lib/base.ts";
 import { manifest } from "./lib/facedown.ts";
 import { annihilator, onCast } from "./lib/keywords.ts";
-import { viaChoice } from "./lib/abilityTargets.ts";
+import { liveIids, perOpponent, viaChoice } from "./lib/abilityTargets.ts";
 
 const SPAWN = tokenDef("Eldrazi Spawn", "Token Creature — Eldrazi Spawn", 0, 1, [], [], "Sacrifice this token: Add {C}.");
 const SCION = tokenDef("Eldrazi Scion", "Token Creature — Eldrazi Scion", 1, 1, [], [], "Sacrifice this token: Add {C}.");
@@ -206,25 +206,20 @@ defineChoice("ulMadnessPay", (db, state, player, answer, data) => {
 defineCard("Hideous Taskmaster", {
   complete: true,
   triggered: [
-    onCast("Lancé : une créature de chaque adversaire jusqu'à la fin du tour", ({ db, state, controller, source }) => taskStep(db, state, controller, opponents(state, controller), source?.iid)),
+    {
+      ...onCast("Lancé : une créature de chaque adversaire jusqu'à la fin du tour", (ctx) => {
+        for (const iid of liveIids(ctx)) {
+          const c = alive(ctx.state, iid);
+          if (!c) continue;
+          gainControl(ctx.state, c, ctx.controller, true);
+          c.tapped = false;
+          grantUntilEndOfTurn(ctx.state, c.iid, "Trample", "Haste", "Annihilator 1");
+        }
+      }),
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature adverse", where: (s, _d, iid, src) => s.cards[iid].controller !== s.cards[src ?? ""]?.controller }, prompt: "Hideous Taskmaster : gagne le contrôle d'une créature de chaque adversaire (jusqu'à une par adversaire).", ...perOpponent },
+    },
     annihilator(1),
   ],
-});
-function taskStep(db: CardDb, state: GameState, player: number, opps: number[], src: string | undefined) {
-  const [o, ...rest] = opps;
-  if (o === undefined) return;
-  const options = targetOptions(db, state, { kind: "creature", label: "" }, player, src).filter((i) => state.cards[i].controller === o);
-  if (!options.length) return taskStep(db, state, player, rest, src);
-  choose(state, player, `Hideous Taskmaster : quelle créature de ${playerName(state, o)} contrôler ? (jusqu'à une)`, options, 0, 1, "ulTask", { rest, src });
-}
-defineChoice("ulTask", (db, state, player, answer, data) => {
-  const c = alive(state, answer.iids?.[0]);
-  if (c) {
-    gainControl(state, c, player, true);
-    c.tapped = false;
-    grantUntilEndOfTurn(state, c.iid, "Trample", "Haste", "Annihilator 1");
-  }
-  taskStep(db, state, player, data.rest as number[], data.src as string | undefined);
 });
 defineKeywordAbility("ulAnnihilate", {
   label: "Annihilateur 1",

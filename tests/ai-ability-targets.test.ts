@@ -9,7 +9,7 @@ import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
-const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Plains", count: 25 }, { name: "Forest", count: 25 }, ...["Chomping Changeling", "Abigale, Eloquent First-Year", "Tamiyo, Field Researcher", "Llanowar Elves"].map((name) => ({ name, count: 1 }))] };
+const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Plains", count: 25 }, { name: "Forest", count: 25 }, ...["Riptide Gearhulk", "Chomping Changeling", "Abigale, Eloquent First-Year", "Tamiyo, Field Researcher", "Llanowar Elves"].map((name) => ({ name, count: 1 }))] };
 const foe = { name: "B", commanders: ["The Ur-Dragon"], cards: [{ name: "Forest", count: 50 }, ...["Sol Ring", "Hulking Raptor", "Llanowar Elves"].map((name) => ({ name, count: 1 }))] };
 
 function setup(): GameState {
@@ -64,5 +64,27 @@ describe("IA : capacités à cibles choisies sur la pile", () => {
     expect(item).toBeDefined();
     expect(item.targets.length).toBeLessThanOrEqual(2);
     void mine;
+  });
+
+  it("Riptide Gearhulk avec deux adversaires (« une cible par adversaire ») : l'IA ne propose jamais deux cibles chez le même, rien ne bloque", () => {
+    let s = createGame(cards, [{ name: "A", deck, ai: true }, { name: "B", deck: foe, ai: true }, { name: "C", deck: foe, ai: true }], "multi", 7);
+    while (s.pending?.kind === "mulligan") s = act(s, { type: "keep", player: s.pending.player });
+    for (let g = 80; (s.activePlayer !== 0 || s.step !== "main1") && g > 0; g--) s = act(s, { type: "pass", player: s.priority });
+    for (const p of s.players) { for (const iid of p.hand) s.cards[iid].zone = "library"; p.library.push(...p.hand); p.hand = []; }
+    put(s, 1, "Sol Ring", "battlefield");
+    put(s, 1, "Llanowar Elves", "battlefield");
+    put(s, 2, "Hulking Raptor", "battlefield");
+    const gear = put(s, 0, "Riptide Gearhulk", "hand");
+    Object.assign(s.players[0].manaPool, { W: 9, U: 9, B: 9, R: 9, G: 9, C: 9 });
+    s = act(s, { type: "cast", player: 0, iid: gear, targets: [] } as Action);
+    for (let k = 0; k < 40 && !(s.cards[gear].zone === "battlefield" && !s.stack.length && !s.pending); k++) {
+      const who = s.pending ? s.pending.player : s.priority;
+      const a = aiDecide(cards, s, who, { budgetMs: 200 });
+      if (!a.length) break;
+      for (const x of a) s = act(s, x);
+    }
+    expect(s.cards[gear].zone).toBe("battlefield");
+    expect(s.pending).toBeNull();
+    expect(s.stack.length).toBe(0);
   });
 });

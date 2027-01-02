@@ -15,7 +15,7 @@ import { FIGHT_TARGETS, fight, modalSpell } from "./lib/common.ts";
 import { putOnto, suspend } from "./lib/keywords.ts";
 import { flicker } from "./lib/zones.ts";
 import { discover } from "./electro.ts";
-import { viaChoice, notSource } from "./lib/abilityTargets.ts";
+import { liveIids, notSource, perOpponent, viaChoice } from "./lib/abilityTargets.ts";
 
 const DINO_TOKEN = tokenDef("Dinosaur", "Token Creature — Dinosaur", 2, 2, ["R", "W"], ["Flying", "Haste"]);
 
@@ -159,8 +159,17 @@ defineCard("Bronzebeak Foragers", {
       label: "Arrive : pour chaque adversaire, exile jusqu'à un de ses permanents non-terrain",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        if (source?.zone === "battlefield") foragersNext(db, state, controller, source.iid, opponents(state, controller));
+      anyTargets: { spec: OPP_NONLAND, prompt: "Bronzebeak Foragers : exile jusqu'à un permanent non-terrain par adversaire.", ...perOpponent },
+      resolve: (ctx) => {
+        const me = alive(ctx.state, ctx.source?.iid);
+        if (!me) return;
+        for (const iid of liveIids(ctx)) {
+          const t = alive(ctx.state, iid);
+          if (!t) continue;
+          log(ctx.state, `${me.name} exile ${t.name}.`);
+          moveCard(ctx.state, iid, "exile");
+          if (ctx.state.cards[iid]?.zone === "exile") (me.linked ??= []).push(iid);
+        }
       },
     },
     {
@@ -184,26 +193,6 @@ defineCard("Bronzebeak Foragers", {
       },
     },
   ],
-});
-function foragersNext(db: CardDb, state: GameState, player: number, src: string, rest: number[]) {
-  const me = alive(state, src);
-  if (!me || !rest.length) return;
-  const [o, ...others] = rest;
-  const options = targetOptions(db, state, OPP_NONLAND, player, src).filter((i) => state.cards[i].controller === o);
-  if (!options.length) return foragersNext(db, state, player, src, others);
-  choose(state, player, `Bronzebeak Foragers : quel permanent de ${playerName(state, o)} exiler ? (aucun = rien)`, options, 0, 1, "pzForagers", { src, rest: others });
-}
-defineChoice("pzForagers", (db, state, player, answer, data) => {
-  const src = data.src as string;
-  const t = alive(state, answer.iids?.[0]);
-  const me = alive(state, src);
-  if (t && me) {
-    log(state, `${me.name} exile ${t.name}.`);
-    const iid = t.iid;
-    moveCard(state, iid, "exile");
-    if (state.cards[iid]?.zone === "exile") (me.linked ??= []).push(iid);
-  }
-  foragersNext(db, state, player, src, data.rest as number[]);
 });
 defineChoice("pzForagersBin", (_db, state, player, answer, data) => {
   const iid = answer.iids?.[0];

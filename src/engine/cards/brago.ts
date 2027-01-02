@@ -16,7 +16,7 @@ import { becomeCreature, classLevel, crew, levelUp, suspend, warpSpell } from ".
 import { filterMana, karoo, thriving } from "./lib/lands.ts";
 import { explore, scry, surveil } from "./lib/library.ts";
 import { exileUntilEnd, flicker, foretell, foretellCard } from "./lib/zones.ts";
-import { notSource, viaChoice } from "./lib/abilityTargets.ts";
+import { notSource, perOpponent, viaChoice } from "./lib/abilityTargets.ts";
 
 /** Le contrôleur de `me` a-t-il ce permanent sous son contrôle (créature qui arrive, etc.) ? */
 const mine = (state: GameState, me: CardInstance, iid?: string) => !!iid && state.cards[iid]?.controller === me.controller;
@@ -251,10 +251,8 @@ defineCard("Riptide Gearhulk", {
       label: "Pour chaque adversaire : un permanent non-terrain en troisième position de la bibliothèque",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const opts = opponents(state, controller).flatMap((o) => targetOptions(db, state, { kind: "nonlandPermanentOpponent", label: "" }, controller, source?.iid).filter((i) => state.cards[i].controller === o));
-        choose(state, controller, "Riptide Gearhulk : jusqu'à un permanent non-terrain par adversaire (troisième position de la bibliothèque)", opts, 0, opponents(state, controller).length, "gearhulkTuck");
-      },
+      anyTargets: { spec: { kind: "nonlandPermanentOpponent", label: "Cible : un permanent non-terrain adverse" }, prompt: "Riptide Gearhulk : jusqu'à un permanent non-terrain par adversaire (troisième position de la bibliothèque)", ...perOpponent },
+      resolve: viaChoice("gearhulkTuck"),
     },
   ],
 });

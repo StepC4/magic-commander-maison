@@ -3,7 +3,9 @@
 import { choiceHandler, type EffectCtx } from "../../cardScripts.ts";
 import { stackItemSpecs } from "../../game/stack.ts";
 import { isValidTarget, type TargetSpec } from "../../targets.ts";
-import type { Target } from "../../types.ts";
+import { opponents } from "../../ops.ts";
+import type { CardDb } from "../../../shared/cards.ts";
+import type { GameState, Target } from "../../types.ts";
 
 /** Les cibles de la capacité qui sont encore valides à la résolution (« jusqu'à N cibles » : on garde celles qui restent). */
 export function liveTargets(ctx: EffectCtx): Target[] {
@@ -31,3 +33,12 @@ export const notSource = (spec: TargetSpec): TargetSpec => ({ ...spec, where: (s
 
 /** Précise une spec : la condition `where` s'ajoute à celle qui existe. */
 export const refine = (spec: TargetSpec, where: NonNullable<TargetSpec["where"]>): TargetSpec => ({ ...spec, where: (s, d, iid, src) => where(s, d, iid, src) && (spec.where?.(s, d, iid, src) ?? true) });
+
+/** « Pour chaque adversaire, jusqu'à un … » : au plus une cible par adversaire, donc au plus autant de cibles que d'adversaires. */
+export const perOpponent = {
+  max: (state: GameState, controller: number) => opponents(state, controller).length,
+  check: (_db: CardDb, state: GameState, iids: string[]): string | null => {
+    const owners = iids.map((i) => state.cards[i]?.controller);
+    return new Set(owners).size === owners.length ? null : "Une seule cible par adversaire.";
+  },
+};

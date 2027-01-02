@@ -14,6 +14,7 @@ import { addCounters, becomeMonarch, createToken, destroy, drawCards, gainLife, 
 import { isOpponent } from "../teams.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, createTreasures, modalSpell, orderCards, self, spell, targetCard } from "./lib/index.ts";
+import { viaChoice, perOpponent } from "./lib/abilityTargets.ts";
 
 const DINO_3_1 = tokenDef("Dinosaur", "Token Creature — Dinosaur", 3, 1, ["R"]);
 const DINO_3_3 = tokenDef("Dinosaur", "Token Creature — Dinosaur", 3, 3, ["G"]);
@@ -581,13 +582,12 @@ defineCard("Welcome to . . . // Jurassic Park", {
       label: "Chapitre I : pour chaque adversaire, jusqu'à un artefact non-créature qu'il contrôle devient un Mur 0/4 défenseur",
       event: "lore",
       condition: (_db, _s, me, e) => e.iid === me.iid && e.amount === 1 && !me.transformed,
-      resolve: ({ db, state, controller, source }) => {
-        const options = state.battlefield.filter((i) => {
-          const c = state.cards[i];
-          return !!c && isOpponent(state, controller, c.controller) && isArtifact(cardData(db, c)) && !isCreature(cardData(db, c));
-        });
-        if (source) choose(state, controller, "Welcome to . . . : jusqu'à un artefact non-créature par adversaire devient un Mur 0/4 défenseur.", options, 0, foes(state, controller).length, "giWelcome", { saga: source.iid });
+      anyTargets: {
+        spec: { kind: "permanent", label: "Cible : un artefact non-créature adverse", where: (s, d, iid, src) => isOpponent(s, s.cards[src ?? ""]?.controller ?? 0, s.cards[iid].controller) && isArtifact(cardData(d, s.cards[iid])) && !isCreature(cardData(d, s.cards[iid])) },
+        prompt: "Welcome to . . . : jusqu'à un artefact non-créature par adversaire devient un Mur 0/4 défenseur.",
+        ...perOpponent,
       },
+      resolve: viaChoice("giWelcome", ({ source }) => ({ saga: source?.iid })),
     },
     {
       label: "Chapitre II : un jeton Dinosaure vert 3/3 avec piétinement, qui gagne la célérité jusqu'à la fin du tour",

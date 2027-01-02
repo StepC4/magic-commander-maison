@@ -12,7 +12,7 @@ import type { CardInstance, GameState } from "../types.ts";
 import { possibleTargets, type TargetSpec } from "../targets.ts";
 import { alive, choose, make, self, spell, targetCard } from "./lib/base.ts";
 import { reanimate } from "./lib/zones.ts";
-import { viaChoice } from "./lib/abilityTargets.ts";
+import { liveIids, perOpponent, viaChoice } from "./lib/abilityTargets.ts";
 
 const KNIGHT = tokenDef("Knight", "Token Creature — Knight", 2, 2, ["W"]);
 const KNIGHT_V = tokenDef("Knight", "Token Creature — Knight", 2, 2, ["W"], ["Vigilance"], "Vigilance");
@@ -99,45 +99,35 @@ defineCard("Marshal of Zhalfir", {
 defineCard("Haytham Kenway", {
   complete: true,
   statics: [{ label: "Les autres Chevaliers ont +2/+2 et la protection contre les Assassins", power: 2, toughness: 2, keywords: ["Protection from Assassins"], appliesTo: otherKnight }],
-  triggered: [etbSelf("Pour chaque adversaire, exile jusqu'à une de ses créatures tant que Haytham reste en jeu", ({ db, state, controller, source }) => haytham(db, state, controller, source?.iid ?? "", opponents(state, controller)))],
+  triggered: [
+    {
+      ...etbSelf("Pour chaque adversaire, exile jusqu'à une de ses créatures tant que Haytham reste en jeu", (ctx) => {
+        for (const i of liveIids(ctx)) exileWhile(ctx.state, i, ctx.source?.iid ?? "");
+      }),
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature adverse", where: (s, _d, iid, src) => s.cards[iid].controller !== s.cards[src ?? ""]?.controller }, prompt: "Haytham Kenway : exile jusqu'à une créature par adversaire.", ...perOpponent },
+    },
+  ],
 });
 
-function haytham(db: CardDb, state: GameState, player: number, me: string, foes: number[]): void {
-  if (state.cards[me]?.zone !== "battlefield") return;
-  const [foe, ...rest] = foes;
-  if (foe === undefined) return;
-  const options = legal(db, state, "creature", player, me).filter((i) => state.cards[i].controller === foe);
-  if (!options.length) return haytham(db, state, player, me, rest);
-  choose(state, player, `Haytham Kenway : exiler jusqu'à une créature de ${playerName(state, foe)}`, options, 0, 1, "jabHaytham", { me, foes: rest });
-}
 function exileWhile(state: GameState, iid: string | undefined, me: string) {
   if (!iid || state.cards[me]?.zone !== "battlefield" || state.cards[iid]?.zone !== "battlefield") return;
   moveCard(state, iid, "exile");
   const ex = state.cards[iid] as CardInstance | undefined;
   if (ex && (ex.zone as string) === "exile") ex.exiledBy = me;
 }
-defineChoice("jabHaytham", (db, state, player, answer, data) => {
-  if (answer.iids?.[0]) targeted(state, answer.iids[0], player);
-  exileWhile(state, answer.iids?.[0], data.me as string);
-  haytham(db, state, player, data.me as string, data.foes as number[]);
-});
 
 defineCard("Werefox Bodyguard", {
   complete: true,
   triggered: [
-    etbSelf("Exile jusqu'à une autre créature non-Renard tant que ce permanent reste en jeu", ({ db, state, controller, source }) => {
-      if (!source || state.cards[source.iid]?.zone !== "battlefield") return;
-      // Créatures adverses seulement proposées en premier ; n'importe quelle créature non-Renard est légale.
-      const options = legal(db, state, "creature", controller, source.iid).map((i) => state.cards[i]).filter((c) => c.iid !== source.iid && !hasCreatureType(db, state, c, "Fox"));
-      options.sort((a, b) => Number(a.controller === controller) - Number(b.controller === controller) || power(db, state, b) - power(db, state, a));
-      if (options.length) choose(state, controller, "Werefox Bodyguard : exiler jusqu'à une autre créature non-Renard", options.map((c) => c.iid), 0, 1, "jabWerefox", { me: source.iid });
-    }),
+    {
+      ...etbSelf("Exile jusqu'à une autre créature non-Renard tant que ce permanent reste en jeu", (ctx) => {
+        const me = ctx.source;
+        if (me && ctx.state.cards[me.iid]?.zone === "battlefield") for (const i of liveIids(ctx)) exileWhile(ctx.state, i, me.iid);
+      }),
+      anyTargets: { spec: { kind: "creature", label: "Cible : une autre créature non-Renard", where: (s, d, iid, src) => iid !== src && !hasCreatureType(d, s, s.cards[iid], "Fox") }, prompt: "Werefox Bodyguard : exiler jusqu'à une autre créature non-Renard", max: 1 },
+    },
   ],
   activated: [{ label: "{1}{W}, sacrifier : gagner 2 points de vie", cost: { mana: "{1}{W}", sacrificeSelf: true }, resolve: ({ state, controller }) => gainLife(state, controller, 2) }],
-});
-defineChoice("jabWerefox", (_db, state, player, answer, data) => {
-  if (answer.iids?.[0]) targeted(state, answer.iids[0], player);
-  exileWhile(state, answer.iids?.[0], data.me as string);
 });
 
 defineCard("Herald of Hoofbeats", {

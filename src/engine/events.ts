@@ -748,7 +748,7 @@ export function flushTriggers(db: CardDb, state: GameState) {
         continue;
       }
       state.triggers = sorted.slice(i + 1);
-      state.pending = { kind: "choosePermanents", player: item.controller, prompt: any.prompt, options, min: any.min ?? 0, max: Math.min(any.max ?? options.length, options.length), key: "triggerAnyTargets", data: { item, mode: -1 } };
+      state.pending = { kind: "choosePermanents", player: item.controller, prompt: any.prompt, options, min: any.min ?? 0, max: anyMax(any, state, item.controller, options.length), key: "triggerAnyTargets", data: { item, mode: -1 } };
       return;
     }
     // « Any number of target … » : les cibles se choisissent ensemble (de zéro à toutes).
@@ -869,6 +869,10 @@ export function withMode<T extends { modes?: TriggeredAbility["modes"]; targets?
   return { ...ab, targets: chosenModes(item).flatMap((k) => (ab.modes![k]?.anyTargets ? Array<TargetSpec>(anyCount).fill(ab.modes![k].anyTargets!.spec) : modeSpecs(ab.modes![k], item))) };
 }
 
+/** Nombre maximal de cibles choisies d'une capacité à nombre variable de cibles. */
+export const anyMax = (any: { max?: number | ((state: GameState, controller: number) => number) }, state: GameState, controller: number, options: number): number =>
+  Math.min(typeof any.max === "function" ? any.max(state, controller) : (any.max ?? options), options);
+
 /** La spec des cibles d'un « nombre variable de cibles » (selon l'événement pour certaines capacités déclenchées). */
 export const anySpec = (any: NonNullable<TriggeredAbility["anyTargets"]>, item: StackItem): TargetSpec => any.specFor?.(item) ?? any.spec;
 
@@ -942,7 +946,7 @@ defineChoice("triggerAnyTargets", (db, state, _player, answer, data) => {
   const any = (data.mode as number) >= 0 ? ab?.modes?.[data.mode as number]?.anyTargets : ab?.anyTargets;
   const spec = any && "specFor" in any ? anySpec(any as NonNullable<TriggeredAbility["anyTargets"]>, item) : any?.spec;
   if (spec && iids.some((i) => !isValidTarget(state, db, spec, { kind: "card", iid: i }, item.controller, item.source))) throw new RuleError(`Cible invalide : ${spec.label}`);
-  const problem = any?.check?.(db, state, iids, item.controller);
+  const problem = any?.check?.(db, state, iids, item.controller, item.source);
   if (problem) throw new RuleError(problem);
   const targets = iids.map((iid) => ({ kind: "card" as const, iid }));
   const label = targets.length ? `${item.label} → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : item.label;
