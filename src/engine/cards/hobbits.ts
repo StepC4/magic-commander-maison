@@ -739,10 +739,8 @@ defineCard("Terastodon", {
       label: "Arrive : tu peux détruire jusqu'à trois permanents non-créature ciblés ; leur contrôleur crée un jeton Éléphant 3/3 pour chacun",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const options = targetOptions(db, state, { kind: "permanent", label: "" }, controller, source?.iid).filter((i) => !isCreature(cardData(db, state.cards[i])));
-        choose(state, controller, "Terastodon : détruire jusqu'à trois permanents non-créature ? (facultatif)", options, 0, 3, "hbTerastodon");
-      },
+      anyTargets: { spec: { kind: "permanent", label: "Cible : un permanent non-créature", where: (s, d, iid) => !isCreature(cardData(d, s.cards[iid])) }, prompt: "Terastodon : détruire jusqu'à trois permanents non-créature ? (facultatif)", max: 3 },
+      resolve: viaChoice("hbTerastodon"),
     },
   ],
 });

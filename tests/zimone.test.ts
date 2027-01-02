@@ -185,8 +185,7 @@ describe("Hydres et marqueurs", () => {
     s = cast(s, y, { x: 2 });
     s = untilChoice(s);
     expect(s.pending?.kind).toBe("choosePermanents");
-    s = answer(s, { iids: [sol, ms] }); // valeur totale 1 + 2 = 3 > 2 : on repose la question
-    expect(s.pending?.kind).toBe("choosePermanents");
+    expect(() => answer(s, { iids: [sol, ms] })).toThrow(/dépasse X/); // valeur totale 1 + 2 = 3 > 2 : refusé, les cibles se choisissent à la mise sur la pile
     s = answer(s, { iids: [sol] });
     s = settle(s);
     expect(s.cards[sol].zone).toBe("graveyard");

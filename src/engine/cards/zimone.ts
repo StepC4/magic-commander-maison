@@ -17,6 +17,7 @@ import { alive, choose, convoke, creaturesOf, make, self, spell, targetCard, tar
 import { chosenTargets, legalTargets } from "./lib/chosenTargets.ts";
 import { counterUnlessPays, defineDistribution, distribute, enterAsCopy, FIGHT_TARGETS, fight, modalSpell, phaseOut, targetSpellItem } from "./lib/index.ts";
 import { connive, filterMana, morphSpell, scry, warpSpell } from "./lib/index.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -274,16 +275,12 @@ defineCard("Rampaging Yao Guai", {
       label: "Arrive : détruit des artefacts et/ou enchantements de valeur de mana totale X ou moins",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const x = source?.castX ?? 0;
-        const options = state.battlefield.filter((i) => {
-          const c = state.cards[i];
-          if (!c || c.iid === source?.iid) return false;
-          const card = cardData(db, c);
-          return (card.typeLine.includes("Artifact") || card.typeLine.includes("Enchantment")) && card.cmc <= x;
-        });
-        if (options.length) choose(state, controller, `Rampaging Yao Guai : choisis des artefacts et/ou enchantements (valeur de mana totale ${x} ou moins).`, options, 0, options.length, "yaoGuai", { x });
+      anyTargets: {
+        spec: { kind: "permanent", label: "Cible : un artefact ou enchantement", where: (s, d, iid, src) => iid !== src && /Artifact|Enchantment/.test(cardData(d, s.cards[iid]).typeLine) && cardData(d, s.cards[iid]).cmc <= (s.cards[src ?? ""]?.castX ?? 0) },
+        prompt: "Rampaging Yao Guai : choisis des artefacts et/ou enchantements (valeur de mana totale X ou moins).",
+        check: (d, s, iids, _c, src) => (iids.reduce((n, i) => n + cardData(d, s.cards[i]).cmc, 0) <= (s.cards[src ?? ""]?.castX ?? 0) ? null : "La valeur de mana totale dépasse X."),
       },
+      resolve: viaChoice("yaoGuai", ({ source }) => ({ x: source?.castX ?? 0 })),
     },
   ],
 });

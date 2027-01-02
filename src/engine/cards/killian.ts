@@ -5,7 +5,7 @@
 // - Eriette (ne peut pas attaquer), Delney (blocage, déclenchement en plus), Serra's Sanctum, mana de Codsworth réservé aux Auras/Équipements.
 import { chosenModes } from "../events.ts";
 import type { CardDb } from "../../shared/cards.ts";
-import { defineCard, defineChoice, type TriggeredAbility } from "../cardScripts.ts";
+import { choiceHandler, defineCard, defineChoice, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, isEnchantment, isInstant, isLand, isLegendary, power } from "../characteristics.ts";
 import { ask } from "../effects.ts";
 import { autoPay } from "../game/costs.ts";
@@ -577,7 +577,7 @@ defineCard("Victor, Valgavoth's Seneschal", {
   ],
 });
 import { surveil } from "./lib/index.ts";
-import { viaChoice, notSource } from "./lib/abilityTargets.ts";
+import { liveIids, notSource, perOpponent, viaChoice } from "./lib/abilityTargets.ts";
 const scrySurveil = (state: GameState, player: number) => surveil(state, player, 2);
 defineChoice("victorReanimate", (db, state, player, answer) => void reanimate(db, state, answer.iids?.[0], player));
 
@@ -1076,12 +1076,9 @@ defineCard("Grasp of Fate", {
       label: "Arrive : pour chaque adversaire, exile jusqu'à un permanent non-terrain qu'il contrôle tant que cet enchantement reste en jeu",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        if (!source) return;
-        for (const o of opponents(state, controller)) {
-          const options = battlefieldOf(state, o).filter((i) => !isLand(cardData(db, i)) && targetOptions(db, state, { kind: "nonlandPermanentOpponent", label: "" }, controller, source.iid).includes(i.iid)).map((i) => i.iid);
-          choose(state, controller, `Grasp of Fate : exile jusqu'à un permanent non-terrain de ${playerName(state, o)}.`, options, 0, 1, "graspExile", { src: source.iid });
-        }
+      anyTargets: { spec: { kind: "nonlandPermanentOpponent", label: "Cible : un permanent non-terrain adverse" }, prompt: "Grasp of Fate : exile jusqu'à un permanent non-terrain par adversaire.", ...perOpponent },
+      resolve: (ctx) => {
+        for (const i of liveIids(ctx)) choiceHandler("graspExile")?.(ctx.db, ctx.state, ctx.controller, { iids: [i] }, { src: ctx.source?.iid });
       },
     },
   ],

@@ -8,7 +8,7 @@ import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
-const MINE = ["Chomping Changeling", "Abigale, Eloquent First-Year", "Angel of Indemnity", "Angel of the Ruins", "Karmic Guide", "Hazel's Brewmaster", "Rimekin Recluse", "Tamiyo, Field Researcher", "Conjurer's Bauble", "Llanowar Elves", "Elvish Mystic"];
+const MINE = ["Chomping Changeling", "Abigale, Eloquent First-Year", "Angel of Indemnity", "Angel of the Ruins", "Karmic Guide", "Hazel's Brewmaster", "Rimekin Recluse", "Tamiyo, Field Researcher", "Conjurer's Bauble", "Llanowar Elves", "Elvish Mystic", "Riptide Gearhulk"];
 const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, ...MINE.map((name) => ({ name, count: 1 }))] };
 const foe = { name: "B", commanders: ["The Ur-Dragon"], cards: [{ name: "Forest", count: 40 }, ...["Hulking Raptor", "Sol Ring", "Llanowar Elves", "Elvish Mystic"].map((name) => ({ name, count: 1 }))] };
 
@@ -54,6 +54,22 @@ describe("Capacités déclenchées : cibles choisies en les mettant sur la pile"
     expect(trig.targets).toEqual([{ kind: "card", iid: sol }]);
     for (let g = 10; g-- > 0 && s.stack.length; ) s = act(s, { type: "pass", player: s.priority });
     expect(s.cards[sol].zone).toBe("graveyard");
+  });
+
+  it("« Pour chaque adversaire, jusqu'à un » : une cible par adversaire, pas deux chez le même", () => {
+    let s = setup();
+    const sol = put(s, 1, "Sol Ring", "battlefield");
+    const mystic = put(s, 1, "Elvish Mystic", "battlefield");
+    const elves = put(s, 2, "Llanowar Elves", "battlefield");
+    s = castAndResolve(s, "Riptide Gearhulk");
+    expect(s.pending?.kind).toBe("choosePermanents");
+    expect(() => act(s, { type: "choose", player: 0, iids: [sol, mystic] } as Action)).toThrow(/adversaire/);
+    s = act(s, { type: "choose", player: 0, iids: [sol, elves] } as Action);
+    expect(s.stack.find((i) => i.ability)!.targets).toHaveLength(2);
+    for (let g = 10; g-- > 0 && s.stack.length; ) s = act(s, { type: "pass", player: s.priority });
+    expect(s.cards[sol].zone).toBe("library");
+    expect(s.cards[elves].zone).toBe("library");
+    expect(s.cards[mystic].zone).toBe("battlefield");
   });
 
   it("le ward se déclenche quand la capacité est mise sur la pile", () => {
