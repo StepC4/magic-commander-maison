@@ -8,7 +8,7 @@ export { updatePainter, landBack, landFaces, cantBeCountered, counterItem, apply
 export { decider, livingMetal, keepsRedMana } from "./game/turns.ts";
 export { isSorcerySpeed, applyEtbRules, creatureTypesFor, askCreatureType, askYesNo, landLimit, commanderIdentity, manaOptions, manaQualifies, revoked, karnLocked, landManaDoublers, landManaBonus, askLandManaBonus } from "./game/lands.ts";
 export { commanderTax, costReduction, coloredReduction, findAlt, foretellAlt, spellManaCost, genericAdjustment, trinisphere, castableFromTop, canSeeTop, playableBy, citadelTop, altModes, graveyardCastAlt, canCastNow, barracudaLocked, autoPay, additionalCost } from "./game/costs.ts";
-export { emitTargeted, castWithoutPaying, copySpell, stackItemSpecs, finishPermanentSpell } from "./game/stack.ts";
+export { emitTargeted, castWithoutPaying, copySpell, stackItemSpecs, freeCastSpecs, finishPermanentSpell } from "./game/stack.ts";
 export { abilityList, activatedAbilities, cannotActivate, hasAnyCounter } from "./game/abilities.ts";
 export { capAttacks, vowed, alreadyRazed, canAttack, attackBanned, cantBeAttacked, attackTaxFor, cantAttackOwner, publicEnemies, requiredDefenders, autoAssignDamage, lethalFor, assignmentError, maxBlocks } from "./game/combat.ts";
 export { checkStateBased } from "./game/stateBased.ts";

@@ -3,7 +3,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { db } from "../../db.ts";
 import type { Card } from "../../../shared/cards.ts";
 import { autoManaForSpell, autoManaForCost } from "../../../engine/autoMana.ts";
-import { decider, whoMustAct, applyAction, RuleError, planTapAll, playableLands, manaSources, planAutoTap, additionalCost, spellManaCost, findAlt, activatedAbilities, hasAnyCounter, cannotActivate, landFaces, landBack, canCastNow, altModes, manaOptions, canAttack, blockersFor, maxBlocks } from "../../../engine/game.ts";
+import { decider, whoMustAct, applyAction, RuleError, planTapAll, playableLands, manaSources, planAutoTap, additionalCost, spellManaCost, findAlt, activatedAbilities, hasAnyCounter, cannotActivate, landFaces, landBack, canCastNow, altModes, manaOptions, canAttack, blockersFor, maxBlocks, freeCastSpecs } from "../../../engine/game.ts";
 import { isPlaneswalker, isBattle, cardData } from "../../../engine/characteristics.ts";
 import { attackableBattles } from "../../../engine/battles.ts";
 import { scriptFor, costOf } from "../../../engine/cardScripts.ts";
@@ -673,7 +673,7 @@ export function useBoard({ initial, net, onQuit, onProgress, onReplay, onRoom, d
   useEffect(() => {
     const p = state.pending;
     if (p?.kind === "spellTargets" && p.player === viewer) {
-      const specs = scriptFor(db, cardData(db, state.cards[p.iid])).spell?.targets ?? [];
+      const specs = freeCastSpecs(db, state, p.iid, p.mode);
       setMode({ kind: "target", iid: p.iid, x: 0, specs, chosen: [], purpose: { what: "trigger" } });
       return;
     }

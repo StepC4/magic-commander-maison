@@ -206,12 +206,39 @@ describe("deck Muldrotha", () => {
     s = untilChoice(settle0(s));
     // Le mode (et sa cible) se choisit en mettant la capacité sur la pile.
     expect(s.pending?.kind).toBe("chooseMode");
+    // Pile vide : le mode « contrecarrer » n'a pas de cible, il n'est pas proposé.
+    expect((s.pending as { modes: string[] }).modes).toHaveLength(2);
     expect((s.pending as { modes: string[] }).modes.at(-1)).toBe("Aucun mode");
-    s = answer(s, { mode: 1 });
+    s = answer(s, { mode: 0 });
     expect(s.pending?.kind).toBe("triggerTargets");
     s = act(s, { type: "choose", player: 0, targets: [{ kind: "card", iid: foe }] } as Action);
     s = settle(s);
     expect(s.cards[foe].zone).toBe("graveyard");
+    expect(s.players[1].hand.length).toBe(hand + 1);
+  });
+
+  it("Ertai Resurrected : le sort à contrecarrer se cible en mettant la capacité sur la pile", () => {
+    let s = ready();
+    const ring = take(s, 1, "Sol Ring", "hand");
+    s.players[1].hand.splice(s.players[1].hand.indexOf(ring), 1);
+    s.cards[ring].zone = "stack";
+    s.stack.push({ id: "st-ring", iid: ring, name: "Sol Ring", controller: 1, targets: [], x: 0, label: "Sol Ring" });
+    const ertai = take(s, 0, "Ertai Resurrected", "hand");
+    const hand = s.players[1].hand.length;
+    moveCard(s, ertai, "battlefield");
+    applyEtbRules(cards, s, ertai, 0);
+    s = untilChoice(settle0(s));
+    // Aucune autre créature : seuls « contrecarrer » et « aucun mode ».
+    expect((s.pending as { modes: string[] }).modes[0]).toContain("Contrecarrer");
+    s = answer(s, { mode: 0 });
+    // La cible est le sort sur la pile, choisie maintenant (pas à la résolution).
+    expect(s.pending?.kind).toBe("triggerTargets");
+    s = act(s, { type: "choose", player: 0, targets: [{ kind: "card", iid: ring }] } as Action);
+    expect(s.stack.at(-1)?.targets).toEqual([{ kind: "card", iid: ring }]);
+    s = act(s, { type: "pass", player: s.priority } as Action);
+    let guard = 10;
+    while (s.stack.at(-1)?.iid !== ring && s.stack.some((x) => x.source === ertai) && guard-- > 0) s = act(s, { type: "pass", player: s.priority } as Action);
+    expect(s.cards[ring].zone).toBe("graveyard");
     expect(s.players[1].hand.length).toBe(hand + 1);
   });
 

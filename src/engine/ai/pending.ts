@@ -1,7 +1,8 @@
 // IA : choix en attente, décidés par simulation.
+import { abilityOf } from "../events.ts";
 import { isActive } from "../teams.ts";
 import type { CardDb } from "../../shared/cards.ts";
-import { stackItemSpecs } from "../game.ts";
+import { stackItemSpecs, freeCastSpecs } from "../game.ts";
 import { lureBlocks, mirriAttacks } from "../game/combat.ts";
 import type { TargetSpec } from "../targets.ts";
 import { saiComboPending } from "../aiSai.ts";
@@ -39,10 +40,12 @@ export function pendingCandidates(db: CardDb, s: GameState, p: Pending): Action[
     case "spellTargets":
     case "triggerTargets": {
       const specs = p.kind === "spellTargets"
-        ? safe(() => stackItemSpecs(db, s, { id: "", iid: p.iid, name: "", controller: me, targets: [], x: 0, label: "" }), [] as TargetSpec[])
+        ? safe(() => freeCastSpecs(db, s, p.iid, p.mode), [] as TargetSpec[])
         : safe(() => stackItemSpecs(db, s, p.item), [] as TargetSpec[]);
       const source = p.kind === "spellTargets" ? p.iid : p.item.source;
       for (const t of targetOptions(db, s, me, specs, source, 8)) out.push(choose({ targets: t }));
+      // « Jusqu'à une cible » : aucune.
+      if (p.kind === "triggerTargets" && safe(() => abilityOf(db, s, p.item)?.upTo, undefined)) out.push(choose({ targets: [] }));
       break;
     }
     case "search":

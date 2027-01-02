@@ -4,6 +4,7 @@ import { db } from "../../db.ts";
 import { decider, canAttack, activatedAbilities, spellManaCost } from "../../../engine/game.ts";
 import { cardData, power } from "../../../engine/characteristics.ts";
 import { scriptFor } from "../../../engine/cardScripts.ts";
+import { abilityOf } from "../../../engine/events.ts";
 import { MAX_LOOP_REPEAT } from "../../../engine/loop.ts";
 import { type Attack, STEP_LABELS } from "../../../engine/types.ts";
 import { isTwoHeaded, teamName } from "../../../engine/teams.ts";
@@ -86,6 +87,10 @@ export function makeActionBar(b: Board) {
             {state.cards[mode.iid]?.name ?? "Capacité"} : {mode.specs[mode.chosen.length].label}
           </span>
           {mode.purpose.what !== "trigger" && <button onClick={() => setMode({ kind: "idle" })}>Annuler</button>}
+          {/* « Jusqu'à une cible » (Tishana's Tidebinder) : on peut n'en choisir aucune. */}
+          {mode.purpose.what === "trigger" && pending?.kind === "triggerTargets" && mode.chosen.length === 0 && abilityOf(db, state, pending.item)?.upTo && (
+            <button onClick={() => dispatch({ type: "choose", player: viewer, targets: [] })}>Aucune cible</button>
+          )}
         </div>
       );
     }

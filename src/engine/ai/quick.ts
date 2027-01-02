@@ -1,10 +1,11 @@
+import { abilityOf } from "../events.ts";
 import { slotsFeasible } from "../effects.ts";
 // IA : choix rapides, sans simulation (mulligan, défausse, blocages simples…).
 import { isOpponent, sameTeam } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
 import { withFrozenState, cardData, isLand, battlefieldOf, isCreature, power, hasKeyword, canBlock, toughness, isLegendary, isArtifact } from "../characteristics.ts";
 import { lureBlocks, mirriAttacks } from "../game/combat.ts";
-import { cantBeAttacked, attackTaxFor, attackBanned, canAttack, requiredDefenders, cantAttackOwner, capAttacks, vowed, stackItemSpecs, autoAssignDamage, planManaPayment } from "../game.ts";
+import { cantBeAttacked, attackTaxFor, attackBanned, canAttack, requiredDefenders, cantAttackOwner, capAttacks, vowed, stackItemSpecs, freeCastSpecs, autoAssignDamage, planManaPayment } from "../game.ts";
 import { canBeSacrificed } from "../ops.ts";
 import { wardCost, hasWard } from "../ward.ts";
 import { type TargetSpec, possibleTargets } from "../targets.ts";
@@ -91,7 +92,11 @@ export function quickTargetScore(db: CardDb, s: GameState, me: number, t: Target
     if (harmful) return mine ? -50 : 20 - s.players[t.player].life * 0.2;
     return mine ? 20 : -50;
   }
-  if (t.kind === "ability") return 0;
+  // Capacité sur la pile : comme un sort sur la pile (la contrecarrer, la copier…), on vise celles des autres.
+  if (t.kind === "ability") {
+    const item = s.stack.find((x) => x.id === t.id);
+    return !item ? -100 : sameTeam(s, item.controller, me) ? -50 : 10;
+  }
   const inst = s.cards[t.iid];
   if (!inst) return -100;
   const mine = sameTeam(s, inst.controller, me);
@@ -519,7 +524,7 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
       return [{ type: "choose", player: me, iids: ranked.slice(0, Math.max(p.min, Math.min(n, ranked.length))) }];
     }
     case "spellTargets": {
-      const specs = safe(() => stackItemSpecs(db, s, { id: "", iid: p.iid, name: "", controller: me, targets: [], x: 0, label: "" }), [] as TargetSpec[]);
+      const specs = safe(() => freeCastSpecs(db, s, p.iid, p.mode), [] as TargetSpec[]);
       const t = quickTargets(db, s, me, specs, p.iid, HARMFUL.test(sourceText(db, s, p.iid)));
       return [{ type: "choose", player: me, targets: t ?? [] }];
     }
@@ -533,6 +538,9 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
       // The Ozolith : des marqueurs -1/-1 se donnent à un adversaire, des +1/+1 à soi.
       const harmful = src?.name === "The Ozolith" ? counterBalance(src) < 0 : HARMFUL.test(text);
       const t = quickTargets(db, s, me, specs, p.item.source, harmful);
+      // « Jusqu'à une cible » : aucune plutôt qu'une mauvaise (contrecarrer sa propre capacité).
+      const upTo = safe(() => abilityOf(db, s, p.item)?.upTo, undefined);
+      if (upTo && t?.some((x) => quickTargetScore(db, s, me, x, harmful, 0) <= 0)) return [{ type: "choose", player: me, targets: [] }];
       return [{ type: "choose", player: me, targets: t ?? [] }];
     }
     case "yesNo":

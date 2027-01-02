@@ -1,13 +1,14 @@
 // Capacités déclenchées à modes : le mode (et ses cibles) se choisit en mettant la capacité sur la pile (règle 603.3c),
 // pas à sa résolution. Situations posées, sans partie complète.
 import { describe, expect, it } from "vitest";
-import { flushTriggers, processEvents } from "../src/engine/events.ts";
+import { flushTriggers, keywordTrigger, processEvents } from "../src/engine/events.ts";
+import { quickChoice } from "../src/engine/ai/quick.ts";
 import { destroy, moveCard } from "../src/engine/ops.ts";
 import type { Action, GameState } from "../src/engine/types.ts";
 import { act, answer, cards, cardsHarness, settle, untilChoice } from "./setup/deck-harness.ts";
 
 const { ready, take } = cardsHarness(
-  ["Monument to Endurance", "Breeches, Eager Pillager", "Shadrix Silverquill", "Kairi, the Swirling Sky", "Hullbreaker Horror", "Caesar, Legion's Emperor", "Sol Ring", "Arcane Signet", "Llanowar Elves", "Wurmcoil Engine", "Lightning Bolt"],
+  ["Monument to Endurance", "Breeches, Eager Pillager", "Shadrix Silverquill", "Kairi, the Swirling Sky", "Hullbreaker Horror", "Caesar, Legion's Emperor", "Sol Ring", "Arcane Signet", "Llanowar Elves", "Wurmcoil Engine", "Lightning Bolt", "Tishana's Tidebinder", "Ertai Resurrected"],
   "Yidris, Maelstrom Wielder",
 );
 
@@ -131,5 +132,35 @@ describe("déclenchements à modes : choix à la mise sur la pile", () => {
     expect(t.pending?.kind).toBe("triggerTargets");
     t = act(t, { type: "choose", player: 0, targets: [{ kind: "player", player: 2 }] } as Action);
     expect(t.stack.at(-1)?.label).toContain("Piocher une carte et perdre 1 PV + Blessures");
+  });
+
+  it("Tishana's Tidebinder : la capacité à contrecarrer se cible sur la pile (ou aucune), sa source perd ses capacités", () => {
+    const s = ready();
+    const dragon = take(s, 1, "Wurmcoil Engine", "battlefield");
+    const foeItem = keywordTrigger(s, "alRebound", 1, "Wurmcoil Engine : capacité adverse", { kind: "upkeep", player: 1 } as never, dragon);
+    s.stack.push(foeItem);
+    const tb = take(s, 0, "Tishana's Tidebinder", "battlefield");
+    let t = fire(s, { kind: "etb", iid: tb });
+    expect(t.pending?.kind).toBe("triggerTargets");
+    // L'ordinateur vise la capacité adverse.
+    expect(quickChoice(cards, t, t.pending!)[0]).toMatchObject({ targets: [{ kind: "ability", id: foeItem.id }] });
+    // « Aucune cible » est permis.
+    const none = act(t, { type: "choose", player: 0, targets: [] } as Action);
+    expect(none.stack.at(-1)?.label).toContain("aucune cible");
+    t = act(t, { type: "choose", player: 0, targets: [{ kind: "ability", id: foeItem.id }] } as Action);
+    t = act(t, { type: "pass", player: t.priority } as Action);
+    let guard = 10;
+    while (t.stack.some((x) => x.source === tb) && guard-- > 0) t = act(t, { type: "pass", player: t.priority } as Action);
+    expect(t.stack.some((x) => x.id === foeItem.id)).toBe(false);
+    expect(t.cards[dragon].suppressed).toBe(true);
+  });
+
+  it("Tishana's Tidebinder : seule sa propre capacité sur la pile, l'ordinateur ne cible rien", () => {
+    const s = ready();
+    const mine = keywordTrigger(s, "alRebound", 0, "ma capacité", { kind: "upkeep", player: 0 } as never);
+    s.stack.push(mine);
+    const tb = take(s, 0, "Tishana's Tidebinder", "battlefield");
+    const t = fire(s, { kind: "etb", iid: tb });
+    expect(quickChoice(cards, t, t.pending!)[0]).toMatchObject({ targets: [] });
   });
 });

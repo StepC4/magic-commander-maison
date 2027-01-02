@@ -260,6 +260,8 @@ export interface TriggeredAbility {
   modeCount?: { min: number; max: number; /** Nombres de modes permis, s'ils ne se suivent pas (« you may choose two » : 0 ou 2). */ sizes?: number[] };
   /** Vérifie les cibles ensemble (Shadrix Silverquill : chaque mode cible un joueur différent). */
   checkTargets?(db: CardDb, state: GameState, targets: Target[]): string | null;
+  /** « Up to one target » : les cibles sont facultatives (aucune, ou toutes). */
+  upTo?: boolean;
   /** « Choose one that hasn't been chosen this turn » : les modes déjà choisis ce tour-ci pour cet objet ne sont plus proposés. */
   modeOncePerTurn?: boolean;
   /** Se déclenche aussi quand la carte elle-même vient de quitter le champ de bataille. */
