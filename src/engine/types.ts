@@ -70,6 +70,8 @@ export interface CardInstance {
   boost: [number, number];
   /** Force et endurance de base fixées jusqu'à la fin du tour (Mirror Entity). */
   baseXY?: number;
+  /** Druid Class (niveau 3) : force et endurance égales au nombre de terrains de son contrôleur. */
+  landsPT?: boolean;
   /** Endurance de base fixée durablement (Tree of Perdition). */
   baseToughness?: number;
   /** Artificial Evolution : types de créature remplacés dans le texte et la ligne de types (ancien → nouveau). */
@@ -204,6 +206,10 @@ export interface CardInstance {
   worldAnimated?: boolean;
   /** Nom de carte choisi en arrivant (Phyrexian Revoker). */
   chosenName?: string;
+  /** Psychic Paper : nom et type de créature choisis (portés par l'équipement), recopiés sur la créature équipée (psychicName, psychicType : game/stateBased.ts). */
+  psychic?: { name: string; type: string };
+  psychicName?: string;
+  psychicType?: string;
   /** Mana dépensé pour lancer ce sort, par couleur (Vibrance). */
   manaSpent?: Partial<Record<ManaColor, number>>;
   /** Du mana d'Opal Palace a servi à lancer ce commandant : il arrive avec des marqueurs +1/+1 en plus. */
@@ -304,6 +310,8 @@ export interface Playable {
   player: number;
   /** Valgavoth : jouable pendant son tour tant qu'il est en jeu ; un sort se paie en points de vie (sa valeur de mana). */
   byLife?: string;
+  /** Jouable seulement pendant un tour où son contrôleur a attaqué avec un jeton (Neyali, Suns' Vanguard). */
+  tokenAttack?: boolean;
   /** Dernier tour où la carte est jouable (sans limite si absent). */
   until?: number;
   /** Jouable seulement à partir de ce tour (complot). */
@@ -433,6 +441,8 @@ export interface Player {
   noncreatureCast?: { turn: number; n: number };
   /** Sorts lancés depuis l'exil ce tour-ci (Wild-Magic Sorcerer). */
   exileCast?: { turn: number; n: number };
+  /** Yidris, Maelstrom Wielder : tour où les sorts lancés depuis la main de ce joueur gagnent la cascade (events.ts). */
+  cascadeTurn?: number;
   /** Dernier tour où Spider-Verse a copié un sort pour ce joueur (une fois par tour). */
   spiderTurn?: number;
   /** Sorts de créature lancés ce tour (Shadow in the Warp : le premier coûte {2} de moins). */
@@ -549,6 +559,8 @@ export interface Player {
   graveyardLeft?: { turn: number; n: number };
   /** Nombre de créatures qui ont attaqué lors de la dernière déclaration d'attaquants (Minas Tirith). */
   attackCount?: { turn: number; n: number };
+  /** Dernier tour où ce joueur a attaqué avec un jeton (Neyali, Suns' Vanguard). */
+  tokenAttackTurn?: number;
   /** Terrains arrivés sous son contrôle ce tour-ci (Smuggler's Share). */
   landsEntered?: { turn: number; n: number };
   /** Créatures arrivées sous son contrôle ce tour-ci, même si elles sont déjà reparties (Lictor, Gargoyle Flock). */

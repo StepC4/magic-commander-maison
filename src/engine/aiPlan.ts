@@ -256,6 +256,31 @@ export const PLANS: Record<string, GamePlan> = {
     summary: "meuler avec Lluwen, Teval et World Shaper, puis jouer depuis le cimetière avec Muldrotha (un permanent de chaque type par tour) ; Vampire Hexmage sur Dark Depths pour Marit Lage ; Glacial Chasm seulement sous la menace",
     engine: ["Muldrotha, the Gravetide", "Lluwen, Imperious Naturalist", "Teval, the Balanced Scale", "World Shaper", "Dark Depths", "Vampire Hexmage", "Thespian's Stage", "Titania, Gaea Incarnate", "Ertai Resurrected", "Champion of Wits", "Ashaya, Soul of the Wild", "Ygra, Eater of All"],
   },
+  "Korvold, Fae-Cursed King": {
+    style: "value",
+    summary: "poser Korvold avec des permanents à sacrifier (Trésors, jetons, terrains inutiles, Lander) pour grossir et piocher à chaque arrivée et chaque attaque ; Archfiend of Depravity et Dauthi tôt, Hajar pour protéger Korvold",
+    engine: ["Korvold, Fae-Cursed King", "Archfiend of Depravity", "Dauthi Voidwalker", "Hajar, Loyal Bodyguard", "Twitching Doll", "Horizon Explorer", "Bootleggers' Stash", "Infantry Shield", "Pick Your Poison", "The Reaver Cleaver"],
+  },
+  "Aesi, Tyrant of Gyre Strait": {
+    style: "value",
+    summary: "jouer un terrain par tour (deux avec Aesi) pour déclencher les atterrissages (pioche d'Aesi, Baloths, Hydra, Scythecat, Zendikar's Roil) ; Thwart et Daze seulement pour contrer un sort important",
+    engine: ["Aesi, Tyrant of Gyre Strait", "Rampaging Baloths", "Oran-Rief Hydra", "Territorial Scythecat", "Vinelasher Kudzu", "Zendikar's Roil", "Lumra, Bellow of the Woods", "Multani, Yavimaya's Avatar", "Wrenn and Seven", "Druid Class", "Kederekt Leviathan"],
+  },
+  "Yidris, Maelstrom Wielder": {
+    style: "combo",
+    summary: "poser d'abord les créatures qui punissent la pioche adverse et récompensent la défausse (Notion Thief, Fate Unraveler, Archfiend of Ifnir, Bone Miser), puis lancer les roues (Magus of the Wheel, Wheel of Fate, Khorvath's Fury) ; Yidris attaque pour la cascade",
+    engine: ["Yidris, Maelstrom Wielder", "Notion Thief", "Fate Unraveler", "Kederekt Parasite", "Archfiend of Ifnir", "Bone Miser", "Rielle, the Everwise", "Monument to Endurance", "Magus of the Wheel", "Wheel of Fate", "Khorvath's Fury", "Naktamun Lorespinner // Wheel of Fortune", "Variable Chaser // Arc of Fortune"],
+  },
+  "Talrand, Sky Summoner": {
+    style: "value",
+    summary: "jouer des éclairs et sorts bon marché pour nourrir Talrand (Drakes), Hermes (Oiseaux) et Archmage of Runes, garder Delay, Submerge et Into the Flood Maw pour les sorts clés adverses ; Eluge pour réduire le coût",
+    engine: ["Talrand, Sky Summoner", "Hermes, Overseer of Elpis", "Archmage of Runes", "Eluge, the Shoreless Sea", "Enduring Curiosity", "Meeting of Minds", "Unexpected Assistance", "Theorist's Sanctum"],
+  },
+  "Ghired, Conclave Exile": {
+    style: "aggro",
+    summary: "accumuler des jetons de créature (Rhino, Bêtes, Citoyens) et les multiplier avec Ojer Taq, Exalted Sunborn et le peuplement (Ghired, Trostani, Sundering Growth), puis équiper les Épées et attaquer",
+    engine: ["Ghired, Conclave Exile", "Ojer Taq, Deepest Foundation // Temple of Civilization", "Exalted Sunborn", "Trostani, Selesnya's Voice", "Rampaging Baloths", "Godsire", "Warstorm Surge", "Neyali, Suns' Vanguard", "Sundering Growth", "Sword of Feast and Famine", "Sword of Forge and Frontier"],
+  },
   "Lathril, Blade of the Elves": {
     style: "aggro",
     summary: "poser beaucoup d'Elfes accélérateurs, les renforcer avec les seigneurs, puis drainer avec Lathril (dix Elfes engagés) ou attaquer avec Ezuri",

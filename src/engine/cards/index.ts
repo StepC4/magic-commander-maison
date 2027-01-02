@@ -85,3 +85,8 @@ import "./teysa.ts";
 import "./ghave.ts";
 import "./anikthea.ts";
 import "./muldrotha.ts";
+import "./aesi.ts";
+import "./ghired.ts";
+import "./korvold.ts";
+import "./talrand.ts";
+import "./yidris.ts";

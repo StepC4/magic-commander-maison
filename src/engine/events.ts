@@ -4,7 +4,7 @@ import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
 import { costOf, emblemAbility, emblemTriggers, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
 import { abilitiesLost, cardData, hasLandType, hasCreatureType, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isInstant, isSorcery, isLand, isLegendary, isPermanentCard, power, subtypes } from "./characteristics.ts";
-import { moveCard } from "./ops.ts";
+import { knownTokens, moveCard } from "./ops.ts";
 import { log, nextPlayer, playerName } from "./ops.ts";
 import { possibleTargets } from "./targets.ts";
 import { wardCost } from "./ward.ts";
@@ -545,6 +545,11 @@ export function processEvents(db: CardDb, state: GameState) {
         });
       }
     }
+    // Yidris, Maelstrom Wielder : les sorts lancés depuis la main ce tour-ci gagnent la cascade.
+    if (event.kind === "cast" && event.iid && event.player !== undefined && state.players[event.player]?.cascadeTurn === state.turn && state.cards[event.iid]?.castFrom === "hand" && state.cards[event.iid].zone === "stack" && !cardData(db, state.cards[event.iid]).keywords.includes("Cascade")) {
+      const spell = state.cards[event.iid];
+      state.triggers.push({ id: `s${state.nextId++}`, name: spell.name, controller: spell.controller, targets: [], x: 0, label: `${spell.name} : cascade (Yidris)`, ability: "@cascade", source: spell.iid, data: { event } });
+    }
     // Galvanic Iteration et Season of the Bold : effets retardés sur les sorts lancés.
     if (event.kind === "cast" && event.iid && event.player !== undefined && state.cards[event.iid]) {
       const p = state.players[event.player];
@@ -752,7 +757,8 @@ function cardNamed(db: CardDb, state: GameState, name: string, source?: CardInst
   const card = lookupCard(db, name);
   if (card) return card;
   const tok = Object.values(state.cards).find((c) => c.name === name && c.token);
-  return tok?.token;
+  // Jeton sacrifié en coût (Lander) : il n'est plus dans la partie, on retrouve sa définition par son nom.
+  return tok?.token ?? knownTokens().find((t) => t.def.name === name)?.def;
 }
 
 /** Capacité (activée ou déclenchée) désignée par la clé d'un élément de la pile. */

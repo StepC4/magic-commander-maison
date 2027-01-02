@@ -288,7 +288,7 @@ export function checkStateBased(db: CardDb, state: GameState) {
       // Nom réel de la carte : une copie (Phyrexian Metamorph…) porte le nom de ce qu'elle copie,
       // sauf Sakashima the Impostor et Chameleon, Master of Disguise (leur nom est imposé).
       const forced = ["Sakashima the Impostor", "Chameleon, Master of Disguise"].find((n) => inst.mutatedNames?.includes(n));
-      const key = `${inst.controller}:${forced ?? cardData(db, inst).name}`;
+      const key = `${inst.controller}:${forced ?? inst.psychicName ?? cardData(db, inst).name}`;
       if (seen.has(key)) {
         moveCard(state, iid, "graveyard");
         log(state, `${cardData(db, inst).name} : règle des légendes, l'ancien exemplaire va au cimetière.`);
@@ -452,6 +452,15 @@ function syncHostEffects(db: CardDb, state: GameState) {
       delete host.goadedBy;
       delete host.goadForever;
       delete host.auraGoad;
+    }
+    // Psychic Paper : nom et type de créature choisis, tant que l'équipement est attaché.
+    const paper = (attached.get(iid) ?? []).find((o) => o.name === "Psychic Paper" && !o.suppressed && o.psychic);
+    if (paper?.psychic) {
+      host.psychicName = paper.psychic.name;
+      host.psychicType = paper.psychic.type;
+    } else {
+      delete host.psychicName;
+      delete host.psychicType;
     }
     if (effects.some((e) => e.fx!.vehicle)) host.vehicle = true;
     else delete host.vehicle;

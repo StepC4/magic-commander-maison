@@ -35,6 +35,8 @@ export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: numb
   const inst = state.cards[iid];
   if (isMoonLand(db, state, inst) || isToxicLand(db, state, inst)) return; // Magus of the Moon, Toxicrene : plus aucune capacité
   const rules = scriptFor(db, cardData(db, inst)).etb;
+  // Horizon Explorer : les terrains que tu contrôles arrivent dégagés.
+  const explorer = isLand(cardData(db, inst)) && battlefieldOf(state, inst.controller).some((o) => o.name === "Horizon Explorer" && !abilitiesLost(db, state, o));
   if (rules.saga) {
     // Lecture anticipée : on choisit le chapitre de départ.
     if (cardData(db, inst).keywords.includes("Read Ahead")) {
@@ -77,7 +79,7 @@ export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: numb
     const types = rules.reveal;
     const shown = state.players[inst.controller].hand.filter((i) => i !== iid && types.some((t) => cardData(db, state.cards[i]).typeLine.includes(t)));
     if (shown.length) askYesNo(state, inst.controller, `${inst.name} : révéler une carte (${types.join(" ou ")}) de ta main pour qu'il arrive dégagé ?`, "revealLand", { iid, shown });
-    else {
+    else if (!explorer) {
       inst.tapped = true;
       log(state, `${inst.name} arrive engagé (aucune carte à révéler).`);
     }
@@ -87,9 +89,11 @@ export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: numb
   if ((isCreature(cardData(db, inst)) || isArtifact(cardData(db, inst))) && state.battlefield.some((i) => state.cards[i]?.name === "Blind Obedience" && !state.cards[i].suppressed && isOpponent(state, state.cards[i].controller, inst.controller))) inst.tapped = true;
   // Phyrexian Censor : les créatures non-Phyrexian arrivent engagées.
   if (isCreature(cardData(db, inst)) && !hasCreatureType(db, state, inst, "Phyrexian") && censorInPlay(state)) inst.tapped = true;
+  // Urabrask the Hidden : les créatures d'un adversaire arrivent engagées.
+  if (isCreature(cardData(db, inst)) && state.battlefield.some((i) => state.cards[i]?.name === "Urabrask the Hidden" && !state.cards[i].suppressed && isOpponent(state, state.cards[i].controller, inst.controller))) inst.tapped = true;
   // Authority of the Consuls : les créatures d'un adversaire arrivent engagées.
   if (isCreature(cardData(db, inst)) && state.battlefield.some((i) => state.cards[i]?.name === "Authority of the Consuls" && !state.cards[i].suppressed && isOpponent(state, state.cards[i].controller, inst.controller))) inst.tapped = true;
-  if (rules.tapped && !(rules.untappedIf && rules.untappedIf(db, state, inst.controller))) inst.tapped = true;
+  if (rules.tapped && !explorer && !(rules.untappedIf && rules.untappedIf(db, state, inst.controller))) inst.tapped = true;
 }
 
 defineChoice("revealLand", (_db, state, player, answer, data) => {
@@ -137,6 +141,7 @@ export function landLimit(db: CardDb, state: GameState, player: number): number 
   for (const i of battlefieldOf(state, player)) {
     if (abilitiesLost(db, state, i)) continue;
     const text = cardData(db, i).oracleText;
+    if (i.name === "Druid Class" && (i.classLevel ?? 1) < 2) continue; // la capacité du niveau 2 seulement
     if (/You may play an additional land on each of your turns/.test(text)) extra += 1;
     if (/You may play two additional lands on each of your turns/.test(text)) extra += 2;
     if (/You may play any number of lands on each of your turns/.test(text)) extra += 99; // Fastbond
@@ -346,6 +351,9 @@ export function manaOptions(db: CardDb, state: GameState, inst: CardInstance): M
       out.push({ colors: ["C"], amount: (inst.linked ?? []).some((i) => state.cards[i]?.zone === "exile") ? 2 : 1 });
     } else if (/^\{T\}, Pay 1 life: Add one mana of any color\. Spend this mana only to cast a Vampire spell\./.test(line)) {
       out.push({ colors: WUBRG, amount: 1, life: 1, only: "type:Vampire" });
+    } else if (/^\{T\}: Add one mana of any color\. Put a nest counter on this creature\.$/.test(line)) {
+      // Twitching Doll : le marqueur nid est posé par son déclencheur « manaTapped » (cards/korvold.ts).
+      out.push({ colors: WUBRG, amount: 1 });
     } else if (/^\{T\}, Pay \d+ life: Add one mana of any color\./.test(line)) {
       // Aussi Myr Convert et Staff of Compleation (2 PV).
       out.push({ colors: WUBRG, amount: 1, life: Number(/Pay (\d+) life/.exec(line)![1]) });

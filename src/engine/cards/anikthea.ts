@@ -163,7 +163,7 @@ const colorsOfCost = (cost: string) => (["W", "U", "B", "R", "G"] as const).filt
 const cmcOfCost = (cost: string) => [...cost.matchAll(/\{([^}]+)\}/g)].reduce((n, m) => n + (/^\d+$/.test(m[1]) ? parseInt(m[1], 10) : 1), 0);
 
 /** « Une créature préparée : vous pouvez lancer une copie de son sort » (rituel : à la vitesse d'un rituel ; elle cesse d'être préparée). */
-function preparedCast(spellName: string): ActivatedAbility {
+export function preparedCast(spellName: string): ActivatedAbility {
   return {
     label: `Préparé — lancer une copie de ${spellName}`,
     cost: { mana: "" },

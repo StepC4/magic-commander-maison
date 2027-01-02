@@ -214,6 +214,8 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
     if (!mirriGuards(db, state, q.id)) continue;
     if (attacks.filter((a) => a.defender === q.id && !a.planeswalker).length > 1) throw new RuleError(`Une seule créature peut attaquer ${q.name} (Mirri).`);
   }
+  // « Ne peut pas attaquer seul » (jeton de Toby, Beastie Befriender).
+  if (attacks.length + earlier.length === 1 && hasKeyword(db, state, state.cards[(attacks[0] ?? earlier[0]).attacker], "CantAttackOrBlockAlone")) throw new RuleError(`${state.cards[(attacks[0] ?? earlier[0]).attacker].name} ne peut pas attaquer seul.`);
   const combat = state.combat!;
   combat.attacks = [...(combat.declaredBy?.length ? combat.attacks : []), ...attacks];
   // Troll à deux têtes : le coéquipier déclare ensuite ses propres attaquants.
@@ -223,6 +225,7 @@ export function declareAttackers(db: CardDb, state: GameState, player: number, a
   state.players[player].attackedLastTurn = [...new Set(attacks.map((a) => a.defender))];
   const pa = state.players[player];
   pa.attackCount = { turn: state.turn, n: (pa.attackCount?.turn === state.turn ? pa.attackCount.n : 0) + attacks.length };
+  if (attacks.some((a) => state.cards[a.attacker]?.isToken)) pa.tokenAttackTurn = state.turn;
   for (const a of attacks) {
     const inst = state.cards[a.attacker];
     inst.attackedTurn = state.turn;
@@ -284,12 +287,16 @@ export function mirriAttacks(db: CardDb, state: GameState, attacks: Attack[]): A
   const kept: Attack[] = [];
   for (const a of [...attacks].sort((x, y) => power(db, state, state.cards[y.attacker]) - power(db, state, state.cards[x.attacker])))
     if (a.planeswalker || !mirriGuards(db, state, a.defender) || !kept.some((k) => k.defender === a.defender && !k.planeswalker)) kept.push(a);
-  return attacks.filter((a) => kept.includes(a));
+  const out = attacks.filter((a) => kept.includes(a));
+  // Jeton de Toby : il n'attaque pas seul.
+  if (out.length === 1 && hasKeyword(db, state, state.cards[out[0].attacker], "CantAttackOrBlockAlone")) return [];
+  return out;
 }
 
 /** IA : respecte Mirri (un seul bloqueur) et Nacatl War-Pride (doit être bloquée si possible). */
 export function lureBlocks(db: CardDb, state: GameState, player: number, blocks: { blocker: string; attacker: string }[]) {
   const one = state.combat?.oneBlocker?.includes(player);
+  const alone = (list: { blocker: string; attacker: string }[]) => (new Set(list.map((b) => b.blocker)).size === 1 && hasKeyword(db, state, state.cards[list[0].blocker], "CantAttackOrBlockAlone") && !state.combat?.blocks.length ? [] : list);
   const out = one ? blocks.filter((b) => b.blocker === blocks[0].blocker) : [...blocks];
   for (const a of state.combat?.attacks ?? []) {
     if (state.cards[a.attacker]?.name !== "Nacatl War-Pride" || !sameTeam(state, a.defender, player) || out.some((b) => b.attacker === a.attacker)) continue;
@@ -297,7 +304,7 @@ export function lureBlocks(db: CardDb, state: GameState, player: number, blocks:
     const free = battlefieldOf(state, player).find((c) => !out.some((b) => b.blocker === c.iid) && canBlock(db, state, c, state.cards[a.attacker]));
     if (free) out.push({ blocker: free.iid, attacker: a.attacker });
   }
-  return out;
+  return alone(out);
 }
 
 export function declareBlockers(db: CardDb, state: GameState, player: number, blocks: { blocker: string; attacker: string }[]) {
@@ -316,6 +323,9 @@ export function declareBlockers(db: CardDb, state: GameState, player: number, bl
     if (!attack || !sameTeam(state, attack.defender, player)) throw new RuleError(`${attacker.name} ne t'attaque pas.`);
     if (!canBlock(db, state, blocker, attacker)) throw new RuleError(`${blocker.name} ne peut pas bloquer ${attacker.name}.`);
   }
+  // « Ne peut pas bloquer seul » (jeton de Toby, Beastie Befriender).
+  const allBlockers = new Set([...used.keys(), ...combat.blocks.map((b) => b.blocker)]);
+  if (allBlockers.size === 1 && hasKeyword(db, state, state.cards[[...allBlockers][0]], "CantAttackOrBlockAlone")) throw new RuleError(`${state.cards[[...allBlockers][0]].name} ne peut pas bloquer seul.`);
   if (combat.oneBlocker?.includes(player) && used.size > 1) throw new RuleError("Mirri : une seule créature peut bloquer ce combat.");
   // Nacatl War-Pride : doit être bloquée par exactement une créature si c'est possible.
   for (const a of combat.attacks) {

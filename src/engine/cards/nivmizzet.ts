@@ -81,7 +81,7 @@ defineChoice("nivDiscard", (_db, state, player, answer) => {
 });
 
 /** Complot : exiler la carte de sa main, pour la lancer sans payer lors d'un tour suivant, à la vitesse d'un rituel. */
-function plot(cost: string): ActivatedAbility {
+export function plot(cost: string): ActivatedAbility {
   return {
     label: `Complot ${cost}`,
     zone: "hand",

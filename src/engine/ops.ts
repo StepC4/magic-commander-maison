@@ -132,6 +132,15 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
       log(state, `${inst.name} est exilée au lieu d'aller au cimetière (Valgavoth).`);
     }
   }
+  // Dauthi Voidwalker : une carte qui irait au cimetière d'un adversaire de Dauthi est exilée avec un marqueur « void » à la place.
+  let voided = false;
+  if (to === "graveyard" && !inst.isToken && !eater) {
+    voided = state.battlefield.some((i) => state.cards[i]?.name === "Dauthi Voidwalker" && !state.cards[i].suppressed && state.cards[i].iid !== iid && isOpponent(state, state.cards[i].controller, inst.owner));
+    if (voided) {
+      to = "exile";
+      log(state, `${inst.name} est exilée avec un marqueur void au lieu d'aller au cimetière (Dauthi Voidwalker).`);
+    }
+  }
   const commanderChoice = inst.isCommander && (to === "graveyard" || to === "exile") && !inst.flickering;
 
   // Une carte qui change de zone redevient un nouvel objet.
@@ -212,6 +221,9 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.adventureCasting;
   delete inst.suppressedBy;
   delete inst.chosenName;
+  delete inst.psychic;
+  delete inst.psychicName;
+  delete inst.psychicType;
   delete inst.frozen;
   delete inst.heldBy;
   delete inst.classLevel;
@@ -331,6 +343,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
     else state.pending = ask;
   }
   if (eater && to === "exile") inst.playable = { player: eater.controller, byLife: eater.iid, anyMana: true };
+  if (voided && to === "exile") inst.counters.void = 1;
   if (to === "exile") state.events.push({ kind: "exiled", iid, player: inst.owner, from: fromZone });
   if (to === "graveyard") {
     state.events.push({ kind: "toGraveyard", iid, player: inst.owner, from: fromZone });
@@ -434,6 +447,8 @@ function createBaseToken(state: GameState, controller: number, def: Card, n: num
   }
   // Doubling Season : deux fois plus de jetons (un facteur 2 par exemplaire que le joueur contrôle).
   if (!raw) n *= 2 ** doublingSeasons(state, controller) * 2 ** tokenDoublers(state, controller);
+  // Ojer Taq, Deepest Foundation : trois fois plus de jetons de créature (un facteur 3 par exemplaire non transformé).
+  if (!raw && /\bCreature\b/.test(def.typeLine)) n *= 3 ** liveNamed(state, controller, "Ojer Taq, Deepest Foundation // Temple of Civilization");
   if (n > 0) {
     state.players[controller].tokenTurn = state.turn;
     if (def.typeLine.includes("Artifact")) state.players[controller].artifactTurn = state.turn;
@@ -461,6 +476,8 @@ function createBaseToken(state: GameState, controller: number, def: Card, n: num
       activations: {},
     };
     state.battlefield.push(iid);
+    // Urabrask the Hidden : les jetons de créature d'un adversaire arrivent engagés.
+    if (/\bCreature\b/.test(def.typeLine) && state.battlefield.some((b) => state.cards[b]?.name === "Urabrask the Hidden" && !state.cards[b].suppressed && isOpponent(state, state.cards[b].controller, controller))) state.cards[iid].tapped = true;
     mimicBonus(state, state.cards[iid]);
     if (/\bCreature\b/.test(def.typeLine)) noteCreatureEntered(state, controller);
     if (/\bCreature\b/.test(def.typeLine) && opsDb && hasCreatureType(opsDb, state, state.cards[iid], "Goblin")) noteGoblinEntered(state, controller);
@@ -624,7 +641,7 @@ export function tokenDoublers(state: GameState, player: number): number {
     const s = state.cards[sid];
     if (!s || s.controller !== player || s.suppressed) return false;
     const name = opsDb ? cardData(opsDb, s).name : s.name;
-    return name === "Mondrak, Glory Dominus" || name === "Elspeth, Storm Slayer" || name === "Anointed Procession" || name === "Parallel Lives";
+    return name === "Mondrak, Glory Dominus" || name === "Elspeth, Storm Slayer" || name === "Anointed Procession" || name === "Parallel Lives" || name === "Exalted Sunborn";
   }).length + primalVigors(state);
 }
 
@@ -820,6 +837,13 @@ export function drawCards(state: GameState, player: number, n = 1, then?: { key:
     if (breacher) {
       createToken(state, breacher.controller, HULL_TREASURE, 1);
       log(state, `Hullbreacher : au lieu que ${p.name} pioche, ${playerName(state, breacher.controller)} crée un Trésor.`);
+      continue;
+    }
+    // Notion Thief : un adversaire de son contrôleur ne pioche pas (sauf la première carte de son étape de pioche) : le contrôleur pioche à sa place.
+    const thief = drawStep ? undefined : state.battlefield.map((b) => state.cards[b]).find((c) => c?.name === "Notion Thief" && !c.suppressed && isOpponent(state, c.controller, player));
+    if (thief) {
+      log(state, `Notion Thief : au lieu que ${p.name} pioche, ${playerName(state, thief.controller)} pioche une carte.`);
+      drawCards(state, thief.controller, 1);
       continue;
     }
     // Uba Mask et Urabrask : la carte est exilée face visible au lieu d'être piochée, et jouable ce tour-ci.

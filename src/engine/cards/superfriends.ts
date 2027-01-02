@@ -108,7 +108,7 @@ defineChoice("sfLookTopRest", (_db, state, player, answer, data) => {
 });
 
 /** Empower Jace N : N marqueurs de loyauté sur un jeton Jace (créé s'il n'y en a pas). */
-function empowerJace(state: GameState, player: number, n: number) {
+export function empowerJace(state: GameState, player: number, n: number) {
   let jace = battlefieldOf(state, player).find((i) => i.isToken && i.name === "Jace");
   if (!jace) {
     jace = state.cards[createToken(state, player, JACE_TOKEN, 1)[0]];
