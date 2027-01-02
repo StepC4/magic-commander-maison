@@ -225,7 +225,11 @@ function decidePriority(db: CardDb, s: GameState, me: number, deadline: number):
 
   // Horizon commun : en phase principale, la pile vidée ; sinon la fin de l'étape (ou du combat).
   const depth = s.stack.length;
-  const horizon = main ? settledAt(0) : opponentOnStack ? settledAt(depth - 1) : pastStep(s);
+  // Un de nos sorts attend sous l'objet adverse (ward, « contrecarrez à moins de payer {N} ») : on regarde jusqu'à ce qu'il se résolve.
+  // Sinon, répondre au ward avec le mana gardé pour le payer (Lightning Bolt au visage) semblait gratuit : le sort contrecarré ne se voyait pas.
+  let mineBelow = -1;
+  for (let k = depth - 2; k >= 0 && mineBelow < 0; k--) if (s.stack[k].controller === me) mineBelow = k;
+  const horizon = main ? settledAt(0) : opponentOnStack ? settledAt(mineBelow >= 0 ? mineBelow : depth - 1) : pastStep(s);
   const base = rollout(db, simCopy(s), horizon);
   const baseScore = main ? evaluate(db, s, me) : evaluate(db, base, me);
 
