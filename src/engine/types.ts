@@ -674,7 +674,7 @@ export type Pending =
       then?: { key: string; data: Record<string, unknown> };
     }
   /** Choisir les cibles d'un sort lancé sans payer son coût (cascade…). */
-  | { kind: "spellTargets"; player: number; iid: string }
+  | { kind: "spellTargets"; player: number; iid: string; /** Mode de lancement choisi (sort à modes, lancement alternatif). */ mode?: string }
   /**
    * Lancer une carte pendant la résolution d'une capacité, en payant son coût (Conduit of Worlds) : réponse `cast` pour cette carte
    * (les capacités de mana restent permises : `tapForMana`), ou `choose` avec `yes: false` pour ne pas la lancer.

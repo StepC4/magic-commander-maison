@@ -751,6 +751,11 @@ export function flushTriggers(db: CardDb, state: GameState) {
     if (ability?.targets?.length && item.data?.anyCount === undefined) {
       const options = possibleTargets(state, db, ability.targets[0], item.controller, item.source);
       if (!options.length) {
+        // « Jusqu'à une cible » : la capacité va sur la pile sans cible.
+        if (ability.upTo) {
+          pushTrigger(state, item);
+          continue;
+        }
         log(state, `${item.label} : aucune cible possible, la capacité est retirée.`);
         continue;
       }

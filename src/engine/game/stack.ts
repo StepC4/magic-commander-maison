@@ -380,7 +380,7 @@ export function emitTargeted(state: GameState, item: StackItem) {
 }
 
 /** Lance un sort sans payer son coût de mana (cascade, Descendants' Path). Renvoie false s'il n'a pas de cible. */
-export function castWithoutPaying(db: CardDb, state: GameState, player: number, iid: string, mode?: string): boolean {
+export function castWithoutPaying(db: CardDb, state: GameState, player: number, iid: string, mode?: string, modesChosen = false): boolean {
   const inst = state.cards[iid];
   const card = cardData(db, inst);
   if (isLand(card)) return false;
@@ -391,7 +391,31 @@ export function castWithoutPaying(db: CardDb, state: GameState, player: number, 
   // Deafening Silence et fraction de seconde valent aussi pour les sorts lancés sans payer.
   const spent = state.players[player].noncreatureCast;
   if (splitSecond(db, state) || (!isCreature(card) && spent?.turn === state.turn && spent.n >= 1 && state.battlefield.some((i) => state.cards[i]?.name === "Deafening Silence" && !state.cards[i].suppressed))) return false;
-  const specs = scriptFor(db, card).spell?.targets ?? [];
+  // Le mode de lancement d'un sort précédent (rebond après un mode « modes2 ») ne compte plus : les modes se rechoisissent.
+  if (inst.castMode && inst.castMode !== "transformed") delete inst.castMode;
+  const spell = scriptFor(db, card).spell;
+  const altOf = (key?: string) => (key ? findAlt(db, card, key) : undefined);
+  // Sort à modes : le lanceur choisit ses modes (règle 700.2), parmi les combinaisons qui ont des cibles.
+  if (spell?.modal && !mode && !modesChosen) {
+    const legal = (key?: string) => ((key ? altOf(key)?.targets : spell.targets) ?? []).every((spec) => possibleTargets(state, db, spec, player, iid).length > 0);
+    const entries = spell.modal.entries.filter((e) => legal(e.key));
+    if (!entries.length) {
+      log(state, `${inst.name} n'a aucune cible possible : il n'est pas lancé.`);
+      return false;
+    }
+    if (entries.length > 1) {
+      const names = spell.modal.modes;
+      const single = entries.every((e) => e.combo.length <= 1);
+      const data: Record<string, unknown> = { iid, keys: entries.map((e) => e.key ?? "") };
+      if (!single && entries.length > 2) Object.assign(data, { checks: names, masks: entries.map((e) => e.combo.reduce((m, k) => m | (1 << k), 0)) });
+      const p: Pending = { kind: "chooseMode", player, prompt: `${inst.name} (sans payer son coût) : choisissez ${single ? "un mode" : "les modes"}`, modes: entries.map((e) => e.combo.map((k) => names[k]).join(" + ")), key: "freeCastModes", data };
+      if (state.pending) state.queue.push(p);
+      else state.pending = p;
+      return true;
+    }
+    mode = entries[0].key;
+  }
+  const specs = freeCastSpecs(db, state, iid, mode);
   if (specs.some((spec) => !possibleTargets(state, db, spec, player, iid).length)) {
     log(state, `${inst.name} n'a aucune cible possible : il n'est pas lancé.`);
     return false;
@@ -409,11 +433,24 @@ export function castWithoutPaying(db: CardDb, state: GameState, player: number, 
     return true;
   }
   // Le joueur choisit lui-même les cibles (ses propres créatures comprises).
-  const p: Pending = { kind: "spellTargets", player, iid };
+  const p: Pending = { kind: "spellTargets", player, iid, ...(mode ? { mode } : {}) };
   if (state.pending) state.queue.push(p);
   else state.pending = p;
   return true;
 }
+
+/** Cibles d'un sort lancé sans payer (pending spellTargets), selon le mode de lancement choisi. */
+export function freeCastSpecs(db: CardDb, state: GameState, iid: string, mode?: string): TargetSpec[] {
+  const card = cardData(db, state.cards[iid]);
+  return findAlt(db, card, mode)?.targets ?? scriptFor(db, card).spell?.targets ?? [];
+}
+
+defineChoice("freeCastModes", (db, state, player, answer, data) => {
+  const keys = data.keys as string[];
+  const key = keys[answer.mode ?? 0];
+  if (key === undefined) throw new RuleError("Choisis un mode.");
+  if (state.cards[data.iid as string]) castWithoutPaying(db, state, player, data.iid as string, key || undefined, true);
+});
 
 /** Copie d'un sort sur la pile (réplique, Reflections of Littjara). Une copie de permanent devient un jeton. */
 export function copySpell(state: GameState, original: StackItem, controller: number) {

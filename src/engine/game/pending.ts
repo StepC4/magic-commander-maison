@@ -1,4 +1,6 @@
 // Moteur : choix en attente (mulligan, réponses aux questions) et choix communs à plusieurs cartes.
+import { findAlt } from "./costs.ts";
+import { freeCastSpecs } from "./stack.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import { scriptFor, choiceHandler, defineChoice } from "../cardScripts.ts";
 import { cardData } from "../characteristics.ts";
@@ -103,16 +105,20 @@ export function handlePending(db: CardDb, state: GameState, action: Action) {
     case "spellTargets":
       if (action.type === "choose") {
         const inst = getCard(state, pending.iid);
-        const specs = scriptFor(db, cardData(db, inst)).spell?.targets ?? [];
+        const spell = scriptFor(db, cardData(db, inst)).spell;
+        const alt = findAlt(db, cardData(db, inst), pending.mode);
+        const specs = freeCastSpecs(db, state, inst.iid, pending.mode);
         const targets = action.targets ?? [];
         if (targets.length !== specs.length) throw new RuleError("Choisis les cibles.");
         specs.forEach((spec, i) => {
           if (!isValidTarget(state, db, spec, targets[i], pending.player, inst.iid)) throw new RuleError(`Cible invalide : ${spec.label}`);
         });
+        const problem = (alt ?? spell)?.checkTargets?.(db, state, targets, 0);
+        if (problem) throw new RuleError(problem);
         state.pending = null;
         // Siège vaincu : la face arrière reste lancée transformée.
-        const transformed = inst.castMode === "transformed" ? "transformed" : undefined;
-        putOnStack(db, state, pending.player, inst, 0, targets, transformed, transformed ? " transformé, sans payer son coût" : " sans payer son coût");
+        const mode = inst.castMode === "transformed" ? "transformed" : pending.mode;
+        putOnStack(db, state, pending.player, inst, 0, targets, mode, mode === "transformed" ? " transformé, sans payer son coût" : " sans payer son coût");
         return;
       }
       break;
@@ -144,14 +150,15 @@ export function handlePending(db: CardDb, state: GameState, action: Action) {
       if (action.type === "choose") {
         const ability = abilityOf(db, state, pending.item);
         const targets = action.targets ?? [];
-        if (!ability?.targets || targets.length !== ability.targets.length) throw new RuleError("Choisis les cibles.");
-        ability.targets.forEach((spec, i) => {
-          if (!isValidTarget(state, db, spec, targets[i], pending.item.controller, pending.item.source)) throw new RuleError(`Cible invalide : ${spec.label}`);
+        if (!ability?.targets || (targets.length !== ability.targets.length && !(ability.upTo && !targets.length))) throw new RuleError("Choisis les cibles.");
+        targets.forEach((t, i) => {
+          const spec = ability.targets![i];
+          if (!isValidTarget(state, db, spec, t, pending.item.controller, pending.item.source)) throw new RuleError(`Cible invalide : ${spec.label}`);
         });
         const problem = ability.checkTargets?.(db, state, targets);
         if (problem) throw new RuleError(problem);
         state.pending = null;
-        pushTrigger(state, { ...pending.item, targets, label: `${pending.item.label} → ${targets.map((t) => describeTarget(state, t)).join(", ")}` });
+        pushTrigger(state, { ...pending.item, targets, label: targets.length ? `${pending.item.label} → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : `${pending.item.label} (aucune cible)` });
         flushTriggers(db, state);
         return;
       }

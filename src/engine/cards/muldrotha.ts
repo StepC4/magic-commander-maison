@@ -13,6 +13,7 @@ import { isValidTarget } from "../targets.ts";
 import type { CardInstance, GameState, StackItem } from "../types.ts";
 import { alive, choose, make, self, targetCard } from "./lib/base.ts";
 import { surveil } from "./lib/library.ts";
+import { ANY_ITEM, targetedItem } from "./lib/stack.ts";
 import { reanimate } from "./lib/zones.ts";
 
 const ZOMBIE_DRUID = tokenDef("Zombie Druid", "Token Creature — Zombie Druid", 2, 2, ["B"]);
@@ -216,16 +217,16 @@ defineCard("Ertai Resurrected", {
       event: "etb",
       condition: self,
       modes: [
-        // Les capacités sur la pile ne sont pas des cibles dans le moteur : le sort ou la capacité se désigne à la résolution.
-        { name: "Contrecarrer un sort, une capacité activée ou une capacité déclenchée (son contrôleur pioche)" },
+        { name: "Contrecarrer un sort, une capacité activée ou une capacité déclenchée ciblé (son contrôleur pioche)", targets: [ANY_ITEM] },
         { name: "Détruire une autre créature ou un autre planeswalker ciblé (son contrôleur pioche)", targets: [{ kind: "creatureOrPlaneswalker", label: "Cible : une autre créature ou un autre planeswalker", where: (_s, _db, iid, src) => iid !== src }] },
       ],
       modeCount: { min: 0, max: 1 },
-      resolve: ({ db, state, controller, item, targets }) => {
+      resolve: ({ db, state, item, targets }) => {
         if (item.data?.mode === 0) {
-          const items = state.stack.filter((s) => s.id !== item.id);
-          if (!items.length) return void log(state, "Ertai Resurrected : rien à contrecarrer.");
-          ask(state, { kind: "chooseMode", player: controller, prompt: "Contrecarrer quoi ?", modes: items.map((s) => s.label), key: "mcErtaiCounter", data: { ids: items.map((s) => s.id) } });
+          const it = targetedItem(state, targets[0]);
+          if (!it) return;
+          counterItem(db, state, it);
+          drawCards(state, it.controller, 1);
         } else if (item.data?.mode === 1) {
           const t = alive(state, targetCard(targets[0]));
           if (!t) return;
@@ -236,18 +237,6 @@ defineCard("Ertai Resurrected", {
       },
     },
   ],
-});
-defineChoice("mcErtaiCounter", (db, state, player, answer, data) => {
-  const item = state.stack.find((s) => s.id === (data.ids as string[])[answer.mode ?? 0]);
-  if (!item) return;
-  const owner = item.controller;
-  if (item.iid && !item.ability) counterItem(db, state, item);
-  else {
-    state.stack = state.stack.filter((s) => s !== item);
-    log(state, `${item.label} est contrecarré.`);
-  }
-  drawCards(state, owner, 1);
-  void player;
 });
 defineCard("Champion of Wits", {
   complete: true,

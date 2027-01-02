@@ -1,5 +1,6 @@
 // Cartes du deck Animar, Soul of Elements : créatures à bas coût, recherches de créatures,
 // évocation et distorsion, copies, contre-sorts et protections.
+import { targetedItem } from "./lib/stack.ts";
 import { isOpponent } from "../teams.ts";
 import type { Card, CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type AltCost, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
@@ -902,41 +903,27 @@ defineCard("Tishana's Tidebinder", {
   complete: true,
   triggered: [
     {
-      label: "Contrecarrer une capacité activée ou déclenchée",
+      label: "Contrecarrer jusqu'à une capacité activée ou déclenchée ciblée",
       event: "etb",
       condition: self,
-      resolve: ({ state, controller, source }) => {
-        const items = state.stack.filter((s) => s.ability && !s.ability.startsWith("@"));
-        if (!items.length) {
-          log(state, "Tishana's Tidebinder : aucune capacité à contrecarrer.");
-          return;
+      // « Up to one target activated or triggered ability » : ciblée en mettant la capacité sur la pile (les capacités de mana n'y vont jamais).
+      targets: [{ kind: "stackItem", label: "Cible : une capacité activée ou déclenchée", whereItem: (_s, _db, item) => !!item.ability }],
+      upTo: true,
+      resolve: ({ db, state, source, targets }) => {
+        const item = targetedItem(state, targets[0]);
+        if (!item || !counterItem(db, state, item)) return;
+        const src = alive(state, item.source);
+        const binder = alive(state, source?.iid);
+        if (!src || !binder) return;
+        const card = cardData(db, src);
+        if (isArtifact(card) || isCreature(card) || isPlaneswalker(card)) {
+          src.suppressed = true;
+          src.suppressedBy = binder.iid;
+          log(state, `${src.name} perd ses capacités tant que Tishana's Tidebinder reste en jeu.`);
         }
-        ask(state, {
-          kind: "chooseMode",
-          player: controller,
-          prompt: "Tishana's Tidebinder : quelle capacité contrecarrer ?",
-          modes: ["Aucune", ...items.map((s) => s.label)],
-          key: "tidebinder",
-          data: { iid: source?.iid, items: items.map((s) => s.id) },
-        });
       },
     },
   ],
-});
-
-defineChoice("tidebinder", (db, state, _p, answer, data) => {
-  const id = (data.items as string[])[(answer.mode ?? 0) - 1];
-  const item = state.stack.find((s) => s.id === id);
-  if (!item || !counterItem(db, state, item)) return;
-  const src = alive(state, item.source);
-  const binder = alive(state, data.iid as string);
-  if (!src || !binder) return;
-  const card = cardData(db, src);
-  if (isArtifact(card) || isCreature(card) || isPlaneswalker(card)) {
-    src.suppressed = true;
-    src.suppressedBy = binder.iid;
-    log(state, `${src.name} perd ses capacités tant que Tishana's Tidebinder reste en jeu.`);
-  }
 });
 
 defineCard("Transit Mage", {
