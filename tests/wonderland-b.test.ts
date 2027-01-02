@@ -137,9 +137,15 @@ describe("Wonderland groupe B", () => {
     expect(s.pending?.kind).toBe("choosePermanents");
     s = answer(s, { iids: [mine] });
     s = answer(s, { iids: [theirs] });
-    // mélangés puis peut-être déjà exilés par la suite du sort : en tout cas plus sur le champ de bataille
-    expect(s.cards[mine].zone).not.toBe("battlefield");
-    expect(s.cards[theirs].zone).not.toBe("battlefield");
+    // cibles choisies au lancement : le sort est sur la pile avec ses deux cibles, rien n'est encore mélangé
+    expect(s.cards[iid].zone).toBe("stack");
+    expect(s.stack.find((i) => i.iid === iid)?.targets).toEqual([{ kind: "card", iid: mine }, { kind: "card", iid: theirs }]);
+    expect(s.cards[mine].zone).toBe("battlefield");
+    s = settle(s);
+    // mélangés (ils peuvent revenir si on les exile puis relance gratuitement)
+    const text = s.log.map((l) => l.text).join("\n");
+    expect(text).toContain("Dualcaster Mage est mélangé");
+    expect(text).toContain("Goldspan Dragon est mélangé");
     void sol; void wurm;
     s = settle(s);
     // chaque contrôleur a exilé jusqu'à un non-terrain et l'a lancé (réponse par défaut : oui)
