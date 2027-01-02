@@ -2,6 +2,7 @@
 import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { scriptFor, defineChoice } from "../cardScripts.ts";
 import { playerName, describeTarget, log } from "../ops.ts";
+import { targetedEvent } from "../events.ts";
 import { possibleTargets } from "../targets.ts";
 import type { TargetSpec } from "../targets.ts";
 import type { GameState, StackItem, Target, Pending } from "../types.ts";
@@ -27,6 +28,7 @@ function copySpecs(db: CardDb, state: GameState, item: StackItem): TargetSpec[] 
 /** Nom d'une cible dans un menu : avec les points de vie d'un joueur, le contrôleur d'une carte. */
 export function targetChoiceLabel(state: GameState, t: Target): string {
   if (t.kind === "player") return `${playerName(state, t.player)} (${state.players[t.player]?.life ?? 0} PV)`;
+  if (t.kind === "ability") return state.stack.find((s) => s.id === t.id)?.label ?? "capacité";
   const inst = state.cards[t.iid];
   if (!inst) return "?";
   return `${inst.name} (${inst.zone === "stack" ? "sort de " : ""}${playerName(state, inst.controller)})`;
@@ -44,7 +46,8 @@ function copyOptions(db: CardDb, state: GameState, player: number, item: StackIt
 function retarget(state: GameState, item: StackItem, idx: number, t: Target) {
   item.targets[idx] = t;
   item.label = `${item.label.replace(/ → .*$/, "")} → ${item.targets.map((x) => describeTarget(state, x)).join(", ")}`;
-  state.events.push(t.kind === "card" ? { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id } : { kind: "targeted", player: t.player, controller: item.controller, item: item.id });
+  const ev = targetedEvent(item, t);
+  if (ev) state.events.push(ev);
 }
 
 /**

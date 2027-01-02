@@ -44,7 +44,7 @@ function redirectTo(spell: string) {
   const bolt = cast(s, "Lightning Bolt", [{ kind: "card", iid: elf }]);
   s = bolt.s;
   expect(wards(s).length).toBe(0);
-  s = cast(s, spell).s;
+  s = cast(s, spell, [{ kind: "card", iid: bolt.iid }]).s;
   for (let g = 30; g-- > 0 && !s.pending && s.stack.length; ) s = act(s, { type: "pass", player: s.priority });
   // choisir le sort à rediriger, puis la nouvelle cible
   for (let g = 4; g-- > 0 && s.pending?.kind === "chooseMode"; ) {

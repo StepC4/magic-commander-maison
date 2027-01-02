@@ -9,6 +9,7 @@ import { colorChoice } from "../aiColor.ts";
 import { tezzeretX, artifactSearch, type TezzeretHelpers } from "../aiTezzeret.ts";
 import { zellixChoice } from "../aiZellix.ts";
 import { landSearchChoice, shockChoice } from "../aiFetch.ts";
+import { targetKey } from "../targets.ts";
 import type { Target, GameState, Pending, Action } from "../types.ts";
 import { safe, permanentValue, opponentWeights, evaluate, focus } from "./evaluate.ts";
 import { isGroupHug } from "./groupHug.ts";
@@ -18,7 +19,7 @@ import { crackBack } from "./combat.ts";
 
 // ───────────────────────── Cibles des copies (tempête, réplique…) ─────────────────────────
 
-const targetKey = (t: Target) => (t.kind === "player" ? `p${t.player}` : t.iid);
+
 
 /**
  * Répartition de `units` copies qui infligent chacune `d` blessures (Grapeshot…) :
@@ -43,6 +44,7 @@ export function damagePlan(db: CardDb, s: GameState, me: number, candidates: Tar
       if (!q || q.lost) return null;
       return Math.max(0, Math.ceil((q.life - already) / d));
     }
+    if (t.kind === "ability") return null;
     const inst = s.cards[t.iid];
     if (!inst || inst.zone !== "battlefield") return null;
     const card = safe(() => cardData(db, inst), undefined as Card | undefined);
