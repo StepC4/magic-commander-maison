@@ -20,19 +20,45 @@ export interface ChosenTargetsDef {
   label(x: number): string;
   /** Contrainte sur l'ensemble des cibles (force totale 10 ou moins) : sinon le choix est reposé. */
   valid?(db: CardDb, state: GameState, iids: string[]): boolean;
+  /** Cible fixe choisie d'abord (« Target creature you control deals damage to each of X target creatures ») : elle précède les autres dans les cibles. */
+  lead?: TargetSpec;
 }
 
 /** Les champs `anyTargets` et `askTargets` d'un sort (ou d'un mode de lancement) à cibles en nombre variable. */
 export function chosenTargets(def: ChosenTargetsDef) {
   const ask = (db: CardDb, state: GameState, player: number, iid: string, x: number, ctx: Record<string, unknown>, again = false): boolean => {
     const { min, max } = def.count(x);
-    if (max <= 0) return false;
+    if (def.lead && !ctx.lead) {
+      const leads = targetOptions(db, state, def.lead, player, iid);
+      if (!leads.length) throw new RuleError(`${def.name} : aucune cible légale (${def.lead.label}).`);
+      choose(state, player, `${def.name} : ${def.lead.label} (ciblée).`, leads, 1, 1, `${def.key}Lead`, { ...ctx, iid, x, precast: true });
+      return true;
+    }
+    if (max <= 0) return def.lead ? castWith(db, state, player, { ...ctx, iid, x }, []) : false;
     const options = targetOptions(db, state, def.spec, player, iid);
     if (options.length < min) throw new RuleError(`${def.name} : il faut ${min} cible(s) légale(s), il n'y en a que ${options.length}.`);
-    if (!options.length) return false;
-    choose(state, player, `${again ? "Choix refusé, recommence. " : ""}${def.name} : choisis ${def.label(x)} (ciblées).`, options, min, Math.min(max, options.length), def.key, { ...ctx, iid, x });
+    if (!options.length) return def.lead ? castWith(db, state, player, { ...ctx, iid, x }, []) : false;
+    choose(state, player, `${again ? "Choix refusé, recommence. " : ""}${def.name} : choisis ${def.label(x)} (ciblées).`, options, min, Math.min(max, options.length), def.key, { ...ctx, iid, x, precast: true });
     return true;
   };
+  const castWith = (db: CardDb, state: GameState, player: number, data: Record<string, unknown>, picks: string[]): boolean => {
+    const iid = data.iid as string;
+    const all = [...(data.lead ? [data.lead as string] : []), ...picks];
+    state.castPlan = { iid, targets: all.filter((i) => state.cards[i]).map((i) => ({ kind: "card", iid: i }) as Target), data: {} };
+    try {
+      castSpell(db, state, player, iid, data.x as number, [], data.mode as string | undefined, (data.costChoices as string[]) ?? [], (data.phyLife as number) ?? 0);
+    } finally {
+      delete state.castPlan;
+    }
+    return true;
+  };
+  if (def.lead) {
+    defineChoice(`${def.key}Lead`, (db, state, player, answer, data) => {
+      const iid = data.iid as string;
+      if (!["hand", "command", "graveyard", "exile"].includes(state.cards[iid]?.zone ?? "")) return;
+      ask(db, state, player, iid, data.x as number, { ...data, lead: answer.iids?.[0] });
+    });
+  }
   defineChoice(def.key, (db, state, player, answer, data) => {
     const iid = data.iid as string;
     if (!["hand", "command", "graveyard", "exile"].includes(state.cards[iid]?.zone ?? "")) return;
@@ -40,13 +66,7 @@ export function chosenTargets(def: ChosenTargetsDef) {
       ask(db, state, player, iid, data.x as number, data, true);
       return;
     }
-    const targets: Target[] = (answer.iids ?? []).filter((i) => state.cards[i]).map((i) => ({ kind: "card", iid: i }));
-    state.castPlan = { iid, targets, data: {} };
-    try {
-      castSpell(db, state, player, iid, data.x as number, [], data.mode as string | undefined, (data.costChoices as string[]) ?? [], (data.phyLife as number) ?? 0);
-    } finally {
-      delete state.castPlan;
-    }
+    castWith(db, state, player, data, answer.iids ?? []);
   });
   return {
     anyTargets: def.spec,
@@ -79,7 +99,7 @@ export function perPlayerTargets(def: PerPlayerTargetsDef) {
       const [p, ...rest] = players;
       const options = targetOptions(db, state, def.spec, player, iid).filter((i) => state.cards[i].controller === p);
       if (options.length) {
-        choose(state, player, `${def.name} : choisis ${def.optional ? "jusqu'à " : ""}${def.label} de ${state.players[p].name} (ciblé).`, options, def.optional ? 0 : 1, 1, def.key, { ...ctx, iid, x, players: rest, picks });
+        choose(state, player, `${def.name} : choisis ${def.optional ? "jusqu'à " : ""}${def.label} de ${state.players[p].name} (ciblé).`, options, def.optional ? 0 : 1, 1, def.key, { ...ctx, iid, x, players: rest, picks, precast: true });
         return true;
       }
       players = rest;

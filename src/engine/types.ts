@@ -838,6 +838,8 @@ export type Action =
   | { type: "tapForMana"; player: number; iid: string; color: ManaColor; mix?: Partial<Record<ManaColor, number>> }
   | { type: "cast"; player: number; iid: string; x?: number; targets?: Target[]; mode?: string; costChoices?: string[]; phyLife?: number }
   | { type: "activate"; player: number; iid: string; ability: number; x?: number; targets?: Target[]; costChoices?: string[]; color?: ManaColor }
+  /** Abandonne le lancement d'un sort en train de choisir ses cibles (rien n'est encore payé). */
+  | { type: "cancelCast"; player: number }
   | { type: "choose"; player: number; iids?: string[]; yes?: boolean; mode?: number; targets?: Target[]; /** Ordre de résolution des déclenchements (ids). */ order?: string[] }
   | { type: "declareAttackers"; player: number; attacks: Attack[] }
   | { type: "declareBlockers"; player: number; blocks: Block[] }

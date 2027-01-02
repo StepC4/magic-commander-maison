@@ -163,6 +163,7 @@ export function makeChooseCardsModal(b: Board) {
           <button className="primary" disabled={selection.length < pending.min} onClick={() => dispatch({ type: "choose", player: viewer, iids: selection })}>
             Valider
           </button>
+          {!!pending.data.precast && <button onClick={() => dispatch({ type: "cancelCast", player: viewer })}>Annuler le lancement</button>}
         </div>
       </ChoiceModal>
     );

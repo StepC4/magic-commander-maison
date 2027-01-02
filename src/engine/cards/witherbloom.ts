@@ -8,6 +8,7 @@ import { ask, searchLibrary } from "../effects.ts";
 import { abilityByKey } from "../events.ts";
 import { addCounters, createToken, destroy, dealDamage, drawCards, gainLife, log, loseLife, moveCard, opponents, payLife, playerName, random, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, StackItem } from "../types.ts";
+import { isValidTarget, type TargetSpec } from "../targets.ts";
 import { alive, choose, convoke, copyTokens, creaturesOf, make, modalSpell, self, spell, targetCard, targetOptions, targetSpellItem } from "./lib/index.ts";
 import { changeTarget, chosenTargets, itemSpecs, karoo, legalTargets, manifestDread } from "./lib/index.ts";
 
@@ -638,22 +639,27 @@ spell("Wildest Dreams", {
   },
 });
 
-spell("Spinning Wheel Kick", {
-  targets: [{ kind: "creatureYouControl", label: "Cible : une créature que tu contrôles" }],
-  summary: "La créature ciblée inflige à chacune de X créatures et/ou planeswalkers ciblés des blessures égales à sa force.",
-  resolve: ({ db, state, controller, targets, x, item }) => {
-    const src = alive(state, targetCard(targets[0]));
-    if (!src) return;
-    // X cibles choisies à la résolution, parmi les cibles légales (défense talismanique, protection…).
-    const options = targetOptions(db, state, { kind: "creatureOrPlaneswalker", label: "" }, controller, item.iid);
-    choose(state, controller, `Spinning Wheel Kick : choisis ${x} créature(s) et/ou planeswalker(s) qui subissent des blessures.`, options, Math.min(x, options.length), x, "wheelKick", { src: src.iid });
-  },
+// La créature qui inflige les blessures (la première cible) et les X cibles sont choisies au lancement.
+const KICK_TARGET: TargetSpec = { kind: "creatureOrPlaneswalker", label: "Cible : une créature ou un planeswalker" };
+const KICK = chosenTargets({
+  key: "wheelKick",
+  name: "Spinning Wheel Kick",
+  spec: KICK_TARGET,
+  lead: { kind: "creatureYouControl", label: "Cible : une créature que tu contrôles" },
+  count: (x) => ({ min: x, max: x }),
+  label: (x) => `${x} créature(s) et/ou planeswalker(s) qui subiront des blessures`,
 });
-defineChoice("wheelKick", (db, state, _p, answer, data) => {
-  const src = alive(state, data.src as string);
-  if (!src) return;
-  const n = power(db, state, src);
-  for (const iid of answer.iids ?? []) if (alive(state, iid)) dealDamage(state, db, src, { kind: "card", iid }, n);
+spell("Spinning Wheel Kick", {
+  targets: [],
+  ...KICK,
+  summary: "La créature ciblée que tu contrôles inflige à chacune de X créatures et/ou planeswalkers ciblés des blessures égales à sa force.",
+  resolve: ({ db, state, controller, item }) => {
+    const [first, ...rest] = item.targets;
+    const src = first?.kind === "card" && isValidTarget(state, db, { kind: "creatureYouControl", label: "" }, first, controller, item.iid) ? alive(state, first.iid) : undefined;
+    if (!src) return;
+    const n = power(db, state, src);
+    for (const t of rest) if (t.kind === "card" && isValidTarget(state, db, KICK_TARGET, t, controller, item.iid) && alive(state, t.iid)) dealDamage(state, db, src, { kind: "card", iid: t.iid }, n);
+  },
 });
 
 spell("Outrageous Robbery", {
