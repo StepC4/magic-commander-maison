@@ -12,6 +12,7 @@ import { namesWithAbilities } from "./lib/actions.ts";
 import { alive, choose, CONSTRUCT, self, spell, targetCard } from "./lib/base.ts";
 import { improvise } from "./lib/keywords.ts";
 import { scry } from "./lib/library.ts";
+import { viaChoice, notSource } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -268,10 +269,8 @@ defineCard("Myr Retriever", {
       event: "dies",
       condition: self,
       fromGraveyard: true,
-      resolve: ({ db, state, controller, event }) => {
-        const options = state.players[controller].graveyard.filter((i) => i !== event.iid && isArtifact(cardData(db, state.cards[i])));
-        choose(state, controller, "Myr Retriever : quel artefact reprendre en main ?", options, 1, 1, "toHand");
-      },
+      targets: [notSource({ kind: "yourGraveyardCard", label: "Cible : un autre artefact de ton cimetière", where: (s, d, iid) => isArtifact(cardData(d, s.cards[iid])) })],
+      resolve: viaChoice("toHand"),
     },
   ],
 });

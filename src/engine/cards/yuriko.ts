@@ -1,6 +1,7 @@
 // Cartes du deck yuriko (bracket 3, Archidekt) : « Yuriko, the Tiger's Shadow » (ninjas, ninjutsu).
 // Ninjutsu : capacité activée depuis la main (et la zone de commandement pour Yuriko) dont le coût renvoie en main
 // un attaquant non bloqué ; la créature arrive engagée et attaquant le même joueur ou planeswalker.
+import type { GameEvent } from "../cardScripts.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import {
   defineCard, defineChoice, defineEmblemStatic, scriptFor,
@@ -146,10 +147,15 @@ defineChoice("yurHacker", (_db, state, player, answer, data) => {
 });
 
 ninja("Mistblade Shinobi", "{U}", [
-  combatDamage("Blessures à un joueur : renvoyer une de ses créatures en main (facultatif)", ({ db, state, controller, event }) => {
-    const options = battlefieldOf(state, event.player!).filter((c) => isCreature(cardData(db, c))).map((c) => c.iid);
-    choose(state, controller, "Mistblade Shinobi : renvoyer quelle créature dans la main de son propriétaire (ou aucune) ?", options, 0, 1, "yurBounce");
-  }),
+  {
+    ...combatDamage("Blessures à un joueur : renvoyer une de ses créatures en main (facultatif)", viaChoice("yurBounce")),
+    anyTargets: {
+      spec: { kind: "creature", label: "Cible : une créature de ce joueur" },
+      specFor: (item) => ({ kind: "creature", label: "Cible : une créature de ce joueur", where: (s, _d, iid) => s.cards[iid].controller === (item.data?.event as GameEvent | undefined)?.player }),
+      prompt: "Mistblade Shinobi : renvoyer quelle créature dans la main de son propriétaire (ou aucune) ?",
+      max: 1,
+    },
+  },
 ]);
 defineChoice("yurBounce", (_db, state, _p, answer) => {
   const c = alive(state, answer.iids?.[0]);

@@ -486,10 +486,9 @@ defineCard("Ravenous Tyrannosaurus", {
       label: "Attaque : sa force en blessures à jusqu'à une autre créature, l'excédent au contrôleur",
       event: "attacks",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        if (source?.zone !== "battlefield") return;
-        const options = targetOptions(db, state, { kind: "creature", label: "une autre créature" }, controller, source.iid).filter((i) => i !== source.iid);
-        choose(state, controller, "Ravenous Tyrannosaurus : quelle créature ? (aucune = rien)", options, 0, 1, "pzRavenous", { src: source.iid });
+      anyTargets: { spec: notSource({ kind: "creature", label: "Cible : une autre créature" }), prompt: "Ravenous Tyrannosaurus : quelle créature ? (aucune = rien)", max: 1 },
+      resolve: (ctx) => {
+        if (ctx.source?.zone === "battlefield") viaChoice("pzRavenous", ({ source }) => ({ src: source?.iid }))(ctx);
       },
     },
   ],

@@ -13,6 +13,7 @@ import type { CardInstance, GameState, ManaColor, StackItem, Target } from "../t
 import { earthbend } from "./lib/actions.ts";
 import { alive, choose, creaturesOf, self, spell, targetCard } from "./lib/base.ts";
 import { convoke, warpSpell } from "./lib/keywords.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -538,9 +539,9 @@ defineCard("Mawloc", {
       label: "Se bat contre une créature adverse (exilée si elle meurt)",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        if (!source) return;
-        choose(state, controller, "Mawloc : contre quelle créature adverse se battre ? (jusqu'à une)", oppCreatures(db, state, controller), 0, 1, "fightWith", { a: source.iid, exile: true });
+      anyTargets: { spec: { kind: "creatureOpponent", label: "Cible : une créature adverse" }, prompt: "Mawloc : contre quelle créature adverse se battre ? (jusqu'à une)", max: 1 },
+      resolve: (ctx) => {
+        if (ctx.source?.zone === "battlefield") viaChoice("fightWith", ({ source }) => ({ a: source?.iid, exile: true }))(ctx);
       },
     },
   ],

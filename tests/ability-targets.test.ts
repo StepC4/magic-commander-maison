@@ -8,7 +8,7 @@ import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
-const MINE = ["Chomping Changeling", "Abigale, Eloquent First-Year", "Angel of Indemnity", "Angel of the Ruins", "Llanowar Elves", "Elvish Mystic"];
+const MINE = ["Chomping Changeling", "Abigale, Eloquent First-Year", "Angel of Indemnity", "Angel of the Ruins", "Karmic Guide", "Hazel's Brewmaster", "Rimekin Recluse", "Llanowar Elves", "Elvish Mystic"];
 const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, ...MINE.map((name) => ({ name, count: 1 }))] };
 const foe = { name: "B", commanders: ["The Ur-Dragon"], cards: [{ name: "Forest", count: 40 }, ...["Hulking Raptor", "Sol Ring", "Llanowar Elves", "Elvish Mystic"].map((name) => ({ name, count: 1 }))] };
 
@@ -106,5 +106,46 @@ describe("Capacités déclenchées : cibles choisies en les mettant sur la pile"
     s = act(s, { type: "choose", player: 0, iids: [sol] } as Action);
     for (let g = 10; g-- > 0 && s.stack.length; ) s = act(s, { type: "pass", player: s.priority });
     expect(s.cards[sol].zone).toBe("exile");
+  });
+
+  it("cible obligatoire dans un cimetière (Karmic Guide) : choisie en mettant la capacité sur la pile", () => {
+    let s = setup();
+    const elf = put(s, 0, "Llanowar Elves", "graveyard");
+    s = castAndResolve(s, "Karmic Guide");
+    expect(s.pending?.kind).toBe("triggerTargets");
+    s = act(s, { type: "choose", player: 0, targets: [{ kind: "card", iid: elf }] } as Action);
+    expect(s.stack.find((i) => i.ability)!.targets).toEqual([{ kind: "card", iid: elf }]);
+    for (let g = 10; g-- > 0 && s.stack.length; ) s = act(s, { type: "pass", player: s.priority });
+    expect(s.cards[elf].zone).toBe("battlefield");
+  });
+
+  it("Hazel's Brewmaster : exile la carte visée d'un cimetière et crée une Nourriture ; sans cible, la Nourriture vient quand même", () => {
+    let s = setup();
+    const elf = put(s, 1, "Llanowar Elves", "graveyard");
+    s = castAndResolve(s, "Hazel's Brewmaster");
+    expect((s.pending as { options: string[] }).options).toContain(elf);
+    s = act(s, { type: "choose", player: 0, iids: [elf] } as Action);
+    for (let g = 10; g-- > 0 && s.stack.length; ) s = act(s, { type: "pass", player: s.priority });
+    expect(s.cards[elf].zone).toBe("exile");
+    expect(s.battlefield.some((i) => s.cards[i].name === "Food" && s.cards[i].controller === 0)).toBe(true);
+    let t = setup();
+    for (const p of t.players) { for (const i of p.graveyard) t.cards[i].zone = "exile"; p.graveyard = []; }
+    t = castAndResolve(t, "Hazel's Brewmaster");
+    expect(t.pending).toBeNull();
+    for (let g = 10; g-- > 0 && t.stack.length; ) t = act(t, { type: "pass", player: t.priority });
+    expect(t.battlefield.some((i) => t.cards[i].name === "Food" && t.cards[i].controller === 0)).toBe(true);
+  });
+
+  it("« Une autre créature » : la source n'est pas une cible possible (Rimekin Recluse)", () => {
+    let s = setup();
+    const elf = put(s, 1, "Llanowar Elves", "battlefield");
+    s = castAndResolve(s, "Rimekin Recluse");
+    const p = s.pending as { options: string[] };
+    const recluse = Object.values(s.cards).find((c) => c.name === "Rimekin Recluse")!.iid;
+    expect(p.options).toContain(elf);
+    expect(p.options).not.toContain(recluse);
+    s = act(s, { type: "choose", player: 0, iids: [elf] } as Action);
+    for (let g = 10; g-- > 0 && s.stack.length; ) s = act(s, { type: "pass", player: s.priority });
+    expect(s.cards[elf].zone).toBe("hand");
   });
 });

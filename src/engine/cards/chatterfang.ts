@@ -11,6 +11,7 @@ import { addCounters, destroy, drawCards, gainLife, log, loseLife, mill, moveCar
 import type { TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
 import { alive, choose, copyTokens, createTreasures, make, reanimate, scry, self, spell, targetCard } from "./lib/index.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const SQUIRREL = tokenDef("Squirrel", "Token Creature — Squirrel", 1, 1, ["G"]);
 const FOOD = tokenDef("Food", "Token Artifact — Food", null, null, [], [], "{2}, {T}, Sacrifice this artifact: You gain 3 life.");
@@ -225,11 +226,8 @@ defineCard("Hazel of the Rootbloom", {
 });
 
 /** Exiler jusqu'à une carte d'un cimetière, puis créer une Nourriture. */
-const brew: TriggeredAbility["resolve"] = ({ state, controller, source }) => {
-  const options = state.players.flatMap((p) => p.graveyard);
-  if (options.length) choose(state, controller, "Hazel's Brewmaster : exiler jusqu'à une carte d'un cimetière", options, 0, 1, "cfBrew", { src: source?.iid });
-  else make(state, controller, FOOD);
-};
+const brew = viaChoice("cfBrew", ({ source }) => ({ src: source?.iid }));
+const BREW_TARGETS: TriggeredAbility["anyTargets"] = { spec: { kind: "graveyardCard", label: "Cible : une carte d'un cimetière" }, prompt: "Hazel's Brewmaster : exiler jusqu'à une carte d'un cimetière", max: 1 };
 defineChoice("cfBrew", (_db, state, player, answer, data) => {
   const iid = answer.iids?.[0];
   const src = state.cards[data.src as string];
@@ -241,7 +239,7 @@ defineChoice("cfBrew", (_db, state, player, answer, data) => {
 });
 defineCard("Hazel's Brewmaster", {
   complete: true, // capacités données aux Nourritures : game/abilities.ts et lands.ts
-  triggered: [onEtbSelf("Arrive : exiler une carte d'un cimetière et créer une Nourriture", brew), { label: "Attaque : exiler une carte d'un cimetière et créer une Nourriture", event: "attacks", condition: self, resolve: brew }],
+  triggered: [{ ...onEtbSelf("Arrive : exiler une carte d'un cimetière et créer une Nourriture", brew), anyTargets: BREW_TARGETS }, { label: "Attaque : exiler une carte d'un cimetière et créer une Nourriture", event: "attacks", condition: self, anyTargets: BREW_TARGETS, resolve: brew }],
 });
 
 defineCard("Morbid Opportunist", {

@@ -16,7 +16,7 @@ import { becomeCreature, classLevel, crew, levelUp, suspend, warpSpell } from ".
 import { filterMana, karoo, thriving } from "./lib/lands.ts";
 import { explore, scry, surveil } from "./lib/library.ts";
 import { exileUntilEnd, flicker, foretell, foretellCard } from "./lib/zones.ts";
-import { viaChoice } from "./lib/abilityTargets.ts";
+import { notSource, viaChoice } from "./lib/abilityTargets.ts";
 
 /** Le contrôleur de `me` a-t-il ce permanent sous son contrôle (créature qui arrive, etc.) ? */
 const mine = (state: GameState, me: CardInstance, iid?: string) => !!iid && state.cards[iid]?.controller === me.controller;
@@ -438,8 +438,8 @@ defineCard("Loran of the Third Path", {
       label: "Détruire jusqu'à un artefact ou un enchantement",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) =>
-        choose(state, controller, "Loran : détruire jusqu'à un artefact ou un enchantement", targetOptions(db, state, { kind: "artifactOrEnchantment", label: "" }, controller, source?.iid), 0, 1, "loranDestroy"),
+      anyTargets: { spec: { kind: "artifactOrEnchantment", label: "Cible : un artefact ou un enchantement" }, prompt: "Loran : détruire jusqu'à un artefact ou un enchantement", max: 1 },
+      resolve: viaChoice("loranDestroy"),
     },
   ],
   activated: [
@@ -545,8 +545,8 @@ defineCard("Phelia, Exuberant Shepherd", {
       label: "Attaque : exiler jusqu'à un autre permanent non-terrain jusqu'à la fin du tour",
       event: "attacks",
       condition: self,
-      resolve: ({ db, state, controller, source }) =>
-        choose(state, controller, "Phelia : exiler jusqu'à un autre permanent non-terrain (il revient à la fin du tour)", targetOptions(db, state, { kind: "nonlandPermanent", label: "" }, controller, source?.iid).filter((i) => i !== source?.iid), 0, 1, "pheliaExile", { phelia: source?.iid }),
+      anyTargets: { spec: notSource({ kind: "nonlandPermanent", label: "Cible : un autre permanent non-terrain" }), prompt: "Phelia : exiler jusqu'à un autre permanent non-terrain (il revient à la fin du tour)", max: 1 },
+      resolve: viaChoice("pheliaExile", ({ source }) => ({ phelia: source?.iid })),
     },
   ],
 });
@@ -1081,7 +1081,8 @@ defineCard("Restless Vinestalk", {
       label: "Attaque : jusqu'à une autre créature a une force et une endurance de base de 3/3",
       event: "attacks",
       condition: self,
-      resolve: ({ db, state, controller, source }) => choose(state, controller, "Restless Vinestalk : quelle autre créature devient 3/3 de base jusqu'à la fin du tour ? (jusqu'à une)", targetOptions(db, state, { kind: "creature", label: "" }, controller, source?.iid).filter((i) => i !== source?.iid), 0, 1, "vinestalk33"),
+      anyTargets: { spec: notSource({ kind: "creature", label: "Cible : une autre créature" }), prompt: "Restless Vinestalk : quelle autre créature devient 3/3 de base jusqu'à la fin du tour ? (jusqu'à une)", max: 1 },
+      resolve: viaChoice("vinestalk33"),
     },
   ],
 });

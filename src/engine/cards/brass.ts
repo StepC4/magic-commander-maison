@@ -445,13 +445,8 @@ defineCard("Merchant Raiders", {
       label: "Pirate arrive : engager jusqu'à une créature (elle ne se dégage plus)",
       event: "etb",
       condition: selfOrPirateEnters,
-      resolve: ({ db, state, controller, source }) => {
-        const spec: TargetSpec = { kind: "creature", label: "Cible" };
-        const options = possibleTargets(state, db, spec, controller, source?.iid)
-          .flatMap((t) => (t.kind === "card" ? [t.iid] : []))
-          .sort((a, b) => Number(state.cards[a].controller === controller) - Number(state.cards[b].controller === controller) || power(db, state, state.cards[b]) - power(db, state, state.cards[a]));
-        if (options.length) choose(state, controller, "Merchant Raiders : engager quelle créature (ou aucune) ?", options, 0, 1, "brRaid", { source: source?.iid });
-      },
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Merchant Raiders : engager quelle créature (ou aucune) ?", max: 1 },
+      resolve: viaChoice("brRaid", ({ source }) => ({ source: source?.iid })),
     },
   ],
 });

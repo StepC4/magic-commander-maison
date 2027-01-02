@@ -90,6 +90,7 @@ describe("deck Chatterfang", () => {
     s.events.push({ kind: "etb", iid: brew, player: 0 });
     s = untilChoice(settleStart(s));
     s = answer(s, { iids: [s.players[0].graveyard[0]] });
+    s = settle(s);
     const food = named(s, 0, "Food")[0];
     expect(food).toBeDefined();
     expect(ab(s, food.iid, "{T}, sacrifier deux")).toBeGreaterThanOrEqual(0);

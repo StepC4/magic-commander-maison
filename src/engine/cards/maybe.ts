@@ -16,6 +16,7 @@ import { modalSpell } from "./lib/common.ts";
 import { copyTokens } from "./lib/actions.ts";
 import { convoke, putOnto } from "./lib/keywords.ts";
 import { exileUntilEnd, flicker, reanimate, takeControl } from "./lib/zones.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const GOBLIN = tokenDef("Goblin", "Token Creature — Goblin", 1, 1, ["R"]);
 const GERM = tokenDef("Phyrexian Germ", "Token Creature — Phyrexian Germ", 0, 0, ["B"]);
@@ -338,7 +339,8 @@ card("Glarewielder", {
       label: "Arrive : jusqu'à deux créatures ne peuvent pas bloquer ce tour-ci",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller }) => choose(state, controller, "Glarewielder : quelles créatures ne peuvent pas bloquer ? (jusqu'à deux)", allCreatures(db, state).map((c) => c.iid), 0, 2, "maybeNoBlock"),
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Glarewielder : quelles créatures ne peuvent pas bloquer ? (jusqu'à deux)", max: 2 },
+      resolve: viaChoice("maybeNoBlock"),
     },
   ],
 });
@@ -594,7 +596,8 @@ card("Paleoloth", {
         const c = e.iid ? state.cards[e.iid] : undefined;
         return mine(me, c) && c!.iid !== me.iid && creature(db, c!) && power(db, state, c!) >= 5;
       },
-      resolve: ({ db, state, controller }) => choose(state, controller, "Paleoloth : reprendre quelle créature en main ? (aucune = non)", state.players[controller].graveyard.filter((i) => isCreature(cardData(db, state.cards[i]))), 0, 1, "maybeRegrow"),
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : une carte de créature de ton cimetière", where: (s, d, iid) => isCreature(cardData(d, s.cards[iid])) }, prompt: "Paleoloth : reprendre quelle créature en main ? (aucune = non)", max: 1 },
+      resolve: viaChoice("maybeRegrow"),
     },
   ],
 });

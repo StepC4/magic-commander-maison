@@ -477,10 +477,8 @@ defineCard("Killian, Decisive Mentor", {
         const o = e.iid ? state.cards[e.iid] : undefined;
         return !!o && o.controller === me.controller && o.zone === "battlefield" && isEnchantment(cardData(db, o));
       },
-      resolve: ({ db, state, controller }) => {
-        const options = state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i])));
-        choose(state, controller, "Killian : engage jusqu'à une créature et provoque-la.", options, 0, 1, "killianGoad", { by: controller });
-      },
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Killian : engage jusqu'à une créature et provoque-la.", max: 1 },
+      resolve: (ctx) => viaChoice("killianGoad", () => ({ by: ctx.controller }))(ctx),
     },
     {
       label: "Une ou plusieurs créatures enchantées par une Aura que tu contrôles attaquent : pioche une carte",
