@@ -20,6 +20,11 @@ const BASICS = ["Plains", "Island", "Swamp", "Mountain", "Forest", "Snow-Covered
 export function harness(file: string, commander: string, lands: string[] = ["Plains", "Island", "Swamp", "Mountain", "Forest"]) {
   const DECK = parseDeckList(readFileSync(new URL(`../../data/decks/${file}`, import.meta.url), "utf8"));
   const NAMES = [...new Set(DECK.main.map((c) => c.name))].filter((n) => !BASICS.includes(n));
+  return { DECK, ...cardsHarness(NAMES, commander, lands) };
+}
+
+/** Même harnais, avec une liste de cartes choisie (cartes de plusieurs decks). */
+export function cardsHarness(NAMES: string[], commander: string, lands: string[] = ["Plains", "Island", "Swamp", "Mountain", "Forest"]) {
   const me = { name: "Me", commanders: [commander], cards: [...lands.map((name) => ({ name, count: 12 })), ...NAMES.map((name) => ({ name, count: 1 }))] };
   const foe = { name: "Foe", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, ...["Goldspan Dragon", "Llanowar Elves", "Sol Ring", "Mind Stone", "Wurmcoil Engine"].map((name) => ({ name, count: 1 }))] };
 
@@ -62,7 +67,7 @@ export function harness(file: string, commander: string, lands: string[] = ["Pla
     return inst.iid;
   }
 
-  return { DECK, ready, take };
+  return { ready, take };
 }
 
 export function skipPending(s: GameState): GameState {

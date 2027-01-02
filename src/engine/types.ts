@@ -210,6 +210,8 @@ export interface CardInstance {
   chosenName?: string;
   /** Psychic Paper : nom et type de créature choisis (portés par l'équipement), recopiés sur la créature équipée (psychicName, psychicType : game/stateBased.ts). */
   psychic?: { name: string; type: string };
+  /** Permanent auquel on l'a vu attaché pour la dernière fois (« As this Equipment becomes attached » : CardScript.attached, game/stateBased.ts). */
+  attachSeen?: string;
   psychicName?: string;
   psychicType?: string;
   /** Mana dépensé pour lancer ce sort, par couleur (Vibrance). */
@@ -557,8 +559,6 @@ export interface Player {
   creaturesDied?: { turn: number; n: number };
   /** Nombre de cartes défaussées par ce joueur ce tour-ci. */
   discardsThisTurn?: { turn: number; n: number };
-  /** Monument to Endurance : modes déjà choisis ce tour-ci, par exemplaire. */
-  monumentModes?: Record<string, { turn: number; modes: number[] }>;
   /** Inkshield : tour où les blessures de combat à ce joueur sont prévenues (un Encrier par blessure). */
   inkshield?: number;
   /** Cartes quittées leur cimetière ce tour-ci (Gau, Relic Retriever, Hardened Academic, Spirit of Resilience). */
@@ -672,6 +672,11 @@ export type Pending =
     }
   /** Choisir les cibles d'un sort lancé sans payer son coût (cascade…). */
   | { kind: "spellTargets"; player: number; iid: string }
+  /**
+   * Lancer une carte pendant la résolution d'une capacité, en payant son coût (Conduit of Worlds) : réponse `cast` pour cette carte
+   * (les capacités de mana restent permises : `tapForMana`), ou `choose` avec `yes: false` pour ne pas la lancer.
+   */
+  | { kind: "castNow"; player: number; iid: string; prompt: string }
   /** Choisir les cibles d'une capacité déclenchée avant de la mettre sur la pile. */
   | { kind: "triggerTargets"; player: number; item: StackItem }
   /** Ordonner ses propres déclenchements simultanés (603.3b) : réponse `choose` avec `order` = ids, le premier résout en premier. */
@@ -690,6 +695,13 @@ export type Pending =
 
 export interface GameState {
   format: Format;
+  /** « Choose one that hasn't been chosen this turn » (Monument to Endurance, Breeches) : modes déjà choisis, par objet et par capacité. */
+  turnModes?: Record<string, { turn: number; modes: number[] }>;
+  /**
+   * Carte qu'on lance pendant la résolution d'une capacité (Conduit of Worlds) : elle se lance sans tenir compte du moment ni de sa zone.
+   * `key` : choix appelé une fois le sort lancé (yes: true) ou refusé (yes: false).
+   */
+  resolutionCast?: { iid: string; player: number; turn: number; key?: string; data?: Record<string, unknown> };
   seed: number;
   rng: number;
   players: Player[];

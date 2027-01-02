@@ -2,7 +2,7 @@
 // Cibles, permanents vivants, jetons (Trésor, Construct), choix différés, sorts écrits à la main.
 // Toute nouvelle carte doit d'abord chercher ici (et dans les autres fichiers de lib/) avant de réécrire une aide.
 import type { Card, CardDb } from "../../../shared/cards.ts";
-import { defineCard, type SpellScript } from "../../cardScripts.ts";
+import { choiceHandler, defineCard, type EffectCtx, type SpellScript } from "../../cardScripts.ts";
 import { battlefieldOf, cardData, isCreature } from "../../characteristics.ts";
 import { ask } from "../../effects.ts";
 import { createToken, log, playerName, tokenDef } from "../../ops.ts";
@@ -10,6 +10,16 @@ import { possibleTargets, type TargetSpec } from "../../targets.ts";
 import type { CardInstance, GameState, Target } from "../../types.ts";
 
 export const self = (_db: CardDb, _s: GameState, me: CardInstance, e: { iid?: string }) => e.iid === me.iid;
+
+/**
+ * Capacité déclenchée à modes (le mode est choisi en la mettant sur la pile) : sa résolution passe le mode choisi
+ * au choix `key` déjà écrit pour la carte (même effet que s'il avait été choisi à la résolution).
+ */
+export const modeVia = (key: string, data?: (ctx: EffectCtx) => Record<string, unknown>) => (ctx: EffectCtx) => {
+  const mode = ctx.item.data?.mode as number | undefined;
+  if (mode === undefined || mode < 0) return;
+  choiceHandler(key)?.(ctx.db, ctx.state, ctx.controller, { mode }, data?.(ctx) ?? {});
+};
 
 export function targetCard(t: Target | undefined): string | null {
   return t?.kind === "card" ? t.iid : null;

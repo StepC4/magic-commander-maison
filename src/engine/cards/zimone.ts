@@ -110,27 +110,22 @@ defineCard("Voracious Hydra", {
       label: "Arrive : double les marqueurs +1/+1, ou combat contre une créature que tu ne contrôles pas",
       event: "etb",
       condition: self,
-      resolve: ({ state, controller, source }) =>
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Voracious Hydra : choisis un mode.", modes: ["Double le nombre de marqueurs +1/+1 sur elle", "Elle combat une créature que tu ne contrôles pas"], key: "vorHydra", data: { iid: source?.iid } }),
+      modes: [
+        { name: "Doubler le nombre de marqueurs +1/+1 sur elle" },
+        { name: "Elle combat une créature ciblée que tu ne contrôles pas", targets: [{ kind: "creature", label: "Cible : une créature que tu ne contrôles pas", where: (state, _db, iid, src) => state.cards[iid]?.controller !== state.cards[src ?? ""]?.controller }] },
+      ],
+      resolve: ({ db, state, source, item, targets }) => {
+        const me = alive(state, source?.iid);
+        if (!me) return;
+        if (item.data?.mode === 0) {
+          const n = countersOf(me);
+          if (n > 0) addCounters(state, me.iid, "+1/+1", n);
+          log(state, `Voracious Hydra double ses marqueurs +1/+1.`);
+        } else if (item.data?.mode === 1 && targets[0]?.kind === "card") fight(db, state, me.iid, targets[0].iid);
+      },
     },
   ],
 });
-defineChoice("vorHydra", (db, state, player, answer, data) => {
-  const me = alive(state, data.iid as string);
-  if (!me) return;
-  if ((answer.mode ?? 0) === 0) {
-    const n = countersOf(me);
-    if (n > 0) addCounters(state, me.iid, "+1/+1", n);
-    log(state, `Voracious Hydra double ses marqueurs +1/+1.`);
-    return;
-  }
-  const options = targetOptions(db, state, { kind: "creatureOpponent", label: "" }, player, me.iid);
-  choose(state, player, "Voracious Hydra : contre quelle créature se bat-elle ?", options, 1, 1, "vorHydraFight", { iid: me.iid });
-});
-defineChoice("vorHydraFight", (db, state, _p, answer, data) => {
-  fight(db, state, data.iid as string, answer.iids?.[0]);
-});
-
 defineCard("Benevolent Hydra", {
   complete: true, // le marqueur de plus sur les autres créatures : géré par le moteur (ops.ts, extraCounters)
   etb: xCounters,

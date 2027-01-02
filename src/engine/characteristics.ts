@@ -37,6 +37,11 @@ export const FACE_DOWN_CARD: Card = {
   legal: { commander: true, duel: true },
 };
 
+
+/** Le nom d'un objet, pour les effets qui comparent des noms (Psychic Paper : le dernier nom choisi ; sinon le nom imprimé). */
+export function nameOf(db: CardDb, inst: CardInstance): string {
+  return inst.psychicName ?? cardData(db, inst).name;
+}
 export function cardData(db: CardDb, inst: CardInstance): Card {
   if (inst.faceDown) return FACE_DOWN_CARD;
   let card = inst.copied ?? inst.token ?? lookupCard(db, inst.name);

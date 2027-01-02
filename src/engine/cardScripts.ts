@@ -245,7 +245,23 @@ export interface TriggeredAbility {
   condition(db: CardDb, state: GameState, self: CardInstance, event: GameEvent): boolean;
   targets?: TargetSpec[];
   /** Capacité à modes (« choose one ») : le mode (et ses cibles) se choisit quand la capacité est mise sur la pile ; `resolve` lit `item.data.mode`. */
-  modes?: { name: string; targets?: TargetSpec[] }[];
+  modes?: {
+    name: string;
+    /** Cibles du mode ; une fonction pour des cibles qui dépendent de l'événement (« une créature que ce joueur contrôle »). */
+    targets?: TargetSpec[] | ((item: StackItem) => TargetSpec[]);
+    /** « Any number of target … » (Kairi) : autant de cibles que voulu, choisies en mettant la capacité sur la pile ; `check` refuse un ensemble (valeur de mana totale). */
+    anyTargets?: { spec: TargetSpec; prompt: string; check?(db: CardDb, state: GameState, iids: string[]): string | null };
+  }[];
+  /**
+   * Nombre de modes à choisir (par défaut exactement un) : « choose up to one » = 0 à 1, « choose two » = 2, « one or more » = 1 à n,
+   * « any number » = 0 à n, « one or both » = 1 à 2. Les modes choisis sont dans `item.data.modes` (ordre imprimé),
+   * leurs cibles mises bout à bout dans `targets` (voir `modeTargets`).
+   */
+  modeCount?: { min: number; max: number; /** Nombres de modes permis, s'ils ne se suivent pas (« you may choose two » : 0 ou 2). */ sizes?: number[] };
+  /** Vérifie les cibles ensemble (Shadrix Silverquill : chaque mode cible un joueur différent). */
+  checkTargets?(db: CardDb, state: GameState, targets: Target[]): string | null;
+  /** « Choose one that hasn't been chosen this turn » : les modes déjà choisis ce tour-ci pour cet objet ne sont plus proposés. */
+  modeOncePerTurn?: boolean;
   /** Se déclenche aussi quand la carte elle-même vient de quitter le champ de bataille. */
   fromGraveyard?: boolean;
   resolve(ctx: EffectCtx & { event: GameEvent }): void;
@@ -437,6 +453,8 @@ export interface CardScript {
   selfReduction?: (db: CardDb, state: GameState, player: number, inst: CardInstance) => number;
   /** Mana coloré retiré de son propre coût (Even the Score : {U}{U}{U} de moins). */
   selfColored?: (db: CardDb, state: GameState, player: number, inst: CardInstance) => ManaColor[];
+  /** « As this Equipment becomes attached to a creature » (Psychic Paper) : appelé chaque fois qu'il est attaché à un nouveau permanent, quelle que soit la façon. */
+  attached?: (db: CardDb, state: GameState, inst: CardInstance, host: CardInstance) => void;
   /** La créature vient d'être retournée face visible (Hooded Hydra : cinq marqueurs). */
   turnedUp?: (db: CardDb, state: GameState, inst: CardInstance) => void;
   /** Effets d'une aura sur la créature enchantée, synchronisés à chaque vérification des états (provocation, devient une créature…). */
@@ -478,6 +496,7 @@ export function scriptFor(db: CardDb, card: Card): CardScript {
     selfReduction: hand.selfReduction ?? compiled.selfReduction,
     selfColored: hand.selfColored ?? compiled.selfColored,
     turnedUp: hand.turnedUp ?? compiled.turnedUp,
+    attached: hand.attached,
     hostEffect: hand.hostEffect ?? compiled.hostEffect,
     complete: hand.complete ?? compiled.complete ?? false,
   };

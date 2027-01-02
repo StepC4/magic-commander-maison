@@ -15,6 +15,7 @@ import type { GameState, Target, Pending, Block, CardInstance, Attack, Action } 
 import { safe, permanentValue, cardValue, focus, opponentWeights } from "./evaluate.ts";
 import { hasComboPartner, comboPieceScore } from "./combos.ts";
 import { copyTargetChoice, scriptedChoice, revokerChoice, redirectChoice } from "./choices.ts";
+import { castNowCandidates } from "./candidates.ts";
 
 // ───────────────────────── Choix rapides (sans simulation) ─────────────────────────
 
@@ -543,6 +544,9 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
       if (p.key === "kyEndCombat") return [{ type: "choose", player: me, yes: s.activePlayer !== me }];
       if (p.key === "ozolithMove") return [{ type: "choose", player: me, yes: ozolithWantsMove(s, me, p.data) }];
       return [{ type: "choose", player: me, yes: true }];
+    case "castNow":
+      // Lancer la carte si on peut la payer (les essais de pendingCandidates comparent avec le refus).
+      return castNowCandidates(db, s, me, p.iid)[0] ?? [{ type: "choose", player: me, yes: false }];
     case "chooseMode":
       return (
         safe(() => sliverTypeChoice(db, s, p), null) ??

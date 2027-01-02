@@ -13,7 +13,8 @@ import { getCard } from "./actions.ts";
 import { cleanupDiscards, beginTurn } from "./turns.ts";
 import { applyEtbRules, askYesNo } from "./lands.ts";
 import { autoPay } from "./costs.ts";
-import { putOnStack, copySpell } from "./stack.ts";
+import { putOnStack, copySpell, castSpell } from "./stack.ts";
+import { tapForMana } from "./lands.ts";
 import { declareAttackers, declareBlockers, assignDamage } from "./combat.ts";
 import { offerNewTargets } from "./copies.ts";
 
@@ -115,6 +116,30 @@ export function handlePending(db: CardDb, state: GameState, action: Action) {
         return;
       }
       break;
+    case "castNow":
+      // Capacités de mana : permises pendant qu'on lance le sort.
+      if (action.type === "tapForMana" && action.player === pending.player) {
+        tapForMana(db, state, action.player, action.iid, action.color, action.mix);
+        return;
+      }
+      if (action.type === "cast" && action.iid === pending.iid && action.player === pending.player) {
+        state.pending = null;
+        state.payingCost = true;
+        try {
+          castSpell(db, state, action.player, action.iid, action.x ?? 0, action.targets ?? [], action.mode, action.costChoices, action.phyLife);
+        } finally {
+          delete state.payingCost;
+        }
+        return;
+      }
+      if (action.type === "choose" && !action.yes) {
+        state.pending = null;
+        const rc = state.resolutionCast;
+        delete state.resolutionCast;
+        if (rc?.key) choiceHandler(rc.key)?.(db, state, pending.player, { yes: false }, rc.data ?? {});
+        return;
+      }
+      break;
     case "triggerTargets":
       if (action.type === "choose") {
         const ability = abilityOf(db, state, pending.item);
@@ -123,6 +148,8 @@ export function handlePending(db: CardDb, state: GameState, action: Action) {
         ability.targets.forEach((spec, i) => {
           if (!isValidTarget(state, db, spec, targets[i], pending.item.controller, pending.item.source)) throw new RuleError(`Cible invalide : ${spec.label}`);
         });
+        const problem = ability.checkTargets?.(db, state, targets);
+        if (problem) throw new RuleError(problem);
         state.pending = null;
         pushTrigger(state, { ...pending.item, targets, label: `${pending.item.label} → ${targets.map((t) => describeTarget(state, t)).join(", ")}` });
         flushTriggers(db, state);

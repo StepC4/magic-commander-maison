@@ -3,6 +3,7 @@
 // - cardScripts.ts : hostEffect (effet d'une aura sur la créature enchantée : provocation, « devient », perd ses capacités),
 //   synchronisé dans game/stateBased.ts (syncHostEffects) ; mots-clés d'une capacité statique calculés (protection de la couleur choisie) ;
 // - Eriette (ne peut pas attaquer), Delney (blocage, déclenchement en plus), Serra's Sanctum, mana de Codsworth réservé aux Auras/Équipements.
+import { chosenModes } from "../events.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, isEnchantment, isInstant, isLand, isLegendary, power } from "../characteristics.ts";
@@ -883,6 +884,9 @@ defineChoice("ardennAttach", (db, state, _p, answer, data) => {
   }
 });
 
+const SHADRIX_MODES = ["Un joueur ciblé crée un Encrier 2/1 blanc et noir avec le vol", "Un joueur ciblé pioche une carte et perd 1 PV", "Un joueur ciblé met un marqueur +1/+1 sur chaque créature qu'il contrôle"];
+const INKLING = tokenDef("Inkling", "Token Creature — Inkling", 2, 1, ["W", "B"], ["Flying"]);
+defineCard("Inkling", { complete: true });
 defineCard("Shadrix Silverquill", {
   complete: true,
   triggered: [
@@ -890,41 +894,18 @@ defineCard("Shadrix Silverquill", {
       label: "Début du combat de ton tour : tu peux choisir deux modes, chacun ciblant un joueur différent",
       event: "beginCombat",
       condition: (_db, _s, me, e) => e.player === me.controller,
-      resolve: ({ state, controller }) => {
-        const players = state.players.filter((p) => !p.lost).map((p) => p.id);
-        if (players.length < 2) return;
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Shadrix Silverquill : choisis le premier mode (un joueur crée un Encrier 2/1 volant / pioche et perd 1 PV / marqueur +1/+1 sur chaque créature).", modes: [...SHADRIX_MODES, "Aucun"], key: "shadrixMode1", data: {} });
+      // « You may choose two » : deux modes ou aucun, choisis en mettant la capacité sur la pile, avec leurs cibles.
+      modes: SHADRIX_MODES.map((name) => ({ name, targets: [{ kind: "player" as const, label: `Cible : ${name.replace("Un joueur ciblé", "le joueur qui")}` }] })),
+      modeCount: { min: 0, max: 2, sizes: [0, 2] },
+      checkTargets: (_db, _s, targets) => (targets.length === 2 && targets[0].kind === "player" && targets[1].kind === "player" && targets[0].player === targets[1].player ? "Chaque mode doit cibler un joueur différent." : null),
+      resolve: ({ db, state, item, targets }) => {
+        chosenModes(item).forEach((m, i) => {
+          const t = targets[i];
+          if (t?.kind === "player" && !state.players[t.player]?.lost) shadrixApply(db, state, m, t.player);
+        });
       },
     },
   ],
-});
-const SHADRIX_MODES = ["Un joueur crée un Encrier 2/1 blanc et noir avec le vol", "Un joueur pioche une carte et perd 1 PV", "Un joueur met un marqueur +1/+1 sur chaque créature qu'il contrôle"];
-const INKLING = tokenDef("Inkling", "Token Creature — Inkling", 2, 1, ["W", "B"], ["Flying"]);
-defineCard("Inkling", { complete: true });
-defineChoice("shadrixMode1", (_db, state, player, answer) => {
-  const m = answer.mode ?? 3;
-  if (m >= 3) return;
-  const options = state.players.filter((p) => !p.lost).map((p) => p.id);
-  ask(state, { kind: "chooseMode", player, prompt: `Shadrix : quel joueur pour « ${SHADRIX_MODES[m]} » ?`, modes: options.map((o) => playerName(state, o)), key: "shadrixTarget1", data: { m, options } });
-});
-defineChoice("shadrixTarget1", (db, state, player, answer, data) => {
-  const options = data.options as number[];
-  const first = options[answer.mode ?? 0];
-  shadrixApply(db, state, data.m as number, first);
-  const left = options.filter((o) => o !== first);
-  const modes = SHADRIX_MODES.map((m, i) => ({ m, i })).filter((x) => x.i !== (data.m as number));
-  if (!left.length) return;
-  ask(state, { kind: "chooseMode", player, prompt: "Shadrix Silverquill : choisis le second mode (un joueur différent).", modes: [...modes.map((x) => x.m), "Aucun"], key: "shadrixMode2", data: { first, modes: modes.map((x) => x.i), left } });
-});
-defineChoice("shadrixMode2", (_db, state, player, answer, data) => {
-  const idx = (data.modes as number[])[answer.mode ?? 99];
-  if (idx === undefined) return;
-  const left = data.left as number[];
-  ask(state, { kind: "chooseMode", player, prompt: `Shadrix : quel joueur pour « ${SHADRIX_MODES[idx]} » ?`, modes: left.map((o) => playerName(state, o)), key: "shadrixTarget2", data: { m: idx, left } });
-});
-defineChoice("shadrixTarget2", (db, state, _p, answer, data) => {
-  const who = (data.left as number[])[answer.mode ?? 0];
-  if (who !== undefined) shadrixApply(db, state, data.m as number, who);
 });
 function shadrixApply(db: CardDb, state: GameState, mode: number, who: number) {
   if (mode === 0) make(state, who, INKLING, 1);

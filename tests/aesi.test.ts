@@ -1,3 +1,4 @@
+import { aiDecide } from "../src/engine/ai.ts";
 import { describe, expect, it } from "vitest";
 import "../src/engine/cards/aesi.ts";
 import { cardData, hasKeyword, isCreature, isLand, power, toughness } from "../src/engine/characteristics.ts";
@@ -478,17 +479,66 @@ describe("deck Aesi", () => {
     expect(s.cards[foe].tapped).toBe(false);
   });
 
-  it("Conduit of Worlds : lance un permanent du cimetière, plus d'autre sort ce tour-ci", () => {
+  it("Conduit of Worlds : le permanent se lance pendant la résolution, puis plus d'autre sort ce tour-ci", () => {
     let s = ready();
     lands(s, 2);
     const conduit = take(s, 0, "Conduit of Worlds", "battlefield");
     const dead = take(s, 0, "Jaddi Offshoot", "graveyard");
-    const land = take(s, 0, "Forest", "graveyard");
-    s = activate(s, conduit, "{T}", [dead]);
-    expect(s.cards[dead].playable?.player).toBe(0);
+    const other = take(s, 0, "Sakura-Tribe Elder", "hand");
+    s = untilChoice(act(s, { type: "activate", player: 0, iid: conduit, ability: ab(s, conduit, "{T}"), targets: [{ kind: "card", iid: dead }], x: 0 } as never));
+    // La capacité est en train de se résoudre : on lance la carte tout de suite (pas « plus tard dans le tour »).
+    expect(s.pending?.kind).toBe("castNow");
+    expect(s.stack).toHaveLength(0);
+    expect(s.cards[dead].playable).toBeUndefined();
+    s.players[0].manaPool.G = 1;
+    s = act(s, { type: "cast", player: 0, iid: dead, x: 0, targets: [] } as never);
+    expect(s.pending).toBeNull();
+    expect(s.cards[dead].zone).toBe("stack");
     expect(s.players[0].castLimit?.n).toBe(1);
-    expect(s.players[0].castLimit?.only).toBe(dead); // avant de lancer la carte choisie, aucun autre sort
-    void land;
+    s = settle(s);
+    expect(s.cards[dead].zone).toBe("battlefield");
+    // « You can't cast additional spells this turn. »
+    s.players[0].manaPool.G = 2;
+    expect(() => act(s, { type: "cast", player: 0, iid: other, x: 0, targets: [] } as never)).toThrow();
+    delete s.players[0].castLimit; // contrôle : sans la limite, ce sort se lance bien
+    expect(act(s, { type: "cast", player: 0, iid: other, x: 0, targets: [] } as never).cards[other].zone).toBe("stack");
+  });
+
+  it("Conduit of Worlds : l'ordinateur paie et lance la carte pendant la résolution", () => {
+    let s = ready();
+    lands(s, 2);
+    const conduit = take(s, 0, "Conduit of Worlds", "battlefield");
+    const dead = take(s, 0, "Jaddi Offshoot", "graveyard");
+    s = untilChoice(act(s, { type: "activate", player: 0, iid: conduit, ability: ab(s, conduit, "{T}"), targets: [{ kind: "card", iid: dead }], x: 0 } as never));
+    expect(s.pending?.kind).toBe("castNow");
+    const actions = aiDecide(cards, s, 0, { budgetMs: 300 });
+    for (const a of actions) s = act(s, a);
+    expect(s.cards[dead].zone).toBe("stack");
+  });
+
+  it("Conduit of Worlds : refuser de lancer la carte ne limite pas les sorts ; impossible si un sort a déjà été lancé", () => {
+    let s = ready();
+    lands(s, 2);
+    const conduit = take(s, 0, "Conduit of Worlds", "battlefield");
+    const dead = take(s, 0, "Jaddi Offshoot", "graveyard");
+    s = untilChoice(act(s, { type: "activate", player: 0, iid: conduit, ability: ab(s, conduit, "{T}"), targets: [{ kind: "card", iid: dead }], x: 0 } as never));
+    expect(s.pending?.kind).toBe("castNow");
+    // Pas de mana : le lancement est refusé, la question reste posée.
+    expect(() => act(s, { type: "cast", player: 0, iid: dead, x: 0, targets: [] } as never)).toThrow();
+    s = act(s, { type: "choose", player: 0, yes: false } as never);
+    expect(s.pending).toBeNull();
+    expect(s.cards[dead].zone).toBe("graveyard");
+    expect(s.players[0].castLimit).toBeUndefined();
+    expect(s.resolutionCast).toBeUndefined();
+    // Un sort déjà lancé ce tour-ci : rien ne se passe.
+    let t = ready();
+    lands(t, 2);
+    const c2 = take(t, 0, "Conduit of Worlds", "battlefield");
+    const d2 = take(t, 0, "Jaddi Offshoot", "graveyard");
+    t.players[0].spellsCast = 1;
+    t = untilChoice(act(t, { type: "activate", player: 0, iid: c2, ability: ab(t, c2, "{T}"), targets: [{ kind: "card", iid: d2 }], x: 0 } as never));
+    expect(t.pending).toBeNull();
+    expect(t.cards[d2].zone).toBe("graveyard");
   });
 
   it("Multani revient dans la main en renvoyant deux terrains", () => {

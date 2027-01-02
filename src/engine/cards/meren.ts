@@ -235,11 +235,14 @@ defineCard("Junji, the Midnight Sky", {
       event: "dies",
       fromGraveyard: true,
       condition: meDies,
-      resolve: ({ db, state, controller }) => {
-        const creatures = junjiTargets(db, state);
-        const modes = ["Chaque adversaire se défausse de deux cartes et perd 2 PV", "Réanimer une créature non-Dragon d'un cimetière (tu perds 2 PV)"];
-        if (!creatures.length) modes.pop();
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Junji : choisis un effet.", modes, key: "junjiMode", data: {} });
+      modes: [
+        { name: "Chaque adversaire se défausse de deux cartes et perd 2 PV" },
+        { name: "Mettre sous ton contrôle une carte de créature non-Dragon ciblée d'un cimetière (tu perds 2 PV)", targets: [{ kind: "graveyardCard", label: "Cible : une carte de créature non-Dragon dans un cimetière", where: (state, db, iid) => junjiTargets(db, state).includes(iid) }] },
+      ],
+      resolve: ({ db, state, controller, item, targets }) => {
+        if (item.data?.mode === 0) return junjiDiscard(state, inOrder(state, controller).filter((p) => isOpponent(state, controller, p)));
+        const iid = targetCard(targets[0]);
+        if (item.data?.mode === 1 && iid && reanimate(db, state, iid, controller)) loseLife(state, controller, 2);
       },
     },
   ],
@@ -258,14 +261,6 @@ defineChoice("junjiDiscard", (_db, state, _p, answer, d) => {
   for (const i of answer.iids ?? []) moveCard(state, i, "graveyard");
   junjiDiscard(state, d.others as number[]);
 });
-defineChoice("junjiMode", (db, state, player, answer) => {
-  if ((answer.mode ?? 0) === 0) return junjiDiscard(state, inOrder(state, player).filter((p) => isOpponent(state, player, p)));
-  choose(state, player, "Junji : quelle créature non-Dragon réanimer ?", junjiTargets(db, state), 1, 1, "junjiBack");
-});
-defineChoice("junjiBack", (db, state, player, answer) => {
-  if (reanimate(db, state, answer.iids?.[0], player)) loseLife(state, player, 2);
-});
-
 defineCard("Kokusho, the Evening Star", {
   complete: true,
   triggered: [

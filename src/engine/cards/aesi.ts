@@ -334,18 +334,19 @@ defineCard("Conduit of Worlds", {
         const c = iid ? state.cards[iid] : undefined;
         if (!c || c.zone !== "graveyard") return;
         if (state.players[controller].spellsCast > 0) return log(state, "Conduit of Worlds : un sort a déjà été lancé ce tour-ci.");
-        askYesNo(state, controller, `Conduit of Worlds : lancer ${c.name} depuis ton cimetière ce tour-ci ? (si tu la lances, tu ne pourras plus lancer d'autre sort ce tour-ci ; sinon rien ne change)`, "aesiConduit", { iid });
+        // « You may cast that card » : le sort se lance tout de suite, pendant la résolution (608.2g), en payant son coût.
+        state.resolutionCast = { iid: c.iid, player: controller, turn: state.turn, key: "aesiConduit" };
+        ask(state, { kind: "castNow", player: controller, iid: c.iid, prompt: `Conduit of Worlds : lancer ${c.name} depuis ton cimetière maintenant, en payant son coût ? (si tu le fais, tu ne pourras plus lancer d'autre sort ce tour-ci)` });
       },
     },
   ],
 });
-defineChoice("aesiConduit", (_db, state, player, answer, data) => {
-  const c = state.cards[data.iid as string];
-  if (!answer.yes || !c || c.zone !== "graveyard") return;
-  c.playable = { player, until: state.turn, spellOnly: true };
+defineChoice("aesiConduit", (_db, state, player, answer) => {
+  if (!answer.yes) return;
+  // « If you do, you can't cast additional spells this turn. »
   const p = state.players[player];
-  p.castLimit = { turn: state.turn, n: p.spellsCast + 1, only: c.iid };
-  log(state, `${playerName(state, player)} pourra lancer ${c.name} depuis son cimetière ce tour-ci.`);
+  p.castLimit = { turn: state.turn, n: p.spellsCast };
+  log(state, `${playerName(state, player)} ne peut plus lancer d'autre sort ce tour-ci.`);
 });
 
 // Thaumatic Compass // Spires of Orazca : se transforme en terrain à la fin du tour de son contrôleur avec sept terrains.

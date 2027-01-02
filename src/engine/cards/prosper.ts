@@ -1,6 +1,7 @@
 // Cartes du deck « Prosper, Tome-Bound » (bracket 3, Archidekt) : exil jouable, Trésors, sacrifices.
 // Règles ajoutées au moteur : landPlayed avec la zone d'origine, coût en énergie, Uba Mask et Urabrask (ops.ts),
 // mana réservé aux sorts lancés depuis l'exil (lands.ts), Trésors dépensés pour Kalain (stack.ts).
+import { modeVia } from "./lib/base.ts";
 import { defineCard, defineChoice, type AltCost, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isEnchantment, isLand, isPlaneswalker } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
@@ -71,8 +72,8 @@ defineCard("Atsushi, the Blazing Sky", {
       event: "dies",
       fromGraveyard: true,
       condition: self,
-      resolve: ({ state, controller }) =>
-        ask(state, { kind: "chooseMode", player: controller, prompt: "Atsushi : choisis un effet.", modes: ["Exiler les deux cartes du dessus (jouables jusqu'à la fin de ton prochain tour)", "Créer trois Trésors"], key: "prAtsushi", data: {} }),
+      modes: [{ name: "Exiler les deux cartes du dessus (jouables jusqu'à la fin de ton prochain tour)" }, { name: "Créer trois Trésors" }],
+      resolve: modeVia("prAtsushi"),
     },
   ],
 });

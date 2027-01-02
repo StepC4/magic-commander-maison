@@ -430,13 +430,16 @@ defineCard("Deceiver Exarch", {
       label: "Dégager un de tes permanents, ou engager un permanent adverse",
       event: "etb",
       condition: self,
-      targets: [{ kind: "permanent", label: "Cible : un de tes permanents (dégagé) ou un permanent adverse (engagé)" }],
-      resolve: ({ state, controller, targets }) => {
+      modes: [
+        { name: "Dégager un permanent ciblé que tu contrôles", targets: [{ kind: "permanentYouControl", label: "Cible : un permanent que tu contrôles" }] },
+        { name: "Engager un permanent ciblé qu'un adversaire contrôle", targets: [{ kind: "permanentOpponent", label: "Cible : un permanent qu'un adversaire contrôle" }] },
+      ],
+      resolve: ({ state, item, targets }) => {
         const t = alive(state, targetCard(targets[0]));
         if (!t) return;
-        if (t.controller === controller) untap(state, t);
+        if (item.data?.mode === 0) untap(state, t);
         else tap(state, t);
-        log(state, `${t.name} est ${t.controller === controller ? "dégagé" : "engagé"}.`);
+        log(state, `${t.name} est ${item.data?.mode === 0 ? "dégagé" : "engagé"}.`);
       },
     },
   ],

@@ -370,6 +370,20 @@ export function castCandidates(db: CardDb, s: GameState, me: number, instantOnly
   return out;
 }
 
+/** Lancer une carte pendant la résolution d'une capacité (Conduit of Worlds) : les façons de la payer et de la cibler, la plus grosse valeur de X. */
+export function castNowCandidates(db: CardDb, s: GameState, me: number, iid: string): Action[][] {
+  const inst = s.cards[iid];
+  if (!inst || !safe(() => canCastNow(db, s, me, inst), false)) return [];
+  const cost = safe(() => spellManaCost(db, inst), "");
+  const hasX = safe(() => parseCost(cost).x > 0, false);
+  const x = hasX ? maxX(db, s, me, iid) : 0;
+  if (hasX && x <= 0) return [];
+  const taps = planAutoTap(db, s, me, iid, x)?.map((m): Action => ({ type: "tapForMana", player: me, iid: m.iid, color: m.color }));
+  if (!taps) return [];
+  const specs = safe(() => stackItemSpecs(db, s, { id: "", iid, name: "", controller: me, targets: [], x, label: "" }), [] as TargetSpec[]);
+  return targetOptions(db, s, me, specs, iid).map((targets) => [...taps, { type: "cast", player: me, iid, x, targets }]);
+}
+
 /** Capacité d'un terrain qui le transforme lui-même en créature (Mishra's Factory, Inkmoth Nexus, Mutavault…). */
 function landAnimation(db: CardDb, s: GameState, inst: CardInstance, label: string): boolean {
   if (inst.zone !== "battlefield" || !/devient (un|une) /.test(label) || /un terrain|une de tes|une autre|un permanent|une créature devient|copie/.test(label)) return false;

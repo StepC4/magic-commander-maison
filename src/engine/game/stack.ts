@@ -1,7 +1,7 @@
 // Moteur : lancement des sorts, copies, pile et résolution.
 import { type CardDb, lookupCard } from "../../shared/cards.ts";
 import { entryLoyalty } from "../ops.ts";
-import { scriptFor, defineChoice, type EffectCtx, type TriggeredAbility } from "../cardScripts.ts";
+import { scriptFor, choiceHandler, defineChoice, type EffectCtx, type TriggeredAbility } from "../cardScripts.ts";
 import { ask } from "../effects.ts";
 import { isPhyrexianCard, power, toughness, cardData, hasCreatureType, abilitiesLost, isCreature, grantsFor, subtypes, cardHasType, isInstant, isSorcery, isLand, isSliverCard, battlefieldOf, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
 import { emit, abilityByKey, withMode } from "../events.ts";
@@ -230,6 +230,12 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   }
   putOnStack(db, state, player, inst, x, targets, mode, `${tax ? ` (taxe de commandant : ${tax})` : ""}${lifePaid ? ` en payant ${lifePaid} PV` : ""}`);
   const item = state.stack[state.stack.length - 1];
+  // Lancé pendant la résolution d'une capacité (Conduit of Worlds) : la capacité reprend (« si tu le fais… »).
+  const during = state.resolutionCast?.iid === iid ? state.resolutionCast : undefined;
+  if (during) {
+    delete state.resolutionCast;
+    if (during.key) choiceHandler(during.key)?.(db, state, player, { yes: true }, during.data ?? {});
+  }
   if (haste) item.data = { ...item.data, haste: true };
   if (plan) item.data = { ...item.data, ...plan.data };
   if (lifePaid) item.data = { ...item.data, phyLife: lifePaid };

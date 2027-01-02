@@ -2,6 +2,8 @@
 // Règles ajoutées au moteur pour ces cartes : évocation donnée par Ashling (costs.ts), double cascade et capacités
 // doublées par Yarok / Twinflame Travelers, « Not Dead After All » et Subterfuge (events.ts), marqueurs bouclier
 // (ops.ts), terrains éveillés (characteristics.ts), mana réservé aux Élémentaux (lands.ts).
+import { chosenModes, modeTargets } from "../events.ts";
+import { isValidTarget } from "../targets.ts";
 import type { CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, defineKeywordAbility, type ActivatedAbility, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isEnchantment, isLand, power, toughness } from "../characteristics.ts";
@@ -9,7 +11,7 @@ import { ask, grantUntilEndOfTurn, pump, searchLibrary } from "../effects.ts";
 import { askYesNo, autoPay } from "../game.ts";
 import { addCounters, dealDamage, destroy, drawCards, gainLife, log, loseLife, mill, moveCard, opponents, playerName, random, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import { isActive } from "../teams.ts";
-import type { CardInstance, GameState, ManaColor } from "../types.ts";
+import type { CardInstance, GameState, ManaColor, Target } from "../types.ts";
 import { alive, choose, delay, make, self, spell, targetCard } from "./lib/base.ts";
 import { copyTokens } from "./lib/actions.ts";
 import { equip, putOnto } from "./lib/keywords.ts";
@@ -1050,34 +1052,39 @@ defineChoice("asAwaken", (_db, state, _p, answer) => {
 // Titan of Industry : deux modes différents choisis à l'arrivée.
 const TITAN_MODES = ["Détruire un artefact ou un enchantement", "Un joueur gagne 5 PV", "Un jeton Guerrier Rhinocéros 4/4", "Un marqueur bouclier sur une de tes créatures"];
 const RHINO = tokenDef("Rhino Warrior", "Token Creature — Rhino Warrior", 4, 4, ["G"]);
-function titanAsk(state: GameState, player: number, picked: number[]) {
-  const left = TITAN_MODES.map((_, i) => i).filter((i) => !picked.includes(i));
-  ask(state, { kind: "chooseMode", player, prompt: `Titan of Industry : mode ${picked.length + 1} sur 2`, modes: left.map((i) => TITAN_MODES[i]), key: "asTitan", data: { picked, left } });
-}
-defineChoice("asTitan", (db, state, player, answer, data) => {
-  const picked = [...(data.picked as number[]), (data.left as number[])[answer.mode ?? 0]];
-  if (picked.length < 2) return titanAsk(state, player, picked);
-  for (const m of picked.sort()) {
-    if (m === 0) {
-      const opts = state.battlefield.filter((i) => isArtifact(cardData(db, state.cards[i])) || isEnchantment(cardData(db, state.cards[i])));
-      choose(state, player, "Titan : détruire quoi ?", opts, 1, 1, "asTitanDestroy");
-    } else if (m === 1) {
-      const alivePlayers = state.players.filter((p) => !p.lost);
-      ask(state, { kind: "chooseMode", player, prompt: "Titan : qui gagne 5 PV ?", modes: alivePlayers.map((p) => p.name), key: "asTitanLife", data: { ids: alivePlayers.map((p) => p.id) } });
-    } else if (m === 2) make(state, player, RHINO);
-    else choose(state, player, "Titan : marqueur bouclier sur quelle créature ?", creatures(db, state, player).map((i) => i.iid), 1, 1, "asTitanShield");
-  }
-});
-defineChoice("asTitanDestroy", (db, state, _p, answer) => {
-  if (answer.iids?.[0]) destroy(state, db, answer.iids[0]);
-});
-defineChoice("asTitanLife", (_db, state, _p, answer, data) => void gainLife(state, (data.ids as number[])[answer.mode ?? 0], 5));
 defineChoice("asTitanShield", (_db, state, _p, answer) => {
   if (answer.iids?.[0]) addCounters(state, answer.iids[0], "shield", 1);
 });
 defineCard("Titan of Industry", {
   complete: true,
-  triggered: [{ label: "Arrive : choisis deux modes", event: "etb", condition: self, resolve: ({ state, controller }) => titanAsk(state, controller, []) }],
+  triggered: [
+    {
+      label: "Arrive : choisis deux modes",
+      event: "etb",
+      condition: self,
+      modes: [
+        { name: TITAN_MODES[0], targets: [{ kind: "artifactOrEnchantment", label: "Cible : un artefact ou un enchantement à détruire" }] },
+        { name: TITAN_MODES[1], targets: [{ kind: "player", label: "Cible : un joueur qui gagne 5 PV" }] },
+        { name: TITAN_MODES[2] },
+        { name: TITAN_MODES[3] },
+      ],
+      modeCount: { min: 2, max: 2 },
+      resolve: ({ db, state, controller, source, item, targets }) => {
+        const ok = (t: Target | undefined, kind: "artifactOrEnchantment" | "player") => !!t && isValidTarget(state, db, { kind, label: "" }, t, controller, source?.iid);
+        // Chaque mode dans l'ordre imprimé ; une cible devenue illégale annule seulement son mode.
+        for (const m of chosenModes(item)) {
+          const t = modeTargets(db, state, item, targets, m)?.[0];
+          if (m === 0 && ok(t, "artifactOrEnchantment") && t?.kind === "card") destroy(state, db, t.iid);
+          else if (m === 1 && ok(t, "player") && t?.kind === "player") gainLife(state, t.player, 5);
+          else if (m === 2) make(state, controller, RHINO);
+          else if (m === 3) {
+            const mine = creatures(db, state, controller).map((i) => i.iid);
+            if (mine.length) choose(state, controller, "Titan : marqueur bouclier sur quelle créature ?", mine, 1, 1, "asTitanShield");
+          }
+        }
+      },
+    },
+  ],
 });
 
 defineCard("Temur Battlecrier", {

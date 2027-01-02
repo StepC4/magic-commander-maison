@@ -229,6 +229,7 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   delete inst.suppressedBy;
   delete inst.chosenName;
   delete inst.psychic;
+  delete inst.attachSeen;
   delete inst.psychicName;
   delete inst.psychicType;
   delete inst.frozen;

@@ -73,8 +73,11 @@ describe("deck Ashling", () => {
     const titan = take(s, 0, "Titan of Industry", "hand");
     mana(s, { G: 7 });
     s = untilChoice(cast(s, titan));
-    s = untilChoice(answer(s, { mode: 2 }));
-    s = untilChoice(answer(s, { mode: 2 }));
+    // Les deux modes se choisissent ensemble en mettant la capacité sur la pile (combinaisons dans l'ordre imprimé).
+    expect(s.pending?.kind).toBe("chooseMode");
+    const modes = (s.pending as { modes: string[] }).modes;
+    expect(modes).toHaveLength(3); // aucun artefact ni enchantement : le mode « détruire » ne peut pas être choisi
+    s = untilChoice(answer(s, { mode: modes.findIndex((m) => m.startsWith("Un jeton Guerrier") && m.includes("bouclier")) }));
     s = untilChoice(answer(s, { iids: [titan] }));
     s = settle(s);
     expect(named(s, 0, "Rhino Warrior").length).toBe(1);
