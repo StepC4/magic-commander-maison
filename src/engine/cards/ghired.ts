@@ -290,16 +290,18 @@ defineCard("Krosan Verge", {
   etb: { tapped: true },
   activated: [
     {
-      label: "{2}, {T}, sacrifie : cherche une Forêt et une Plaine (arrivent engagées)",
+      label: "{2}, {T}, sacrifie : cherche une carte Forêt et une carte Plaine (elles arrivent engagées), puis mélange",
       cost: { mana: "{2}", tap: true, sacrificeSelf: true },
       resolve: ({ db, state, controller }) =>
-        searchLibrary(db, state, controller, (c) => isLand(c) && c.typeLine.includes("Forest"), { to: "battlefield", tapped: true, prompt: "Krosan Verge : choisis une carte Forêt (engagée).", then: { key: "ghVergePlains", data: {} } }),
+        searchLibrary(db, state, controller, () => false, {
+          to: "battlefield",
+          tapped: true,
+          prompt: "Krosan Verge : choisis une carte Forêt et une carte Plaine (engagées).",
+          slots: [(c) => c.typeLine.includes("Forest"), (c) => c.typeLine.includes("Plains")],
+        }),
     },
   ],
 });
-defineChoice("ghVergePlains", (db, state, player) =>
-  searchLibrary(db, state, player, (c) => isLand(c) && c.typeLine.includes("Plains"), { to: "battlefield", tapped: true, prompt: "Krosan Verge : choisis une carte Plaine (engagée)." }),
-);
 
 // ───────────────────────── Épées ─────────────────────────
 

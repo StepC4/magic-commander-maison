@@ -2,8 +2,6 @@
 // Règles ajoutées au moteur : Murkfiend Liege (dégagement des créatures vertes/bleues pendant l'étape de dégagement des
 // autres joueurs : game/turns.ts), Druid Class (terrain supplémentaire seulement au niveau 2 : game/lands.ts ; terrain
 // créature « force et endurance = nombre de terrains » : CardInstance.landsPT, characteristics.ts).
-// Approximations : Conduit of Worlds (le sort est lancé plus tard dans le tour ; après l'accord, un seul sort ce tour-ci),
-// Quandrix Command et Retreat to Coralhelm choisissent leurs cartes / cibles à la résolution.
 import type { CardDb } from "../../shared/cards.ts";
 import { defineCard, defineChoice, type ActivatedAbility, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasLandType, isArtifact, isCreature, isEnchantment, isInstant, isLand, isLegendary, isSorcery } from "../characteristics.ts";
@@ -12,7 +10,7 @@ import { askYesNo, counterItem } from "../game.ts";
 import { addCounters, destroy, drawCards, gainLife, log, mill, moveCard, playerName, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, make, self, spell, targetCard, targetOptions } from "./lib/base.ts";
-import { counterUnlessPays, modalSpell, targetSpellItem } from "./lib/common.ts";
+import { counterUnlessPays, modalSpell, targetSpellItem, type Mode } from "./lib/common.ts";
 import { equip, levelUp, classLevel, putOnto, unearth } from "./lib/keywords.ts";
 import { reanimate } from "./lib/zones.ts";
 import { scry } from "./lib/library.ts";
@@ -336,7 +334,7 @@ defineCard("Conduit of Worlds", {
         const c = iid ? state.cards[iid] : undefined;
         if (!c || c.zone !== "graveyard") return;
         if (state.players[controller].spellsCast > 0) return log(state, "Conduit of Worlds : un sort a déjà été lancé ce tour-ci.");
-        askYesNo(state, controller, `Conduit of Worlds : lancer ${c.name} depuis ton cimetière ce tour-ci ? (tu ne pourras plus lancer d'autre sort ce tour-ci)`, "aesiConduit", { iid });
+        askYesNo(state, controller, `Conduit of Worlds : lancer ${c.name} depuis ton cimetière ce tour-ci ? (si tu la lances, tu ne pourras plus lancer d'autre sort ce tour-ci ; sinon rien ne change)`, "aesiConduit", { iid });
       },
     },
   ],
@@ -346,7 +344,7 @@ defineChoice("aesiConduit", (_db, state, player, answer, data) => {
   if (!answer.yes || !c || c.zone !== "graveyard") return;
   c.playable = { player, until: state.turn, spellOnly: true };
   const p = state.players[player];
-  p.castLimit = { turn: state.turn, n: p.spellsCast + 1 };
+  p.castLimit = { turn: state.turn, n: p.spellsCast + 1, only: c.iid };
   log(state, `${playerName(state, player)} pourra lancer ${c.name} depuis son cimetière ce tour-ci.`);
 });
 
@@ -426,24 +424,25 @@ defineCard("Overburden", {
 defineCard("Retreat to Coralhelm", {
   complete: true,
   triggered: [
-    landfall("choisis : engager ou dégager une créature, ou regarder 1", ({ state, controller }) =>
-      ask(state, { kind: "chooseMode", player: controller, prompt: "Retreat to Coralhelm : que faire ?", modes: ["Engager ou dégager une créature cible", "Regarder 1"], key: "aesiCoralhelm", data: {} }),
-    ),
+    {
+      ...landfall("mode au choix", ({ state, controller, item, targets }) => {
+        if (item.data?.mode === 1) return scry(state, controller, 1);
+        const iid = targetCard(targets[0]);
+        if (!alive(state, iid)) return;
+        ask(state, { kind: "chooseMode", player: controller, prompt: `Retreat to Coralhelm : ${state.cards[iid!].name} ?`, modes: ["Engager", "Dégager", "Ne rien faire"], key: "aesiCoralhelmTap", data: { iid } });
+      }),
+      // Le mode et la créature ciblée se choisissent quand la capacité est mise sur la pile (events.ts : ability.modes).
+      modes: [
+        { name: "Tu peux engager ou dégager une créature cible", targets: [{ kind: "creature", label: "Cible : une créature" }] },
+        { name: "Regarder 1" },
+      ],
+    },
   ],
-});
-defineChoice("aesiCoralhelm", (db, state, player, answer) => {
-  if (answer.mode === 1) return scry(state, player, 1);
-  const legal = targetOptions(db, state, { kind: "creature", label: "une créature" }, player);
-  choose(state, player, "Retreat to Coralhelm : quelle créature engager ou dégager ? (aucune = non)", legal, 0, 1, "aesiCoralhelmTarget");
-});
-defineChoice("aesiCoralhelmTarget", (_db, state, player, answer) => {
-  const iid = answer.iids?.[0];
-  if (!alive(state, iid)) return;
-  ask(state, { kind: "chooseMode", player, prompt: `${state.cards[iid!].name} : engager ou dégager ?`, modes: ["Engager", "Dégager"], key: "aesiCoralhelmTap", data: { iid } });
 });
 defineChoice("aesiCoralhelmTap", (_db, state, _player, answer, data) => {
   const c = alive(state, data.iid as string);
   if (!c) return;
+  if (answer.mode === 2) return;
   c.tapped = answer.mode !== 1;
   if (!c.tapped) state.events.push({ kind: "untapped", iid: c.iid, player: c.controller });
   log(state, `${c.name} est ${c.tapped ? "engagé" : "dégagé"}.`);
@@ -589,32 +588,41 @@ spell(
   }),
 );
 
-defineChoice("aesiShuffleBack", (_db, state, player, answer, data) => {
-  const owner = data.owner as number;
-  for (const iid of answer.iids ?? []) if (state.cards[iid]?.zone === "graveyard") moveCard(state, iid, "library");
-  shuffle(state, state.players[owner].library);
-  log(state, `${playerName(state, player)} mélange des cartes de son cimetière dans sa bibliothèque.`);
-});
 const artifactOrEnchantmentSpell = { kind: "spell" as const, label: "Cible : un sort d'artefact ou d'enchantement", where: (state: GameState, db: CardDb, iid: string) => { const c = cardData(db, state.cards[iid]); return isArtifact(c) || isEnchantment(c); } };
+/** « Un joueur mélange jusqu'à trois cartes ciblées de son cimetière » : un mode par nombre de cartes ciblées (0 à 3), les cartes sont visées au lancement. */
+const shuffleMode = (n: number): Mode => ({
+  name: `Un joueur mélange ${n === 0 ? "aucune carte" : `${n} carte${n > 1 ? "s" : ""} ciblée${n > 1 ? "s" : ""}`} de son cimetière dans sa bibliothèque`,
+  targets: [{ kind: "player", label: "Cible : un joueur" }, ...Array.from({ length: n }, (_, i) => ({ kind: "graveyardCard" as const, label: `Cible : une carte de son cimetière (${i + 1}/${n})` }))],
+  check: (state, _db, [who, ...cards]) => {
+    if (who?.kind !== "player") return "Choisis un joueur.";
+    if (new Set(cards.map((c) => (c.kind === "card" ? c.iid : ""))).size !== cards.length) return "Quandrix Command : choisis des cartes différentes.";
+    return cards.every((c) => c.kind === "card" && state.cards[c.iid]?.zone === "graveyard" && state.cards[c.iid].owner === who.player) ? null : "Quandrix Command : les cartes doivent être dans le cimetière du joueur ciblé.";
+  },
+  run: ({ state }, [who, ...cards]) => {
+    if (who?.kind !== "player") return;
+    const moved = cards.map((c) => (c.kind === "card" ? c.iid : "")).filter((iid) => state.cards[iid]?.zone === "graveyard" && state.cards[iid].owner === who.player);
+    for (const iid of moved) moveCard(state, iid, "library");
+    shuffle(state, state.players[who.player].library);
+    log(state, `${playerName(state, who.player)} mélange ${moved.length} carte(s) de son cimetière dans sa bibliothèque.`);
+  },
+});
 spell(
   "Quandrix Command",
   modalSpell({
     cost: "{1}{G}{U}",
     pick: 2,
     instant: true,
-    summary: "Choisis deux : renvoyer une créature ou un planeswalker ; contrecarrer un sort d'artefact ou d'enchantement ; deux marqueurs +1/+1 sur une créature ; un joueur mélange jusqu'à trois cartes de son cimetière dans sa bibliothèque.",
+    // Deux modes parmi quatre ; le quatrième (mélange) a un mode par nombre de cartes ciblées, exclusifs entre eux.
+    combos: [[0, 1], [0, 2], [1, 2], ...[0, 1, 2].flatMap((i) => [3, 4, 5, 6].map((s) => [i, s]))],
+    summary: "Choisis deux : renvoyer une créature ou un planeswalker ; contrecarrer un sort d'artefact ou d'enchantement ; deux marqueurs +1/+1 sur une créature ; un joueur mélange jusqu'à trois cartes ciblées de son cimetière dans sa bibliothèque.",
     modes: [
       { name: "Renvoyer une créature ou un planeswalker dans la main de son propriétaire", targets: [{ kind: "creatureOrPlaneswalker", label: "Cible : une créature ou un planeswalker" }], run: ({ state }, [t]) => void (alive(state, targetCard(t)) && moveCard(state, targetCard(t)!, "hand")) },
       { name: "Contrecarrer un sort d'artefact ou d'enchantement", targets: [artifactOrEnchantmentSpell], run: ({ db, state }, [t]) => counterSpell(db, state, t) },
       { name: "Deux marqueurs +1/+1 sur une créature", targets: [{ kind: "creature", label: "Cible : une créature" }], run: ({ state }, [t]) => void (alive(state, targetCard(t)) && addCounters(state, targetCard(t)!, "+1/+1", 2)) },
-      {
-        name: "Un joueur mélange jusqu'à trois cartes de son cimetière dans sa bibliothèque",
-        targets: [{ kind: "player", label: "Cible : un joueur" }],
-        run: ({ state }, [t]) => {
-          if (t?.kind !== "player") return;
-          choose(state, t.player, "Quandrix Command : quelles cartes (jusqu'à trois) mélanger dans ta bibliothèque ?", [...state.players[t.player].graveyard], 0, 3, "aesiShuffleBack", { owner: t.player });
-        },
-      },
+      shuffleMode(0),
+      shuffleMode(1),
+      shuffleMode(2),
+      shuffleMode(3),
     ],
   }),
 );

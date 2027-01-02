@@ -385,6 +385,7 @@ export function canCastNow(db: CardDb, state: GameState, player: number, inst: C
   // Irencrag Feat : plus qu'un seul sort ce tour-ci.
   const limit = state.players[player].castLimit;
   if (limit?.turn === state.turn && state.players[player].spellsCast >= limit.n) return false;
+  if (limit?.turn === state.turn && limit.only && limit.only !== inst.iid) return false;
   // Phyrexian Censor : chaque joueur ne peut lancer qu'un sort non-Phyrexian par tour.
   if (state.players[player].nonPhyrexianCast === state.turn && censorInPlay(state) && !isPhyrexianCard(cardData(db, inst))) return false;
   // Weathered Runestone : personne ne lance de sorts depuis un cimetière ni une bibliothèque.

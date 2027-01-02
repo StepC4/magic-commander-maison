@@ -92,7 +92,14 @@ export function moveCard(state: GameState, iid: string, to: ZoneName, position: 
   // Perturbation : la face arrière qui devrait aller au cimetière est exilée à la place.
   if (to === "graveyard" && (inst.transformed || inst.castMode === "transformed") && /^(Dorothea, |Faithbound Judge|Katilda, |Mirrorhall Mimic)/.test(inst.name)) to = "exile";
   // Mayhem : on retient le tour où la carte a été défaussée.
-  if (fromZone === "hand" && to === "graveyard") inst.discardedTurn = state.turn;
+  if (fromZone === "hand" && to === "graveyard") {
+    inst.discardedTurn = state.turn;
+    const owner = state.players[inst.owner];
+    if (owner) {
+      owner.discardsThisTurn = { turn: state.turn, n: (owner.discardsThisTurn?.turn === state.turn ? owner.discardsThisTurn.n : 0) + 1 };
+      inst.discardOrdinal = owner.discardsThisTurn.n;
+    }
+  }
   const snapshot: CardInstance = structuredClone(inst);
   const from = zoneList(state, inst);
   if (from) {

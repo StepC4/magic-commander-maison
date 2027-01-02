@@ -74,6 +74,8 @@ export interface Mode {
   name: string;
   targets: TargetSpec[];
   run(ctx: EffectCtx, targets: Target[]): void;
+  /** Vérifie les cibles de ce mode ensemble (ex. cartes d'un cimetière qui dépend du joueur visé) : message d'erreur ou null. */
+  check?(state: GameState, db: CardDb, targets: Target[]): string | null;
 }
 
 /** Toutes les façons de choisir `k` modes parmi `n` (avec répétitions si `repeat`). */
@@ -125,11 +127,25 @@ export function modalSpell(opts: {
         at += n;
       }
     };
+  const checkOf = (combo: number[]): SpellScript["checkTargets"] | undefined =>
+    combo.some((m) => modes[m].check)
+      ? (db, state, targets) => {
+          let at = 0;
+          for (const m of combo) {
+            const n = modes[m].targets.length;
+            const problem = modes[m].check?.(state, db, targets.slice(at, at + n));
+            if (problem) return problem;
+            at += n;
+          }
+          return null;
+        }
+      : undefined;
   const describe = (combo: number[]) => combo.map((m) => modes[m].name).join(" + ");
   return {
     targets: specsOf(combos[0]),
     summary: opts.summary,
     resolve: run(combos[0]),
+    ...(checkOf(combos[0]) ? { checkTargets: checkOf(combos[0]) } : {}),
     modal: {
       modes: modes.map((m) => m.name),
       // Bornes d'après les combinaisons : « les deux si… » permet plus que `pick`.
@@ -146,6 +162,7 @@ export function modalSpell(opts: {
       targets: specsOf(combo),
       instant: opts.instant,
       resolve: run(combo),
+      checkTargets: checkOf(combo),
     })) as AltCost[],
     ...(opts.extra ?? {}),
   };

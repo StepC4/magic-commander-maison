@@ -4,7 +4,7 @@ import { entryLoyalty } from "../ops.ts";
 import { scriptFor, defineChoice, type EffectCtx, type TriggeredAbility } from "../cardScripts.ts";
 import { ask } from "../effects.ts";
 import { isPhyrexianCard, power, toughness, cardData, hasCreatureType, abilitiesLost, isCreature, grantsFor, subtypes, cardHasType, isInstant, isSorcery, isLand, isSliverCard, battlefieldOf, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
-import { emit, abilityByKey } from "../events.ts";
+import { emit, abilityByKey, withMode } from "../events.ts";
 import { parseCost, poolTotal } from "../mana.ts";
 import { canBeSacrificed, moveSacrificed, lifeLocked, payLife, addCounters, log, moveCard, describeTarget, playerName, createToken } from "../ops.ts";
 import { isValidTarget, possibleTargets } from "../targets.ts";
@@ -37,11 +37,17 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   const spell = scriptFor(db, card).spell;
   const alt = findAlt(db, card, mode);
   if (mode && !alt) throw new RuleError("Mode de lancement inconnu.");
-  const specs = alt ? alt.targets : (spell?.targets ?? []);
+  // Cibles variables (Fire Covenant) : choisies avant de payer, puis le lancement reprend avec `castPlan`.
+  const plan = state.castPlan?.iid === iid ? state.castPlan : undefined;
+  if (spell?.anyTargets && !mode) {
+    if (plan) targets = plan.targets;
+    else if (spell.askTargets?.(db, state, player, inst, x)) return;
+  }
+  const specs = alt ? alt.targets : spell?.anyTargets ? targets.map(() => spell.anyTargets!) : (spell?.targets ?? []);
   if (targets.length !== specs.length) throw new RuleError(specs.map((t) => t.label).join(" ; "));
   // Open the Way : X ne peut pas dépasser une limite.
   if (spell?.maxX && x > spell.maxX(state)) throw new RuleError(`X ne peut pas dépasser ${spell.maxX(state)}.`);
-  const xProblem = !mode ? spell?.checkTargets?.(db, state, targets, x) : null;
+  const xProblem = (mode ? alt?.checkTargets : spell?.checkTargets)?.(db, state, targets, x) ?? null;
   if (xProblem) throw new RuleError(xProblem);
   // Delve : le joueur choisit les cartes de son cimetière à exiler (une seule fois, avant de payer).
   const delveCards = spell?.delve && !mode ? costChoices.filter((c) => p.graveyard.includes(c) && c !== iid) : [];
@@ -225,6 +231,7 @@ function castSpellOf(db: CardDb, state: GameState, player: number, iid: string, 
   putOnStack(db, state, player, inst, x, targets, mode, `${tax ? ` (taxe de commandant : ${tax})` : ""}${lifePaid ? ` en payant ${lifePaid} PV` : ""}`);
   const item = state.stack[state.stack.length - 1];
   if (haste) item.data = { ...item.data, haste: true };
+  if (plan) item.data = { ...item.data, ...plan.data };
   if (lifePaid) item.data = { ...item.data, phyLife: lifePaid };
   if (growSpent > 0) item.data = { ...item.data, grow: growSpent };
   if (costChoices.length && extra) item.data = { ...item.data, costChoices, costMv: costChoices.map((c) => (state.cards[c] ? cardData(db, state.cards[c]).cmc : 0)), costPower };
@@ -511,7 +518,10 @@ export function ctxFor(db: CardDb, state: GameState, item: StackItem): EffectCtx
 
 /** Les specs de cible d'un élément de la pile (sort ou capacité), dans l'ordre de ses cibles. */
 export function stackItemSpecs(db: CardDb, state: GameState, item: StackItem): TargetSpec[] {
-  if (item.ability) return abilityByKey(db, state, item.ability, item.source)?.targets ?? [];
+  if (item.ability) {
+    const ab = abilityByKey(db, state, item.ability, item.source);
+    return (ab && "event" in ab ? withMode(ab, item) : ab)?.targets ?? [];
+  }
   const inst = item.iid ? state.cards[item.iid] : undefined;
   if (!inst) return [];
   const script = scriptFor(db, cardData(db, inst));
@@ -525,8 +535,9 @@ export function resolveTop(db: CardDb, state: GameState) {
 
   // Capacité (activée ou déclenchée)
   if (item.ability) {
-    const ability = abilityByKey(db, state, item.ability, item.source);
-    if (!ability) return;
+    const raw = abilityByKey(db, state, item.ability, item.source);
+    if (!raw) return;
+    const ability = "event" in raw ? withMode(raw, item) : raw;
     if (ability.targets?.length && item.targets.length) {
       const ok = item.targets.some((t, i) => isValidTarget(state, db, ability.targets![i], t, item.controller, item.source));
       if (!ok) {

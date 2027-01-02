@@ -173,6 +173,41 @@ describe("deck Korvold", () => {
     expect(onBf(s, 0).length).toBe(before); // Lander sacrifié, un terrain de base arrivé
   });
 
+  it("Horizon Explorer : un Lander par joueur attaqué (déclenchements séparés)", () => {
+    let s = ready();
+    const ex = take(s, 0, "Horizon Explorer", "battlefield");
+    const other = take(s, 0, "Hajar, Loyal Bodyguard", "battlefield");
+    let guard = 40;
+    while (s.pending?.kind !== "declareAttackers" && guard-- > 0) s = act(s, { type: "pass", player: s.priority });
+    s = act(s, { type: "declareAttackers", player: 0, attacks: [{ attacker: ex, defender: 1 }, { attacker: other, defender: 2 }] });
+    expect(s.stack.filter((i) => i.name === "Horizon Explorer")).toHaveLength(2);
+    s = settle(s);
+    expect(named(s, 0, "Lander")).toHaveLength(2);
+  });
+
+  it("Horizon Explorer : un terrain qui arrive engagé par un effet (Lander) : le joueur choisit dégagé ou engagé", () => {
+    for (const yes of [true, false]) {
+      let s = ready();
+      take(s, 0, "Horizon Explorer", "battlefield");
+      // Jeton Lander créé via l'attaque
+      const ex = named(s, 0, "Horizon Explorer")[0].iid;
+      let guard = 40;
+      while (s.pending?.kind !== "declareAttackers" && guard-- > 0) s = act(s, { type: "pass", player: s.priority });
+      s = act(s, { type: "declareAttackers", player: 0, attacks: [{ attacker: ex, defender: 1 }] });
+      s = settle(s);
+      const l = named(s, 0, "Lander")[0].iid;
+      s = pay(s, lands(s, 2));
+      s = act(s, { type: "activate", player: 0, iid: l, ability: ab(s, l, "{2}, {T}"), targets: [] });
+      s = untilChoice(s);
+      s = answer(s, { iids: [s.pending!.kind === "search" ? (s.pending as never as { options: string[] }).options[0] : ""] });
+      s = untilChoice(s);
+      expect(s.pending?.kind).toBe("yesNo");
+      const land = (s.pending as unknown as { data: { iid: string } }).data.iid as string;
+      s = settle(answer(s, { yes }));
+      expect(s.cards[land].tapped).toBe(!yes);
+    }
+  });
+
   it("Bootleggers' Stash : chaque terrain crée un Trésor", () => {
     let s = ready();
     take(s, 0, "Bootleggers' Stash", "battlefield");
@@ -198,18 +233,44 @@ describe("deck Korvold", () => {
     expect(s.combat!.attacks.filter((a) => state0(s, a.attacker) === "Warrior")).toHaveLength(3);
   });
 
-  it("Pick Your Poison : chaque adversaire sacrifie ce qu'il choisit", () => {
+  it("Pick Your Poison : chaque adversaire choisit lui-même ce qu'il sacrifie (mode artefact)", () => {
     let s = ready();
     const sol = take(s, 1, "Sol Ring", "battlefield");
     const mind = take(s, 1, "Mind Stone", "battlefield");
+    const wurm = take(s, 2, "Wurmcoil Engine", "battlefield");
+    const mind2 = take(s, 2, "Mind Stone", "battlefield");
     const spell = take(s, 0, "Pick Your Poison", "hand");
-    const f = lands(s, 1);
-    s = pay(s, f);
-    s = act(s, { type: "cast", player: 0, iid: spell } as never);
+    s = pay(s, lands(s, 1));
+    s = act(s, { type: "cast", player: 0, iid: spell, mode: undefined } as never);
+    s = untilChoice(s);
+    if (s.pending?.kind === "chooseMode") s = answer(s, { mode: 0 });
+    s = untilChoice(s);
+    expect(s.pending?.kind).toBe("choosePermanents");
+    expect(s.pending!.player).toBe(1);
+    s = answer(s, { iids: [mind] });
+    s = untilChoice(s);
+    expect(s.pending?.kind).toBe("choosePermanents");
+    expect(s.pending!.player).toBe(2);
+    s = answer(s, { iids: [mind2] });
     s = settle(s);
-    // le mode par défaut est le premier : un artefact ; un choix est proposé à chaque adversaire concerné
-    const gone = [sol, mind].filter((i) => s.cards[i].zone !== "battlefield");
-    expect(gone.length).toBeGreaterThanOrEqual(1);
+    expect(s.cards[mind].zone).toBe("graveyard");
+    expect(s.cards[sol].zone).toBe("battlefield");
+    expect(s.cards[mind2].zone).toBe("graveyard");
+    expect(s.cards[wurm].zone).toBe("battlefield");
+  });
+
+  it("Allure of Power : aventure, sacrifie une créature en coût supplémentaire puis pioche deux cartes", () => {
+    let s = ready();
+    const guy = take(s, 0, "Hajar, Loyal Bodyguard", "battlefield");
+    const prec = take(s, 0, "My Precious // Allure of Power", "hand");
+    take(s, 0, "Forest", "library");
+    take(s, 0, "Forest", "library");
+    s = pay(s, lands(s, 2, "Swamp"), "B");
+    const hand = s.players[0].hand.length;
+    s = settle(act(s, { type: "cast", player: 0, iid: prec, mode: "adventure", costChoices: [guy] } as never));
+    expect(s.cards[guy].zone).toBe("graveyard");
+    expect(s.cards[prec].zone).toBe("exile"); // aventure : exilée, jouable ensuite
+    expect(s.players[0].hand.length).toBe(hand - 1 + 2);
   });
 
   it("My Precious : équipe pour {2} et 2 PV, défense talismanique et inblocable ; Allure of Power pioche deux cartes", () => {

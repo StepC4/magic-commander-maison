@@ -325,14 +325,10 @@ defineCard("Eluge, the Shoreless Sea", {
 
 // ───────────────────────── Terrains ─────────────────────────
 
-const hasJace = (db: CardDb, state: GameState, player: number) =>
-  battlefieldOf(state, player).some((i) => /\bJace\b/.test((cardData(db, i).typeLine.split("—")[1] ?? "")) && cardData(db, i).typeLine.includes("Planeswalker")) ||
-  state.players[player].hand.some((i) => /Planeswalker/.test(cardData(db, state.cards[i]).typeLine) && /\bJace\b/.test(cardData(db, state.cards[i]).typeLine.split("—")[1] ?? ""));
-
 defineCard("Theorist's Sanctum", {
   complete: true,
-  // En arrivant, on peut « évoquer » (behold) un Jace : en contrôler un ou en révéler un de sa main ; sinon le terrain arrive engagé.
-  etb: { tapped: true, untappedIf: (db, state, controller) => hasJace(db, state, controller) },
+  // « Vous pouvez évoquer (behold) un Jace » : en contrôler un ou en révéler un de sa main (choix du joueur) ; sinon le terrain arrive engagé (lands.ts).
+  etb: { tapped: true, behold: "Jace" },
   activated: [{ label: "{2}{U}, {T} : Empower Jace 2", cost: { mana: "{2}{U}", tap: true }, resolve: ({ state, controller }) => empowerJace(state, controller, 2) }],
 });
 
@@ -341,29 +337,29 @@ defineCard("Ni'Var Science Academy", {
   etb: { tapped: true, untappedIf: (db, state, controller) => battlefieldOf(state, controller).filter((i) => isLand(cardData(db, i))).length >= 3 },
   triggered: [
     {
-      label: "Arrive dégagé : une créature gagne le vol jusqu'à la fin du tour, ou surveillance 1",
+      label: "Arrive dégagé : choisis un mode",
       event: "etb",
       condition: (_db, _s, me, e) => e.iid === me.iid && !me.tapped,
-      resolve: ({ state, controller }) => ask(state, { kind: "chooseMode", player: controller, prompt: "Ni'Var Science Academy : quel mode ?", modes: ["Une créature gagne le vol jusqu'à la fin du tour", "Surveillance 1"], key: "tlNiVar", data: {} }),
+      // Le mode et la créature ciblée se choisissent quand la capacité est mise sur la pile (events.ts : ability.modes).
+      modes: [
+        { name: "Une créature cible gagne le vol jusqu'à la fin du tour", targets: [{ kind: "creature", label: "Cible : une créature" }] },
+        { name: "Surveillance 1" },
+      ],
+      resolve: ({ state, controller, item, targets }) => {
+        if (item.data?.mode === 1) {
+          const top = state.players[controller].library.slice(0, 1);
+          if (top.length) choose(state, controller, "Surveillance 1 : mettre la carte du dessus au cimetière ?", top, 0, 1, "tlSurveil1");
+          return;
+        }
+        const t = alive(state, targetCard(targets[0]));
+        if (t) grantUntilEndOfTurn(state, t.iid, "Flying");
+      },
     },
   ],
-});
-defineChoice("tlNiVar", (db, state, player, answer) => {
-  if (answer.mode === 1) {
-    const top = state.players[player].library.slice(0, 1);
-    if (top.length) choose(state, player, "Surveillance 1 : mettre la carte du dessus au cimetière ?", top, 0, 1, "tlSurveil1");
-    return;
-  }
-  const creatures = state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i])));
-  choose(state, player, "Quelle créature gagne le vol jusqu'à la fin du tour ?", creatures, 1, 1, "tlFlying");
 });
 defineChoice("tlSurveil1", (_db, state, player, answer) => {
   for (const i of answer.iids ?? []) moveCard(state, i, "graveyard");
   log(state, `${playerName(state, player)} met ${(answer.iids ?? []).map((i) => state.cards[i]?.name).join(", ") || "aucune carte"} au cimetière (surveillance 1).`);
-});
-defineChoice("tlFlying", (_db, state, _p, answer) => {
-  const t = alive(state, answer.iids?.[0]);
-  if (t) grantUntilEndOfTurn(state, t.iid, "Flying");
 });
 
 // ───────────────────────── Sorts d'éphémère et de rituel ─────────────────────────

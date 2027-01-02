@@ -272,10 +272,8 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
           log(state, `${c.name} : un marqueur de temps retiré (${c.counters.time} restant${c.counters.time > 1 ? "s" : ""}).`);
           if (c.counters.time > 0) continue;
           delete c.suspendedBy;
-          if (castWithoutPaying(db, state, active.id, iid)) {
-            const item = state.stack.find((x) => x.iid === iid);
-            if (item && isCreature(cardData(db, c))) item.data = { ...item.data, haste: true };
-          }
+          // « Vous pouvez la jouer sans payer son coût de mana » : le joueur peut refuser (la carte reste alors exilée).
+          askYesNo(state, active.id, `${c.name} : dernier marqueur de temps retiré. La lancer sans payer son coût de mana ?`, "suspendCast", { iid });
         }
       }
       return;
@@ -554,6 +552,20 @@ function askUntap(state: GameState, player: number, options: string[], n: number
   if (state.pending) state.queue.push(p);
   else state.pending = p;
 }
+
+defineChoice("suspendCast", (db, state, player, answer, data) => {
+  const iid = data.iid as string;
+  const c = state.cards[iid];
+  if (!c || c.zone !== "exile") return;
+  if (!answer.yes) {
+    log(state, `${playerName(state, player)} ne lance pas ${c.name} : elle reste exilée.`);
+    return;
+  }
+  if (castWithoutPaying(db, state, player, iid)) {
+    const item = state.stack.find((x) => x.iid === iid);
+    if (item && isCreature(cardData(db, c))) item.data = { ...item.data, haste: true };
+  }
+});
 
 defineChoice("orbUntap", (db, state, player, answer, data) => {
   const chosen = answer.iids ?? [];

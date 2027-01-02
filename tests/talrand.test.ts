@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import "../src/engine/cards/talrand.ts";
-import { cardData, hasLandType, isCreature, power, toughness } from "../src/engine/characteristics.ts";
+import { cardData, hasKeyword, hasLandType, isCreature, power, toughness } from "../src/engine/characteristics.ts";
 import { lookupCard } from "../src/shared/cards.ts";
 import { costReduction } from "../src/engine/game/costs.ts";
 import { moveCard } from "../src/engine/ops.ts";
+import { flushTriggers, processEvents } from "../src/engine/events.ts";
 import { applyEtbRules, manaOptions } from "../src/engine/game.ts";
 import type { Action, GameState, Target } from "../src/engine/types.ts";
 import { act, answer, cards, expectDeckCovered, harness, named, onBf, settle, untilChoice } from "./setup/deck-harness.ts";
@@ -27,6 +28,15 @@ const enter = (s: GameState, iid: string) => {
   s.cards[iid].sick = false;
   applyEtbRules(cards, s, iid, 0);
   return settle(s);
+};
+/** Comme `enter`, mais sans résoudre les choix : les fenêtres de choix restent ouvertes. */
+const enterRaw = (s: GameState, iid: string) => {
+  moveCard(s, iid, "battlefield");
+  s.cards[iid].sick = false;
+  applyEtbRules(cards, s, iid, 0);
+  processEvents(cards, s);
+  flushTriggers(cards, s);
+  return s;
 };
 const hand = (s: GameState) => s.players[0].hand.map((i) => s.cards[i].name);
 
@@ -161,6 +171,24 @@ describe("deck Talrand", () => {
     expect(s.cards[foeCard.iid].suspendedBy).toBe(1);
   });
 
+  it("Delay : au dernier marqueur, le propriétaire PEUT lancer la carte (il peut refuser)", () => {
+    for (const yes of [true, false]) {
+      let s = ready();
+      const sol = take(s, 1, "Sol Ring", "exile");
+      s.cards[sol].counters.time = 1;
+      s.cards[sol].suspendedBy = 1;
+      s.activePlayer = 1;
+      s.step = "untap";
+      s = settle(act(s, { type: "pass", player: s.priority } as Action));
+      let guard = 20;
+      while (s.pending?.kind !== "yesNo" && guard-- > 0 && s.step !== "main1") s = act(s, { type: "pass", player: s.priority } as Action);
+      expect(s.pending?.kind).toBe("yesNo");
+      expect(s.pending!.player).toBe(1);
+      s = settle(answer(s, { yes }));
+      expect(s.cards[sol].zone).toBe(yes ? "battlefield" : "exile");
+    }
+  });
+
   it("Submerge : gratuit si un adversaire a une Forêt et que tu as une Île ; créature sur le dessus", () => {
     let s = ready();
     take(s, 0, "Island", "battlefield");
@@ -239,6 +267,57 @@ describe("deck Talrand", () => {
     s = settle(act(s, { type: "activate", player: 0, iid: t, ability: 0, targets: [] } as Action));
     const jace = named(s, 0, "Jace")[0];
     expect(jace?.counters.loyalty).toBe(2);
+  });
+
+  it("Ni'Var Science Academy : le mode et la cible se choisissent quand la capacité est mise sur la pile", () => {
+    let s = ready();
+    for (let i = 0; i < 2; i++) take(s, 0, "Island", "battlefield");
+    const elf = theirs(s, "Llanowar Elves");
+    s.cards[elf].zone = "battlefield";
+    s.players[1].library.splice(s.players[1].library.indexOf(elf), 1);
+    s.battlefield.push(elf);
+    const n = take(s, 0, "Ni'Var Science Academy", "hand");
+    s = enterRaw(s, n);
+    expect(s.pending?.kind).toBe("chooseMode");
+    expect(s.pending!.player).toBe(0);
+    s = answer(s, { mode: 0 });
+    expect(s.pending?.kind).toBe("triggerTargets");
+    s = act(s, { type: "choose", player: 0, targets: [card(elf)] } as Action);
+    expect(s.stack.at(-1)?.targets).toEqual([card(elf)]);
+    s = settle(s);
+    expect(hasKeyword(cards, s, s.cards[elf], "Flying")).toBe(true);
+    // Mode surveillance : pas de cible.
+    let t = ready();
+    for (let i = 0; i < 2; i++) take(t, 0, "Island", "battlefield");
+    const n2 = take(t, 0, "Ni'Var Science Academy", "hand");
+    t = enterRaw(t, n2);
+    t = answer(t, { mode: 1 });
+    t = untilChoice(t);
+    expect(t.pending?.kind).toBe("choosePermanents");
+    expect((t.pending as { key: string }).key).toBe("tlSurveil1");
+  });
+
+  it("Theorist's Sanctum : évoquer un Jace (contrôlé ou en main) le fait arriver dégagé, au choix du joueur", () => {
+    let s = ready();
+    const t = take(s, 0, "Theorist's Sanctum", "hand");
+    s = enterRaw(s, t);
+    expect(s.cards[t].tapped).toBe(true); // aucun Jace à évoquer
+    let u = ready();
+    const jace = take(u, 0, "Island", "battlefield");
+    u.cards[jace].copied = structuredClone(lookupCard(cards, "Jace, the Mind Sculptor")!);
+    const t2 = take(u, 0, "Theorist's Sanctum", "hand");
+    u = enterRaw(u, t2);
+    expect(u.pending?.kind).toBe("yesNo");
+    u = answer(u, { yes: false });
+    expect(u.cards[t2].tapped).toBe(true); // « si vous ne le faites pas » : engagé
+    let v = ready();
+    const hj = take(v, 0, "Island", "hand");
+    v.cards[hj].copied = structuredClone(lookupCard(cards, "Jace, the Mind Sculptor")!);
+    const t3 = take(v, 0, "Theorist's Sanctum", "hand");
+    v = enterRaw(v, t3);
+    expect(v.pending?.kind).toBe("yesNo");
+    v = answer(v, { yes: true });
+    expect(v.cards[t3].tapped).toBe(false);
   });
 
   it("Ni'Var Science Academy : engagé avec moins de deux autres terrains, surveillance sinon", () => {

@@ -244,6 +244,8 @@ export interface TriggeredAbility {
   /** La capacité se déclenche-t-elle pour cet événement ? */
   condition(db: CardDb, state: GameState, self: CardInstance, event: GameEvent): boolean;
   targets?: TargetSpec[];
+  /** Capacité à modes (« choose one ») : le mode (et ses cibles) se choisit quand la capacité est mise sur la pile ; `resolve` lit `item.data.mode`. */
+  modes?: { name: string; targets?: TargetSpec[] }[];
   /** Se déclenche aussi quand la carte elle-même vient de quitter le champ de bataille. */
   fromGraveyard?: boolean;
   resolve(ctx: EffectCtx & { event: GameEvent }): void;
@@ -298,6 +300,8 @@ export interface AltCost {
   label: string;
   cost: string;
   targets: TargetSpec[];
+  /** Vérifie les cibles ensemble (Quandrix Command : les cartes visées sont dans le cimetière du joueur visé). */
+  checkTargets?(db: CardDb, state: GameState, targets: Target[], x: number): string | null;
   /** Effet propre à ce mode (aventure) ; sinon celui du sort. */
   resolve?(ctx: EffectCtx): void;
   /** Ce mode se lance à la vitesse d'un éphémère. */
@@ -352,6 +356,13 @@ export interface SpellScript {
   sacrificeAny?: { label: string; /** Engager des permanents dégagés au lieu de les sacrifier (Burn at the Stake). */ tap?: boolean; filter(db: CardDb, state: GameState, inst: CardInstance): boolean };
   /** Coût supplémentaire « payer X points de vie » : X est choisi au lancement (Toxic Deluge). */
   lifeX?: boolean;
+  /**
+   * « N cibles au choix » (Fire Covenant : n'importe quel nombre de créatures ciblées) : chaque cible doit respecter ce critère.
+   * Les cibles se choisissent avant de payer : `askTargets` pose la question et renvoie true ; une fois les cibles connues,
+   * la réponse relance `castSpell` avec `state.castPlan` (cibles + données copiées dans item.data). Sans question, le sort se lance sans cible.
+   */
+  anyTargets?: TargetSpec;
+  askTargets?(db: CardDb, state: GameState, player: number, inst: CardInstance, x: number): boolean;
   /** Coût supplémentaire « blight X » (Soul Immolation) : X est choisi au lancement, puis X marqueurs -1/-1 sont mis sur la créature choisie en coût supplémentaire (additional) ; X ne dépasse pas la plus grande endurance de tes créatures. */
   blightX?: boolean;
   /** Coût de mana du sort lancé normalement, s'il diffère du coût imprimé (sorts à options payantes : Spree). */
@@ -395,6 +406,8 @@ export interface EtbRules {
   prepared?: boolean;
   /** « En arrivant, vous pouvez révéler une carte de ce type de votre main, sinon il arrive engagé » (Foreboding Ruins). */
   reveal?: string[];
+  /** « Vous pouvez évoquer (behold) un Jace » : en contrôler un ou en révéler un de sa main, sinon il arrive engagé (Theorist's Sanctum). */
+  behold?: string;
   /** Marqueurs (autres que +1/+1) posés à l'arrivée (Saprazzan Skerry : deux marqueurs d'épuisement). */
   withCounters?: Record<string, number>;
 }

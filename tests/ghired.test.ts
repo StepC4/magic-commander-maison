@@ -271,7 +271,20 @@ describe("deck Ghired", () => {
     addMana(s, { C: 2 });
     s = act(s, { type: "activate", player: 0, iid: v, ability: ab(s, v, "{2}"), targets: [] } as Action);
     let guard = 10;
-    while ((s.pending || s.stack.length) && guard-- > 0) s = s.pending?.kind === "search" ? act(s, { type: "choose", player: 0, iids: s.pending.options.filter((i) => ["Forest", "Plains"].includes(s.cards[i].name)).slice(0, 1) }) : s.pending ? settle(s) : act(s, { type: "pass", player: s.priority });
+    let searches = 0;
+    while ((s.pending || s.stack.length) && guard-- > 0) {
+      if (s.pending?.kind === "search") {
+        searches++;
+        expect(s.pending.max).toBe(2); // une seule recherche : une Forêt et une Plaine
+        const pend = s.pending;
+        const forests = pend.options.filter((i) => s.cards[i].name === "Forest");
+        const plains = pend.options.filter((i) => s.cards[i].name === "Plains");
+        // deux Forêts : refusé ; une Forêt et une Plaine : accepté
+        expect(() => act(s, { type: "choose", player: 0, iids: forests.slice(0, 2) })).toThrow();
+        s = act(s, { type: "choose", player: 0, iids: [forests[0], plains[0]] });
+      } else s = s.pending ? settle(s) : act(s, { type: "pass", player: s.priority });
+    }
+    expect(searches).toBe(1);
     const types = onBf(s, 0).filter((c) => c.name === "Forest" || c.name === "Plains");
     expect(types.map((c) => c.name).sort()).toEqual(["Forest", "Plains"]);
     expect(types.every((c) => c.tapped)).toBe(true);

@@ -1,3 +1,4 @@
+import { slotsFeasible } from "./effects.ts";
 // Fetchlands (Wooded Foothills, Scalding Tarn, Prismatic Vista…) : quand les casser, et quel terrain aller chercher.
 //
 // La simulation générale ne voit pas l'intérêt de casser un fetchland : le terrain cherché vaut autant qu'un terrain
@@ -118,6 +119,11 @@ export function landSearchChoice(db: CardDb, s: GameState, p: Pending): Action[]
     return n;
   };
   const ranked = [...options].sort((a, b) => score(b) - score(a));
+  if (p.slots) {
+    const picked: string[] = [];
+    for (const iid of ranked) if (picked.length < p.max && slotsFeasible(p.slots, [...picked, iid])) picked.push(iid);
+    return [{ type: "choose", player: me, iids: picked }];
+  }
   return [{ type: "choose", player: me, iids: ranked.slice(0, Math.max(p.min, Math.min(p.max, ranked.length))) }];
 }
 
