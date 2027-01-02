@@ -144,10 +144,8 @@ defineCard("Quickbeam, Upstart Ent", {
         const c = entered(state, e.iid);
         return !!c && (c.iid === me.iid || (c.controller === me.controller && isTreefolk(db, state, c)));
       },
-      resolve: ({ db, state, controller }) => {
-        const all = state.battlefield.filter((i) => isCreature(card(db, state, i)));
-        choose(state, controller, "Quickbeam : jusqu'à deux créatures gagnent +2/+2 et le piétinement.", all, 0, 2, "doQuickbeam");
-      },
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Quickbeam : jusqu'à deux créatures gagnent +2/+2 et le piétinement.", max: 2 },
+      resolve: viaChoice("doQuickbeam"),
     },
   ],
 });

@@ -14,6 +14,7 @@ import { possibleTargets } from "../targets.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, createTreasures, self, targetCard } from "./lib/base.ts";
 import { warpSpell } from "./lib/keywords.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -271,10 +272,8 @@ defineCard("Rishkar, Peema Renegade", {
       label: "Un marqueur +1/+1 sur jusqu'à deux créatures",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const options = possibleTargets(state, db, { kind: "creature", label: "" }, controller, source?.iid).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
-        choose(state, controller, "Rishkar : un marqueur +1/+1 sur jusqu'à deux créatures ciblées.", options, 0, 2, "rishkarCounters");
-      },
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Rishkar : un marqueur +1/+1 sur jusqu'à deux créatures ciblées.", max: 2 },
+      resolve: viaChoice("rishkarCounters"),
     },
   ],
 });

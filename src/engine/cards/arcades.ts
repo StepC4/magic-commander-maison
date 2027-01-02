@@ -13,6 +13,7 @@ import { alive, choose, controlsCommander, creaturesOf, delay, self, spell, targ
 import { chosenTargets, legalTargets } from "./lib/chosenTargets.ts";
 import { convoke } from "./lib/keywords.ts";
 import { scry } from "./lib/library.ts";
+import { notSource, viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -304,12 +305,8 @@ defineCard("Jeskai Barricade", {
       label: "Renvoyer une autre de tes créatures dans la main",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const options = creaturesOf(db, state, controller)
-          .filter((i) => i.iid !== source?.iid)
-          .map((i) => i.iid);
-        choose(state, controller, "Jeskai Barricade : quelle autre créature renvoyer dans la main de son propriétaire ? (facultatif)", options, 0, 1, "arcBounce");
-      },
+      anyTargets: { spec: notSource({ kind: "creatureYouControl", label: "Cible : une autre de tes créatures" }), prompt: "Jeskai Barricade : quelle autre créature renvoyer dans la main de son propriétaire ? (facultatif)", max: 1 },
+      resolve: viaChoice("arcBounce"),
     },
   ],
 });
@@ -328,13 +325,8 @@ defineCard("Mnemonic Wall", {
       label: "Reprendre un éphémère ou un rituel du cimetière",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller }) => {
-        const options = state.players[controller].graveyard.filter((i) => {
-          const c = cardData(db, state.cards[i]);
-          return isInstant(c) || isSorcery(c);
-        });
-        choose(state, controller, "Mnemonic Wall : quel éphémère ou rituel reprendre en main ? (facultatif)", options, 0, 1, "arcToHand");
-      },
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : un éphémère ou un rituel de ton cimetière", where: (s, d, iid) => isInstant(cardData(d, s.cards[iid])) || isSorcery(cardData(d, s.cards[iid])) }, prompt: "Mnemonic Wall : quel éphémère ou rituel reprendre en main ? (facultatif)", max: 1 },
+      resolve: viaChoice("arcToHand"),
     },
   ],
 });

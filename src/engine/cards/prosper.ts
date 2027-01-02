@@ -11,6 +11,7 @@ import { isActive, isOpponent, nextTurnNumberOf } from "../teams.ts";
 import type { TargetSpec } from "../targets.ts";
 import type { GameState, ManaColor } from "../types.ts";
 import { alive, choose, createTreasures, foretell, make, modalSpell, self, spell, suspend, targetCard, targetSpellItem } from "./lib/index.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const PHYREXIAN_GOBLIN = tokenDef("Phyrexian Goblin", "Token Creature — Phyrexian Goblin", 1, 1, ["R"]);
 const ANY: TargetSpec = { kind: "any", label: "Cible : n'importe laquelle" };
@@ -177,10 +178,8 @@ defineCard("Mastermind Plum", {
       label: "Attaque : exiler jusqu'à une carte d'un cimetière (un artefact : un Trésor)",
       event: "attacks",
       condition: self,
-      resolve: ({ state, controller }) => {
-        const yards = [...state.players].sort((a, b) => Number(a.id === controller) - Number(b.id === controller)).flatMap((p) => p.graveyard);
-        choose(state, controller, "Mastermind Plum : exiler quelle carte d'un cimetière (jusqu'à une) ?", yards, 0, 1, "prPlum");
-      },
+      anyTargets: { spec: { kind: "graveyardCard", label: "Cible : une carte d'un cimetière" }, prompt: "Mastermind Plum : exiler quelle carte d'un cimetière (jusqu'à une) ?", max: 1 },
+      resolve: viaChoice("prPlum"),
     },
     {
       label: "Sort lancé avec du mana de Trésor : pioche une carte, perds 1 PV",

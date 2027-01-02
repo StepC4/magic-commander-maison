@@ -15,6 +15,7 @@ import { castSpell } from "../game/stack.ts";
 import { isValidTarget, possibleTargets, type TargetKind, type TargetSpec } from "../targets.ts";
 import type { GameState, StackItem, Target } from "../types.ts";
 import { alive, choose, distribute, defineDistribution, equip, filterMana, make, self, spell, targetCard, targetedItem } from "./lib/index.ts";
+import { viaChoice, notSource } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Jetons ─────────────────────────
 
@@ -92,10 +93,9 @@ defineCard("Generous Patron", {
       label: "Arrive : soutien 2 (un marqueur +1/+1 sur chacune de jusqu'à deux autres créatures)",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        if (!source) return;
-        const options = targetable(db, state, "creature", controller, source.iid).filter((i) => i !== source.iid);
-        if (options.length) choose(state, controller, "Generous Patron : soutien 2, choisis jusqu'à deux autres créatures (un marqueur +1/+1 chacune).", options, 0, 2, "thSupport", { src: source.iid });
+      anyTargets: { spec: notSource({ kind: "creature", label: "Cible : une autre créature" }), prompt: "Generous Patron : soutien 2, choisis jusqu'à deux autres créatures (un marqueur +1/+1 chacune).", max: 2 },
+      resolve: (ctx) => {
+        if (ctx.source?.zone === "battlefield") viaChoice("thSupport", ({ source }) => ({ src: source?.iid }))(ctx);
       },
     },
     {

@@ -12,6 +12,7 @@ import { alive, choose, self, spell, targetCard } from "./lib/base.ts";
 import { copyTokens } from "./lib/actions.ts";
 import { convoke, putOnto } from "./lib/keywords.ts";
 import { evokeSacrifice } from "./animar.ts";
+import { viaChoice, notSource } from "./lib/abilityTargets.ts";
 
 /** Carte dont les capacités activées remplacent celles reconnues automatiquement. */
 const ownCard = (name: string, s: Parameters<typeof defineCard>[1]) => defineCard(name, { ...s, replaceActivated: true } as Parameters<typeof defineCard>[1]);
@@ -324,10 +325,8 @@ defineCard("Rimekin Recluse", {
       label: "Arrive : jusqu'à une autre créature retourne en main",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const opts = state.battlefield.filter((i) => i !== source?.iid && isCreature(cardData(db, state.cards[i])) && !(state.cards[i].controller !== controller && (hasKeyword(db, state, state.cards[i], "Hexproof") || hasKeyword(db, state, state.cards[i], "Shroud"))));
-        choose(state, controller, "Rimekin Recluse : quelle créature renvoyer ? (aucune = non)", opts, 0, 1, "asRecluse");
-      },
+      anyTargets: { spec: notSource({ kind: "creature", label: "Cible : une autre créature" }), prompt: "Rimekin Recluse : quelle créature renvoyer ? (aucune = non)", max: 1 },
+      resolve: viaChoice("asRecluse"),
     },
   ],
 });

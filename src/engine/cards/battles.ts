@@ -21,6 +21,7 @@ import { scry } from "./lib/library.ts";
 import { reanimate } from "./lib/zones.ts";
 import { defineDistribution, distribute, fight, targetSpellItem } from "./lib/common.ts";
 import "./urdragon.ts"; // choix « sacrificeChosen »
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 /** Lance la carte exilée transformée, sans payer son coût ; si c'est impossible, elle reste en exil. */
 function castBack(db: Parameters<typeof castWithoutPaying>[0], state: GameState, player: number, iid: string) {
@@ -538,10 +539,10 @@ defineCard("Overloaded Mage-Ring", {
 
 // ─── Invasion of Xerex ───
 siege("Invasion of Xerex // Vertex Paladin", [
-  onSiegeEnters("Arrivée : renvoyer jusqu'à une créature dans la main de son propriétaire", ({ db, state, controller }) => {
-    const opts = state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i])));
-    choose(state, controller, "Invasion of Xerex : renvoyer quelle créature dans la main de son propriétaire ? (aucune = non)", opts, 0, 1, "siegeBounce");
-  }),
+  {
+    ...onSiegeEnters("Arrivée : renvoyer jusqu'à une créature dans la main de son propriétaire", viaChoice("siegeBounce")),
+    anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Invasion of Xerex : renvoyer quelle créature dans la main de son propriétaire ? (aucune = non)", max: 1 },
+  },
 ]);
 defineChoice("siegeBounce", (_db, state, _p, answer) => {
   for (const i of answer.iids ?? []) if (state.cards[i]?.zone === "battlefield") moveCard(state, i, "hand");
@@ -1055,10 +1056,10 @@ defineCard("Rooftop Saboteurs", {
 const WARRIOR_TEXT = "Whenever this token and at least one other creature token attack, put a +1/+1 counter on this token.";
 const WARRIOR = tokenDef("Warrior", "Token Creature — Warrior", 3, 2, ["R", "W"], [], WARRIOR_TEXT);
 siege("Invasion of Kylem // Valor's Reach Tag Team", [
-  onSiegeEnters("Arrivée : jusqu'à deux créatures ont +2/+0, la vigilance et la célérité jusqu'à la fin du tour", ({ db, state, controller }) => {
-    const opts = state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i])));
-    choose(state, controller, "Invasion of Kylem : jusqu'à deux créatures (+2/+0, vigilance, célérité)", opts, 0, 2, "siegeKylem");
-  }),
+  {
+    ...onSiegeEnters("Arrivée : jusqu'à deux créatures ont +2/+0, la vigilance et la célérité jusqu'à la fin du tour", viaChoice("siegeKylem")),
+    anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Invasion of Kylem : jusqu'à deux créatures (+2/+0, vigilance, célérité)", max: 2 },
+  },
 ]);
 defineChoice("siegeKylem", (_db, state, _p, answer) => {
   for (const i of answer.iids ?? []) {
@@ -1180,10 +1181,10 @@ defineCard("Disciples of the Inferno", { complete: true });
 
 // ─── Invasion of Shandalar ───
 siege("Invasion of Shandalar // Leyline Surge", [
-  onSiegeEnters("Arrivée : renvoyer jusqu'à trois cartes de permanent de ton cimetière dans ta main", ({ db, state, controller }) => {
-    const opts = state.players[controller].graveyard.filter((i) => isPermanentCard(cardData(db, state.cards[i])));
-    choose(state, controller, "Invasion of Shandalar : jusqu'à trois cartes de permanent à reprendre en main", opts, 0, 3, "siegeToHand");
-  }),
+  {
+    ...onSiegeEnters("Arrivée : renvoyer jusqu'à trois cartes de permanent de ton cimetière dans ta main", viaChoice("siegeToHand")),
+    anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : une carte de permanent de ton cimetière", where: (s, d, iid) => isPermanentCard(cardData(d, s.cards[iid])) }, prompt: "Invasion of Shandalar : jusqu'à trois cartes de permanent à reprendre en main", max: 3 },
+  },
 ]);
 defineChoice("siegeToHand", (_db, state, _p, answer) => {
   for (const i of answer.iids ?? []) if (state.cards[i]?.zone === "graveyard") moveCard(state, i, "hand");

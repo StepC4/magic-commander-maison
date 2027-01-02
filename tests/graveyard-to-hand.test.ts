@@ -4,6 +4,8 @@ import type { CardDb } from "../src/shared/cards.ts";
 import { activatedAbilities, applyAction, createGame } from "../src/engine/game.ts";
 import { quickChoice } from "../src/engine/ai.ts";
 import { choiceHandler } from "../src/engine/cardScripts.ts";
+import { stackItemSpecs } from "../src/engine/game/stack.ts";
+import { possibleTargets } from "../src/engine/targets.ts";
 import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
@@ -45,7 +47,13 @@ function resolveAll(s: GameState, answer: (s: GameState) => string[] = (st) => (
   let guard = 40;
   while ((s.stack.length || s.pending) && guard-- > 0) {
     if (s.pending?.kind === "choosePermanents") s = act(s, { type: "choose", player: s.pending.player, iids: answer(s) });
-    else if (s.pending) s = act(s, quickChoice(cards, s, s.pending)[0]);
+    else if (s.pending?.kind === "triggerTargets") {
+      // Cible obligatoire choisie en mettant la capacité sur la pile (Myr Retriever).
+      const item = s.pending.item;
+      const options = possibleTargets(s, cards, stackItemSpecs(cards, s, item)[0], item.controller, item.source).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
+      const picked = answer({ ...s, pending: { ...s.pending, options, prompt: item.label } } as never);
+      s = act(s, { type: "choose", player: s.pending.player, targets: picked.map((iid) => ({ kind: "card" as const, iid })) });
+    } else if (s.pending) s = act(s, quickChoice(cards, s, s.pending)[0]);
     else s = act(s, { type: "pass", player: s.priority });
   }
   return s;
@@ -139,9 +147,9 @@ describe("Reprendre en main depuis le cimetière", () => {
     take(s, 0, "Ornithopter", "graveyard");
     s = sacrificeWithAltar(s, altar, retriever);
     let guard = 20;
-    while (s.pending?.kind !== "choosePermanents" && guard-- > 0) s = s.pending ? act(s, quickChoice(cards, s, s.pending)[0]) : act(s, { type: "pass", player: s.priority });
+    while (s.pending?.kind !== "triggerTargets" && guard-- > 0) s = s.pending ? act(s, quickChoice(cards, s, s.pending)[0]) : act(s, { type: "pass", player: s.priority });
     const [choice] = quickChoice(cards, s, s.pending!);
-    expect((choice as { iids: string[] }).iids).toEqual([solemn]);
+    expect((choice as { targets: { iid: string }[] }).targets.map((t) => t.iid)).toEqual([solemn]);
   });
 
   it("Dream Stalker renvoie toujours un permanent du champ de bataille en main", () => {

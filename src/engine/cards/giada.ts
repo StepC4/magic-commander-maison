@@ -200,7 +200,8 @@ defineCard("Idyllic Grange", {
       label: "Arrive dégagé : un marqueur +1/+1 sur une créature que tu contrôles",
       event: "etb",
       condition: (_db, state, me, e) => e.iid === me.iid && !state.cards[me.iid].tapped,
-      resolve: ({ db, state, controller }) => choose(state, controller, "Idyllic Grange : un marqueur +1/+1 sur quelle créature ?", battlefieldOf(state, controller).filter((i) => isCreature(cardData(db, i))).map((i) => i.iid), 1, 1, "giCounter"),
+      targets: [{ kind: "creatureYouControl", label: "Cible : une de tes créatures" }],
+      resolve: viaChoice("giCounter"),
     },
   ],
 });
@@ -829,10 +830,10 @@ defineCard("Inspiring Overseer", {
 defineCard("Karmic Guide", {
   complete: true,
   triggered: [
-    etbSelf("Arrive : renvoyer une créature de ton cimetière", ({ db, state, controller }) => {
-      const opts = myGraveyard(state, controller).filter((i) => isCreature(cardData(db, state.cards[i])));
-      choose(state, controller, "Karmic Guide : renvoyer quelle créature ?", opts, 1, 1, "giRevive");
-    }),
+    {
+      ...etbSelf("Arrive : renvoyer une créature de ton cimetière", viaChoice("giRevive")),
+      targets: [{ kind: "yourGraveyardCard", label: "Cible : une carte de créature de ton cimetière", where: (s, d, iid) => isCreature(cardData(d, s.cards[iid])) }],
+    },
     {
       label: "Écho {3}{W}{W} : payer ou sacrifier",
       event: "upkeep",
