@@ -4,7 +4,7 @@ import { entryLoyalty } from "../ops.ts";
 import { scriptFor, defineChoice, type EffectCtx, type TriggeredAbility } from "../cardScripts.ts";
 import { ask } from "../effects.ts";
 import { isPhyrexianCard, power, toughness, cardData, hasCreatureType, abilitiesLost, isCreature, grantsFor, subtypes, cardHasType, isInstant, isSorcery, isLand, isSliverCard, battlefieldOf, isPermanentCard, isPlaneswalker } from "../characteristics.ts";
-import { emit, abilityByKey, withMode } from "../events.ts";
+import { emit, abilityByKey, targetedEvent, withMode } from "../events.ts";
 import { parseCost, poolTotal } from "../mana.ts";
 import { canBeSacrificed, moveSacrificed, lifeLocked, payLife, addCounters, log, moveCard, describeTarget, playerName, createToken } from "../ops.ts";
 import { isValidTarget, possibleTargets } from "../targets.ts";
@@ -367,7 +367,10 @@ export function putOnStack(db: CardDb, state: GameState, player: number, inst: C
 
 /** Signale les permanents ciblés (Diffusion Sliver…). */
 export function emitTargeted(state: GameState, item: StackItem) {
-  for (const t of item.targets) emit(state, t.kind === "card" ? { kind: "targeted", iid: t.iid, controller: item.controller, item: item.id } : { kind: "targeted", player: t.player, controller: item.controller, item: item.id });
+  for (const t of item.targets) {
+    const ev = targetedEvent(item, t);
+    if (ev) emit(state, ev);
+  }
 }
 
 /** Lance un sort sans payer son coût de mana (cascade, Descendants' Path). Renvoie false s'il n'a pas de cible. */

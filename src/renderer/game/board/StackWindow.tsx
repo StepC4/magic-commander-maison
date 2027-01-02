@@ -1,6 +1,7 @@
 // Nouveau look : fenêtre de la pile posée sur la table. Le haut de la pile en grand, une flèche vers sa cible,
 // les sorts/capacités en dessous, puis qui a passé et qui a la priorité.
 // Pour les grosses piles de déclenchements : on n'affiche que les premiers éléments (rendu léger).
+import { stackTarget } from "../../../engine/targets.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { db } from "../../db.ts";
 import { lookupCard, type Card } from "../../../shared/cards.ts";
@@ -29,6 +30,7 @@ function seatsFrom(state: GameState, from: number): number[] {
 
 /** Élément de la table qui représente une cible (carte ou panneau de joueur). */
 function targetElement(t: Target): Element | null {
+  if (t.kind === "ability") return null;
   return t.kind === "card" ? document.querySelector(`[data-iid="${CSS.escape(t.iid)}"]`) : document.querySelector(`[data-pid="${t.player}"]`);
 }
 
@@ -83,7 +85,7 @@ export function StackWindow({ b }: { b: Board }) {
     setHoverStack(s.id);
   };
   const targetsText = (s: StackItem) => s.targets.map((t) => describeTarget(state, t)).join(", ");
-  const click = (s: StackItem) => () => stackTargetable(s.iid) && chooseTarget({ kind: "card", iid: s.iid! });
+  const click = (s: StackItem) => () => stackTargetable(s) && chooseTarget(stackTarget(s));
 
   return (
     <>
@@ -104,7 +106,7 @@ export function StackWindow({ b }: { b: Board }) {
             Réduire
           </button>
         </div>
-        <div key={top.id} className={`sw-top ${stackTargetable(top.iid) ? "hl-target" : ""}`} onMouseEnter={enter(top)} onMouseLeave={() => setHoverStack(null)} onClick={click(top)}>
+        <div key={top.id} className={`sw-top ${stackTargetable(top) ? "hl-target" : ""}`} onMouseEnter={enter(top)} onMouseLeave={() => setHoverStack(null)} onClick={click(top)}>
           {card?.image ? <img src={card.image} alt={top.name} draggable={false} /> : <div className="sw-noimg">{top.name}</div>}
           <div className="sw-top-info">
             <div className="sw-eyebrow">SE RÉSOUT EN PREMIER</div>
@@ -119,7 +121,7 @@ export function StackWindow({ b }: { b: Board }) {
         {rest.map((s) => {
           const c = itemCard(state, s);
           return (
-            <div key={s.id} className={`sw-row ${stackTargetable(s.iid) ? "hl-target" : ""}`} onMouseEnter={enter(s)} onMouseLeave={() => setHoverStack(null)} onClick={click(s)}>
+            <div key={s.id} className={`sw-row ${stackTargetable(s) ? "hl-target" : ""}`} onMouseEnter={enter(s)} onMouseLeave={() => setHoverStack(null)} onClick={click(s)}>
               {c?.imageSmall || c?.image ? <img src={c.imageSmall ?? c.image} alt="" draggable={false} /> : <div className="sw-noimg small" />}
               <div className="sw-row-info">
                 <div className="sw-row-label">{s.label}</div>

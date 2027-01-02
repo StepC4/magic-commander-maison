@@ -8,8 +8,8 @@ import { stackItemSpecs, targetChoiceLabel } from "../../game.ts";
 import {
   log
 } from "../../ops.ts";
-import { possibleTargets } from "../../targets.ts";
-import type { GameState, Pending, StackItem } from "../../types.ts";
+import { possibleTargets, type TargetSpec } from "../../targets.ts";
+import type { GameState, Pending, StackItem, Target } from "../../types.ts";
 
 /** Éléments de la pile (hors celui qui se résout) qui conviennent. */
 export function stackChoices(state: GameState, filter: (s: StackItem) => boolean): StackItem[] {
@@ -41,3 +41,29 @@ export function changeTarget(db: CardDb, state: GameState, player: number, item:
   }
   ask(state, { kind: "chooseMode", player, prompt: `Nouvelle cible pour ${item.label} ?`, modes: options.map((t) => targetChoiceLabel(state, t)), key: "changeTarget", data: { item: item.id, options } });
 }
+
+// ───────────────────────── Cibles « sort ou capacité » ─────────────────────────
+
+/** L'élément de la pile désigné par une cible (sort, copie ou capacité). */
+export function targetedItem(state: GameState, t: Target | undefined): StackItem | undefined {
+  if (t?.kind === "ability") return state.stack.find((s) => s.id === t.id);
+  if (t?.kind === "card") return state.stack.find((s) => s.iid === t.iid && !s.ability);
+  return undefined;
+}
+
+/** « Target spell or ability » : n'importe quel sort ou capacité de la pile. */
+export const ANY_ITEM: TargetSpec = { kind: "stackItem", label: "Cible : un sort ou une capacité" };
+/** « Target spell or ability with one or more targets ». */
+export const ITEM_WITH_TARGETS: TargetSpec = { kind: "stackItem", label: "Cible : un sort ou une capacité avec une ou plusieurs cibles", whereItem: (_s, _d, item) => item.targets.length > 0 };
+/** « Target spell or ability with a single target ». */
+export const SINGLE_TARGET_ITEM: TargetSpec = {
+  kind: "stackItem",
+  label: "Cible : un sort ou une capacité à une seule cible",
+  whereItem: (state, db, item) => item.targets.length === 1 && itemSpecs(db, state, item).length === 1,
+};
+/** « Target instant spell, sorcery spell, activated ability, or triggered ability ». */
+export const COPYABLE_ITEM: TargetSpec = {
+  kind: "stackItem",
+  label: "Cible : un éphémère, un rituel, une capacité activée ou une capacité déclenchée",
+  whereItem: (state, db, item) => !!item.ability || isInstantOrSorceryItem(db, state, item),
+};

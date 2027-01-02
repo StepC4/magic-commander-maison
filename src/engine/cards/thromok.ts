@@ -14,7 +14,7 @@ import { isOpponent } from "../teams.ts";
 import { castSpell } from "../game/stack.ts";
 import { isValidTarget, possibleTargets, type TargetKind, type TargetSpec } from "../targets.ts";
 import type { GameState, StackItem, Target } from "../types.ts";
-import { alive, choose, distribute, defineDistribution, equip, filterMana, make, self, spell, targetCard, targetSpellItem } from "./lib/index.ts";
+import { alive, choose, distribute, defineDistribution, equip, filterMana, make, self, spell, targetCard, targetedItem } from "./lib/index.ts";
 
 // ───────────────────────── Jetons ─────────────────────────
 
@@ -548,21 +548,8 @@ const itemTargetsMine = (state: GameState, item: StackItem, player: number, pred
 const bigCreature = (db: CardDb, state: GameState) => (iid: string) => isCreature(cardData(db, state.cards[iid])) && power(db, state, state.cards[iid]) >= 7;
 const whoCasts = (state: GameState, sourceIid?: string) => (sourceIid && state.cards[sourceIid] ? state.cards[sourceIid].controller : state.activePlayer);
 const spellItem = (state: GameState, iid: string) => state.stack.find((s) => s.iid === iid && !s.ability);
-const abilitiesTargetingMine = (state: GameState, player: number, big: boolean, db: CardDb) =>
-  state.stack.filter((s) => s.ability && itemTargetsMine(state, s, player, big ? bigCreature(db, state) : undefined));
-
-const counterAbility = ({ db, state, controller }: { db: CardDb; state: GameState; controller: number }, big: boolean) => {
-  const options = abilitiesTargetingMine(state, controller, big, db);
-  if (!options.length) return void log(state, "Not of This World : aucune capacité ne cible un de tes permanents.");
-  ask(state, { kind: "chooseMode", player: controller, prompt: "Not of This World : quelle capacité contrecarrer ?", modes: options.map((s) => s.label), key: "thNotOf", data: { ids: options.map((s) => s.id) } });
-};
-defineChoice("thNotOf", (db, state, _p, answer, data) => {
-  const id = (data.ids as string[])[answer.mode ?? 0];
-  const item = state.stack.find((s) => s.id === id);
-  if (item) counterItem(db, state, item);
-});
 const notOfSpell: SpellScript["resolve"] = ({ db, state, targets }) => {
-  const item = targetSpellItem(state, targets[0]);
+  const item = targetedItem(state, targets[0]);
   if (item) counterItem(db, state, item);
 };
 const notOfAlt = (key: string, label: string, cost: string, big: boolean, ability: boolean): AltCost => ({
@@ -571,7 +558,13 @@ const notOfAlt = (key: string, label: string, cost: string, big: boolean, abilit
   cost,
   instant: true,
   targets: ability
-    ? []
+    ? [
+        {
+          kind: "stackItem",
+          label: big ? "Cible : une capacité qui cible une créature de force 7 ou plus que tu contrôles" : "Cible : une capacité qui cible un permanent que tu contrôles",
+          whereItem: (state, db, item, src) => !!item.ability && itemTargetsMine(state, item, whoCasts(state, src), big ? bigCreature(db, state) : undefined),
+        },
+      ]
     : [
         {
           kind: "spell",
@@ -582,8 +575,7 @@ const notOfAlt = (key: string, label: string, cost: string, big: boolean, abilit
           },
         },
       ],
-  available: (db, state, player) => (ability ? abilitiesTargetingMine(state, player, big, db).length > 0 : true),
-  resolve: ability ? (ctx) => counterAbility(ctx, big) : notOfSpell,
+  resolve: notOfSpell,
 });
 defineCard("Not of This World", {
   complete: true,

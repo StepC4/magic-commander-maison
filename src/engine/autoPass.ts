@@ -3,6 +3,7 @@ import type { CardDb } from "../shared/cards.ts";
 import { cardData, isLand } from "./characteristics.ts";
 import { costOf } from "./cardScripts.ts";
 import { activatedAbilities, canCastNow, cannotActivate, manaOptions, playableExile } from "./game.ts";
+import { targetKey } from "./targets.ts";
 import type { Action, GameState } from "./types.ts";
 import { autoManaForSpell, autoManaForCost } from "./autoMana.ts";
 
@@ -122,7 +123,7 @@ export function passKey(s: GameState, player: number): string | null {
   if (!top.ability || top.controller === player) return null;
   const p = s.players[player];
   if (!p) return null;
-  const targets = top.targets.map((t) => (t.kind === "player" ? `p${t.player}` : t.iid)).join(",");
+  const targets = top.targets.map((t) => targetKey(t)).join(",");
   const untapped = s.battlefield.filter((iid) => s.cards[iid]?.controller === player && !s.cards[iid].tapped).sort().join(",");
   const pool = Object.values(p.manaPool).join(",");
   return [s.turn, s.step, player, top.controller, top.name, top.ability, top.label, targets, p.hand.join(","), p.command.join(","), untapped, pool].join("|");

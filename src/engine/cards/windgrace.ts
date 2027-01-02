@@ -332,7 +332,7 @@ function anyTargets(db: CardDb, state: GameState, player: number): { t: Target; 
     if ((isCreature(c) || isPlaneswalker(c)) && !(state.cards[i].controller !== player && hasKeyword(db, state, state.cards[i], "Hexproof"))) out.push({ t: { kind: "card", iid: i }, label: `${state.cards[i].name} (${playerName(state, state.cards[i].controller)})` });
   }
   // Les adversaires d'abord : c'est le choix le plus probable.
-  const mine = (t: Target) => (t.kind === "player" ? !isOpponent(state, player, t.player) : state.cards[t.iid].controller === player);
+  const mine = (t: Target) => (t.kind === "player" ? !isOpponent(state, player, t.player) : t.kind === "card" && state.cards[t.iid].controller === player);
   return out.sort((a, b) => Number(mine(a.t)) - Number(mine(b.t)));
 }
 defineChoice("wgDread", (db, state, player, answer, data) => {

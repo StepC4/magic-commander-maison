@@ -128,8 +128,8 @@ async function worker(shard: number) {
           const text = sourceText(db, before, src);
           const label = p?.kind === "triggerTargets" ? p.item.label : src ? before.cards[src]?.name : "";
           if (targets.length) {
-            const names = targets.map((t) => (t.kind === "player" ? `joueur ${t.player === who ? "MOI" : decks[idx[t.player]].name}` : `${before.cards[t.iid]?.name}${before.cards[t.iid]?.controller === who ? " (à moi)" : ""} [${val(before, t.iid).toFixed(0)}, ${before.cards[t.iid]?.zone}]`));
-            const bad = HARMFUL.test(text) && targets.every((t) => (t.kind === "player" ? t.player === who : before.cards[t.iid]?.controller === who && before.cards[t.iid]?.zone === "battlefield"));
+            const names = targets.map((t) => (t.kind === "ability" ? "capacité" : t.kind === "player" ? `joueur ${t.player === who ? "MOI" : decks[idx[t.player]].name}` : `${before.cards[t.iid]?.name}${before.cards[t.iid]?.controller === who ? " (à moi)" : ""} [${val(before, t.iid).toFixed(0)}, ${before.cards[t.iid]?.zone}]`));
+            const bad = HARMFUL.test(text) && targets.every((t) => (t.kind === "ability" ? false : t.kind === "player" ? t.player === who : before.cards[t.iid]?.controller === who && before.cards[t.iid]?.zone === "battlefield"));
             if (bad) found("nuisible-sur-soi", before, who, `${label} → ${names.join(", ")}`, 1);
             if (/destroy target|exile target|damage to (any )?target/i.test(text)) {
               const t = targets[0];

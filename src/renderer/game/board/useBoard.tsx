@@ -9,9 +9,9 @@ import { attackableBattles } from "../../../engine/battles.ts";
 import { scriptFor, costOf } from "../../../engine/cardScripts.ts";
 import { abilityOf } from "../../../engine/events.ts";
 import { handTapAbility, canTapToPay, tapToPayChoices, pickToPay } from "../../../engine/handTapPay.ts";
-import { isValidTarget } from "../../../engine/targets.ts";
+import { isValidTarget, stackTarget } from "../../../engine/targets.ts";
 import { parseCost } from "../../../engine/mana.ts";
-import type { GameState, ManaColor, Attack, Block, Action, Target, CardInstance } from "../../../engine/types.ts";
+import type { GameState, ManaColor, Attack, Block, Action, Target, CardInstance, StackItem } from "../../../engine/types.ts";
 import { passKey, autoAction } from "../../../engine/autoPass.ts";
 import { askAi } from "../aiClient.ts";
 import { aiPauseMs } from "../../look.ts";
@@ -776,8 +776,7 @@ export function useBoard({ initial, net, onQuit, onProgress, onReplay, onRoom, d
   };
 
   /** Un sort de la pile peut-il être choisi comme cible (contresort) ? */
-  const stackTargetable = (iid: string | undefined) =>
-    !!iid && mode.kind === "target" && isValidTarget(state, db, mode.specs[mode.chosen.length], { kind: "card", iid }, viewer, mode.iid || undefined);
+  const stackTargetable = (s: StackItem) => mode.kind === "target" && isValidTarget(state, db, mode.specs[mode.chosen.length], stackTarget(s), viewer, mode.iid || undefined);
 
   /** Cibles de l'élément de la pile survolé : surlignées sur la table. */
   const hoveredTargets = state.stack.find((x) => x.id === hoverStack)?.targets ?? [];

@@ -1,3 +1,4 @@
+import { stackTarget } from "../../engine/targets.ts";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { db } from "../db.ts";
 import { lookupCard } from "../../shared/cards.ts";
@@ -167,13 +168,13 @@ export function GameBoard(props: Props) {
               return (
                 <div
                   key={s.id}
-                  className={`stack-item ${i === 0 ? "top" : ""} ${stackTargetable(s.iid) ? "hl-target" : ""}`}
+                  className={`stack-item ${i === 0 ? "top" : ""} ${stackTargetable(s) ? "hl-target" : ""}`}
                   onMouseEnter={() => {
                     setPreview(card);
                     setHoverStack(s.id);
                   }}
                   onMouseLeave={() => setHoverStack(null)}
-                  onClick={() => stackTargetable(s.iid) && chooseTarget({ kind: "card", iid: s.iid! })}
+                  onClick={() => stackTargetable(s) && chooseTarget(stackTarget(s))}
                 >
                   {img && <img src={img} alt={s.name} />}
                   <div>
