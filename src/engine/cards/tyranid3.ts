@@ -11,6 +11,7 @@ import { addCounters, dealDamage, log, moveCard, playerName, shuffle, tokenDef }
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, make, self, spell, targetCard, targetOptions } from "./lib/base.ts";
 import { crew } from "./lib/keywords.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const TYRANID = tokenDef("Tyranid", "Token Creature — Tyranid", 5, 5, ["G"]);
 const GARGOYLE = tokenDef("Tyranid Gargoyle", "Token Creature — Tyranid Gargoyle", 1, 1, ["U"], ["Flying"]);
@@ -115,11 +116,11 @@ defineCard("Trygon Prime", {
       label: "Subterranean Assault — attaque : un marqueur +1/+1 sur elle et sur jusqu'à une autre créature attaquante ciblée, qui ne peut pas être bloquée",
       event: "attacks",
       condition: self,
-      resolve: ({ db, state, source, controller }) => {
-        if (!source || source.zone !== "battlefield") return;
-        addCounters(state, source.iid, "+1/+1", 1);
-        const options = targetOptions(db, state, { kind: "creature", label: "", where: (s, _d, iid) => iid !== source.iid && isAttacking(s, iid) }, controller, source.iid);
-        choose(state, controller, "Trygon Prime : sur quelle autre créature attaquante mettre un marqueur +1/+1 (elle ne peut pas être bloquée) ? (jusqu'à une)", options, 0, 1, "tyr3Trygon");
+      anyTargets: { spec: { kind: "creature", label: "Cible : une autre créature attaquante", where: (s, _d, iid, src) => iid !== src && isAttacking(s, iid) }, prompt: "Trygon Prime : sur quelle autre créature attaquante mettre un marqueur +1/+1 (elle ne peut pas être bloquée) ? (jusqu'à une)", max: 1 },
+      resolve: (ctx) => {
+        if (!ctx.source || ctx.source.zone !== "battlefield") return;
+        addCounters(ctx.state, ctx.source.iid, "+1/+1", 1);
+        viaChoice("tyr3Trygon")(ctx);
       },
     },
   ],

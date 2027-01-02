@@ -100,10 +100,8 @@ defineCard("The Mind Stone", {
       label: "∞ — Ton étape de fin : faire clignoter jusqu'à un autre permanent non-terrain à toi",
       event: "endStep",
       condition: (_db, _s, me, e) => e.player === me.controller && !!me.harnessed,
-      resolve: ({ db, state, controller, source }) => {
-        const options = mineOf(state, controller).filter((i) => i.iid !== source?.iid && !isLand(cardData(db, i))).map((i) => i.iid);
-        choose(state, controller, "The Mind Stone : quel permanent exiler puis renvoyer ? (aucun = rien)", options, 0, 1, "pzFlicker");
-      },
+      anyTargets: { spec: { kind: "permanentYouControl", label: "Cible : un autre permanent non-terrain que tu contrôles", where: (s, d, iid, src) => iid !== src && !isLand(cardData(d, s.cards[iid])) }, prompt: "The Mind Stone : quel permanent exiler puis renvoyer ? (aucun = rien)", max: 1 },
+      resolve: viaChoice("pzFlicker"),
     },
   ],
 });

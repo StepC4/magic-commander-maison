@@ -2,7 +2,7 @@
 // Dans le moteur : Loading Zone double les marqueurs (ops.ts : counterDoublers), Clarion Conqueror verrouille les capacités
 // activées (game/lands.ts : revoked), Song of the Dryads (hostEffect.forestLand, characteristics.ts / game/stateBased.ts).
 import type { Card, CardDb } from "../../shared/cards.ts";
-import { defineCard, defineChoice, type ActivatedAbility, type TriggeredAbility } from "../cardScripts.ts";
+import { defineCard, defineChoice, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "../cardScripts.ts";
 import { battlefieldOf, cardData, hasCreatureType, isArtifact, isCreature, isEnchantment, isLand, isLegendary, power, toughness } from "../characteristics.ts";
 import { ask, grantUntilEndOfTurn, searchLibrary } from "../effects.ts";
 import { askCreatureType, askYesNo, castWithoutPaying } from "../game.ts";
@@ -205,16 +205,20 @@ defineCard("Guardian Scalelord", {
       label: "Quand elle attaque : reprendre sur le champ de bataille une carte de permanent non-terrain de ton cimetière de valeur de mana au plus égale à sa force",
       event: "attacks",
       condition: (_db, state, me, e) => !!e.iid && state.cards[e.iid]?.controller === me.controller && (e.iid === me.iid || state.cards[e.iid].grants.includes(`GuardianBackup:${me.iid}`)),
-      resolve: ({ db, state, controller, event }) => {
-        const attacker = event.iid ? state.cards[event.iid] : undefined;
-        if (!attacker) return;
-        const x = power(db, state, attacker);
-        const options = state.players[controller].graveyard.filter((i) => {
-          const c = cardData(db, state.cards[i]);
-          return !c.typeLine.includes("Instant") && !c.typeLine.includes("Sorcery") && !isLand(c) && c.cmc <= x;
-        });
-        choose(state, controller, `${attacker.name} : un permanent non-terrain de ton cimetière de valeur de mana ${x} ou moins (ou aucun).`, options, 0, 1, "drGuardian", {});
+      anyTargets: {
+        spec: { kind: "yourGraveyardCard", label: "Cible : une carte de permanent non-terrain de ton cimetière" },
+        specFor: (item) => {
+          const attackerIid = (item.data?.event as GameEvent | undefined)?.iid;
+          return { kind: "yourGraveyardCard", label: "Cible : une carte de permanent non-terrain de ton cimetière (valeur de mana au plus égale à la force de l'attaquante)", where: (s, d, iid) => {
+            const c = cardData(d, s.cards[iid]);
+            const attacker = attackerIid ? s.cards[attackerIid] : undefined;
+            return !!attacker && !c.typeLine.includes("Instant") && !c.typeLine.includes("Sorcery") && !isLand(c) && c.cmc <= power(d, s, attacker);
+          } };
+        },
+        prompt: "Guardian Scalelord : un permanent non-terrain de ton cimetière de valeur de mana au plus égale à sa force (ou aucun).",
+        max: 1,
       },
+      resolve: viaChoice("drGuardian"),
     },
   ],
 });

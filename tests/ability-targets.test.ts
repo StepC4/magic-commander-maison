@@ -8,7 +8,7 @@ import type { Action, GameState } from "../src/engine/types.ts";
 
 const cards = db as unknown as CardDb;
 const act = (s: GameState, a: Action) => applyAction(cards, s, a);
-const MINE = ["Chomping Changeling", "Abigale, Eloquent First-Year", "Angel of Indemnity", "Angel of the Ruins", "Karmic Guide", "Hazel's Brewmaster", "Rimekin Recluse", "Tamiyo, Field Researcher", "Conjurer's Bauble", "Llanowar Elves", "Elvish Mystic", "Riptide Gearhulk"];
+const MINE = ["Chomping Changeling", "Abigale, Eloquent First-Year", "Angel of Indemnity", "Angel of the Ruins", "Karmic Guide", "Hazel's Brewmaster", "Rimekin Recluse", "Tamiyo, Field Researcher", "Conjurer's Bauble", "Llanowar Elves", "Elvish Mystic", "Riptide Gearhulk", "Angel of Serenity"];
 const deck = { name: "A", commanders: ["The Ur-Dragon"], cards: [{ name: "Mountain", count: 40 }, ...MINE.map((name) => ({ name, count: 1 }))] };
 const foe = { name: "B", commanders: ["The Ur-Dragon"], cards: [{ name: "Forest", count: 40 }, ...["Hulking Raptor", "Sol Ring", "Llanowar Elves", "Elvish Mystic"].map((name) => ({ name, count: 1 }))] };
 
@@ -70,6 +70,22 @@ describe("Capacités déclenchées : cibles choisies en les mettant sur la pile"
     expect(s.cards[sol].zone).toBe("library");
     expect(s.cards[elves].zone).toBe("library");
     expect(s.cards[mystic].zone).toBe("battlefield");
+  });
+
+  it("Angel of Serenity : créatures du champ de bataille ET cartes de créature des cimetières sont des cibles", () => {
+    let s = setup();
+    const raptor = put(s, 1, "Elvish Mystic", "battlefield");
+    const dead = put(s, 2, "Llanowar Elves", "graveyard");
+    s = castAndResolve(s, "Angel of Serenity");
+    expect(s.pending?.kind).toBe("choosePermanents");
+    const opts = (s.pending as { options: string[] }).options;
+    expect(opts).toContain(raptor);
+    expect(opts).toContain(dead);
+    s = act(s, { type: "choose", player: 0, iids: [raptor, dead] } as Action);
+    expect(s.stack.find((i) => i.ability)!.targets).toHaveLength(2);
+    for (let g = 10; g-- > 0 && s.stack.length; ) s = act(s, { type: "pass", player: s.priority });
+    expect(s.cards[raptor].zone).toBe("exile");
+    expect(s.cards[dead].zone).toBe("exile");
   });
 
   it("le ward se déclenche quand la capacité est mise sur la pile", () => {

@@ -612,7 +612,8 @@ defineCard("Witch's Cottage", {
       label: "Arrive dégagé : une carte de créature de ton cimetière sur le dessus de ta bibliothèque",
       event: "etb",
       condition: (_db, _s, me, e) => e.iid === me.iid && !me.tapped,
-      resolve: ({ db, state, controller }) => choose(state, controller, "Witch's Cottage : quelle créature remettre sur le dessus ? (aucune = non)", state.players[controller].graveyard.filter((i) => isCreature(card(db, state, i))), 0, 1, "doCottage"),
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : une carte de créature de ton cimetière", where: (s, d, iid) => isCreature(cardData(d, s.cards[iid])) }, prompt: "Witch's Cottage : quelle créature remettre sur le dessus ? (aucune = non)", max: 1 },
+      resolve: viaChoice("doCottage"),
     },
   ],
 });

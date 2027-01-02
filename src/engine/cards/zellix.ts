@@ -10,6 +10,7 @@
 import { isActive, isOpponent } from "../teams.ts";
 import { lookupCard, type Card, type CardDb } from "../../shared/cards.ts";
 import { choiceHandler, defineCard, defineChoice, defineKeywordAbility, type AltCost, type SpellScript, type TriggeredAbility } from "../cardScripts.ts";
+import { chosenTargets, legalTargets } from "./lib/chosenTargets.ts";
 import { battlefieldOf, cardData, isArtifact, isCreature, isLand, toughness } from "../characteristics.ts";
 import { ask, searchLibrary } from "../effects.ts";
 import { applyEtbRules, askYesNo, autoPay, counterItem, planManaPayment } from "../game.ts";
@@ -20,6 +21,7 @@ import { alive, choose, delay, onHost, self, targetCard } from "./lib/base.ts";
 import { karoo } from "./lib/lands.ts";
 import { orderCards, scry } from "./lib/library.ts";
 import { fixEtbController, reanimate, takeControl } from "./lib/zones.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -1053,6 +1055,7 @@ defineKeywordAbility("guildmageDrain", {
 
 // ───────────────────────── Illithid Harvester // Plant Tadpoles ─────────────────────────
 
+const TADPOLES = chosenTargets({ key: "zxTadpoles", name: "Plant Tadpoles", spec: { kind: "creature", label: "Cible : une créature" }, count: (x) => ({ min: x, max: x }), label: (x) => `${x} créature(s) à engager` });
 defineCard("Illithid Harvester // Plant Tadpoles", {
   complete: true,
   spell: {
@@ -1065,10 +1068,10 @@ defineCard("Illithid Harvester // Plant Tadpoles", {
         label: "Aventure : Plant Tadpoles {X}{U}{U}",
         cost: "{X}{U}{U}",
         targets: [],
-        resolve: ({ db, state, controller, x }) => {
-          const options = state.battlefield.filter((i) => state.cards[i] && isCreature(cardData(db, state.cards[i])) && creatureTargetable(db, state, i, controller));
-          const n = Math.min(x, options.length);
-          choose(state, controller, `Plant Tadpoles : engage ${n} créature(s) ; elles ne se dégageront pas lors du prochain dégagement de leur contrôleur.`, options, n, n, "tadpolesTap");
+        ...TADPOLES,
+        resolve: ({ db, state, controller, item }) => {
+          const answer = { iids: legalTargets(db, state, controller, item, TADPOLES.anyTargets) };
+          choiceHandler("tadpolesTap")?.(db, state, controller, answer, {});
         },
       } satisfies AltCost,
     ],
@@ -1079,10 +1082,8 @@ defineCard("Illithid Harvester // Plant Tadpoles", {
       label: "Arrive : retourner face cachée des créatures non-jeton engagées (Horreurs 2/2)",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const options = state.battlefield.filter((i) => state.cards[i] && state.cards[i].tapped && !state.cards[i].isToken && isCreature(cardData(db, state.cards[i])) && creatureTargetable(db, state, i, controller));
-        choose(state, controller, "Illithid Harvester : retourne face cachée autant de créatures non-jeton engagées que tu veux (Horreurs 2/2).", options, 0, options.length, "ceremorphosis");
-      },
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature non-jeton engagée", where: (s, _d, iid) => s.cards[iid].tapped && !s.cards[iid].isToken }, prompt: "Illithid Harvester : retourne face cachée autant de créatures non-jeton engagées que tu veux (Horreurs 2/2)." },
+      resolve: viaChoice("ceremorphosis"),
     },
   ],
 });

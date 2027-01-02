@@ -916,7 +916,7 @@ describe("deck Zellix : tuteurs, pioche et contresorts", () => {
     expect(s.pending?.kind).toBe("choosePermanents");
     expect((s.pending as { options: string[] }).options).toContain(dragon);
     expect((s.pending as { options: string[] }).options).not.toContain(tok);
-    s = pick(s, [dragon]);
+    s = settle0(resolveAll(pick(s, [dragon])));
     expect(power(cards, s, s.cards[dragon])).toBe(2);
     expect(cardData(cards, s.cards[dragon]).typeLine).toBe("Creature — Horror");
   });
