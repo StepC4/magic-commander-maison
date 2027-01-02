@@ -296,6 +296,9 @@ export interface CostReduction {
 
 /** Façon alternative de lancer un sort (surcharge, évocation…). */
 export interface AltCost {
+  /** Cibles choisies au lancement, en nombre variable (comme SpellScript.anyTargets). */
+  anyTargets?: TargetSpec;
+  askTargets?(db: CardDb, state: GameState, player: number, inst: CardInstance, x: number, ctx?: CastCtx): boolean;
   key: string;
   label: string;
   cost: string;
@@ -345,6 +348,13 @@ export function availableModal(modal: ModalInfo, altKeys: string[]): ModalInfo {
   return { ...modal, entries, min: Math.min(...sizes), max: Math.max(...sizes) };
 }
 
+/** Ce que `askTargets` doit conserver pour relancer le sort une fois les cibles choisies. */
+export interface CastCtx {
+  mode?: string;
+  costChoices: string[];
+  phyLife: number;
+}
+
 export interface SpellScript {
   targets: TargetSpec[];
   alt?: AltCost[];
@@ -362,7 +372,7 @@ export interface SpellScript {
    * la réponse relance `castSpell` avec `state.castPlan` (cibles + données copiées dans item.data). Sans question, le sort se lance sans cible.
    */
   anyTargets?: TargetSpec;
-  askTargets?(db: CardDb, state: GameState, player: number, inst: CardInstance, x: number): boolean;
+  askTargets?(db: CardDb, state: GameState, player: number, inst: CardInstance, x: number, ctx?: CastCtx): boolean;
   /** Coût supplémentaire « blight X » (Soul Immolation) : X est choisi au lancement, puis X marqueurs -1/-1 sont mis sur la créature choisie en coût supplémentaire (additional) ; X ne dépasse pas la plus grande endurance de tes créatures. */
   blightX?: boolean;
   /** Coût de mana du sort lancé normalement, s'il diffère du coût imprimé (sorts à options payantes : Spree). */

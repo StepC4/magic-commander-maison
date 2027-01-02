@@ -14,6 +14,7 @@ import type { TargetSpec } from "../targets.ts";
 import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, createTreasures, onHost, payGeneric, self, spell, targetCard } from "./lib/base.ts";
 import { phaseOut, targetSpellItem } from "./lib/common.ts";
+import { chosenTargets, legalTargets } from "./lib/chosenTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -542,22 +543,20 @@ spell("Galadriel's Dismissal", {
   alt: [{ key: "kicked", label: "Avec kick {2}{W} : les créatures d'un joueur", cost: "{2}{W}{W}", targets: [{ kind: "player", label: "Cible : un joueur" }], resolve: dismiss(true) }],
 });
 
+const WRATH = chosenTargets({ key: "lpWrathTarget", name: "Avatar's Wrath", spec: { kind: "creature", label: "Cible : une créature" }, count: () => ({ min: 0, max: 1 }), label: () => "jusqu'à une créature épargnée" });
 spell("Avatar's Wrath", {
   targets: [],
-  summary: "Choisis jusqu'à une créature : toutes les autres sont soulevées (exilées, relançables pour {2}).",
+  ...WRATH,
+  summary: "Choisis jusqu'à une créature ciblée : toutes les autres sont soulevées (exilées, relançables pour {2}).",
   resolve: ({ db, state, controller, item }) => {
-    const creatures = state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i])));
+    const keep = legalTargets(db, state, controller, item, WRATH.anyTargets)[0];
     for (const p of state.players) if (!p.lost && isOpponent(state, controller, p.id)) p.handOnly = nextTurnNumberOf(state, controller);
     if (item.iid && state.cards[item.iid]) moveCard(state, item.iid, "exile");
-    if (creatures.length) choose(state, controller, "Avatar's Wrath : quelle créature épargner (jusqu'à une) ?", creatures, 0, 1, "lpAirbend", { all: creatures });
+    for (const iid of state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i])))) {
+      if (iid === keep || state.cards[iid]?.zone !== "battlefield") continue;
+      moveCard(state, iid, "exile");
+      const c = state.cards[iid] as CardInstance | undefined;
+      if (c && c.zone === ("exile" as string)) c.playable = { player: c.owner, cost: "{2}" };
+    }
   },
-});
-defineChoice("lpAirbend", (_db, state, _p, answer, data) => {
-  const keep = answer.iids?.[0];
-  for (const iid of data.all as string[]) {
-    if (iid === keep || state.cards[iid]?.zone !== "battlefield") continue;
-    moveCard(state, iid, "exile");
-    const c = state.cards[iid] as CardInstance | undefined;
-    if (c && c.zone === ("exile" as string)) c.playable = { player: c.owner, cost: "{2}" };
-  }
 });

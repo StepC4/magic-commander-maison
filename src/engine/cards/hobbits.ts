@@ -14,6 +14,7 @@ import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log
 import type { TargetSpec } from "../targets.ts";
 import type { GameState, StackItem } from "../types.ts";
 import { copyTokens } from "./lib/actions.ts";
+import { chosenTargets, legalTargets, perPlayerTargets } from "./lib/chosenTargets.ts";
 import { alive, choose, createTreasures, creaturesOf, nothing, self, spell, targetCard, targetOptions } from "./lib/base.ts";
 import { annihilator, onCast } from "./lib/keywords.ts";
 import { scry } from "./lib/library.ts";
@@ -836,12 +837,13 @@ defineCard("Pest", {
 });
 defineCard("Eldrazi Spawn", { complete: true }); // « Sacrifice this creature: Add {C}. » : géré par le moteur
 
+const PEST_T = chosenTargets({ key: "hbPestTargets", name: "Pest Infestation", spec: { kind: "artifactOrEnchantment", label: "Cible : un artefact ou un enchantement" }, count: (x) => ({ min: 0, max: x }), label: (x) => `jusqu'à ${x} artefact(s) et/ou enchantement(s) à détruire` });
 spell("Pest Infestation", {
   targets: [],
-  summary: "Détruit jusqu'à X artefacts et/ou enchantements ; crée deux fois X jetons Nuisible 1/1 noirs et verts.",
-  resolve: ({ db, state, controller, x }) => {
-    const options = targetOptions(db, state, { kind: "artifactOrEnchantment", label: "" }, controller);
-    if (x > 0 && options.length) choose(state, controller, `Pest Infestation : détruire jusqu'à ${x} artefact(s) et/ou enchantement(s) ? (facultatif)`, options, 0, x, "hbDestroyOne");
+  ...PEST_T,
+  summary: "Détruit jusqu'à X artefacts et/ou enchantements ciblés ; crée deux fois X jetons Nuisible 1/1 noirs et verts.",
+  resolve: ({ db, state, controller, x, item }) => {
+    for (const iid of legalTargets(db, state, controller, item, PEST_T.anyTargets)) if (alive(state, iid)) destroy(state, db, iid);
     if (x > 0) {
       createToken(state, controller, PEST, 2 * x);
       log(state, `${playerName(state, controller)} crée ${2 * x} jeton(s) Nuisible.`);
@@ -908,41 +910,35 @@ defineChoice("hbFight", (db, state, _p, answer, data) => {
   if (b) fight(db, state, data.a as string, b);
 });
 
+const DESECRATE = perPlayerTargets({
+  key: "hbDesecrateTargets",
+  name: "Desecrate Reality",
+  spec: { kind: "permanent", label: "Cible : un permanent de valeur de mana paire", where: (st, d, i) => cardData(d, st.cards[i]).cmc % 2 === 0 },
+  players: (state, me) => opponents(state, me),
+  optional: true,
+  label: "un permanent de valeur de mana paire",
+});
 spell("Desecrate Reality", {
   targets: [],
-  summary: "Pour chaque adversaire, exile jusqu'à un de ses permanents de valeur de mana paire. Adamant : renvoie une carte de permanent de valeur de mana impaire de ton cimetière sur le champ de bataille.",
+  ...DESECRATE,
+  summary: "Pour chaque adversaire, exile jusqu'à un de ses permanents ciblés de valeur de mana paire. Adamant : renvoie une carte de permanent de valeur de mana impaire de ton cimetière sur le champ de bataille.",
   resolve: ({ db, state, controller, item }) => {
-    const inst = item.iid ? state.cards[item.iid] : undefined;
-    const adamant = (inst?.manaSpent?.C ?? 0) >= 3;
-    desecrate(db, state, controller, opponents(state, controller), adamant, item.iid);
-  },
-});
-function desecrate(db: CardDb, state: GameState, controller: number, foes: number[], adamant: boolean, spell?: string) {
-  const [foe, ...rest] = foes;
-  if (foe === undefined) {
-    if (!adamant) return;
-    const options = state.players[controller].graveyard.filter((i) => {
-      const c = cardData(db, state.cards[i]);
-      return isPermanentCard(c) && c.cmc % 2 === 1;
-    });
-    choose(state, controller, "Desecrate Reality (adamant) : renvoie une carte de permanent de valeur de mana impaire de ton cimetière sur le champ de bataille.", options, 1, 1, "hbDesecrateBack");
-    return;
-  }
-  const options = battlefieldOf(state, foe)
-    .map((c) => c.iid)
-    .filter((i) => cardData(db, state.cards[i]).cmc % 2 === 0 && targetOptions(db, state, { kind: "permanent", label: "" }, controller, spell).includes(i));
-  if (!options.length) return desecrate(db, state, controller, rest, adamant, spell);
-  choose(state, controller, `Desecrate Reality : exile jusqu'à un permanent de ${playerName(state, foe)} de valeur de mana paire.`, options, 0, 1, "hbDesecrate", { rest, adamant, spell: spell ?? null });
-}
-defineChoice("hbDesecrate", (db, state, player, answer, data) => {
-  for (const iid of answer.iids ?? []) {
-    const t = alive(state, iid);
-    if (t) {
-      moveCard(state, iid, "exile");
-      log(state, `${t.name} est exilé.`);
+    for (const iid of legalTargets(db, state, controller, item, DESECRATE.anyTargets)) {
+      const t = alive(state, iid);
+      if (t) {
+        moveCard(state, iid, "exile");
+        log(state, `${t.name} est exilé.`);
+      }
     }
-  }
-  desecrate(db, state, player, data.rest as number[], data.adamant as boolean, (data.spell as string | null) ?? undefined);
+    const inst = item.iid ? state.cards[item.iid] : undefined;
+    if ((inst?.manaSpent?.C ?? 0) >= 3) {
+      const options = state.players[controller].graveyard.filter((i) => {
+        const c = cardData(db, state.cards[i]);
+        return isPermanentCard(c) && c.cmc % 2 === 1;
+      });
+      choose(state, controller, "Desecrate Reality (adamant) : renvoie une carte de permanent de valeur de mana impaire de ton cimetière sur le champ de bataille.", options, 1, 1, "hbDesecrateBack");
+    }
+  },
 });
 defineChoice("hbDesecrateBack", (db, state, player, answer) => {
   const iid = answer.iids?.[0];

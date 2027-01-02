@@ -11,6 +11,7 @@ import { autoPay } from "../game/costs.ts";
 import { addCounters, destroy, drawCards, gainLife, log, moveCard, playerName, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import { isActive, isTwoHeaded, TWO_HEADED_LIFE } from "../teams.ts";
 import type { CardInstance, GameState } from "../types.ts";
+import { chosenTargets, legalTargets } from "./lib/chosenTargets.ts";
 import { alive, choose, convoke, copyTokens, delay, equip, make, modalSpell, onHost, filterMana, phaseOut, reanimate, self, spell, targetCard } from "./lib/index.ts";
 
 const BRUNA = "Bruna, the Fading Light";
@@ -105,14 +106,17 @@ defineCard("Urza's Cave", {
   ],
 });
 
-spell("Clever Concealment", {
-  targets: [],
-  summary: "Convocation. N'importe quel nombre de permanents non-terrain que tu contrôles passent hors phase.",
-  resolve: ({ db, state, controller }) => {
-    const mine = battlefieldOf(state, controller).filter((i) => !isLand(cardData(db, i))).map((i) => i.iid);
-    choose(state, controller, "Clever Concealment : quels permanents passent hors phase ?", mine, 0, mine.length, "giPhase");
+const CONCEAL = chosenTargets({ key: "giConcealTargets", name: "Clever Concealment", spec: { kind: "nonlandPermanentYouControl", label: "Cible : un permanent non-terrain que tu contrôles" }, count: () => ({ min: 0, max: 999 }), label: () => "les permanents non-terrain qui passent hors phase" });
+spell(
+  "Clever Concealment",
+  {
+    targets: [],
+    ...CONCEAL,
+    summary: "Convocation. N'importe quel nombre de permanents non-terrain ciblés que tu contrôles passent hors phase.",
+    resolve: ({ db, state, controller, item }) => phaseOut(state, controller, legalTargets(db, state, controller, item, CONCEAL.anyTargets)),
   },
-}, { activated: [convoke] });
+  { activated: [convoke] },
+);
 
 spell("Flare of Fortitude", {
   targets: [],

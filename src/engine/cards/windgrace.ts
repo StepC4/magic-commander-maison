@@ -13,6 +13,7 @@ import { isOpponent } from "../teams.ts";
 import type { CardInstance, GameState, Target } from "../types.ts";
 import { alive, choose, make, onHost, self, spell, targetCard } from "./lib/base.ts";
 import { copyTokens } from "./lib/actions.ts";
+import { chosenTargets, legalTargets } from "./lib/chosenTargets.ts";
 import { modalSpell } from "./lib/common.ts";
 import { crew } from "./lib/keywords.ts";
 import { explore } from "./lib/library.ts";
@@ -726,33 +727,35 @@ spell("Formless Genesis", {
   },
 });
 
+const LOAM = chosenTargets({ key: "wgLoam", name: "Life from the Loam", spec: { kind: "yourGraveyardCard", label: "Cible : un terrain de ton cimetière", where: (st, d, i) => isLand(cardData(d, st.cards[i])) }, count: () => ({ min: 0, max: 3 }), label: () => "jusqu'à trois terrains de ton cimetière à reprendre" });
 spell("Life from the Loam", {
   targets: [],
-  summary: "Renvoie jusqu'à trois terrains de ton cimetière dans ta main. Dragage 3.",
-  resolve: ({ db, state, controller }) => choose(state, controller, "Life from the Loam : jusqu'à trois terrains à reprendre.", yardLands(db, state, controller), 0, 3, "wgToHand"),
+  ...LOAM,
+  summary: "Renvoie jusqu'à trois terrains ciblés de ton cimetière dans ta main. Dragage 3.",
+  resolve: ({ db, state, controller, item }) => {
+    for (const iid of legalTargets(db, state, controller, item, LOAM.anyTargets)) if (state.cards[iid]?.zone === "graveyard") moveCard(state, iid, "hand");
+  },
 });
 
+const FORCE = chosenTargets({ key: "wgForce", name: "Force of Vigor", spec: { kind: "artifactOrEnchantment", label: "Cible : un artefact ou un enchantement" }, count: () => ({ min: 0, max: 2 }), label: () => "jusqu'à deux artefacts et/ou enchantements à détruire" });
 spell("Force of Vigor", {
   targets: [],
-  summary: "Détruit jusqu'à deux artefacts et/ou enchantements.",
+  ...FORCE,
+  summary: "Détruit jusqu'à deux artefacts et/ou enchantements ciblés.",
   alt: [
     {
       key: "pitch",
       label: "Exiler une carte verte de ta main (hors de ton tour)",
       cost: "",
       targets: [],
+      ...FORCE,
       instant: true,
       available: (_db, state, player) => state.activePlayer !== player,
       additional: { label: "une autre carte verte de ta main", zone: "hand", filter: (db, _s, i, s) => i.iid !== s.iid && cardData(db, i).colors.includes("G") },
     },
   ],
-  resolve: ({ db, state, controller }) => {
-    const opts = state.battlefield.filter((i) => {
-      const c = cardData(db, state.cards[i]);
-      return isArtifact(c) || isEnchantment(c);
-    });
-    opts.sort((a, b) => Number(state.cards[a].controller === controller) - Number(state.cards[b].controller === controller));
-    choose(state, controller, "Force of Vigor : jusqu'à deux artefacts ou enchantements à détruire.", opts, 0, 2, "wgDestroy");
+  resolve: ({ db, state, controller, item }) => {
+    for (const iid of legalTargets(db, state, controller, item, FORCE.anyTargets)) if (alive(state, iid)) destroy(state, db, iid);
   },
 });
 

@@ -9,7 +9,7 @@ import { abilityByKey } from "../events.ts";
 import { addCounters, createToken, destroy, dealDamage, drawCards, gainLife, log, loseLife, moveCard, opponents, payLife, playerName, random, sacrifice, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, StackItem } from "../types.ts";
 import { alive, choose, convoke, copyTokens, creaturesOf, make, modalSpell, self, spell, targetCard, targetOptions, targetSpellItem } from "./lib/index.ts";
-import { changeTarget, itemSpecs, karoo, manifestDread } from "./lib/index.ts";
+import { changeTarget, chosenTargets, itemSpecs, karoo, legalTargets, manifestDread } from "./lib/index.ts";
 
 // ───────────────────────── Jetons ─────────────────────────
 
@@ -360,19 +360,15 @@ spell("In Garruk's Wake", {
   },
 });
 
+const DREGS = chosenTargets({ key: "dregsDestroy", name: "Dregs of Sorrow", spec: { kind: "creature", label: "Cible : une créature non noire", where: (st, d, i) => !cardData(d, st.cards[i]).colors.includes("B") }, count: (x) => ({ min: x, max: x }), label: (x) => `${x} créature(s) non noire(s) à détruire` });
 spell("Dregs of Sorrow", {
   targets: [],
+  ...DREGS,
   summary: "Détruit X créatures non noires ciblées. Tu pioches X cartes.",
   resolve: ({ db, state, controller, x, item }) => {
-    // X cibles choisies à la résolution, parmi les cibles légales (défense talismanique, protection…).
-    const options = targetOptions(db, state, { kind: "creature", label: "", where: (st, d, i) => !cardData(d, st.cards[i]).colors.includes("B") }, controller, item.iid);
-    if (options.length && x > 0) choose(state, controller, `Dregs of Sorrow : choisis ${x} créature(s) non noire(s) à détruire.`, options, Math.min(x, options.length), x, "dregsDestroy", { x });
-    else drawCards(state, controller, x);
+    for (const iid of legalTargets(db, state, controller, item, DREGS.anyTargets)) if (alive(state, iid)) destroy(state, db, iid);
+    drawCards(state, controller, x);
   },
-});
-defineChoice("dregsDestroy", (db, state, player, answer, data) => {
-  for (const iid of answer.iids ?? []) if (alive(state, iid)) destroy(state, db, iid);
-  drawCards(state, player, data.x as number);
 });
 
 spell("Damnable Pact", {
@@ -630,17 +626,16 @@ spell("Valgavoth's Onslaught", {
   resolve: ({ state, controller, x }) => manifestDread(state, controller, { times: x, counters: x }),
 });
 
+const DREAMS = chosenTargets({ key: "wildestDreams", name: "Wildest Dreams", spec: { kind: "yourGraveyardCard", label: "Cible : une carte de ton cimetière" }, count: (x) => ({ min: x, max: x }), label: (x) => `${x} carte(s) de ton cimetière à renvoyer dans ta main` });
 spell("Wildest Dreams", {
   targets: [],
+  ...DREAMS,
   summary: "Renvoie X cartes ciblées de ton cimetière dans ta main. Exile Wildest Dreams.",
-  resolve: ({ state, controller, x, item }) => {
+  resolve: ({ db, state, controller, item }) => {
+    // Les cartes ciblées encore dans le cimetière reviennent ; le sort s'exile lui-même ensuite.
+    for (const iid of legalTargets(db, state, controller, item, DREAMS.anyTargets)) if (state.cards[iid]?.zone === "graveyard") moveCard(state, iid, "hand");
     if (item.iid && state.cards[item.iid]?.zone === "stack") moveCard(state, item.iid, "exile");
-    const options = [...state.players[controller].graveyard].filter((i) => i !== item.iid);
-    choose(state, controller, `Wildest Dreams : choisis ${x} carte(s) de ton cimetière à renvoyer dans ta main.`, options, Math.min(x, options.length), x, "wildestDreams");
   },
-});
-defineChoice("wildestDreams", (_db, state, _p, answer) => {
-  for (const iid of answer.iids ?? []) if (state.cards[iid]?.zone === "graveyard") moveCard(state, iid, "hand");
 });
 
 spell("Spinning Wheel Kick", {
