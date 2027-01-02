@@ -236,3 +236,22 @@ describe("Rôles, provocation, créatures", () => {
     expect(kw(s, c, "Protection from white")).toBe(true);
   });
 });
+
+describe("Reprieve", () => {
+  it("renvoie le sort ciblé dans la main de son propriétaire sans qu'il se résolve, et pioche", () => {
+    let s = ready();
+    const enchantress = take(s, 0, "Mesa Enchantress", "hand");
+    const rep = take(s, 0, "Reprieve", "hand");
+    addMana(s, { W: 3, C: 1 });
+    s = cast(s, enchantress);
+    expect(s.stack.length).toBe(1);
+    const hand = s.players[0].hand.length;
+    addMana(s, { W: 1, C: 1 });
+    s = settle(cast(s, rep, { targets: [{ kind: "card", iid: enchantress }] }));
+    expect(s.cards[enchantress].zone).toBe("hand");
+    expect(s.stack.length).toBe(0);
+    expect(s.battlefield.includes(enchantress)).toBe(false);
+    // Reprieve quitte la main (-1) ; le sort renvoyé (+1) et une carte piochée (+1).
+    expect(s.players[0].hand.length).toBe(hand + 1);
+  });
+});

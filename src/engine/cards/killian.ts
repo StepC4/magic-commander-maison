@@ -11,6 +11,7 @@ import { autoPay } from "../game/costs.ts";
 import { askYesNo } from "../game/lands.ts";
 import { addCounters, createToken, dealDamage, destroy, drawCards, gainLife, log, loseLife, mill, moveCard, opponents, playerName, shuffle, tokenDef } from "../ops.ts";
 import type { CardInstance, GameState, ManaColor } from "../types.ts";
+import { targetSpellItem } from "./lib/common.ts";
 import { alive, choose, copyTokens, creaturesOf, karoo, make, reanimate, scry, self, spell, targetCard, targetOptions } from "./lib/index.ts";
 
 // ───────────────────────── Aides ─────────────────────────
@@ -986,8 +987,14 @@ spell("Reprieve", {
   targets: [{ kind: "spell", label: "Cible : un sort" }],
   summary: "Renvoie le sort ciblé dans la main de son propriétaire. Tu pioches une carte.",
   resolve: ({ state, controller, targets }) => {
-    const t = alive(state, targetCard(targets[0]));
-    if (t?.zone === "stack") moveCard(state, t.iid, "hand");
+    const item = targetSpellItem(state, targets[0]);
+    // Le sort quitte la pile (sinon il se résoudrait quand même) ; une copie de sort cesse simplement d'exister.
+    if (item) {
+      state.stack = state.stack.filter((s) => s !== item);
+      const t = item.iid && !item.copy ? state.cards[item.iid] : undefined;
+      if (t?.zone === "stack") moveCard(state, t.iid, "hand");
+      log(state, `${item.label} retourne dans la main de son propriétaire.`);
+    }
     drawCards(state, controller, 1);
   },
 });
