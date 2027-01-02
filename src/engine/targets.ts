@@ -52,6 +52,8 @@ export type TargetKind =
   | "artifactOpponent"
   /** Une carte d'artefact dans un cimetière ou un artefact sur le champ de bataille (Daretti, Ingenious Iconoclast). */
   | "artifactAnywhere"
+  /** Une carte exilée (préciser avec where : exilée avec telle carte…). */
+  | "exileCard"
   /** Une créature sur le champ de bataille ou une carte de créature dans un cimetière (Angel of Serenity). */
   | "creatureAnywhere"
   /** Un sort (n'importe lequel) ou un permanent (Venser, Shaper Savant). */
@@ -118,6 +120,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
   if (spec.kind === "graveyardCard") return inst.zone === "graveyard";
   if (spec.kind === "artifactAnywhere" && inst.zone === "graveyard") return isArtifact(card);
   if (spec.kind === "creatureAnywhere" && inst.zone === "graveyard") return isCreature(card);
+  if (spec.kind === "exileCard") return inst.zone === "exile";
   if (spec.kind === "yourGraveyardCard") return inst.zone === "graveyard" && inst.owner === caster;
   if (spec.kind === "yourGraveyardOrExileCard") return (inst.zone === "graveyard" || inst.zone === "exile") && inst.owner === caster;
 
@@ -235,6 +238,8 @@ export function possibleTargets(state: GameState, db: CardDb, spec: TargetSpec, 
       ? spells
       : spec.kind === "artifactAnywhere" || spec.kind === "creatureAnywhere"
         ? [...state.battlefield, ...state.players.flatMap((p) => p.graveyard)]
+      : spec.kind === "exileCard"
+        ? state.players.flatMap((p) => p.exile)
       : spec.kind === "graveyardCard" || spec.kind === "yourGraveyardCard"
         ? state.players.flatMap((p) => p.graveyard)
         : spec.kind === "yourGraveyardOrExileCard"

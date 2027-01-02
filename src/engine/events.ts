@@ -748,7 +748,7 @@ export function flushTriggers(db: CardDb, state: GameState) {
         continue;
       }
       state.triggers = sorted.slice(i + 1);
-      state.pending = { kind: "choosePermanents", player: item.controller, prompt: any.prompt, options, min: any.min ?? 0, max: anyMax(any, state, item.controller, options.length, item.source), key: "triggerAnyTargets", data: { item, mode: -1 } };
+      state.pending = { kind: "choosePermanents", player: item.controller, prompt: any.prompt, options, min: anyMin(any, state, item.controller, options.length, item.source, item.x), max: anyMax(any, state, item.controller, options.length, item.source, item.x), key: "triggerAnyTargets", data: { item, mode: -1 } };
       return;
     }
     // « Any number of target … » : les cibles se choisissent ensemble (de zéro à toutes).
@@ -870,8 +870,11 @@ export function withMode<T extends { modes?: TriggeredAbility["modes"]; targets?
 }
 
 /** Nombre maximal de cibles choisies d'une capacité à nombre variable de cibles. */
-export const anyMax = (any: { max?: number | ((state: GameState, controller: number, source?: string) => number) }, state: GameState, controller: number, options: number, source?: string): number =>
-  Math.min(typeof any.max === "function" ? any.max(state, controller, source) : (any.max ?? options), options);
+export const anyMax = (any: { max?: number | ((state: GameState, controller: number, source?: string, x?: number) => number) }, state: GameState, controller: number, options: number, source?: string, x?: number): number =>
+  Math.min(typeof any.max === "function" ? any.max(state, controller, source, x) : (any.max ?? options), options);
+/** Nombre minimal de cibles (jamais plus que de cibles possibles). */
+export const anyMin = (any: { min?: number | ((state: GameState, controller: number, source?: string, x?: number) => number) }, state: GameState, controller: number, options: number, source?: string, x?: number): number =>
+  Math.min(typeof any.min === "function" ? any.min(state, controller, source, x) : (any.min ?? 0), options);
 
 /** La spec des cibles d'un « nombre variable de cibles » (selon l'événement pour certaines capacités déclenchées). */
 export const anySpec = (any: NonNullable<TriggeredAbility["anyTargets"]>, item: StackItem): TargetSpec => any.specFor?.(item) ?? any.spec;

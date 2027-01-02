@@ -21,7 +21,7 @@ import { scry } from "./lib/library.ts";
 import { reanimate } from "./lib/zones.ts";
 import { defineDistribution, distribute, fight, targetSpellItem } from "./lib/common.ts";
 import "./urdragon.ts"; // choix « sacrificeChosen »
-import { emitReflexive, reflexiveTrigger, viaChoice } from "./lib/abilityTargets.ts";
+import { emitReflexive, liveIids, reflexiveTrigger, viaChoice } from "./lib/abilityTargets.ts";
 
 /** Lance la carte exilée transformée, sans payer son coût ; si c'est impossible, elle reste en exil. */
 function castBack(db: Parameters<typeof castWithoutPaying>[0], state: GameState, player: number, iid: string) {
@@ -1087,17 +1087,29 @@ defineCard("Warrior", {
 
 // ─── Invasion of Muraganda ───
 siege("Invasion of Muraganda // Primordial Plasm", [
-  onSiegeEnters(
-    "Arrivée : un marqueur +1/+1 sur une de tes créatures, puis elle se bat contre jusqu'à une créature que tu ne contrôles pas",
-    ({ db, state, controller, targets }) => {
-      const iid = cardTarget(targets[0]);
-      if (!iid || state.cards[iid]?.zone !== "battlefield") return;
-      addCounters(state, iid, "+1/+1", 1);
-      const opts = state.battlefield.filter((i) => state.cards[i].controller !== controller && isCreature(cardData(db, state.cards[i])) && isValidTarget(state, db, { kind: "creature", label: "" }, { kind: "card", iid: i }, controller));
-      choose(state, controller, `Invasion of Muraganda : ${state.cards[iid].name} se bat contre quelle créature ? (aucune = non)`, opts, 0, 1, "siegeMuraganda", { iid });
+  {
+    ...onSiegeEnters(
+      "Arrivée : un marqueur +1/+1 sur une de tes créatures, puis elle se bat contre jusqu'à une créature que tu ne contrôles pas",
+      (ctx) => {
+        const { state, controller } = ctx;
+        const [mine, foe] = liveIids(ctx).sort((a, b) => Number(state.cards[b]?.controller === controller) - Number(state.cards[a]?.controller === controller));
+        if (!mine || state.cards[mine]?.zone !== "battlefield" || state.cards[mine].controller !== controller) return;
+        addCounters(state, mine, "+1/+1", 1);
+        if (foe && state.cards[foe]?.zone === "battlefield" && state.cards[foe].controller !== controller) fight(ctx.db, state, mine, foe);
+      },
+    ),
+    // Deux cibles : d'abord une de tes créatures (obligatoire), puis jusqu'à une créature que tu ne contrôles pas.
+    anyTargets: {
+      spec: { kind: "creature", label: "Cible : une de tes créatures, puis jusqu'à une créature que tu ne contrôles pas" },
+      prompt: "Invasion of Muraganda : choisis une de tes créatures (marqueur +1/+1), puis jusqu'à une créature que tu ne contrôles pas (combat).",
+      max: 2,
+      check: (_d, s, iids, controller) => {
+        if (!iids.length) return null; // aucune créature à toi : la capacité ne fait rien
+        const mine = iids.filter((i) => s.cards[i]?.controller === controller).length;
+        return mine === 1 && iids.length - mine <= 1 ? null : "Une de tes créatures, puis au plus une créature que tu ne contrôles pas.";
+      },
     },
-    [{ kind: "creatureYouControl", label: "Cible : une créature que tu contrôles" }],
-  ),
+  },
 ]);
 defineChoice("siegeMuraganda", (db, state, _p, answer, data) => {
   const other = answer.iids?.[0];
