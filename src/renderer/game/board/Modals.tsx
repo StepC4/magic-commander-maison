@@ -1,4 +1,5 @@
 // Table de jeu : fenêtres de recherche, de carte révélée, de cimetière, de choix de cartes et de zone.
+import { slotsFeasible } from "../../../engine/effects.ts";
 import { useState, type ReactNode } from "react";
 import { db } from "../../db.ts";
 import { cardData } from "../../../engine/characteristics.ts";
@@ -58,7 +59,7 @@ export function makeSearchModal(b: Board) {
           ))}
         </div>
         <div className="row">
-          <button className="primary" disabled={selection.length < pending.min} onClick={() => dispatch({ type: "choose", player: viewer, iids: selection })}>
+          <button className="primary" disabled={selection.length < pending.min || !slotsFeasible(pending.slots, selection)} onClick={() => dispatch({ type: "choose", player: viewer, iids: selection })}>
             {selection.length ? "Prendre" : "Ne rien prendre"}
           </button>
         </div>

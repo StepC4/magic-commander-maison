@@ -2,7 +2,7 @@
 import { isActive, isOpponent } from "./teams.ts";
 import type { CardDb } from "../shared/cards.ts";
 import { lookupCard, type Card } from "../shared/cards.ts";
-import { costOf, emblemAbility, emblemTriggers, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
+import { costOf, defineChoice, emblemAbility, emblemTriggers, keywordAbility, scriptFor, type ActivatedAbility, type GameEvent, type TriggeredAbility } from "./cardScripts.ts";
 import { abilitiesLost, cardData, hasLandType, hasCreatureType, hasKeyword, isArtifact, grantsFor, staticSources, isCreature, isInstant, isSorcery, isLand, isLegendary, isPermanentCard, power, subtypes } from "./characteristics.ts";
 import { knownTokens, moveCard } from "./ops.ts";
 import { log, nextPlayer, playerName } from "./ops.ts";
@@ -44,13 +44,17 @@ function throneExtras(db: CardDb, state: GameState, inst: CardInstance, event: G
   const twins = hasCreatureType(db, state, inst, "Elemental") ? state.battlefield.filter((i) => i !== inst.iid && state.cards[i]?.name === "Twinflame Travelers" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length : 0;
   // Isshin, Two Heavens as One : une capacité déclenchée d'un permanent, provoquée par une créature qui attaque, se déclenche une fois de plus.
   const isshin = event.kind === "attacks" || event.kind === "attackersDeclared" ? state.battlefield.filter((i) => state.cards[i]?.name === "Isshin, Two Heavens as One" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length : 0;
-  if (!isCreature(cardData(db, inst))) return mardu + twins + isshin;
+  // Horizon Explorer : « chaque fois que vous attaquez un joueur » se déclenche une fois par joueur attaqué.
+  const explorer = inst.name === "Horizon Explorer" && event.kind === "attackersDeclared" && event.player === inst.controller
+    ? Math.max(0, new Set((state.combat?.attacks ?? []).filter((a) => state.cards[a.attacker]?.controller === inst.controller && !a.planeswalker).map((a) => a.defender)).size - 1)
+    : 0;
+  if (!isCreature(cardData(db, inst))) return mardu + twins + isshin + explorer;
   // Annie Joins Up : une capacité déclenchée d'une créature légendaire que l'on contrôle se déclenche une fois de plus.
   const annies = isLegendary(cardData(db, inst)) ? state.battlefield.filter((i) => state.cards[i]?.name === "Annie Joins Up" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length : 0;
   // Delney, Streetwise Lookout : une capacité déclenchée d'une créature de force 2 ou moins que l'on contrôle se déclenche une fois de plus.
   const delneys = power(db, state, inst) <= 2 ? state.battlefield.filter((i) => state.cards[i]?.name === "Delney, Streetwise Lookout" && state.cards[i].controller === inst.controller && !abilitiesLost(db, state, state.cards[i])).length : 0;
   // Windcrag Siege (Mardu) : une capacité déclenchée d'un permanent que l'on contrôle, provoquée par une créature qui attaque, se déclenche une fois de plus.
-  return mardu + twins + isshin + annies + delneys + state.battlefield.filter((i) => {
+  return mardu + twins + isshin + explorer + annies + delneys + state.battlefield.filter((i) => {
     const t = state.cards[i];
     return !!t && t.name === "Roaming Throne" && t.iid !== inst.iid && t.controller === inst.controller && !!t.chosenType && !abilitiesLost(db, state, t) && hasCreatureType(db, state, inst, t.chosenType);
   }).length;
@@ -705,6 +709,11 @@ export function flushTriggers(db: CardDb, state: GameState) {
       }
     }
     const ability = abilityOf(db, state, item);
+    if (ability?.modes && item.data?.mode === undefined) {
+      state.triggers = sorted.slice(i + 1);
+      state.pending = { kind: "chooseMode", player: item.controller, prompt: `${item.label} : choisis un mode.`, modes: ability.modes.map((m) => m.name), key: "triggerMode", data: { item } };
+      return;
+    }
     if (ability?.targets?.length) {
       const options = possibleTargets(state, db, ability.targets[0], item.controller, item.source);
       if (!options.length) {
@@ -787,5 +796,19 @@ export function abilityByKey(db: CardDb, state: GameState, key: string, sourceIi
 export function abilityOf(db: CardDb, state: GameState, item: StackItem): TriggeredAbility | undefined {
   if (!item.ability) return undefined;
   const ab = abilityByKey(db, state, item.ability, item.source);
-  return ab && "event" in ab ? ab : undefined;
+  return ab && "event" in ab ? withMode(ab, item) : undefined;
 }
+
+/** Capacité à modes : une fois le mode choisi, ses cibles remplacent celles de la capacité. */
+export function withMode<T extends { modes?: TriggeredAbility["modes"]; targets?: TriggeredAbility["targets"] }>(ab: T, item: StackItem): T {
+  const mode = item.data?.mode as number | undefined;
+  if (!ab.modes || mode === undefined) return ab;
+  return { ...ab, targets: ab.modes[mode]?.targets ?? [] };
+}
+
+defineChoice("triggerMode", (db, state, _player, answer, data) => {
+  const item = data.item as StackItem;
+  item.data = { ...item.data, mode: answer.mode ?? 0 };
+  state.triggers.unshift(item);
+  flushTriggers(db, state);
+});

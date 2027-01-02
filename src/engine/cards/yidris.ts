@@ -8,9 +8,12 @@ import { defineCard, defineChoice, type ActivatedAbility, type GameEvent, type T
 import { battlefieldOf, cardData, isCreature, isInstant, isLand, isLegendary, isSorcery } from "../characteristics.ts";
 import { ask, pump, searchLibrary } from "../effects.ts";
 import { askYesNo } from "../game.ts";
+import { castSpell } from "../game/stack.ts";
+import { CREATURE_TYPES } from "../../shared/creatureTypes.ts";
+import { isValidTarget, type TargetSpec } from "../targets.ts";
 import { addCounters, dealDamage, drawCards, log, loseLife, moveCard, opponents, playerName, random, sacrifice, tokenDef } from "../ops.ts";
 import { isActive, isOpponent } from "../teams.ts";
-import type { CardInstance, GameState } from "../types.ts";
+import type { CardInstance, GameState, Target } from "../types.ts";
 import { preparedCast } from "./anikthea.ts";
 import { alive, choose, createTreasures, make, onHost, self, spell, targetOptions } from "./lib/base.ts";
 import { defineDistribution, distribute } from "./lib/common.ts";
@@ -50,9 +53,6 @@ function wheel(state: GameState, players: number[], n: number | "same", plus = 0
 
 /** Une carte vient d'être défaussée par le contrôleur de cette source (de la main au cimetière). */
 const youDiscard = (_db: CardDb, state: GameState, me: CardInstance, e: GameEvent) => e.player === me.controller && e.from === "hand" && !!e.iid && state.cards[e.iid]?.zone === "graveyard";
-
-/** Cartes défaussées ce tour-ci par ce joueur qui sont encore dans son cimetière, dans l'ordre. */
-const discardedThisTurn = (state: GameState, player: number) => state.players[player].graveyard.filter((i) => state.cards[i]?.discardedTurn === state.turn);
 
 // ───────────────────────── Yidris, Maelstrom Wielder ─────────────────────────
 
@@ -153,18 +153,18 @@ defineCard("Variable Chaser // Arc of Fortune", {
 spell("Arc of Fortune", {
   targets: [],
   summary: "Chaque joueur peut se défausser de sa main et piocher sept cartes.",
-  resolve: ({ state, controller }) => arcNext(state, { order: turnOrder(state, controller), idx: 0, yes: [] }),
+  resolve: ({ state, controller }) => arcNext(state, { order: turnOrder(state, controller), idx: 0 }),
 });
-function arcNext(state: GameState, d: { order: number[]; idx: number; yes: number[] }) {
-  if (d.idx >= d.order.length) {
-    wheel(state, d.yes, 7);
-    return;
-  }
+// Chaque joueur décide à son tour (dans l'ordre du tour) et effectue aussitôt sa défausse et sa pioche.
+function arcNext(state: GameState, d: { order: number[]; idx: number }) {
+  while (d.idx < d.order.length && state.players[d.order[d.idx]].lost) d.idx++;
+  if (d.idx >= d.order.length) return;
   askYesNo(state, d.order[d.idx], "Arc of Fortune : te défausser de ta main et piocher sept cartes ?", "yidArc", { ...d });
 }
 defineChoice("yidArc", (_db, state, player, answer, data) => {
-  const d = data as { order: number[]; idx: number; yes: number[] };
-  arcNext(state, { order: d.order, idx: d.idx + 1, yes: answer.yes ? [...d.yes, player] : d.yes });
+  const d = data as { order: number[]; idx: number };
+  if (answer.yes) wheel(state, [player], 7);
+  arcNext(state, { order: d.order, idx: d.idx + 1 });
 });
 
 defineCard("Wheel of Fate", {
@@ -223,27 +223,50 @@ defineChoice("yidFury", (db, state, _p, answer, data) => {
 });
 
 // ───────────────────────── Fire Covenant ─────────────────────────
+// Les créatures ciblées et la répartition des X blessures sont choisies au lancement (avant de payer), comme le texte.
+// À la résolution, chaque blessure répartie n'est infligée que si sa cible est encore valide ; aucune cible valide = contrecarré.
+
+const COVENANT_TARGET: TargetSpec = { kind: "creature", label: "Cible : une créature" };
 
 spell("Fire Covenant", {
   targets: [],
   lifeX: true,
-  summary: "Coût supplémentaire : payer X PV. Inflige X blessures réparties comme tu veux entre n'importe quel nombre de créatures ciblées.",
-  resolve: ({ db, state, controller, x, item }) => {
-    const options = targetOptions(db, state, { kind: "creature", label: "Cible : une créature" }, controller, item.iid);
-    if (x <= 0 || !options.length) return;
-    choose(state, controller, `Fire Covenant : quelles créatures (jusqu'à ${x}) recevront des blessures ?`, options, 0, Math.min(x, options.length), "yidCovenant", { x, src: item.iid });
+  anyTargets: COVENANT_TARGET,
+  askTargets: (db, state, player, inst, x) => {
+    const options = targetOptions(db, state, COVENANT_TARGET, player, inst.iid);
+    if (x <= 0 || !options.length) return false;
+    choose(state, player, `Fire Covenant : choisis les créatures ciblées (jusqu'à ${x}), puis tu répartiras les ${x} blessures.`, options, 1, Math.min(x, options.length), "yidCovenant", { x, iid: inst.iid });
+    return true;
+  },
+  summary: "Coût supplémentaire : payer X PV. Inflige X blessures réparties comme tu veux entre n'importe quel nombre de créatures ciblées (cibles et répartition choisies au lancement).",
+  resolve: ({ db, state, controller, item }) => {
+    const amounts = (item.data?.amounts as number[] | undefined) ?? [];
+    let hit = 0;
+    item.targets.forEach((t, k) => {
+      if (t.kind !== "card" || !isValidTarget(state, db, COVENANT_TARGET, t, controller, item.iid)) return;
+      hit++;
+      dealDamage(state, db, item.iid ? state.cards[item.iid] : null, { kind: "card", iid: t.iid }, amounts[k] ?? 0);
+    });
+    if (item.targets.length && !hit) log(state, "Fire Covenant : aucune de ses cibles n'est encore valide.");
   },
 });
 defineChoice("yidCovenant", (db, state, player, answer, data) => {
+  const iid = data.iid as string;
+  if (!["hand", "command", "graveyard", "exile"].includes(state.cards[iid]?.zone ?? "")) return;
   const iids = (answer.iids ?? []).filter((i) => state.cards[i]?.zone === "battlefield");
   if (!iids.length) return;
-  distribute(db, state, player, data.x as number, iids, "Fire Covenant", "yidCovenantHit", { src: data.src });
+  distribute(db, state, player, data.x as number, iids, "Fire Covenant : blessures", "yidCovenantCast", { iid, x: data.x });
 });
-defineDistribution("yidCovenantHit", (db, state, _player, iids, amounts, data) => {
-  const src = state.cards[data.src as string] ?? null;
-  iids.forEach((iid, k) => {
-    if (state.cards[iid]?.zone === "battlefield") dealDamage(state, db, src, { kind: "card", iid }, amounts[k]);
-  });
+defineDistribution("yidCovenantCast", (db, state, player, iids, amounts, data) => {
+  const iid = data.iid as string;
+  if (!["hand", "command", "graveyard", "exile"].includes(state.cards[iid]?.zone ?? "")) return;
+  const targets: Target[] = iids.map((i) => ({ kind: "card", iid: i }));
+  state.castPlan = { iid, targets, data: { amounts } };
+  try {
+    castSpell(db, state, player, iid, data.x as number, []);
+  } finally {
+    delete state.castPlan;
+  }
 });
 
 // ───────────────────────── Créatures et permanents qui réagissent à la défausse ─────────────────────────
@@ -302,8 +325,16 @@ defineCard("Rielle, the Everwise", {
     {
       label: "Tu te défausses pour la première fois ce tour-ci : pioche autant de cartes",
       event: "toGraveyard",
-      condition: (db, state, me, e) => youDiscard(db, state, me, e) && discardedThisTurn(state, me.controller)[0] === e.iid,
-      resolve: ({ state, controller }) => void drawCards(state, controller, discardedThisTurn(state, controller).length),
+      // « Pour la première fois ce tour-ci » : rang de la défausse (ops.ts, moveCard) ; « autant de cartes » : celles défaussées en même temps
+      // (les autres événements de la même série, traités juste après celui-ci).
+      condition: (db, state, me, e) => {
+        if (!youDiscard(db, state, me, e)) return false;
+        const first = state.cards[e.iid!];
+        if (first?.discardedTurn !== state.turn || first.discardOrdinal !== 1) return false;
+        e.amount = 1 + state.events.filter((x) => x.kind === "toGraveyard" && x.player === me.controller && x.from === "hand" && !!x.iid).length;
+        return true;
+      },
+      resolve: ({ state, controller, event }) => void drawCards(state, controller, event.amount ?? 1),
     },
   ],
 });
@@ -316,20 +347,24 @@ defineCard("Monument to Endurance", {
       event: "toGraveyard",
       condition: youDiscard,
       resolve: ({ state, controller, source }) => {
-        const me = alive(state, source?.iid);
-        if (!me) return;
-        const left = [0, 1, 2].filter((k) => me.activations[`monument${k}`] !== state.turn);
+        // La capacité se résout même si Monument a quitté le champ de bataille ; les modes déjà choisis sont retenus par joueur.
+        if (!source) return;
+        const left = [0, 1, 2].filter((k) => !monumentChosen(state, controller, source.iid).includes(k));
         if (!left.length) return;
-        if (left.length === 1) return monumentDo(state, controller, me.iid, left[0]);
-        askMode(state, controller, "Monument to Endurance : quel mode ?", left.map((k) => MONUMENT[k]), "yidMonument", { src: me.iid, left });
+        if (left.length === 1) return monumentDo(state, controller, source.iid, left[0]);
+        askMode(state, controller, "Monument to Endurance : quel mode ?", left.map((k) => MONUMENT[k]), "yidMonument", { src: source.iid, left });
       },
     },
   ],
 });
 const MONUMENT = ["Piocher une carte", "Créer un Trésor", "Chaque adversaire perd 3 PV"];
+const monumentChosen = (state: GameState, player: number, src: string): number[] => {
+  const m = state.players[player].monumentModes?.[src];
+  return m?.turn === state.turn ? m.modes : [];
+};
 function monumentDo(state: GameState, player: number, src: string, k: number) {
-  const me = state.cards[src];
-  if (me) me.activations[`monument${k}`] = state.turn;
+  const p = state.players[player];
+  p.monumentModes = { ...p.monumentModes, [src]: { turn: state.turn, modes: [...monumentChosen(state, player, src), k] } };
   if (k === 0) drawCards(state, player, 1);
   else if (k === 1) createTreasures(state, player, 1);
   else for (const o of opponents(state, player)) loseLife(state, o, 3);
@@ -408,6 +443,7 @@ defineCard("Brotherhood Regalia", {
 defineCard("Psychic Paper", {
   complete: true,
   ...{ replaceActivated: true },
+  statics: [{ label: "La créature équipée a ward {1} et ne peut pas être bloquée", appliesTo: onHost, keywords: ["Unblockable"], ward: 1 }],
   activated: [
     {
       ...equip("{2}"),
@@ -416,27 +452,25 @@ defineCard("Psychic Paper", {
         if (!source || source.zone !== "battlefield" || !t) return;
         source.attachedTo = t.iid;
         log(state, `${source.name} est attaché à ${t.name}.`);
-        const names = new Set<string>();
-        const types = new Set<string>();
-        for (const c of Object.values(state.cards)) {
-          if (c.isToken || (c.zone as string) === "gone") continue;
-          const card = cardData(db, c);
-          if (!isCreature(card)) continue;
-          names.add(card.name);
-          for (const w of (card.typeLine.split(" — ")[1] ?? "").split(" ")) if (w) types.add(w);
-        }
         const mine = cardData(db, t);
-        const nameList = [mine.name, ...[...names].filter((n) => n !== mine.name).sort()].slice(0, 400);
-        const ownTypes = (mine.typeLine.split(" — ")[1] ?? "").trim();
-        const typeList = [...(ownTypes ? [ownTypes] : []), ...[...types].filter((ty) => ty !== ownTypes).sort()];
-        askMode(state, controller, "Psychic Paper : choisis un nom de carte de créature.", nameList, "yidPaperName", { paper: source.iid, names: nameList, types: typeList });
+        const names = new Set<string>();
+        for (const card of Object.values(db)) {
+          for (const face of card.faces ?? [card]) {
+            const typeLine = face.typeLine;
+            if (/Creature/.test(typeLine.split(" — ")[0]) && !/^Token/.test(typeLine)) names.add(face.name);
+          }
+        }
+        const nameList = [mine.name, ...[...names].filter((n) => n !== mine.name).sort()];
+        const ownType = (mine.typeLine.split(" — ")[1] ?? "").split(" ").find((w) => CREATURE_TYPES.includes(w));
+        const typeList = [...(ownType ? [ownType] : []), ...CREATURE_TYPES.filter((ty) => ty !== ownType)];
+        askMode(state, controller, "Psychic Paper : choisis un nom de carte de créature.", nameList, "yidPaperName", { paper: source.iid, names: nameList, types: typeList, search: true });
       },
     },
   ],
 });
 defineChoice("yidPaperName", (_db, state, player, answer, data) => {
   const name = (data.names as string[])[answer.mode ?? 0];
-  askMode(state, player, "Psychic Paper : choisis un type de créature.", data.types as string[], "yidPaperType", { paper: data.paper, name });
+  askMode(state, player, "Psychic Paper : choisis un type de créature.", data.types as string[], "yidPaperType", { paper: data.paper, name, types: data.types, search: true });
 });
 defineChoice("yidPaperType", (_db, state, _p, answer, data) => {
   const paper = alive(state, data.paper as string);
@@ -573,8 +607,10 @@ function kefkaNext(db: CardDb, state: GameState, d: Kefka) {
   if (d.idx >= d.order.length) {
     const types = new Set<string>();
     for (const iid of d.discarded) {
-      const head = cardData(db, state.cards[iid]).typeLine.split(" // ")[0].split(" — ")[0].split(" ");
-      for (const w of head) if (CARD_TYPES.includes(w)) types.add(w);
+      // Carte à deux moitiés (split) : les types des deux moitiés ; carte à faces : seulement ceux de la face avant (règle 708.2).
+      const card = cardData(db, state.cards[iid]);
+      const halves = card.layout === "split" ? card.typeLine.split(" // ") : [card.typeLine.split(" // ")[0]];
+      for (const w of halves.flatMap((h) => h.split(" — ")[0].split(" "))) if (CARD_TYPES.includes(w)) types.add(w);
     }
     if (types.size) drawCards(state, d.controller, types.size);
     return;

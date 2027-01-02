@@ -20,11 +20,13 @@ export function searchLibrary(
   state: GameState,
   player: number,
   filter: (card: Card) => boolean,
-  opts: { to: "hand" | "battlefield" | "graveyard" | "library-top"; tapped?: boolean; max?: number; prompt: string; reveal?: boolean; counters?: Record<string, number>; then?: { key: string; data: Record<string, unknown> } },
+  opts: { to: "hand" | "battlefield" | "graveyard" | "library-top"; tapped?: boolean; max?: number; prompt: string; reveal?: boolean; counters?: Record<string, number>; then?: { key: string; data: Record<string, unknown> }; slots?: ((card: Card) => boolean)[] },
 ) {
   const p = state.players[player];
   state.events.push({ kind: "search", player });
-  const options = p.library.filter((iid) => filter(cardData(db, state.cards[iid])));
+  // « une carte Forêt et une carte Plaine » : une recherche unique, une carte par emplacement (slots ; filter est ignoré).
+  const slotIids = opts.slots?.map((f) => p.library.filter((iid) => f(cardData(db, state.cards[iid]))));
+  const options = slotIids ? [...new Set(slotIids.flat())] : p.library.filter((iid) => filter(cardData(db, state.cards[iid])));
   if (!options.length) {
     log(state, `${playerName(state, player)} ne trouve aucune carte.`);
     shuffle(state, p.library);
@@ -38,13 +40,21 @@ export function searchLibrary(
     prompt: opts.prompt,
     options,
     min: 0,
-    max: opts.max ?? 1,
+    max: slotIids ? slotIids.length : opts.max ?? 1,
+    slots: slotIids,
     to: opts.to,
     tapped: opts.tapped,
     counters: opts.counters,
     shuffle: true,
     reveal: opts.reveal,
   });
+}
+
+/** Les cartes choisies peuvent-elles remplir chacune un emplacement différent (une carte Forêt et une carte Plaine) ? */
+export function slotsFeasible(slots: string[][] | undefined, chosen: string[]): boolean {
+  if (!slots) return true;
+  const fill = (i: number, used: number[]): boolean => i >= chosen.length || slots.some((sl, k) => !used.includes(k) && sl.includes(chosen[i]) && fill(i + 1, [...used, k]));
+  return new Set(chosen).size === chosen.length && fill(0, []);
 }
 
 /** Applique le résultat d'une recherche (appelé par le moteur après le choix du joueur). */

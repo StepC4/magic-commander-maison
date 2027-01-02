@@ -2,7 +2,7 @@
 import type { CardDb } from "../../shared/cards.ts";
 import { scriptFor, choiceHandler, defineChoice } from "../cardScripts.ts";
 import { cardData } from "../characteristics.ts";
-import { finishSearch } from "../effects.ts";
+import { finishSearch, slotsFeasible } from "../effects.ts";
 import { abilityOf, pushTrigger, flushTriggers, applyTriggerOrder } from "../events.ts";
 import { moveCard, shuffle, drawCards, log, describeTarget, playerName } from "../ops.ts";
 import { isValidTarget } from "../targets.ts";
@@ -90,6 +90,7 @@ export function handlePending(db: CardDb, state: GameState, action: Action) {
         if (chosen.length < pending.min || chosen.length > pending.max || chosen.some((i) => !pending.options.includes(i))) {
           throw new RuleError(`Choisis entre ${pending.min} et ${pending.max} carte(s).`);
         }
+        if (!slotsFeasible(pending.slots, chosen)) throw new RuleError("Choisis au plus une carte pour chaque partie de la recherche.");
         state.pending = null;
         finishSearch(state, pending, chosen);
         // Les terrains mis sur le champ de bataille suivent leurs règles d'arrivée (shockland, engagé…).

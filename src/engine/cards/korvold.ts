@@ -180,11 +180,10 @@ defineCard("Horizon Explorer", {
       label: "Tu attaques un joueur : un jeton Lander",
       event: "attackersDeclared",
       condition: (_db, state, me, e) => e.player === me.controller && (state.combat?.attacks ?? []).some((a) => state.cards[a.attacker]?.controller === me.controller && !a.planeswalker),
+      // Une seule capacité par joueur attaqué (déclenchements supplémentaires : events.ts, throneExtras).
       resolve: ({ state, controller }) => {
-        const players = new Set((state.combat?.attacks ?? []).filter((a) => state.cards[a.attacker]?.controller === controller && !a.planeswalker).map((a) => a.defender));
-        const n = Math.max(1, players.size);
-        createToken(state, controller, LANDER, n);
-        log(state, `${playerName(state, controller)} crée ${n} jeton(s) Lander.`);
+        createToken(state, controller, LANDER, 1);
+        log(state, `${playerName(state, controller)} crée un jeton Lander.`);
       },
     },
   ],

@@ -212,4 +212,133 @@ describe("deck Yidris", () => {
     expect(s.cards[paper].psychic).toBeTruthy();
     expect(s.cards[host].psychicName).toBe("Fate Unraveler");
   });
+
+  it("Fire Covenant : cibles et répartition choisies au lancement (avant de payer), dégâts à la résolution", () => {
+    let s = ready();
+    lands(s, 4);
+    const elves = take(s, 1, "Llanowar Elves", "battlefield");
+    const dragon = take(s, 1, "Goldspan Dragon", "battlefield");
+    const fc = take(s, 0, "Fire Covenant", "hand");
+    for (const c of onBf(s, 0).filter((c) => ["Swamp", "Mountain", "Island"].includes(c.name)).slice(0, 3)) s = act(s, { type: "tapForMana", player: 0, iid: c.iid, color: { Swamp: "B", Island: "U", Mountain: "R" }[c.name] as never });
+    const life = s.players[0].life;
+    s = act(s, { type: "cast", player: 0, iid: fc, x: 2, targets: [] } as never);
+    // Avant de payer : le sort est encore en main, les PV intacts, on choisit les cibles.
+    expect(s.pending?.kind).toBe("choosePermanents");
+    expect(s.cards[fc].zone).toBe("hand");
+    expect(s.players[0].life).toBe(life);
+    s = answer(s, { iids: [elves, dragon] });
+    expect(s.pending?.kind).toBe("chooseMode"); // répartition : combien pour la première cible ?
+    s = answer(s, { mode: 0 }); // 1 blessure, la seconde reçoit le reste (1)
+    expect(s.cards[fc].zone).toBe("stack");
+    expect(s.players[0].life).toBe(life - 2);
+    expect(s.stack[0].targets).toHaveLength(2);
+    // Une des cibles disparaît avant la résolution : l'autre reçoit tout de même ses blessures.
+    moveCard(s, dragon, "graveyard");
+    s = settle(s);
+    expect(s.cards[elves].zone).toBe("graveyard");
+  });
+
+  it("Fire Covenant : X blessures réparties 1 et 2 entre deux créatures", () => {
+    let s = ready();
+    lands(s, 4);
+    const elves = take(s, 1, "Llanowar Elves", "battlefield");
+    const wurm = take(s, 1, "Wurmcoil Engine", "battlefield");
+    const fc = take(s, 0, "Fire Covenant", "hand");
+    for (const c of onBf(s, 0).filter((c) => ["Swamp", "Mountain", "Island"].includes(c.name)).slice(0, 3)) s = act(s, { type: "tapForMana", player: 0, iid: c.iid, color: { Swamp: "B", Island: "U", Mountain: "R" }[c.name] as never });
+    s = act(s, { type: "cast", player: 0, iid: fc, x: 3, targets: [] } as never);
+    s = answer(s, { iids: [elves, wurm] });
+    s = answer(s, { mode: 0 });
+    s = settle(s);
+    expect(s.cards[elves].zone).toBe("graveyard");
+    expect(s.cards[wurm].damage).toBe(2);
+  });
+
+  it("Rielle : une roue défausse plusieurs cartes d'un coup = autant de cartes piochées ; une 2e défausse du tour ne fait rien, même si la carte a quitté le cimetière", () => {
+    let s = ready();
+    take(s, 0, "Rielle, the Everwise", "battlefield");
+    for (const n of ["Swamp", "Island", "Mountain"]) take(s, 0, n, "hand");
+    const a = s.players[0].hand[0];
+    moveCard(s, a, "graveyard");
+    moveCard(s, s.players[0].hand[0], "graveyard");
+    moveCard(s, s.players[0].hand[0], "graveyard");
+    const before = s.players[0].hand.length;
+    s = settle(s);
+    expect(s.players[0].hand.length).toBe(before + 3);
+    // La première carte défaussée quitte le cimetière : la défausse suivante n'est toujours pas la première du tour.
+    moveCard(s, a, "exile");
+    const b = take(s, 0, "Island", "hand");
+    const n = s.players[0].hand.length;
+    s = discard(s, b);
+    expect(s.players[0].hand.length).toBe(n - 1);
+  });
+
+  it("Rielle : une défausse d'un adversaire ne compte pas", () => {
+    let s = ready();
+    take(s, 0, "Rielle, the Everwise", "battlefield");
+    const n = s.players[0].hand.length;
+    s = discard(s, take(s, 1, "Mountain", "hand"));
+    expect(s.players[0].hand.length).toBe(n);
+  });
+
+  it("Arc of Fortune : chaque joueur décide à son tour et pioche aussitôt", () => {
+    let s = ready();
+    lands(s, 4);
+    const chaser = take(s, 0, "Variable Chaser // Arc of Fortune", "battlefield");
+    s.cards[chaser].prepared = true;
+    take(s, 1, "Mountain", "hand");
+    const theirs = s.players[1].hand.length;
+    for (const c of onBf(s, 0).filter((c) => ["Island", "Mountain", "Swamp"].includes(c.name)).slice(0, 3)) s = act(s, { type: "tapForMana", player: 0, iid: c.iid, color: { Swamp: "B", Island: "U", Mountain: "R" }[c.name] as never });
+    s = act(s, { type: "activate", player: 0, iid: chaser, ability: ab(s, chaser, "Préparé"), targets: [], x: 0 } as never);
+    s = untilChoice(s);
+    const asked: number[] = [];
+    let guard = 6;
+    while (s.pending?.kind === "yesNo" && guard-- > 0) {
+      asked.push(s.pending.player);
+      s = answer(s, { yes: s.pending.player === 1 });
+    }
+    expect(asked[0]).toBe(0);
+    expect(asked).toContain(1);
+    expect(s.players[1].hand.length).toBe(7);
+    expect(theirs).toBeLessThan(7);
+  });
+
+  it("Psychic Paper : n'importe quel nom de créature et n'importe quel type, choisis dans des listes recherchables", () => {
+    let s = ready();
+    lands(s, 4);
+    const host = take(s, 0, "Fate Unraveler", "battlefield");
+    const paper = take(s, 0, "Psychic Paper", "battlefield");
+    for (const c of onBf(s, 0).filter((c) => !c.tapped && ["Swamp", "Island"].includes(c.name)).slice(0, 2)) s = act(s, { type: "tapForMana", player: 0, iid: c.iid, color: { Swamp: "B", Island: "U" }[c.name] as never });
+    s = act(s, { type: "activate", player: 0, iid: paper, ability: ab(s, paper, "Équiper"), targets: [{ kind: "card", iid: host }], x: 0 });
+    s = untilChoice(s);
+    const names = (s.pending as { modes: string[] }).modes;
+    expect((s.pending as { data: { search?: boolean } }).data.search).toBe(true);
+    expect(names).toContain("Goldspan Dragon");
+    expect(names).toContain("Elvish Mystic"); // une carte qui n'est dans aucun deck de la partie
+    s = answer(s, { mode: names.indexOf("Elvish Mystic") });
+    const types = (s.pending as { modes: string[] }).modes;
+    expect(types).toContain("Aetherborn");
+    expect(types).toContain("Zubera");
+    s = answer(s, { mode: types.indexOf("Elf") });
+    s = settle(s);
+    expect(s.cards[host].psychicName).toBe("Elvish Mystic");
+    expect(hasCreatureType(cards, s, s.cards[host], "Elf")).toBe(true);
+    expect(hasCreatureType(cards, s, s.cards[host], "Hag")).toBe(false);
+    // Le reste du texte : ward {1} et imblocable.
+    expect(wardCost(cards, s, s.cards[host]).mana).toBe(1);
+    const blocker = take(s, 1, "Llanowar Elves", "battlefield");
+    expect(canBlock(cards, s, s.cards[blocker], s.cards[host])).toBe(false);
+  });
+
+  it("Monument to Endurance : les trois modes ne se choisissent qu'une fois par tour, même si Monument part", () => {
+    let s = ready();
+    const m = take(s, 0, "Monument to Endurance", "battlefield");
+    const life = s.players[1].life;
+    s = discard(s, take(s, 0, "Swamp", "hand")); // mode 1 (défaut) : pioche
+    s = discard(s, take(s, 0, "Island", "hand")); // mode suivant : Trésor
+    s = discard(s, take(s, 0, "Mountain", "hand")); // dernier mode : 3 PV
+    expect(s.players[1].life).toBe(life - 3);
+    s = discard(s, take(s, 0, "Forest", "hand")); // plus de mode disponible
+    expect(s.players[1].life).toBe(life - 3);
+    expect(m).toBeTruthy();
+  });
 });

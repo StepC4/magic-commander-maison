@@ -1,3 +1,4 @@
+import { slotsFeasible } from "../effects.ts";
 // IA : choix rapides, sans simulation (mulligan, défausse, blocages simples…).
 import { isOpponent, sameTeam } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
@@ -508,6 +509,11 @@ export function quickChoice(db: CardDb, s: GameState, p: Pending): Action[] {
       const score = (iid: string) => cardValue(db, s, s.cards[iid]) + comboPieceScore(s, me, s.cards[iid]?.name ?? "");
       const ranked = [...p.options].sort((a, b) => score(b) - score(a));
       const n = p.to === "exile" ? p.min : p.max;
+      if (p.slots) {
+        const picked: string[] = [];
+        for (const iid of ranked) if (picked.length < n && slotsFeasible(p.slots, [...picked, iid])) picked.push(iid);
+        return [{ type: "choose", player: me, iids: picked }];
+      }
       return [{ type: "choose", player: me, iids: ranked.slice(0, Math.max(p.min, Math.min(n, ranked.length))) }];
     }
     case "spellTargets": {

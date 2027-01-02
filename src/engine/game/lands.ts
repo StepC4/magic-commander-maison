@@ -70,9 +70,24 @@ export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: numb
     }
   }
   if (rules.chooseType) askCreatureType(db, state, inst.controller, `Choisis un type de créature pour ${inst.name}.`, "chooseType", { iid });
-  if (forcedTapped) return; // déjà engagé par l'effet qui l'a mis en jeu : rien à choisir
+  if (forcedTapped) {
+    // Horizon Explorer : « arrive engagé » (effet) contre « arrive dégagé » (Explorer) : le contrôleur choisit l'ordre (616.1).
+    if (explorer) askYesNo(state, inst.controller, `${inst.name} devrait arriver engagé : l'Horizon Explorer le fait arriver dégagé. Le faire arriver dégagé ?`, "explorerUntap", { iid });
+    return; // sinon déjà engagé par l'effet qui l'a mis en jeu : rien à choisir
+  }
   if (rules.shock) {
     askYesNo(state, inst.controller, `Payer 2 PV pour que ${inst.name} arrive dégagé ?`, "shock", { iid });
+    return;
+  }
+  if (rules.behold) {
+    const t = rules.behold;
+    const has = (i: string) => cardData(db, state.cards[i]).typeLine.includes(t);
+    const shown = [...battlefieldOf(state, inst.controller).map((o) => o.iid).filter(has), ...state.players[inst.controller].hand.filter((i) => i !== iid && has(i))];
+    if (shown.length) askYesNo(state, inst.controller, `${inst.name} : évoquer un ${t} (en contrôler un ou en révéler un de ta main) pour qu'il arrive dégagé ?`, "revealLand", { iid, shown });
+    else if (!explorer) {
+      inst.tapped = true;
+      log(state, `${inst.name} arrive engagé (aucun ${t} à évoquer).`);
+    }
     return;
   }
   if (rules.reveal) {
@@ -95,6 +110,14 @@ export function applyEtbRules(db: CardDb, state: GameState, iid: string, x: numb
   if (isCreature(cardData(db, inst)) && state.battlefield.some((i) => state.cards[i]?.name === "Authority of the Consuls" && !state.cards[i].suppressed && isOpponent(state, state.cards[i].controller, inst.controller))) inst.tapped = true;
   if (rules.tapped && !explorer && !(rules.untappedIf && rules.untappedIf(db, state, inst.controller))) inst.tapped = true;
 }
+
+defineChoice("explorerUntap", (_db, state, player, answer, data) => {
+  const inst = state.cards[data.iid as string];
+  if (!inst || inst.zone !== "battlefield") return;
+  inst.tapped = !answer.yes;
+  log(state, `${inst.name} arrive ${answer.yes ? "dégagé (Horizon Explorer)" : "engagé"}.`);
+  void player;
+});
 
 defineChoice("revealLand", (_db, state, player, answer, data) => {
   const inst = state.cards[data.iid as string];

@@ -49,6 +49,8 @@ export const STEP_LABELS: Record<Step, string> = {
 export interface CardInstance {
   /** Numéro du tour où cette carte a été défaussée (Mayhem). */
   discardedTurn?: number;
+  /** Rang de cette défausse parmi celles de son propriétaire ce tour-ci (1 = la première : Rielle, the Everwise). */
+  discardOrdinal?: number;
   /** Grafted Exoskeleton : dernier permanent auquel il était attaché. */
   graftedOn?: string;
   /** Emblème de Tyvar Kell : ce sort d'Elfe a la célérité jusqu'à la fin de ce tour. */
@@ -553,6 +555,10 @@ export interface Player {
   instantSorceryCast?: { turn: number; n: number };
   /** Créatures mortes ce tour-ci sous le contrôle de ce joueur (Season of Loss). */
   creaturesDied?: { turn: number; n: number };
+  /** Nombre de cartes défaussées par ce joueur ce tour-ci. */
+  discardsThisTurn?: { turn: number; n: number };
+  /** Monument to Endurance : modes déjà choisis ce tour-ci, par exemplaire. */
+  monumentModes?: Record<string, { turn: number; modes: number[] }>;
   /** Inkshield : tour où les blessures de combat à ce joueur sont prévenues (un Encrier par blessure). */
   inkshield?: number;
   /** Cartes quittées leur cimetière ce tour-ci (Gau, Relic Retriever, Hardened Academic, Spirit of Resilience). */
@@ -574,7 +580,7 @@ export interface Player {
   /** Sorts lancés ce tour-ci dont le coût de mana contient {X} (Zimone, Infinite Analyst). */
   xSpellCast?: { turn: number; n: number };
   /** Irencrag Feat : ce joueur ne peut plus lancer de sort ce tour-ci une fois `n` sorts lancés. */
-  castLimit?: { turn: number; n: number };
+  castLimit?: { turn: number; n: number; /** Conduit of Worlds : la seule carte qu'on peut encore lancer (celle choisie). */ only?: string };
   /** Past in Flames, Will of the Jeskai : éphémères et rituels de son cimetière qui ont le flashback ce tour-ci. */
   flashbackGrant?: { turn: number; iids: string[] };
   /** The Great Work (chapitre III) : tour où il peut lancer les éphémères et rituels de n'importe quel cimetière. */
@@ -659,6 +665,8 @@ export type Pending =
       counters?: Record<string, number>;
       shuffle: boolean;
       reveal?: boolean;
+      /** Recherche « une carte A et une carte B » : cartes admises par emplacement, une carte choisie par emplacement (Krosan Verge). */
+      slots?: string[][];
       /** Choix à exécuter ensuite (Dance of the Tumbleweeds : le jeton compte le terrain trouvé). */
       then?: { key: string; data: Record<string, unknown> };
     }
@@ -746,6 +754,8 @@ export interface GameState {
   diedThisTurn?: number;
   /** Delve : sort dont le joueur vient de choisir les cartes à exiler (évite de le demander deux fois). */
   delveAsked?: string;
+  /** Sort à cibles variables (Fire Covenant) : cibles et répartition choisies avant de payer, puis le lancement reprend avec elles. */
+  castPlan?: { iid: string; targets: Target[]; data: Record<string, unknown> };
   /** Marqueurs retirés au lancement (Hierophant Bio-Titan) : sort dont les choix sont faits, marqueurs retirés par créature. */
   counterCostAsked?: { iid: string; picks: Record<string, number> };
   /** Arachnogenesis : jusqu'à la fin de ce tour, les blessures de combat des créatures qui ne sont pas des Araignées sont prévenues. */

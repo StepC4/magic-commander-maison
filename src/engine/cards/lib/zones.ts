@@ -94,8 +94,8 @@ export function reanimate(db: CardDb, state: GameState, iid: string | null | und
   if (!inst || inst.zone !== "battlefield") return null;
   inst.controller = player;
   fixEtbController(state, iid, player);
-  applyEtbRules(db, state, iid, 0, opts.tapped);
   if (opts.tapped) inst.tapped = true;
+  applyEtbRules(db, state, iid, 0, opts.tapped);
   log(state, `${inst.name} arrive sur le champ de bataille sous le contrôle de ${playerName(state, player)}.`);
   return inst;
 }

@@ -394,6 +394,28 @@ describe("deck Aesi", () => {
     expect(s.cards[guy].counters["+1/+1"]).toBe(2);
   });
 
+  it("Quandrix Command : un joueur mélange deux cartes ciblées de son cimetière, plus les marqueurs", () => {
+    let s = ready();
+    lands(s, 4);
+    const guy = take(s, 0, "Jaddi Offshoot", "battlefield");
+    const [a, b] = s.players[1].library.slice(0, 2);
+    moveCard(s, a, "graveyard");
+    moveCard(s, b, "graveyard");
+    const mine = take(s, 0, "Forest", "graveyard");
+    const qc = take(s, 0, "Quandrix Command", "hand");
+    s = tapAll(s);
+    const modal = scriptFor(cards, cardData(cards, s.cards[qc])).spell!.modal!;
+    const entry = modal.entries.find((e) => e.combo.join() === "2,5")!;
+    expect(entry).toBeTruthy();
+    // une carte du cimetière d'un autre joueur que celui visé : lancement refusé
+    expect(() => act(s, { type: "cast", player: 0, iid: qc, mode: entry.key, targets: [{ kind: "card", iid: guy }, { kind: "player", player: 1 }, { kind: "card", iid: a }, { kind: "card", iid: mine }] } as never)).toThrow();
+    s = settle(act(s, { type: "cast", player: 0, iid: qc, mode: entry.key, targets: [{ kind: "card", iid: guy }, { kind: "player", player: 1 }, { kind: "card", iid: a }, { kind: "card", iid: b }] } as never));
+    expect(s.cards[guy].counters["+1/+1"]).toBe(2);
+    expect(s.cards[a].zone).toBe("library");
+    expect(s.cards[b].zone).toBe("library");
+    expect(s.cards[mine].zone).toBe("graveyard");
+  });
+
   it("Verdant Confluence : trois modes au choix (deux marqueurs, carte du cimetière, terrain de base)", () => {
     let s = ready();
     lands(s, 6);
@@ -422,7 +444,7 @@ describe("deck Aesi", () => {
     expect(nLands(s)).toBe(before - 1);
   });
 
-  it("Retreat to Coralhelm : engage une créature adverse", () => {
+  it("Retreat to Coralhelm : mode et cible choisis quand la capacité va sur la pile, engage une créature adverse", () => {
     let s = ready();
     take(s, 0, "Retreat to Coralhelm", "battlefield");
     const foe = take(s, 1, "Goldspan Dragon", "battlefield");
@@ -430,10 +452,30 @@ describe("deck Aesi", () => {
     moveCard(s, forest, "battlefield");
     applyEtbRules(cards, s, forest, 0);
     s = untilChoice(settleToChoice(s));
+    expect(s.pending?.kind).toBe("chooseMode");
+    expect((s.pending as { modes: string[] }).modes).toHaveLength(2);
     s = answer(s, { mode: 0 });
-    s = answer(untilChoice(s), { iids: [foe] });
-    s = settle(answer(untilChoice(s), { mode: 0 }));
+    s = untilChoice(s);
+    expect(s.pending?.kind).toBe("triggerTargets");
+    s = act(s, { type: "choose", player: 0, targets: [{ kind: "card", iid: foe }] } as never);
+    expect(s.stack.at(-1)?.targets).toEqual([{ kind: "card", iid: foe }]); // la cible est choisie avant la résolution
+    s = untilChoice(s);
+    s = settle(answer(s, { mode: 0 })); // « vous pouvez » : engager
     expect(s.cards[foe].tapped).toBe(true);
+  });
+
+  it("Retreat to Coralhelm : on peut ne rien faire (« vous pouvez »)", () => {
+    let s = ready();
+    take(s, 0, "Retreat to Coralhelm", "battlefield");
+    const foe = take(s, 1, "Goldspan Dragon", "battlefield");
+    const forest = take(s, 0, "Forest", "hand");
+    moveCard(s, forest, "battlefield");
+    applyEtbRules(cards, s, forest, 0);
+    s = answer(untilChoice(settleToChoice(s)), { mode: 0 });
+    s = act(untilChoice(s), { type: "choose", player: 0, targets: [{ kind: "card", iid: foe }] } as never);
+    s = untilChoice(s);
+    s = settle(answer(s, { mode: 2 }));
+    expect(s.cards[foe].tapped).toBe(false);
   });
 
   it("Conduit of Worlds : lance un permanent du cimetière, plus d'autre sort ce tour-ci", () => {
@@ -445,6 +487,7 @@ describe("deck Aesi", () => {
     s = activate(s, conduit, "{T}", [dead]);
     expect(s.cards[dead].playable?.player).toBe(0);
     expect(s.players[0].castLimit?.n).toBe(1);
+    expect(s.players[0].castLimit?.only).toBe(dead); // avant de lancer la carte choisie, aucun autre sort
     void land;
   });
 

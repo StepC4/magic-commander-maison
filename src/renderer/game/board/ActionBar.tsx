@@ -197,6 +197,9 @@ export function makeActionBar(b: Board) {
         />
       );
     }
+    if (pending?.kind === "chooseMode" && pending.data.search === true) {
+      return <ModeSearch key={pending.key + pending.prompt} prompt={pending.prompt} modes={pending.modes} onPick={(mode) => dispatch({ type: "choose", player: viewer, mode })} />;
+    }
     if (pending?.kind === "chooseMode") {
       return (
         <div className="action-bar">
@@ -400,6 +403,25 @@ function ModeChecklist({ prompt, checks, masks, onValidate }: { prompt: string; 
       <button className="primary" disabled={idx < 0} onClick={() => onValidate(idx)}>
         Valider
       </button>
+    </div>
+  );
+}
+
+/** Choix dans une très longue liste (noms de cartes, types de créature) : un champ de recherche filtre les boutons. */
+function ModeSearch({ prompt, modes, onPick }: { prompt: string; modes: string[]; onPick: (mode: number) => void }) {
+  const [text, setText] = useState("");
+  const q = text.trim().toLowerCase();
+  const shown = modes.map((m, i) => ({ m, i })).filter(({ m }) => !q || m.toLowerCase().includes(q)).slice(0, 40);
+  return (
+    <div className="action-bar">
+      <span>{prompt}</span>
+      <input autoFocus value={text} placeholder="Rechercher…" onChange={(e) => setText(e.target.value)} />
+      {shown.map(({ m, i }) => (
+        <button key={i} className={i === 0 && !q ? "primary" : ""} onClick={() => onPick(i)}>
+          {m}
+        </button>
+      ))}
+      {!shown.length && <span>Aucun résultat.</span>}
     </div>
   );
 }
