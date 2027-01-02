@@ -1,7 +1,7 @@
 // IA : évaluation d'une position (valeur des permanents, des joueurs, menaces, adversaire visé).
 import { isOpponent, isTwoHeaded, nextTurnNumberOf, sameTeam, teammateOf } from "../teams.ts";
 import type { CardDb, Card } from "../../shared/cards.ts";
-import { withFrozenState, cardData, isLand, isCreature, power, toughness, hasKeyword, isPlaneswalker, isBattle, printedDefense, abilitiesLost, isArtifact, battlefieldOf } from "../characteristics.ts";
+import { withFrozenState, cardData, isLand, isCreature, power, combatAmount, assignsToughness, toughness, hasKeyword, isPlaneswalker, isBattle, printedDefense, abilitiesLost, isArtifact, battlefieldOf } from "../characteristics.ts";
 import { manaOptions, abilityList, keepsRedMana } from "../game.ts";
 import { costOf } from "../cardScripts.ts";
 import { nextPlayer } from "../ops.ts";
@@ -85,8 +85,9 @@ export function permanentValue(db: CardDb, s: GameState, inst: CardInstance): nu
   if (isCreature(card)) {
     // Les bonus « jusqu'à la fin du tour » (boost) ne comptent pas dans la valeur durable : ils comptent
     // seulement par ce qu'ils font en combat (blessures infligées, créature qui survit).
-    const p = Math.max(0, safe(() => power(db, s, inst), 0) - (inst.boost?.[0] ?? 0));
     const t = Math.max(0, safe(() => toughness(db, s, inst), 0) - (inst.boost?.[1] ?? 0));
+    // Arcades, Doran, High Alert : elle frappe avec son endurance.
+    const p = safe(() => assignsToughness(db, s, inst), false) ? t : Math.max(0, safe(() => power(db, s, inst), 0) - (inst.boost?.[0] ?? 0));
     // Rendement décroissant : au-delà de ce qui tue un adversaire, la force (et l'endurance) ne rapporte presque plus
     // (Bristly Bill ne double plus ses marqueurs sur des créatures 200/200 au lieu de jouer ses cartes).
     const cap = powerCap(s, inst.controller);
@@ -326,7 +327,7 @@ export function threatOf(db: CardDb, s: GameState, id: number): number {
   for (const inst of battlefieldOf(s, id)) {
     const card = safe(() => cardData(db, inst), undefined as Card | undefined);
     if (!card || isLand(card)) continue;
-    if (isCreature(card)) t += Math.max(0, safe(() => power(db, s, inst), 0)) * (inst.isCommander ? 2 : 1) + 0.5;
+    if (isCreature(card)) t += Math.max(0, safe(() => combatAmount(db, s, inst), 0)) * (inst.isCommander ? 2 : 1) + 0.5;
     else t += 0.4 * permanentValue(db, s, inst);
   }
   t += 0.4 * Math.min(s.players[id].hand.length, 8);

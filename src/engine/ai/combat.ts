@@ -2,7 +2,7 @@
 import { weightsFor } from "./weights.ts";
 import { sameTeam } from "../teams.ts";
 import type { CardDb } from "../../shared/cards.ts";
-import { withFrozenState, toughness, battlefieldOf, isCreature, cardData, abilitiesLost, hasKeyword, power, isLand, isPlaneswalker, canBlock } from "../characteristics.ts";
+import { withFrozenState, combatAmount, toughness, battlefieldOf, isCreature, cardData, abilitiesLost, hasKeyword, power, isLand, isPlaneswalker, canBlock } from "../characteristics.ts";
 import { alreadyRazed, capAttacks, vowed, cantBeAttacked, attackTaxFor, attackBanned, canAttack } from "../game.ts";
 import type { GameState, Attack, CardInstance, Block } from "../types.ts";
 import { attackableBattles } from "../battles.ts";
@@ -39,7 +39,7 @@ function crackBackFrozen(db: CardDb, s: GameState, me: number, skip?: number): n
     if (attackBanned(s, q.id, me)) return 0;
     let attackers = battlefieldOf(s, q.id)
       .filter((i) => safe(() => isCreature(cardData(db, i)), false) && !safe(() => hasKeyword(db, s, i, "Defender"), false))
-      .map((i) => ({ inst: i, pw: Math.max(0, safe(() => power(db, s, i), 0)) }))
+      .map((i) => ({ inst: i, pw: Math.max(0, safe(() => combatAmount(db, s, i), 0)) }))
       // Ensnaring Bridge : les créatures de force supérieure à la main de son contrôleur ne peuvent pas attaquer.
       .filter(({ pw }) => !bridges.some((b) => pw > s.players[b.controller].hand.length))
       .sort((a, b) => b.pw - a.pw);
@@ -159,7 +159,7 @@ export function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: nu
   const qm = new Map(plan);
   for (const a of quick) qm.set(a.attacker, `p${a.defender}`);
   starts.push(qm);
-  const force = attackers.reduce((n, i) => n + Math.max(0, safe(() => power(db, s, i), 0)), 0);
+  const force = attackers.reduce((n, i) => n + Math.max(0, safe(() => combatAmount(db, s, i), 0)), 0);
   // Les adversaires qu'une attaque générale peut tuer passent en premier : si le temps manque, c'est le plan à avoir essayé.
   const targets = [...foes].sort((a, b) => Number(force >= b.life) - Number(force >= a.life) || a.life - b.life);
   for (const target of [...targets.map((q) => `p${q.id}`), ...walkers.map((w) => `w${w.iid}`)]) {
@@ -173,10 +173,10 @@ export function chooseAttacks(db: CardDb, s: GameState, me: number, deadline: nu
     let loyalty = w.protector !== undefined ? (w.counters.defense ?? 0) : (w.counters.loyalty ?? 0);
     const sent = [...attackers]
       .filter((i) => options(i).includes(`w${w.iid}`))
-      .sort((a, b) => safe(() => power(db, s, a), 0) - safe(() => power(db, s, b), 0));
+      .sort((a, b) => safe(() => combatAmount(db, s, a), 0) - safe(() => combatAmount(db, s, b), 0));
     for (const inst of sent) {
       if (loyalty <= 0) break;
-      const p = safe(() => power(db, s, inst), 0);
+      const p = safe(() => combatAmount(db, s, inst), 0);
       if (p <= 0) continue;
       pwPlan.set(inst.iid, `w${w.iid}`);
       loyalty -= p;
@@ -261,7 +261,7 @@ function simulateBlocks(db: CardDb, s: GameState, me: number, blocks: Block[]): 
 function gangBlocks(db: CardDb, s: GameState, attackers: (CardInstance | undefined)[], blockers: CardInstance[], can: Map<string, string[]>): Block[][] {
   if (blockers.length < 2) return [];
   return withFrozenState(s, () => {
-    const pw = (i: CardInstance) => Math.max(0, safe(() => power(db, s, i), 0));
+    const pw = (i: CardInstance) => Math.max(0, safe(() => combatAmount(db, s, i), 0));
     const out: Block[][] = [];
     const big = attackers.filter((i): i is CardInstance => !!i).sort((a, b) => permanentValue(db, s, b) - permanentValue(db, s, a)).slice(0, 3);
     for (const att of big) {
