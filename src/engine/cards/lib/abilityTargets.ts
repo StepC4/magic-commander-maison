@@ -1,0 +1,33 @@
+// Bibliothèque commune : capacités (déclenchées ou activées) dont les cibles se choisissent en les mettant sur la pile (règle 601.2c / 603.3d),
+// pas à la résolution : ward, hexproof et protection s'appliquent, et l'adversaire peut répondre en retirant une cible.
+import { choiceHandler, type EffectCtx } from "../../cardScripts.ts";
+import { stackItemSpecs } from "../../game/stack.ts";
+import { isValidTarget, type TargetSpec } from "../../targets.ts";
+import type { Target } from "../../types.ts";
+
+/** Les cibles de la capacité qui sont encore valides à la résolution (« jusqu'à N cibles » : on garde celles qui restent). */
+export function liveTargets(ctx: EffectCtx): Target[] {
+  const specs = stackItemSpecs(ctx.db, ctx.state, ctx.item);
+  return ctx.item.targets.filter((t, i) => specs[i] && isValidTarget(ctx.state, ctx.db, specs[i], t, ctx.item.controller, ctx.item.source));
+}
+
+/** Les cartes visées encore valides (sans les joueurs). */
+export function liveIids(ctx: EffectCtx): string[] {
+  return liveTargets(ctx).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
+}
+
+/**
+ * Résolution d'une capacité dont l'effet est déjà écrit comme un choix (`defineChoice`) : les cibles choisies à la mise sur la pile
+ * remplacent la réponse du joueur (`answer.iids`). `data` reprend les données que le choix recevait.
+ */
+export function viaChoice(key: string, data?: (ctx: EffectCtx) => Record<string, unknown>) {
+  return (ctx: EffectCtx) => {
+    choiceHandler(key)?.(ctx.db, ctx.state, ctx.controller, { iids: liveIids(ctx) }, data?.(ctx) ?? {});
+  };
+}
+
+/** Cible qui n'est pas la source elle-même (« another target creature »). */
+export const notSource = (spec: TargetSpec): TargetSpec => ({ ...spec, where: (s, d, iid, src) => iid !== src && (spec.where?.(s, d, iid, src) ?? true) });
+
+/** Précise une spec : la condition `where` s'ajoute à celle qui existe. */
+export const refine = (spec: TargetSpec, where: NonNullable<TargetSpec["where"]>): TargetSpec => ({ ...spec, where: (s, d, iid, src) => where(s, d, iid, src) && (spec.where?.(s, d, iid, src) ?? true) });

@@ -16,6 +16,7 @@ import { becomeCreature, classLevel, crew, levelUp, suspend, warpSpell } from ".
 import { filterMana, karoo, thriving } from "./lib/lands.ts";
 import { explore, scry, surveil } from "./lib/library.ts";
 import { exileUntilEnd, flicker, foretell, foretellCard } from "./lib/zones.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 /** Le contrôleur de `me` a-t-il ce permanent sous son contrôle (créature qui arrive, etc.) ? */
 const mine = (state: GameState, me: CardInstance, iid?: string) => !!iid && state.cards[iid]?.controller === me.controller;
@@ -159,16 +160,8 @@ defineCard("Restoration Angel", {
       label: "Exiler puis renvoyer une de tes créatures non-Ange",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) =>
-        choose(
-          state,
-          controller,
-          "Restoration Angel : quelle créature non-Ange exiler puis renvoyer ? (jusqu'à une)",
-          targetOptions(db, state, { kind: "creatureYouControl", label: "", where: (s, d, iid) => !hasCreatureType(d, s, s.cards[iid], "Angel") }, controller, source?.iid),
-          0,
-          1,
-          "restoFlicker",
-        ),
+      anyTargets: { spec: { kind: "creatureYouControl", label: "Cible : une de tes créatures non-Ange", where: (s, d, iid) => !hasCreatureType(d, s, s.cards[iid], "Angel") }, prompt: "Restoration Angel : quelle créature non-Ange exiler puis renvoyer ? (jusqu'à une)", max: 1 },
+      resolve: viaChoice("restoFlicker"),
     },
   ],
 });
@@ -289,8 +282,8 @@ defineCard("Cavalier of Dawn", {
       label: "Détruire jusqu'à un permanent non-terrain ; son contrôleur crée un Golem 3/3",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) =>
-        choose(state, controller, "Cavalier of Dawn : détruire jusqu'à un permanent non-terrain", targetOptions(db, state, { kind: "nonlandPermanent", label: "" }, controller, source?.iid), 0, 1, "cavalierDestroy"),
+      anyTargets: { spec: { kind: "nonlandPermanent", label: "Cible : un permanent non-terrain" }, prompt: "Cavalier of Dawn : détruire jusqu'à un permanent non-terrain", max: 1 },
+      resolve: viaChoice("cavalierDestroy"),
     },
     {
       label: "En mourant : reprendre un artefact ou un enchantement de ton cimetière",
@@ -320,8 +313,8 @@ defineCard("Displacer Kitten", {
       label: "Sort non-créature : exiler puis renvoyer un de tes permanents non-terrain",
       event: "cast",
       condition: (db, state, me, e) => e.player === me.controller && !!e.iid && !isCreature(cardData(db, state.cards[e.iid])),
-      resolve: ({ db, state, controller, source }) =>
-        choose(state, controller, "Displacer Kitten : quel permanent non-terrain exiler puis renvoyer ? (jusqu'à un)", targetOptions(db, state, { kind: "nonlandPermanentYouControl", label: "" }, controller, source?.iid), 0, 1, "bragoFlicker"),
+      anyTargets: { spec: { kind: "nonlandPermanentYouControl", label: "Cible : un de tes permanents non-terrain" }, prompt: "Displacer Kitten : quel permanent non-terrain exiler puis renvoyer ? (jusqu'à un)", max: 1 },
+      resolve: viaChoice("bragoFlicker"),
     },
   ],
 });
@@ -1024,10 +1017,8 @@ defineCard("Gossip's Talent", {
       label: "Niveau 2 — tu attaques : un attaquant de force 3 ou moins ne peut pas être bloqué",
       event: "attackersDeclared",
       condition: (_db, _s, me, e) => e.player === me.controller && classLevel(me) >= 2,
-      resolve: ({ db, state, controller }) => {
-        const opts = (state.combat?.attacks ?? []).map((a) => a.attacker).filter((i) => alive(state, i) && power(db, state, state.cards[i]) <= 3);
-        choose(state, controller, "Gossip's Talent : quel attaquant de force 3 ou moins ne peut pas être bloqué ?", opts, 1, 1, "keyUnblockable");
-      },
+      targets: [{ kind: "creature", label: "Cible : un attaquant de force 3 ou moins", where: (s, d, iid) => !!s.combat?.attacks.some((a) => a.attacker === iid) && power(d, s, s.cards[iid]) <= 3 }],
+      resolve: viaChoice("keyUnblockable"),
     },
     {
       label: "Niveau 3 — une de tes créatures blesse un joueur : tu peux l'exiler puis la renvoyer",

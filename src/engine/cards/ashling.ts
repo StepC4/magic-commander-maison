@@ -18,6 +18,7 @@ import { equip, putOnto } from "./lib/keywords.ts";
 import { orderCards, scry } from "./lib/library.ts";
 import { evokeSacrifice } from "./animar.ts";
 import { giveRole, WICKED_ROLE } from "./killian.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 /** Carte dont les capacités activées remplacent celles reconnues automatiquement. */
 const ownCard = (name: string, s: Parameters<typeof defineCard>[1]) => defineCard(name, { ...s, replaceActivated: true } as Parameters<typeof defineCard>[1]);
@@ -919,7 +920,8 @@ defineCard("Greenwarden of Murasa", {
       label: "Arrive : tu peux reprendre une carte de ton cimetière",
       event: "etb",
       condition: self,
-      resolve: ({ state, controller }) => choose(state, controller, "Greenwarden : reprendre une carte ? (aucune = non)", [...state.players[controller].graveyard], 0, 1, "asReturn"),
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : une carte de ton cimetière" }, prompt: "Greenwarden : reprendre une carte ? (aucune = non)", max: 1 },
+      resolve: viaChoice("asReturn"),
     },
     {
       label: "Meurt : tu peux l'exiler pour reprendre une carte",

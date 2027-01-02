@@ -80,10 +80,29 @@ export interface AdditionalCost {
   filter(db: CardDb, state: GameState, inst: CardInstance, spell: CardInstance): boolean;
 }
 
+/**
+ * « Jusqu'à N cibles » / « un nombre quelconque de cibles » d'une capacité : choisies quand la capacité est mise sur la pile
+ * (avant de payer pour une capacité activée). Les cibles choisies sont dans `item.targets` ; `resolve` garde celles qui sont encore valides.
+ */
+export interface AnyAbilityTargets {
+  spec: TargetSpec;
+  /** Critère qui dépend de l'événement qui a déclenché la capacité (Colfenor : endurance inférieure à celle de la créature morte) ; remplace `spec` pour une capacité déclenchée. */
+  specFor?(item: StackItem): TargetSpec;
+  prompt: string;
+  /** Nombre minimal de cibles (0 par défaut : « jusqu'à »). */
+  min?: number;
+  /** Nombre maximal de cibles (toutes les cibles possibles par défaut). */
+  max?: number;
+  /** Vérifie l'ensemble choisi (une cible par adversaire, valeur de mana totale…) ; renvoie la raison du refus, ou null. */
+  check?(db: CardDb, state: GameState, iids: string[], controller: number): string | null;
+}
+
 export interface ActivatedAbility {
   label: string;
   cost: AbilityCost;
   targets?: TargetSpec[];
+  /** Nombre variable de cibles (« jusqu'à deux cibles »), choisies avant de payer. */
+  anyTargets?: AnyAbilityTargets;
   /** Seulement quand on pourrait lancer un rituel. */
   sorcery?: boolean;
   /** Capacité de loyauté activable aussi à la vitesse d'un éphémère (Teferi, Master of Time ; The Wandering Emperor). */
@@ -244,6 +263,8 @@ export interface TriggeredAbility {
   /** La capacité se déclenche-t-elle pour cet événement ? */
   condition(db: CardDb, state: GameState, self: CardInstance, event: GameEvent): boolean;
   targets?: TargetSpec[];
+  /** Nombre variable de cibles (« jusqu'à une cible », « n'importe quel nombre de cibles »), choisies en mettant la capacité sur la pile. */
+  anyTargets?: AnyAbilityTargets;
   /** Capacité à modes (« choose one ») : le mode (et ses cibles) se choisit quand la capacité est mise sur la pile ; `resolve` lit `item.data.mode`. */
   modes?: {
     name: string;

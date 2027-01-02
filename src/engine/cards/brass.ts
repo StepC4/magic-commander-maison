@@ -14,6 +14,7 @@ import type { CardInstance, GameState, StackItem } from "../types.ts";
 import { applyEtbRules, askYesNo } from "../game/lands.ts";
 import { encore } from "./ashling.ts";
 import { alive, choose, createTreasures, delay, explore, make, modalSpell, reanimate, targetCard, TREASURE } from "./lib/index.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const SALAMANDER = tokenDef("Salamander Warrior", "Token Creature — Salamander Warrior", 4, 3, ["U"]);
 const SKELETON = tokenDef("Skeleton Pirate", "Token Creature — Skeleton Pirate", 2, 2, ["B"]);
@@ -173,14 +174,10 @@ defineCard("Amphin Mutineer", {
   complete: true,
   activated: [encore("{4}{U}{U}")],
   triggered: [
-    onEtb("Arrive : exiler jusqu'à une créature non-Salamandre (son contrôleur reçoit une Salamandre 4/3)", ({ db, state, controller, source }) => {
-      const spec: TargetSpec = { kind: "creature", label: "Cible" };
-      const options = possibleTargets(state, db, spec, controller, source?.iid)
-        .flatMap((t) => (t.kind === "card" ? [t.iid] : []))
-        .filter((i) => !hasCreatureType(db, state, state.cards[i], "Salamander"));
-      options.sort((a, b) => Number(state.cards[a].controller === controller) - Number(state.cards[b].controller === controller) || power(db, state, state.cards[b]) - power(db, state, state.cards[a]));
-      if (options.length) choose(state, controller, "Amphin Mutineer : exiler quelle créature (ou aucune) ?", options, 0, 1, "brMutiny");
-    }),
+    {
+      ...onEtb("Arrive : exiler jusqu'à une créature non-Salamandre (son contrôleur reçoit une Salamandre 4/3)", viaChoice("brMutiny")),
+      anyTargets: { spec: { kind: "creature", label: "Cible : une créature non-Salamandre", where: (s, d, iid) => !hasCreatureType(d, s, s.cards[iid], "Salamander") }, prompt: "Amphin Mutineer : exiler quelle créature (ou aucune) ?", max: 1 },
+    },
   ],
 });
 defineChoice("brMutiny", (_db, state, _p, answer) => {

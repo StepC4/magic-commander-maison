@@ -7,7 +7,7 @@ import { kopalaTax } from "../ward.ts";
 import { emit } from "../events.ts";
 import { parseCost } from "../mana.ts";
 import { lifeLocked, canBeSacrificed, addCounters, log, playerName, payLife, moveSacrificed, moveCard, describeTarget } from "../ops.ts";
-import { isValidTarget } from "../targets.ts";
+import { isValidTarget, possibleTargets } from "../targets.ts";
 import { hasPriority } from "../teams.ts";
 import type { GameState, CardInstance, Pending, Action, ManaColor, StackItem } from "../types.ts";
 import { RuleError } from "./setup.ts";
@@ -216,6 +216,11 @@ function removeSpread(state: GameState, player: number, iids: string[], n: numbe
   }
 }
 
+defineChoice("activateAnyTargets", (db, state, _player, answer, data) => {
+  const action = data.activate as Extract<Action, { type: "activate" }>;
+  activateAbility(db, state, { ...action, targets: (answer.iids ?? []).map((iid) => ({ kind: "card" as const, iid })), targetsChosen: true });
+});
+
 export function activateAbility(db: CardDb, state: GameState, action: Extract<Action, { type: "activate" }>) {
   const inst = getCard(state, action.iid);
   const player = action.player;
@@ -223,8 +228,24 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
   const why = cannotActivate(db, state, player, inst, action.ability);
   if (why || !entry) throw new RuleError(why ?? "Capacité inconnue.");
   const ab = entry.ab;
-  const targets = action.targets ?? [];
-  if (ab.targets?.length) {
+  let targets = action.targets ?? [];
+  // Nombre variable de cibles (« jusqu'à deux cibles ») : choisies avant de payer (601.2c), puis l'activation reprend avec `targetsChosen`.
+  if (ab.anyTargets) {
+    const any = ab.anyTargets;
+    const options = possibleTargets(state, db, any.spec, player, inst.iid).flatMap((t) => (t.kind === "card" ? [t.iid] : []));
+    if (!action.targetsChosen && options.length) {
+      state.pending = { kind: "choosePermanents", player, prompt: any.prompt, options, min: any.min ?? 0, max: Math.min(any.max ?? options.length, options.length), key: "activateAnyTargets", data: { activate: { ...action, targets: undefined }, precast: true } };
+      return;
+    }
+    if (!options.length) targets = [];
+    else {
+      const iids = targets.flatMap((t) => (t.kind === "card" ? [t.iid] : []));
+      if (iids.length !== targets.length || new Set(iids).size !== iids.length || iids.length < (any.min ?? 0) || iids.length > (any.max ?? options.length)) throw new RuleError(any.prompt);
+      if (iids.some((i) => !isValidTarget(state, db, any.spec, { kind: "card", iid: i }, player, inst.iid))) throw new RuleError(`Cible invalide : ${any.spec.label}`);
+      const problem = any.check?.(db, state, iids, player);
+      if (problem) throw new RuleError(problem);
+    }
+  } else if (ab.targets?.length) {
     if (targets.length !== ab.targets.length) throw new RuleError(ab.targets.map((t) => t.label).join(" ; "));
     ab.targets.forEach((spec, i) => {
       if (!isValidTarget(state, db, spec, targets[i], player, inst.iid)) throw new RuleError(`Cible invalide : ${spec.label}`);
@@ -325,7 +346,7 @@ export function activateAbility(db: CardDb, state: GameState, action: Extract<Ac
     label: `${inst.name} : ${ab.label}${targets.length ? ` → ${targets.map((t) => describeTarget(state, t)).join(", ")}` : ""}`,
     ability: entry.key,
     source: inst.iid,
-    data: { ...(action.color ? { color: action.color } : {}), ...(choices.length ? { costChoices: choices, costMv, costPower, costTypes } : {}), spentColors, ...(ninjaSpot ? { ninja: { defender: ninjaSpot.defender, planeswalker: ninjaSpot.planeswalker } } : {}) },
+    data: { ...(ab.anyTargets ? { anyCount: targets.length } : {}), ...(action.color ? { color: action.color } : {}), ...(choices.length ? { costChoices: choices, costMv, costPower, costTypes } : {}), spentColors, ...(ninjaSpot ? { ninja: { defender: ninjaSpot.defender, planeswalker: ninjaSpot.planeswalker } } : {}) },
   };
   // Badgermole Cub : une créature engagée pour du mana donne {G} de plus.
   if (ab.isMana && c.tap && isCreature(cardData(db, inst))) badgermole(db, state, player);

@@ -539,10 +539,8 @@ defineCard("Abigale, Eloquent First-Year", {
       label: "Arrive : jusqu'à une autre créature ciblée perd toutes ses capacités ; mets-y un marqueur de vol, de initiative et de lien de vie",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const options = state.battlefield.filter((i) => i !== source?.iid && isCreature(cardData(db, state.cards[i])));
-        choose(state, controller, "Abigale : jusqu'à une autre créature perd ses capacités et reçoit trois marqueurs de mots-clés.", options, 0, 1, "abigale");
-      },
+      anyTargets: { spec: notSource({ kind: "creature", label: "Cible : une autre créature" }), prompt: "Abigale : jusqu'à une autre créature perd ses capacités et reçoit trois marqueurs de mots-clés.", max: 1 },
+      resolve: viaChoice("abigale"),
     },
   ],
 });
@@ -581,6 +579,7 @@ defineCard("Victor, Valgavoth's Seneschal", {
   ],
 });
 import { surveil } from "./lib/index.ts";
+import { viaChoice, notSource } from "./lib/abilityTargets.ts";
 const scrySurveil = (state: GameState, player: number) => surveil(state, player, 2);
 defineChoice("victorReanimate", (db, state, player, answer) => void reanimate(db, state, answer.iids?.[0], player));
 

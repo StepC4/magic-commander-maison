@@ -18,6 +18,7 @@ import { chosenTargets, legalTargets, perPlayerTargets } from "./lib/chosenTarge
 import { alive, choose, createTreasures, creaturesOf, nothing, self, spell, targetCard, targetOptions } from "./lib/base.ts";
 import { annihilator, onCast } from "./lib/keywords.ts";
 import { scry } from "./lib/library.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -719,10 +720,8 @@ defineCard("Chomping Changeling", {
       label: "Arrive : détruis jusqu'à un artefact ou enchantement ciblé",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const options = targetOptions(db, state, { kind: "artifactOrEnchantment", label: "" }, controller, source?.iid);
-        choose(state, controller, "Chomping Changeling : détruire un artefact ou un enchantement ? (jusqu'à un)", options, 0, 1, "hbDestroyOne");
-      },
+      anyTargets: { spec: { kind: "artifactOrEnchantment", label: "Cible : un artefact ou un enchantement" }, prompt: "Chomping Changeling : détruire un artefact ou un enchantement ? (jusqu'à un)", max: 1 },
+      resolve: viaChoice("hbDestroyOne"),
     },
   ],
 });

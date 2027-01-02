@@ -12,3 +12,4 @@ export * from "./dungeons.ts";
 export * from "./common.ts";
 export * from "./facedown.ts";
 export * from "./rooms.ts";
+export * from "./abilityTargets.ts";
