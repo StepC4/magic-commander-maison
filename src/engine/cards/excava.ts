@@ -915,10 +915,8 @@ defineCard("Touch the Spirit Realm", {
       label: "Arrive : exile jusqu'à un artefact ou une créature ciblé tant que cet enchantement reste en jeu",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const options = state.battlefield.filter((i) => ((c) => isArtifact(c) || isCreature(c))(cardData(db, state.cards[i])));
-        choose(state, controller, "Touch the Spirit Realm : exile jusqu'à un artefact ou une créature.", options, 0, 1, "graspExile", { src: source?.iid });
-      },
+      anyTargets: { spec: { kind: "permanent", label: "Cible : un artefact ou une créature", where: (s, d, iid) => ((c) => isArtifact(c) || isCreature(c))(cardData(d, s.cards[iid])) }, prompt: "Touch the Spirit Realm : exile jusqu'à un artefact ou une créature.", max: 1 },
+      resolve: viaChoice("graspExile", ({ source }) => ({ src: source?.iid })),
     },
   ],
   activated: [

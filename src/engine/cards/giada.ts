@@ -394,11 +394,7 @@ spell("Defy Death", {
 defineCard("Together Forever", {
   complete: true,
   triggered: [
-    etbSelf("Arrive : soutien 2", ({ db, state, controller }) => {
-      const all = state.battlefield.filter((i) => isCreature(cardData(db, state.cards[i])));
-      all.sort((a, b) => Number(state.cards[b].controller === controller) - Number(state.cards[a].controller === controller));
-      choose(state, controller, "Soutien 2 : un marqueur +1/+1 sur jusqu'à deux créatures.", all, 0, 2, "giCounter");
-    }),
+    { ...etbSelf("Arrive : soutien 2", viaChoice("giCounter")), anyTargets: { spec: { kind: "creature", label: "Cible : une créature" }, prompt: "Soutien 2 : un marqueur +1/+1 sur jusqu'à deux créatures.", max: 2 } },
   ],
   activated: [
     {
@@ -683,10 +679,8 @@ defineCard(BRUNA, {
       event: "cast",
       fromGraveyard: true,
       condition: (_db, _s, me, e) => e.iid === me.iid,
-      resolve: ({ db, state, controller }) => {
-        const opts = myGraveyard(state, controller).filter((i) => isCreature(cardData(db, state.cards[i])) && (cardHasType(cardData(db, state.cards[i]), "Angel") || cardHasType(cardData(db, state.cards[i]), "Human")));
-        choose(state, controller, "Bruna : renvoyer quelle créature (ou aucune) ?", opts, 0, 1, "giRevive");
-      },
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : une carte d'Ange ou d'Humain de ton cimetière", where: (s, d, iid) => isCreature(cardData(d, s.cards[iid])) && (cardHasType(cardData(d, s.cards[iid]), "Angel") || cardHasType(cardData(d, s.cards[iid]), "Human")) }, prompt: "Bruna : renvoyer quelle créature (ou aucune) ?", max: 1 },
+      resolve: viaChoice("giRevive"),
     },
   ],
 });

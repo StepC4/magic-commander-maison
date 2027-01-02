@@ -174,11 +174,8 @@ defineCard("Angel of Serenity", {
       label: "Exiler jusqu'à trois créatures ou cartes de créature des cimetières",
       event: "etb",
       condition: self,
-      resolve: ({ db, state, controller, source }) => {
-        const onField = targetOptions(db, state, { kind: "creature", label: "" }, controller, source?.iid).filter((i) => i !== source?.iid);
-        const inYards = state.players.flatMap((p) => p.graveyard).filter((i) => isCreature(cardData(db, state.cards[i])));
-        choose(state, controller, "Angel of Serenity : exiler jusqu'à trois créatures (champ de bataille ou cimetières)", [...onField, ...inYards], 0, 3, "serenityExile", { source: source?.iid });
-      },
+      anyTargets: { spec: { kind: "creatureAnywhere", label: "Cible : une autre créature (champ de bataille) ou carte de créature (cimetière)", where: (_s, _d, iid, src) => iid !== src }, prompt: "Angel of Serenity : exiler jusqu'à trois créatures (champ de bataille ou cimetières)", max: 3 },
+      resolve: viaChoice("serenityExile", ({ source }) => ({ source: source?.iid })),
     },
     {
       label: "En partant : les cartes exilées retournent dans la main de leurs propriétaires",
@@ -980,7 +977,8 @@ defineCard("Tale of Tinúviel", {
       label: "III — jusqu'à deux de tes créatures gagnent le lien de vie",
       event: "lore",
       condition: (_db, _s, me, e) => e.iid === me.iid && (me.counters.lore ?? 0) === 3,
-      resolve: ({ db, state, controller }) => choose(state, controller, "Tale of Tinúviel : jusqu'à deux créatures gagnent le lien de vie", targetOptions(db, state, { kind: "creatureYouControl", label: "" }, controller), 0, 2, "tinuvielLifelink"),
+      anyTargets: { spec: { kind: "creatureYouControl", label: "Cible : une créature que tu contrôles" }, prompt: "Tale of Tinúviel : jusqu'à deux créatures gagnent le lien de vie", max: 2 },
+      resolve: viaChoice("tinuvielLifelink"),
     },
   ],
   statics: [{ label: "Indestructible tant que tu contrôles cette saga", appliesTo: (_db, _s, me, o) => !!me.linked?.includes(o.iid) && o.controller === me.controller, keywords: ["Indestructible"] }],

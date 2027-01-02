@@ -729,7 +729,8 @@ defineCard("Yuna, Hope of Spira", {
       label: "Ton étape de fin : un enchantement de ton cimetière revient avec un marqueur de finalité",
       event: "endStep",
       condition: endStepOf,
-      resolve: ({ db, state, controller }) => choose(state, controller, "Yuna : quel enchantement de ton cimetière revient (avec un marqueur de finalité) ? (facultatif)", enchantmentsInYard(db, state, controller, false), 0, 1, "anikYuna"),
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : une carte d'enchantement de ton cimetière", where: (s, d, iid) => isEnchantment(cardData(d, s.cards[iid])) }, prompt: "Yuna : quel enchantement de ton cimetière revient (avec un marqueur de finalité) ? (facultatif)", max: 1 },
+      resolve: viaChoice("anikYuna"),
     },
   ],
 });

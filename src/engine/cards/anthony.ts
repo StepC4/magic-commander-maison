@@ -13,6 +13,7 @@ import { connive } from "./lib/actions.ts";
 import { alive, choose, creaturesOf, make, onHost, self, targetCard, targetOptions } from "./lib/base.ts";
 import { classLevel, levelUp, warpSpell } from "./lib/keywords.ts";
 import { flicker } from "./lib/zones.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 const COLORS: ManaColor[] = ["W", "U", "B", "R", "G"];
 const COLOR_NAMES = ["Blanc", "Bleu", "Noir", "Rouge", "Vert"];
@@ -569,11 +570,8 @@ defineCard("Thieving Skydiver", {
       label: "Kické : prendre le contrôle d'un artefact de valeur X ou moins",
       event: "etb",
       condition: (_db, _s, me, e) => e.iid === me.iid && me.castMode === "kicked" && (me.castX ?? 0) > 0,
-      resolve: ({ db, state, controller, source }) => {
-        const x = source?.castX ?? 0;
-        const opts = targetOptions(db, state, { kind: "artifact", label: "", where: (s, d, iid) => cardData(d, s.cards[iid]).cmc <= x }, controller, source?.iid);
-        choose(state, controller, `Thieving Skydiver : prendre le contrôle de quel artefact (valeur ${x} ou moins) ?`, opts, 1, 1, "skydiverSteal", { iid: source?.iid });
-      },
+      targets: [{ kind: "artifact", label: "Cible : un artefact de valeur de mana X ou moins", where: (s, d, iid, src) => cardData(d, s.cards[iid]).cmc <= (s.cards[src ?? ""]?.castX ?? 0) }],
+      resolve: viaChoice("skydiverSteal", ({ source }) => ({ iid: source?.iid })),
     },
   ],
 });

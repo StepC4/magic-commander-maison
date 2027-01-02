@@ -52,6 +52,8 @@ export type TargetKind =
   | "artifactOpponent"
   /** Une carte d'artefact dans un cimetière ou un artefact sur le champ de bataille (Daretti, Ingenious Iconoclast). */
   | "artifactAnywhere"
+  /** Une créature sur le champ de bataille ou une carte de créature dans un cimetière (Angel of Serenity). */
+  | "creatureAnywhere"
   /** Un sort (n'importe lequel) ou un permanent (Venser, Shaper Savant). */
   | "spellOrPermanent"
   /** Un adversaire, une créature d'un adversaire ou un planeswalker d'un adversaire (Nicol Bolas, God-Pharaoh). */
@@ -115,6 +117,7 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
   if (spec.kind === "spellOrPermanent" && inst.zone === "stack") return state.stack.some((s) => s.iid === t.iid && !s.ability);
   if (spec.kind === "graveyardCard") return inst.zone === "graveyard";
   if (spec.kind === "artifactAnywhere" && inst.zone === "graveyard") return isArtifact(card);
+  if (spec.kind === "creatureAnywhere" && inst.zone === "graveyard") return isCreature(card);
   if (spec.kind === "yourGraveyardCard") return inst.zone === "graveyard" && inst.owner === caster;
   if (spec.kind === "yourGraveyardOrExileCard") return (inst.zone === "graveyard" || inst.zone === "exile") && inst.owner === caster;
 
@@ -197,6 +200,8 @@ export function isValidTarget(state: GameState, db: CardDb, spec: TargetSpec, t:
       return isArtifact(card);
     case "artifactAnywhere":
       return isArtifact(card);
+    case "creatureAnywhere":
+      return isCreature(card);
     case "artifactOpponent":
       return isArtifact(card) && isOpponent(state, caster, inst.controller);
     case "artifactOrEnchantment":
@@ -228,7 +233,7 @@ export function possibleTargets(state: GameState, db: CardDb, spec: TargetSpec, 
       ? [...spells, ...state.battlefield]
       : spec.kind === "spell" || spec.kind === "creatureSpell"
       ? spells
-      : spec.kind === "artifactAnywhere"
+      : spec.kind === "artifactAnywhere" || spec.kind === "creatureAnywhere"
         ? [...state.battlefield, ...state.players.flatMap((p) => p.graveyard)]
       : spec.kind === "graveyardCard" || spec.kind === "yourGraveyardCard"
         ? state.players.flatMap((p) => p.graveyard)

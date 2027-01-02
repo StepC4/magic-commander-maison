@@ -15,6 +15,7 @@ import type { CardInstance, GameState } from "../types.ts";
 import { alive, choose, createTreasures, onHost, payGeneric, self, spell, targetCard } from "./lib/base.ts";
 import { phaseOut, targetSpellItem } from "./lib/common.ts";
 import { chosenTargets, legalTargets } from "./lib/chosenTargets.ts";
+import { viaChoice } from "./lib/abilityTargets.ts";
 
 // ───────────────────────── Aides ─────────────────────────
 
@@ -280,15 +281,13 @@ defineCard("Mantle of the Ancients", {
     },
   ],
   triggered: [
-    etbAura("Ramener des Auras et des Équipements de ton cimetière", ({ db, state, controller, source }) => {
-      const host = hostOf(state, source);
-      if (!host) return;
-      const options = state.players[controller].graveyard.filter((i) => {
-        const c = state.cards[i];
-        return isEquipmentCard(db, c) || (isAuraCard(db, c) && auraCanEnchant(db, state, c, host, controller));
-      });
-      if (options.length) choose(state, controller, "Mantle of the Ancients : quelles Auras et quels Équipements ramener ?", options, 0, options.length, "lpMantle", { host: host.iid });
-    }),
+    {
+      ...etbAura("Ramener des Auras et des Équipements de ton cimetière", (ctx) => {
+        const host = hostOf(ctx.state, ctx.source);
+        if (host) viaChoice("lpMantle", () => ({ host: host.iid }))(ctx);
+      }),
+      anyTargets: { spec: { kind: "yourGraveyardCard", label: "Cible : une carte d'Aura ou d'Équipement de ton cimetière", where: (s, d, iid) => isEquipmentCard(d, s.cards[iid]) || isAuraCard(d, s.cards[iid]) }, prompt: "Mantle of the Ancients : quelles Auras et quels Équipements ramener ?" },
+    },
   ],
 });
 defineChoice("lpMantle", (db, state, player, answer, data) => {
