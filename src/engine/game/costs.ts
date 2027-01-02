@@ -237,6 +237,7 @@ export function playableBy(state: GameState, player: number, inst: CardInstance,
   if (!pl || pl.player !== player) return false;
   if (pl.fromTurn !== undefined && state.turn < pl.fromTurn) return false;
   if (pl.until !== undefined && state.turn > pl.until) return false;
+  if (pl.tokenAttack && state.players[player].tokenAttackTurn !== state.turn) return false;
   if (pl.via !== undefined && (state.cards[pl.via]?.zone !== "battlefield" || state.cards[pl.via].controller !== player || state.cards[pl.via].suppressed)) return false;
   if (pl.byLife !== undefined && (state.activePlayer !== player || state.cards[pl.byLife]?.zone !== "battlefield" || state.cards[pl.byLife].controller !== player)) return false;
   return true;

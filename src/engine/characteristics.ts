@@ -61,6 +61,8 @@ export function cardData(db: CardDb, inst: CardInstance): Card {
   // Standardize, Trickery Charm : le permanent devient du type de créature choisi jusqu'à la fin du tour.
   const typeSet = inst.grants?.find((g) => g.startsWith("TypeSet:"));
   if (typeSet && isCreature(card)) card = { ...card, typeLine: `${card.typeLine.split(" — ")[0]} — ${typeSet.slice(8)}` };
+  // Psychic Paper : la créature équipée a le type de créature choisi (le nom : règle des légendes, game/stateBased.ts).
+  if (inst.psychicType && isCreature(card)) card = { ...card, typeLine: `${card.typeLine.split(" — ")[0]} — ${inst.psychicType}` };
   // Enduring Vitality revenue : un enchantement, pas une créature.
   if (inst.enchantmentOnly) card = { ...card, typeLine: card.typeLine.replace("Enchantment Creature — Elk ", "Enchantment — ").replace(" Creature", ""), power: undefined, toughness: undefined };
   // Ygra, Eater of All : les autres créatures sont des Nourritures artefacts. Ashaya, Soul of the Wild : les créatures non-jetons sont des terrains Forêt.
@@ -229,6 +231,8 @@ export function hasCreatureType(db: CardDb, state: GameState | null, inst: CardI
   if (state && isCreature(card) && state.battlefield.some((i) => state.cards[i]?.name === "Leyline of Transformation" && state.cards[i].chosenType === type && state.cards[i].controller === (inst.zone === "battlefield" || inst.zone === "stack" ? inst.controller : inst.owner))) return true;
   // Maskwood Nexus : les créatures de son contrôleur (et ses cartes de créature hors du champ de bataille) ont tous les types.
   if (state && isCreature(card) && state.battlefield.some((i) => state.cards[i]?.name === "Maskwood Nexus" && state.cards[i].controller === (inst.zone === "battlefield" ? inst.controller : inst.owner))) return true;
+  // Brotherhood Regalia : la créature équipée est un Assassin en plus de ses autres types.
+  if (state && type === "Assassin" && inst.zone === "battlefield" && state.battlefield.some((i) => state.cards[i]?.name === "Brotherhood Regalia" && state.cards[i].attachedTo === inst.iid && !state.cards[i].suppressed)) return true;
   if (inst.grants.includes(`type:${type}`) || inst.extraTypes?.includes(type)) return true;
   if ((inst.name === "Metallic Mimic" || inst.name === "Roaming Throne" || inst.name === "Titan of Littjara") && inst.chosenType === type) return true;
   // Effets du type "tous les permanents sont des Slivers" ou Morophon : non gérés ici.
@@ -325,7 +329,9 @@ export function addedLandTypes(db: CardDb, state: GameState | null, inst: CardIn
   if (!state || inst.zone !== "battlefield" || !cardData(db, inst).typeLine.includes("Land")) return [];
   const live = (name: string, ctrl?: number) => state.battlefield.some((i) => state.cards[i]?.name === name && (ctrl === undefined || state.cards[i].controller === ctrl) && !abilitiesLost(db, state, state.cards[i]));
   if (live("Prismatic Omen", inst.controller) || live("Leyline of the Guildpact", inst.controller) || live("Dryad of the Ilysian Grove", inst.controller)) return ["Plains", "Island", "Swamp", "Mountain", "Forest"];
-  return live("Urborg, Tomb of Yawgmoth") ? ["Swamp"] : [];
+  // Eluge, the Shoreless Sea : un terrain avec un marqueur d'inondation est aussi une Île.
+  const flooded = (inst.counters.flood ?? 0) > 0 ? ["Island"] : [];
+  return live("Urborg, Tomb of Yawgmoth") ? ["Swamp", ...flooded] : flooded;
 }
 
 /** Le terrain a-t-il ce type de terrain, imprimé ou ajouté par un effet continu (Urborg, Prismatic Omen…) ? */
@@ -397,6 +403,7 @@ export function basePower(card: Card): number {
 export function power(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
   const m = staticMods(db, state, inst);
+  if (inst.landsPT && state && inst.zone === "battlefield") return battlefieldOf(state, inst.controller).filter((i) => isLand(cardData(db, i))).length + inst.boost[0] + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) + m.power;
   return (inst.basePT?.[0] ?? inst.baseXY ?? (slimed(db, state, inst) ? 2 : basePower(card))) + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) - 2 * (inst.counters["-2/-1"] ?? 0) + inst.boost[0] + (inst.lasting?.boost?.[0] ?? 0) + m.power;
 }
 
@@ -416,7 +423,8 @@ export function isRingBearer(state: GameState | null, inst: CardInstance): boole
 
 export function toughness(db: CardDb, state: GameState | null, inst: CardInstance): number {
   const card = cardData(db, inst);
-  const printed = inst.basePT?.[1] ?? inst.baseXY ?? inst.baseToughness ?? (slimed(db, state, inst) ? 2 : num(card.faces ? card.faces[0].toughness : card.toughness));
+  const landsT = inst.landsPT && state && inst.zone === "battlefield" ? battlefieldOf(state, inst.controller).filter((i) => isLand(cardData(db, i))).length : undefined;
+  const printed = landsT ?? inst.basePT?.[1] ?? inst.baseXY ?? inst.baseToughness ?? (slimed(db, state, inst) ? 2 : num(card.faces ? card.faces[0].toughness : card.toughness));
   const base = (isCreature(card) && mahaBase(db, state, inst) ? 1 : printed) - (inst.counters["-0/-1"] ?? 0);
   const m = staticMods(db, state, inst);
   return base + (inst.counters["+1/+1"] ?? 0) - (inst.counters["-1/-1"] ?? 0) - (inst.counters["-2/-1"] ?? 0) + inst.boost[1] + (inst.lasting?.boost?.[1] ?? 0) + m.toughness;
@@ -555,6 +563,8 @@ export function canBlock(db: CardDb, state: GameState | null, blocker: CardInsta
   if (/^(?:This (?:token|creature)|Skrelv|Francisco) can't block(?: and can't be blocked)?\.$/m.test(cardData(db, blocker).oracleText) && !blocker.suppressed) return false;
   // Traversée (Mountainwalk…) : imblocable si le défenseur contrôle un terrain du type voulu (810.7d : en Troll à deux têtes, toute l'équipe qui défend).
   if (state) for (const [walk, type] of [["Plainswalk", "Plains"], ["Islandwalk", "Island"], ["Swampwalk", "Swamp"], ["Mountainwalk", "Mountain"], ["Forestwalk", "Forest"]] as const) if (hasKeyword(db, state, attacker, walk) && teamOf(state, blocker.controller).some((p) => battlefieldOf(state, p).some((o) => isLandType(db, state, o, type)))) return false;
+  // Traversée des terrains non-base (Trailblazer's Boots).
+  if (state && hasKeyword(db, state, attacker, "Nonbasic landwalk") && teamOf(state, blocker.controller).some((p) => battlefieldOf(state, p).some((o) => { const c = cardData(db, o); return isLand(c) && !c.typeLine.includes("Basic"); }))) return false;
   // Brazen Borrower : ne peut bloquer que des créatures avec le vol.
   if (/can block only creatures with flying/.test(cardData(db, blocker).oracleText) && !blocker.suppressed && !hasKeyword(db, state, attacker, "Flying")) return false;
   // Ombre : une créature avec l'ombre ne peut bloquer que des créatures avec l'ombre.

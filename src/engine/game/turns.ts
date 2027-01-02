@@ -249,7 +249,9 @@ function enterStep(db: CardDb, state: GameState, step: Step) {
           const quest = isCreature(cardData(db, inst)) && battlefieldOf(state, q.id).some((i) => i.name === "Quest for Renewal" && (i.counters.quest ?? 0) >= 4 && !abilitiesLost(db, state, i));
           // Drumbellower : les créatures de son contrôleur se dégagent aussi.
           const drum = isCreature(cardData(db, inst)) && battlefieldOf(state, q.id).some((i) => i.name === "Drumbellower" && !abilitiesLost(db, state, i));
-          if (muse || own || quest || drum || (clock && isArtifact(cardData(db, inst)))) {
+          // Murkfiend Liege : les créatures vertes et/ou bleues de son contrôleur se dégagent aussi.
+          const liege = isCreature(cardData(db, inst)) && cardData(db, inst).colors.some((c) => c === "G" || c === "U") && battlefieldOf(state, q.id).some((i) => i.name === "Murkfiend Liege" && !abilitiesLost(db, state, i));
+          if (muse || own || quest || drum || liege || (clock && isArtifact(cardData(db, inst)))) {
             inst.tapped = false;
             state.events.push({ kind: "untapped", iid: inst.iid, player: q.id });
           }

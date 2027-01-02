@@ -23,9 +23,10 @@ describe("lecture des listes", () => {
 
 describe("decks de départ", () => {
   const decks = starterDecks(cards);
-  it("contient les 70 decks", () => {
+  it("contient les 75 decks", () => {
     expect(decks.map((d) => d.name).sort()).toEqual([
       "Admiral Brass, Unsinkable",
+      "Aesi, Tyrant of Gyre Strait",
       "Alela's Pesky Faeries",
       "Anikthea, Hand of Erebos",
       "Anim Pakal, Thousandth Moon",
@@ -43,6 +44,7 @@ describe("decks de départ", () => {
       "Electro, Assaulting Battery",
       "Excava, the Risen Past",
       "Ghave, Guru of Spores",
+      "Ghired, Conclave Exile",
       "Giada, Font of Hope",
       "Gishath, Sun's Avatar",
       "Hakbal of the Surging Soul",
@@ -53,6 +55,7 @@ describe("decks de départ", () => {
       "Kaalia of the Vast",
       "Kenrith, the Returned King",
       "Killian, Decisive Mentor",
+      "Korvold, Fae-Cursed King",
       "Krenko, Mob Boss",
       "Kykar, Wind's Fury",
       "Kynaios and Tiro of Meletis",
@@ -75,6 +78,7 @@ describe("decks de départ", () => {
       "Sidar Jabari of Zhalfir",
       "Superfriends",
       "Sythis, Harvest's Hand",
+      "Talrand, Sky Summoner",
       "Teysa Karlov",
       "The First Sliver",
       "The Notary Hobbits",
@@ -90,6 +94,7 @@ describe("decks de départ", () => {
       "Wilhelt, the Rotcleaver",
       "Witherbloom, the Balancer",
       "Wonderland (Mono-Red Chaos)",
+      "Yidris, Maelstrom Wielder",
       "Yuriko, the Tiger's Shadow",
       "Zaxara, the Exemplary",
       "Zellix, Sanity Flayer",
